@@ -27,6 +27,10 @@ public class MagnavoltDbContext : DbContext
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
+
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(MagnavoltDbContext).Assembly);
+
+        // Seed Deterministic Baseline Initial Data
+        modelBuilder.SeedInitialData();
     }
 }

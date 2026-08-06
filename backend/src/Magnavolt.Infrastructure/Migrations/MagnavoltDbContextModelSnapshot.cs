@@ -123,6 +123,20 @@ namespace Magnavolt.Infrastructure.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("companies", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1L,
+                            Address = "Riyadh Street, Oud Metha, Dubai, UAE",
+                            City = "Dubai",
+                            CompanyName = "Grand Hyatt Dubai Laundry Operations",
+                            CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsArchived = false,
+                            TradeLicenseNumber = "TL-DXB-987654",
+                            TrnNumber = "100234567800003",
+                            UpdatedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        });
                 });
 
             modelBuilder.Entity("Magnavolt.Core.Entities.Customer", b =>
@@ -185,6 +199,20 @@ namespace Magnavolt.Infrastructure.Migrations
                     b.HasIndex("CompanyId");
 
                     b.ToTable("customers", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1L,
+                            CompanyId = 1L,
+                            CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Email = "r.almaktoum@hyatt-dubai.ae",
+                            FirstName = "Rashid",
+                            IsArchived = false,
+                            LastName = "Al-Maktoum",
+                            Phone = "+971 4 317 1234",
+                            UpdatedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        });
                 });
 
             modelBuilder.Entity("Magnavolt.Core.Entities.Equipment", b =>
@@ -252,6 +280,21 @@ namespace Magnavolt.Infrastructure.Migrations
                     b.HasIndex("CompanyId");
 
                     b.ToTable("equipment", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1L,
+                            Brand = "Electrolux Professional",
+                            CompanyId = 1L,
+                            CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            EquipmentType = "Commercial Washer Extractor",
+                            IsArchived = false,
+                            LocationNotes = "Main Hotel Laundry Room - Bay 2",
+                            Model = "WX180",
+                            SerialNumber = "ELX-2024-99881",
+                            UpdatedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
+                        });
                 });
 
             modelBuilder.Entity("Magnavolt.Core.Entities.EquipmentServiceHistory", b =>
@@ -490,6 +533,158 @@ namespace Magnavolt.Infrastructure.Migrations
                         .IsUnique();
 
                     b.ToTable("parts", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1L,
+                            Category = "Washer Parts",
+                            CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            PartName = "Electrolux Washer Door Seal Gasket 28kg",
+                            PartNumber = "PRT-ELX-001",
+                            PriceAed = 350.00m,
+                            StockStatus = "InStock"
+                        },
+                        new
+                        {
+                            Id = 2L,
+                            Category = "Washer Parts",
+                            CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            PartName = "Electrolux Drain Valve Assembly 3 Inch",
+                            PartNumber = "PRT-ELX-002",
+                            PriceAed = 780.00m,
+                            StockStatus = "InStock"
+                        },
+                        new
+                        {
+                            Id = 3L,
+                            Category = "Electronics",
+                            CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            PartName = "Electrolux Inverter Motor Control Board 5.5kW",
+                            PartNumber = "PRT-ELX-003",
+                            PriceAed = 2450.00m,
+                            StockStatus = "InStock"
+                        },
+                        new
+                        {
+                            Id = 4L,
+                            Category = "Valves & Piping",
+                            CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            PartName = "Girbau HS-6028 Water Inlet Solenoid Valve",
+                            PartNumber = "PRT-GRB-004",
+                            PriceAed = 420.00m,
+                            StockStatus = "InStock"
+                        },
+                        new
+                        {
+                            Id = 5L,
+                            Category = "Ironer Parts",
+                            CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            PartName = "Girbau Industrial Ironer Heating Element 12kW",
+                            PartNumber = "PRT-GRB-005",
+                            PriceAed = 1850.00m,
+                            StockStatus = "OnOrder"
+                        },
+                        new
+                        {
+                            Id = 6L,
+                            Category = "Dryer Parts",
+                            CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            PartName = "Primus T24 Tumble Dryer Lint Screen Filter",
+                            PartNumber = "PRT-PRM-006",
+                            PriceAed = 290.00m,
+                            StockStatus = "InStock"
+                        },
+                        new
+                        {
+                            Id = 7L,
+                            Category = "Belts & Drive",
+                            CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            PartName = "Primus High-Temperature Dryer Drive Belt 1850mm",
+                            PartNumber = "PRT-PRM-007",
+                            PriceAed = 195.00m,
+                            StockStatus = "InStock"
+                        },
+                        new
+                        {
+                            Id = 8L,
+                            Category = "Ironer Supplies",
+                            CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            PartName = "Lapauw Ironer Nomex Padding Felt Roller Wrap",
+                            PartNumber = "PRT-LAP-008",
+                            PriceAed = 3200.00m,
+                            StockStatus = "InStock"
+                        },
+                        new
+                        {
+                            Id = 9L,
+                            Category = "Mechanical",
+                            CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            PartName = "Lavamac Heavy Duty Bearing Kit & Shaft Seal",
+                            PartNumber = "PRT-LAV-009",
+                            PriceAed = 1450.00m,
+                            StockStatus = "InStock"
+                        },
+                        new
+                        {
+                            Id = 10L,
+                            Category = "Sensors & Switches",
+                            CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            PartName = "Kannegiesser Folding Machine Photocell Sensor",
+                            PartNumber = "PRT-KAN-010",
+                            PriceAed = 650.00m,
+                            StockStatus = "InStock"
+                        },
+                        new
+                        {
+                            Id = 11L,
+                            Category = "Steam Fittings",
+                            CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            PartName = "Chicago Ironer Steam Trap Repair Kit 1/2 Inch",
+                            PartNumber = "PRT-CHI-011",
+                            PriceAed = 380.00m,
+                            StockStatus = "InStock"
+                        },
+                        new
+                        {
+                            Id = 12L,
+                            Category = "Washer Parts",
+                            CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            PartName = "Jensen Tunnel Washer Perforated Drum Seal Ring",
+                            PartNumber = "PRT-JEN-012",
+                            PriceAed = 4100.00m,
+                            StockStatus = "OnOrder"
+                        },
+                        new
+                        {
+                            Id = 13L,
+                            Category = "Hoses & Fittings",
+                            CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            PartName = "Universal Commercial Steam Hose 1/2 Inch 2 Meters",
+                            PartNumber = "PRT-GEN-013",
+                            PriceAed = 260.00m,
+                            StockStatus = "InStock"
+                        },
+                        new
+                        {
+                            Id = 14L,
+                            Category = "Dosing Systems",
+                            CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            PartName = "Industrial Laundry Chemical Injection Pump Tube",
+                            PartNumber = "PRT-GEN-014",
+                            PriceAed = 180.00m,
+                            StockStatus = "InStock"
+                        },
+                        new
+                        {
+                            Id = 15L,
+                            Category = "Electronics",
+                            CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            PartName = "Digital Temperature Thermostat Controller 230V",
+                            PartNumber = "PRT-GEN-015",
+                            PriceAed = 520.00m,
+                            StockStatus = "InStock"
+                        });
                 });
 
             modelBuilder.Entity("Magnavolt.Core.Entities.Quotation", b =>
@@ -747,6 +942,32 @@ namespace Magnavolt.Infrastructure.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("staff_members", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1L,
+                            Expertise = "Commercial Laundry Machinery Lead",
+                            IsActive = true,
+                            PhoneNumber = "+971 50 111 2233",
+                            StaffName = "Tariq Al-Mansoori"
+                        },
+                        new
+                        {
+                            Id = 2L,
+                            Expertise = "Electrical & Control Systems Specialist",
+                            IsActive = true,
+                            PhoneNumber = "+971 50 222 3344",
+                            StaffName = "Vikram Patel"
+                        },
+                        new
+                        {
+                            Id = 3L,
+                            Expertise = "Steam Boiler & Hydraulic Technician",
+                            IsActive = true,
+                            PhoneNumber = "+971 50 333 4455",
+                            StaffName = "Hassan Raza"
+                        });
                 });
 
             modelBuilder.Entity("Magnavolt.Core.Entities.User", b =>
@@ -811,6 +1032,19 @@ namespace Magnavolt.Infrastructure.Migrations
                         .IsUnique();
 
                     b.ToTable("users", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1L,
+                            CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Email = "admin@magnavolt.ae",
+                            IsActive = true,
+                            PasswordHash = "$2a$11$qD9/N2o5mE5rL5wL5a5a5uQ5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a",
+                            Role = "Admin",
+                            UpdatedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Username = "admin"
+                        });
                 });
 
             modelBuilder.Entity("Magnavolt.Core.Entities.AuditLog", b =>

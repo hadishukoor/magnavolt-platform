@@ -12,9 +12,9 @@
 * **Completed Stages**:
   - [x] **Planning Phase**: Requirements, Branding, UI Policy, Architecture & Master Document Frozen
   - [x] **Stage 1A**: ASP.NET Core Solution & Clean Architecture Project Foundation Initialized (0 Errors, 0 Warnings)
-* **Current Stage Status**: 🟢 Stage 1A Complete & Verified
-* **Current Git Commit**: `46fb91e3a9aa319902e68dd9a5bc3f9cb5db4e4a`
-* **Next Planned Stage**: ⏳ **Stage 1B: Domain Entities & DbContext Only**
+  - [x] **Stage 1B**: Domain Entities, Enums & Minimal DbContext (SRS Consistency Verified)
+* **Current Stage Status**: 🟢 Stage 1B Complete & Verified
+* **Next Planned Stage**: ⏳ **Stage 1C: EF Core Configurations, Migrations & Database Creation**
 
 ---
 

@@ -1,0 +1,26 @@
+using Microsoft.EntityFrameworkCore;
+using Magnavolt.Core.Entities;
+
+namespace Magnavolt.Infrastructure.Data;
+
+public class MagnavoltDbContext : DbContext
+{
+    public MagnavoltDbContext(DbContextOptions<MagnavoltDbContext> options)
+        : base(options)
+    {
+    }
+
+    public DbSet<Company> Companies => Set<Company>();
+    public DbSet<Customer> Customers => Set<Customer>();
+    public DbSet<User> Users => Set<User>();
+    public DbSet<Equipment> Equipment => Set<Equipment>();
+    public DbSet<ServiceRequest> ServiceRequests => Set<ServiceRequest>();
+    public DbSet<Quotation> Quotations => Set<Quotation>();
+    public DbSet<QuotationItem> QuotationItems => Set<QuotationItem>();
+    public DbSet<Invoice> Invoices => Set<Invoice>();
+    public DbSet<InvoiceItem> InvoiceItems => Set<InvoiceItem>();
+    public DbSet<EquipmentServiceHistory> EquipmentServiceHistories => Set<EquipmentServiceHistory>();
+    public DbSet<Part> Parts => Set<Part>();
+    public DbSet<StaffMember> StaffMembers => Set<StaffMember>();
+    public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
+}

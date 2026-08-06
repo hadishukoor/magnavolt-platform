@@ -13,7 +13,7 @@ This documentation hub provides complete architectural specifications, business 
 
 ### Priority Hierarchy Rule
 If any conflict exists between documentation components, the following order of precedence strictly applies:
-$$\text{PROJECT\_MASTER.md} \longrightarrow \text{SRS (docs/srs/*)} \longrightarrow \text{Architecture} \longrightarrow \text{Database} \longrightarrow \text{API} \longrightarrow \text{Figma UI Reference} \longrightarrow \text{Code}$$
+`PROJECT_MASTER.md` → `SRS (docs/srs/*)` → `Technical Architecture` → `Database` → `API` → `Figma UI Reference` → `Application Code`
 
 * **Rule**: If visual UI mockups conflict with SRS documentation, **THE SRS ALWAYS TAKES PRECEDENCE**.
 

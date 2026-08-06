@@ -13,8 +13,9 @@
   - [x] **Planning Phase**: Requirements, Branding, UI Policy, Architecture & Master Document Frozen
   - [x] **Stage 1A**: ASP.NET Core Solution & Clean Architecture Project Foundation Initialized (0 Errors, 0 Warnings)
   - [x] **Stage 1B**: Domain Entities, Enums & Minimal DbContext (SRS Consistency Verified)
-* **Current Stage Status**: 🟢 Stage 1B Complete & Verified
-* **Next Planned Stage**: ⏳ **Stage 1C: EF Core Configurations, Migrations & Database Creation**
+  - [x] **Stage 1C**: EF Core Fluent API Configurations, InitialCreate Migration & Local Database Creation
+* **Current Stage Status**: 🟢 Stage 1C Complete & Verified
+* **Next Planned Stage**: ⏳ **Stage 1D: Initial Seed Data**
 
 ---
 

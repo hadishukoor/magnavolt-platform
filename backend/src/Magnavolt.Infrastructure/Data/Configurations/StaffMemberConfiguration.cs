@@ -1,0 +1,21 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using Magnavolt.Core.Entities;
+
+namespace Magnavolt.Infrastructure.Data.Configurations;
+
+public class StaffMemberConfiguration : IEntityTypeConfiguration<StaffMember>
+{
+    public void Configure(EntityTypeBuilder<StaffMember> builder)
+    {
+        builder.ToTable("staff_members");
+
+        builder.HasKey(s => s.Id);
+        builder.Property(s => s.Id).HasColumnName("id").ValueGeneratedOnAdd();
+
+        builder.Property(s => s.StaffName).HasColumnName("staff_name").HasMaxLength(100).IsRequired();
+        builder.Property(s => s.PhoneNumber).HasColumnName("phone_number").HasMaxLength(20).IsRequired();
+        builder.Property(s => s.Expertise).HasColumnName("expertise").HasMaxLength(150).IsRequired();
+        builder.Property(s => s.IsActive).HasColumnName("is_active").HasDefaultValue(true).IsRequired();
+    }
+}

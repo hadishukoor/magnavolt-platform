@@ -23,4 +23,10 @@ public class MagnavoltDbContext : DbContext
     public DbSet<Part> Parts => Set<Part>();
     public DbSet<StaffMember> StaffMembers => Set<StaffMember>();
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        base.OnModelCreating(modelBuilder);
+        modelBuilder.ApplyConfigurationsFromAssembly(typeof(MagnavoltDbContext).Assembly);
+    }
 }

@@ -1,0 +1,6 @@
+@Magnavolt.Api_HostAddress = http://localhost:5042
+
+GET {{Magnavolt.Api_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

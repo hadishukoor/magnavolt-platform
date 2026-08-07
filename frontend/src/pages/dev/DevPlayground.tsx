@@ -4,7 +4,7 @@ import { Input } from '../../components/ui/Input';
 import { Card, CardHeader, CardTitle, CardContent, CardDescription, CardFooter } from '../../components/ui/Card';
 import { Badge } from '../../components/ui/Badge';
 import { Dialog } from '../../components/ui/Dialog';
-import { Skeleton, SkeletonCard, SkeletonTable, SkeletonForm } from '../../components/ui/Skeleton';
+import { SkeletonCard, SkeletonTable, SkeletonForm } from '../../components/ui/Skeleton';
 import { useToastStore } from '../../store/useToastStore';
 import { Code, CheckCircle, AlertTriangle, Info, AlertCircle } from 'lucide-react';
 

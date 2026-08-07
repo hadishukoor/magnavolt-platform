@@ -44,13 +44,13 @@ apiClient.interceptors.response.use(
       useToastStore.getState().addToast({
         type: 'warning',
         title: 'Access Denied',
-        description: 'You do not have permission to perform this action.',
+        description: errorMessage || 'You do not have permission to perform this action.',
       });
     } else if (status && status >= 500) {
       useToastStore.getState().addToast({
         type: 'error',
         title: 'Server Error',
-        description: 'Internal backend error. Please try again later.',
+        description: errorMessage || 'Internal backend error. Please try again later.',
       });
     }
 

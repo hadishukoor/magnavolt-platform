@@ -1,6 +1,6 @@
 import { Button } from '../../components/ui/Button';
 import { Card, CardHeader, CardTitle, CardContent } from '../../components/ui/Card';
-import { ShieldCheck, Phone, Wrench, Package, Search } from 'lucide-react';
+import { ShieldCheck, Wrench, Package, Search } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 export function PublicHome() {

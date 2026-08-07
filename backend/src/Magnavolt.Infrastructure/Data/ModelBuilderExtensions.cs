@@ -8,14 +8,14 @@ public static class ModelBuilderExtensions
 {
     public static void SeedInitialData(this ModelBuilder modelBuilder)
     {
-        // 1. Seed Initial Admin User
+        // 1. Seed Initial Admin User (Password: admin123)
         modelBuilder.Entity<User>().HasData(
             new User
             {
                 Id = 1,
                 Username = "admin",
                 Email = "admin@magnavolt.ae",
-                PasswordHash = "$2a$11$qD9/N2o5mE5rL5wL5a5a5uQ5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a", // Deterministic baseline hash placeholder
+                PasswordHash = "$2a$11$cgKP7K7iU0KlzzHjMcJbSePIwFTJD1b03rLdTPX6PMdtye1ETqM8m", // Valid BCrypt hash of "admin123"
                 Role = "Admin",
                 IsActive = true,
                 CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc),

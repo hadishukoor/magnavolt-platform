@@ -1,6 +1,11 @@
+using System.Text;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.IdentityModel.Tokens;
+using Magnavolt.Application.Common.Interfaces;
+using Magnavolt.Infrastructure.Authentication;
 using Magnavolt.Infrastructure.Data;
 
 namespace Magnavolt.Infrastructure;
@@ -9,11 +14,38 @@ public static class DependencyInjection
 {
     public static IServiceCollection AddInfrastructure(this IServiceCollection services, IConfiguration configuration)
     {
+        // 1. Register DbContext
         var connectionString = configuration.GetConnectionString("DefaultConnection")
             ?? "Server=localhost;Port=3306;Database=magnavolt_db;User=root;Password=;";
 
         services.AddDbContext<MagnavoltDbContext>(options =>
             options.UseMySql(connectionString, new MySqlServerVersion(new Version(8, 0, 36))));
+
+        // 2. Register Authentication Services
+        services.AddSingleton<IPasswordHasher, PasswordHasher>();
+        services.AddSingleton<IJwtTokenGenerator, JwtTokenGenerator>();
+        services.AddScoped<IAuthenticationService, AuthenticationService>();
+
+        // 3. Configure JWT Bearer Authentication
+        var secretKey = configuration["JwtSettings:Secret"]
+            ?? "Magnavolt_Development_Super_Secret_Key_2026_Minimum_32_Bytes_Long!";
+        var issuer = configuration["JwtSettings:Issuer"] ?? "MagnavoltPlatform";
+        var audience = configuration["JwtSettings:Audience"] ?? "MagnavoltClients";
+
+        services.AddAuthentication(defaultScheme: JwtBearerDefaults.AuthenticationScheme)
+            .AddJwtBearer(options =>
+            {
+                options.TokenValidationParameters = new TokenValidationParameters
+                {
+                    ValidateIssuer = true,
+                    ValidateAudience = true,
+                    ValidateLifetime = true,
+                    ValidateIssuerSigningKey = true,
+                    ValidIssuer = issuer,
+                    ValidAudience = audience,
+                    IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(secretKey))
+                };
+            });
 
         return services;
     }

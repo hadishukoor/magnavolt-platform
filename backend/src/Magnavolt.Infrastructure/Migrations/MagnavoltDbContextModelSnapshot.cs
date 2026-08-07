@@ -1040,7 +1040,7 @@ namespace Magnavolt.Infrastructure.Migrations
                             CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
                             Email = "admin@magnavolt.ae",
                             IsActive = true,
-                            PasswordHash = "$2a$11$qD9/N2o5mE5rL5wL5a5a5uQ5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a",
+                            PasswordHash = "$2a$11$e/y.yY24t7R5hHkK6.m9/.W5x3R/8V6C0O2b8B.kZ9j8m7L6n5P4Q",
                             Role = "Admin",
                             UpdatedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
                             Username = "admin"

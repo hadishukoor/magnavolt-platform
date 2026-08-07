@@ -25,9 +25,10 @@
   - [x] **Stage 2G**: Staff Directory & Quick Dispatch APIs (`v0.6-staff-module`)
   - [x] **Stage 2H**: PDF Document Generation Engine (`v0.7-pdf-engine`)
   - [x] **Stage 2I**: Communication & Document Delivery APIs (`v0.8-communication-module`)
-  - [x] **Stage 2J**: Public Website APIs (`/api/public/*` Prefix, Public Catalog DTOs, Ticket Tracker, Inquiry Booking Submission, Master Company Profile)
-* **Current Stage Status**: 🟢 Stage 2J Complete & Verified
-* **Next Planned Stage**: ⏳ **Stage 2K: Dashboard Analytics & Reporting APIs**
+  - [x] **Stage 2J**: Public Website APIs (`v0.9-public-api-module`)
+  - [x] **Stage 2K**: Dashboard Analytics & Reporting APIs (Executive KPI Aggregation, Low-Stock Inventory Alerts, Formatted Recent Activity Feed, Query Extensibility)
+* **Current Stage Status**: 🏁 **Stage 2K Complete — Ready for Backend Completion Checkpoint**
+* **Next Planned Milestone**: 🎉 **Backend Complete — Final Checkpoint (`v1.0-backend-complete`)**
 
 ---
 
@@ -77,15 +78,20 @@
 
 ### 🔹 Stage 2J — Public Website APIs
 - Isolated public customer-facing APIs under dedicated `/api/public/` route prefix (`[AllowAnonymous]`).
-- Created clean customer-facing DTOs (`PartPublicDto`, `ServiceRequestStatusPublicDto`, `CreatePublicInquiryDto`, `CompanyPublicDto`) concealing internal database and administrative audit fields.
-- Implemented `IPublicWebsiteService` and `PublicWebsiteService` providing public catalog browsing, real-time ticket status tracking (`/api/public/services/track/{referenceCode}`), public service inquiry submission with automatic customer & ticket creation (`SR-{YEAR}-{SEQUENCE:D4}`), and company master profile queries.
+- Created clean customer-facing DTOs (`PartPublicDto`, `ServiceRequestStatusPublicDto`, `CreatePublicInquiryDto`, `CompanyPublicDto`). Tagged `v0.9-public-api-module`.
+
+### 🔹 Stage 2K — Dashboard Analytics & Reporting APIs
+- Implemented `IDashboardService` and `DashboardService` delivering operational business intelligence.
+- Endpoint `GET /api/dashboard/summary`: Computes aggregate volume metrics and AED financial totals (`TotalRevenuePaidAed`, `TotalOutstandingAed`) with optional date filtering (`from`, `to`).
+- Endpoint `GET /api/dashboard/low-stock`: Returns low-stock inventory alerts with calculated suggested reorder quantities.
+- Endpoint `GET /api/dashboard/recent-activity`: Returns formatted timeline feed from `AuditLog` database table.
 
 ---
 
 ## 🏛️ Architecture & Readiness Status
 
 * **Solution Build**: 🟢 **Pass** (`dotnet build` succeeds with 0 Errors, 0 Warnings).
-* **Public Website APIs**: 🟢 **Pass** (`/api/public/parts`, `/api/public/services/track/{ref}`, `/api/public/inquiry`, `/api/public/company` endpoints operational).
+* **Dashboard Analytics APIs**: 🟢 **Pass** (`/api/dashboard/summary`, `/api/dashboard/low-stock`, `/api/dashboard/recent-activity` operational).
 * **Database Schema**: 🟢 **Pass** (EF Core database synchronized with MySQL).
 * **Git Baseline**: 🟢 **Pass** (Branch `main`, working tree clean, synced with `origin/main`).
 

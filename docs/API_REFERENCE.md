@@ -7,111 +7,94 @@
 
 ---
 
-## 🌐 1. Public Website APIs (`/api/public/*`)
+## 📊 1. Dashboard Analytics & Reporting APIs (`/api/dashboard/*`)
 
-Public endpoints designed for the corporate website, customer catalog browsing, inquiry submissions, and ticket tracking. All endpoints are unauthenticated (`[AllowAnonymous]`).
+Administrative operational intelligence, aggregated executive summaries, low-stock inventory alerts, and recent audit activity feed.
 
-### `GET /api/public/parts`
-Lists active commercial spare parts catalog for public browsing. Returns clean `PartPublicDto` concealing internal administrative fields.
+### `GET /api/dashboard/summary`
+Returns aggregated business KPIs, volume metrics, and commercial revenue totals in AED. Supports optional date range filtering (`from`, `to`).
 
-* **Authentication:** Public (`[AllowAnonymous]`)
-* **Query Parameters:** `?category=Valves&searchTerm=Solenoid`
+* **Authentication:** Required (`[Authorize]`)
+* **Query Parameters:** `?from=2026-08-01T00:00:00Z&to=2026-08-31T23:59:59Z`
+* **Success Response (200 OK):**
+```json
+{
+  "totalServiceRequests": 3,
+  "openServiceRequests": 2,
+  "completedServiceRequests": 1,
+  "totalQuotations": 4,
+  "pendingQuotations": 2,
+  "approvedQuotations": 1,
+  "totalInvoices": 1,
+  "paidInvoices": 1,
+  "outstandingInvoices": 0,
+  "totalRevenuePaidAed": 756.00,
+  "totalOutstandingAed": 0.00,
+  "totalSpareParts": 15,
+  "lowStockSpareParts": 2,
+  "activeStaff": 4
+}
+```
+
+### `GET /api/dashboard/low-stock`
+Returns low-stock spare parts items (`StockQuantity <= MinimumStockQuantity` or `OutOfStock`) with calculated suggested reorder quantities.
+
+* **Authentication:** Required (`[Authorize]`)
 * **Success Response (200 OK):**
 ```json
 [
   {
-    "id": 4,
-    "partNumber": "PRT-GRB-004",
-    "partName": "Girbau HS-6028 Water Inlet Solenoid Valve",
-    "category": "Valves & Piping",
-    "description": "Dual inlet water solenoid valve.",
-    "defaultSellingPriceAed": 420.00,
-    "stockStatus": "InStock"
+    "partId": 5,
+    "partNumber": "PRT-GRB-005",
+    "partName": "Girbau Industrial Ironer Heating Element 12kW",
+    "category": "Ironer Parts",
+    "currentStock": 0,
+    "minimumStock": 2,
+    "stockStatus": "OutOfStock",
+    "suggestedReorderQuantity": 10
   }
 ]
 ```
 
-### `GET /api/public/parts/{id}`
-Gets public details for a specific spare part.
+### `GET /api/dashboard/recent-activity`
+Returns formatted timeline feed from `AuditLog` database table.
 
-* **Authentication:** Public (`[AllowAnonymous]`)
-
-### `GET /api/public/services/track/{referenceCode}`
-Allows commercial customers to track real-time progress of their service ticket (e.g. `SR-2026-0002`).
-
-* **Authentication:** Public (`[AllowAnonymous]`)
+* **Authentication:** Required (`[Authorize]`)
+* **Query Parameters:** `?limit=10`
 * **Success Response (200 OK):**
 ```json
-{
-  "referenceCode": "SR-2026-0002",
-  "status": "Quoted",
-  "statusDescription": "On-site inspection is complete. A commercial quotation has been issued.",
-  "priority": "Low",
-  "equipmentSummary": "Electrolux Professional WX-628 (ELX-2024-88391)",
-  "preferredVisitDate": null,
-  "createdAt": "2026-08-07T15:35:46"
-}
-```
-
-### `POST /api/public/inquiry`
-Submits a public service request or booking inquiry directly from the corporate website. Creates customer and service ticket automatically (`SR-{YEAR}-{SEQUENCE:D4}`).
-
-* **Authentication:** Public (`[AllowAnonymous]`)
-* **Request Body:**
-```json
-{
-  "firstName": "Ahmed",
-  "lastName": "Mansoor",
-  "phone": "+971509876543",
-  "email": "a.mansoor@emirateslinen.ae",
-  "companyName": "Emirates Linen Facility Management",
-  "equipmentType": "Industrial Dryer",
-  "problemDescription": "Burner ignition failure on Gas Tumble Dryer.",
-  "preferredVisitDate": "2026-08-12T09:00:00Z"
-}
-```
-* **Success Response (201 Created):**
-```json
-{
-  "referenceCode": "SR-2026-0003",
-  "message": "Your service request has been submitted successfully. Please save your reference code 'SR-2026-0003' to track status.",
-  "createdAt": "2026-08-07T16:51:47Z"
-}
-```
-
-### `GET /api/public/company`
-Gets master company profile details for website headers and footers.
-
-* **Authentication:** Public (`[AllowAnonymous]`)
-* **Success Response (200 OK):**
-```json
-{
-  "companyName": "MAGNAVOLT TECHNICAL SERVICES L.L.C - S.P.C",
-  "address": "Industrial Area 1, Jebel Ali / Mussafah",
-  "city": "Dubai / Abu Dhabi",
-  "trnNumber": "100293847500003",
-  "tradeLicenseNumber": "CN-1092834",
-  "contactPhone": "+97148889900",
-  "contactEmail": "info@magnavolt.ae"
-}
+[
+  {
+    "id": 7,
+    "entityName": "ServiceRequest",
+    "entityId": 0,
+    "actionText": "Public inquiry submitted by Ahmed Mansoor (SR-2026-0003).",
+    "createdAt": "2026-08-07T16:51:47Z"
+  }
+]
 ```
 
 ---
 
-## 🔐 2. Authentication API (`/api/auth`)
+## 🌐 2. Public Website APIs (`/api/public/*`)
 
-### `POST /api/auth/login`
-Authenticates a system user and issues a JWT token.
-
-* **Authentication:** Public (`[AllowAnonymous]`)
-* **Request Body:** `{"username": "admin", "password": "admin123"}`
-* **Success Response (200 OK):** `JwtAuthResponseDto`
+* **`GET /api/public/parts`** — Public parts catalog
+* **`GET /api/public/parts/{id}`** — Public part by ID
+* **`GET /api/public/services/track/{referenceCode}`** — Customer ticket tracker
+* **`POST /api/public/inquiry`** — Public booking inquiry submission
+* **`GET /api/public/company`** — Master company public profile
 
 ---
 
-## 🛠️ 3. Service Request Management APIs (`/api/servicerequests`)
+## 🔐 3. Authentication API (`/api/auth`)
 
-* **`POST /api/servicerequests`** — Create service ticket
+* **`POST /api/auth/login`** — Issue JWT bearer token
+
+---
+
+## 🛠️ 4. Service Request Management APIs (`/api/servicerequests`)
+
+* **`POST /api/servicerequests`** — Create service ticket (`SR-2026-0001`)
 * **`GET /api/servicerequests`** — List tickets
 * **`GET /api/servicerequests/{id}`** — Get ticket by ID
 * **`PATCH /api/servicerequests/{id}/status`** — Update ticket status
@@ -119,9 +102,9 @@ Authenticates a system user and issues a JWT token.
 
 ---
 
-## 📄 4. Commercial Quotation APIs (`/api/quotations`)
+## 📄 5. Commercial Quotation APIs (`/api/quotations`)
 
-* **`POST /api/quotations`** — Create quotation
+* **`POST /api/quotations`** — Create quotation (`QT-2026-0001`)
 * **`GET /api/quotations`** — List quotations
 * **`GET /api/quotations/{id}`** — Get quotation by ID
 * **`GET /api/quotations/{id}/pdf`** — Download QuestPDF stream
@@ -132,9 +115,9 @@ Authenticates a system user and issues a JWT token.
 
 ---
 
-## 🧾 5. Invoice Engine APIs (`/api/invoices`)
+## 🧾 6. Invoice Engine APIs (`/api/invoices`)
 
-* **`POST /api/invoices`** — Generate snapshot invoice from approved quotation
+* **`POST /api/invoices`** — Generate snapshot invoice (`INV-2026-0001`)
 * **`GET /api/invoices/{id}`** — Get invoice by ID
 * **`GET /api/invoices/{id}/pdf`** — Download QuestPDF stream
 * **`POST /api/invoices/{id}/send-email`** — Email invoice with PDF attachment
@@ -144,10 +127,10 @@ Authenticates a system user and issues a JWT token.
 
 ---
 
-## 🔩 6. Spare Parts Catalog APIs (`/api/parts`)
+## 🔩 7. Spare Parts Catalog APIs (`/api/parts`)
 
-* **`GET /api/parts`** — Admin parts listing
-* **`GET /api/parts/{id}`** — Admin part by ID
+* **`GET /api/parts`** — Admin parts catalog
+* **`GET /api/parts/{id}`** — Admin part details
 * **`POST /api/parts`** — Create spare part
 * **`PUT /api/parts/{id}`** — Update spare part
 * **`PATCH /api/parts/{id}/stock`** — Stock adjustment
@@ -155,7 +138,7 @@ Authenticates a system user and issues a JWT token.
 
 ---
 
-## 👷 7. Staff Directory & Dispatch APIs (`/api/staff`)
+## 👷 8. Staff Directory & Dispatch APIs (`/api/staff`)
 
 * **`GET /api/staff`** — List staff members
 * **`GET /api/staff/{id}`** — Get staff profile

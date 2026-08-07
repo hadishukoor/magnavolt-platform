@@ -3,7 +3,7 @@
 **Company:** MAGNAVOLT TECHNICAL SERVICES L.L.C - S.P.C (UAE)  
 **Repository:** [magnavolt-platform](https://github.com/hadishukoor/magnavolt-platform)  
 **Last Updated Date:** 2026-08-07  
-**Git Baseline Checkpoint Tag:** `v0.8-communication-module`  
+**Git Baseline Checkpoint Tag:** `v0.9-public-api-module`  
 
 ---
 

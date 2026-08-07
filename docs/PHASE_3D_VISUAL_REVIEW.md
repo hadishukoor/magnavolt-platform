@@ -11,9 +11,11 @@
 
 | Viewport Category | Resolution Target | Screenshot Asset | Visual Fidelity Estimate |
 | :--- | :--- | :--- | :---: |
-| **Desktop View** | 1440 × 900 px | [admin-layout-desktop.png](file:///Users/hadishukoor/Developer/client-projects/MAGNAVOLT%20LLC-SPC%20UAE/docs/ui/reviews/admin-layout-desktop.png) | 98% |
-| **Tablet View** | 800 × 900 px | [admin-layout-tablet.png](file:///Users/hadishukoor/Developer/client-projects/MAGNAVOLT%20LLC-SPC%20UAE/docs/ui/reviews/admin-layout-tablet.png) | 95% |
-| **Mobile View** | 390 × 844 px | [admin-layout-mobile.png](file:///Users/hadishukoor/Developer/client-projects/MAGNAVOLT%20LLC-SPC%20UAE/docs/ui/reviews/admin-layout-mobile.png) | 95% |
+| **Desktop View (Admin Layout)** | 1440 × 900 px | [admin-layout-desktop.png](file:///Users/hadishukoor/Developer/client-projects/MAGNAVOLT%20LLC-SPC%20UAE/docs/ui/reviews/admin-layout-desktop.png) | 98% |
+| **Tablet View (Admin Layout)** | 800 × 900 px | [admin-layout-tablet.png](file:///Users/hadishukoor/Developer/client-projects/MAGNAVOLT%20LLC-SPC%20UAE/docs/ui/reviews/admin-layout-tablet.png) | 95% |
+| **Mobile View (Admin Layout)** | 390 × 844 px | [admin-layout-mobile.png](file:///Users/hadishukoor/Developer/client-projects/MAGNAVOLT%20LLC-SPC%20UAE/docs/ui/reviews/admin-layout-mobile.png) | 95% |
+| **Desktop Polished Login Page** | 1440 × 900 px | [login-desktop-polished.png](file:///Users/hadishukoor/Developer/client-projects/MAGNAVOLT%20LLC-SPC%20UAE/docs/ui/reviews/login-desktop-polished.png) | **99%** |
+| **Mobile Polished Login Page** | 390 × 844 px | [login-mobile-polished.png](file:///Users/hadishukoor/Developer/client-projects/MAGNAVOLT%20LLC-SPC%20UAE/docs/ui/reviews/login-mobile-polished.png) | **99%** |
 
 ---
 

@@ -20,9 +20,10 @@
   - [x] **Stage 2B**: Authentication Foundation & Security DTOs (BCrypt Hashing, JWT Tokens, Thin AuthController)
   - [x] **Stage 2C**: Service Request Module APIs (`v0.3-service-request-module`)
   - [x] **Stage 2D**: Quotation Engine & Pricing APIs (`v0.4-quotation-module`)
-  - [x] **Stage 2E**: Invoice Engine APIs (100% Immutable Snapshot Engine, Quotation Locking Guard, `INV-{YEAR}-0001` Format)
-* **Current Stage Status**: 🟢 Stage 2E Complete & Verified
-* **Next Planned Stage**: ⏳ **Stage 2F: Spare Parts Catalog APIs**
+  - [x] **Stage 2E**: Invoice Engine APIs (100% Immutable Snapshot Engine, Quotation Locking Guard)
+  - [x] **Stage 2F**: Spare Parts Catalog & Inventory Management APIs (`DefaultSellingPriceAed`, `MinimumStockQuantity`, Soft-Delete Archiving)
+* **Current Stage Status**: 🟢 Stage 2F Complete & Verified
+* **Next Planned Stage**: ⏳ **Stage 2G: Staff Directory & Dispatch Triggers APIs**
 
 ---
 
@@ -51,22 +52,22 @@
 ### 🔹 Stage 2E — Invoice Engine APIs
 - Created Invoice DTOs (`CreateInvoiceDto`, `InvoiceItemDto`, `UpdateInvoiceStatusDto`, `InvoiceDto`).
 - Implemented `IInvoiceService` and `InvoiceService` with sequential reference numbering (`INV-{YEAR}-{SEQUENCE:D4}`).
-- Enforced strict business rules:
-  1. **Approved Quotation Guard**: Invoices can only be created from `Approved` quotations.
-  2. **Zero-Item Guard**: Block invoice creation on empty quotations.
-  3. **1-to-1 Quotation Conversion Guard**: Prevents duplicate invoice creation for the same quotation.
-  4. **Permanent Quotation Lock**: Invoicing a quotation locks it permanently from editing, status rollback, or revision.
-  5. **100% Immutable Snapshot Copy**: Copies quotation items into `InvoiceItem` records.
-  6. Derived `CustomerId` and `CompanyId` automatically via `Invoice ➔ Quotation ➔ ServiceRequest ➔ Customer ➔ Company`.
-- Created thin `InvoicesController` protected with `[Authorize]`.
+- Enforced 100% immutable snapshot copying and quotation locking guard upon invoicing.
+
+### 🔹 Stage 2F — Spare Parts Catalog & Inventory Management APIs
+- Refactored `Part` entity & MySQL schema with explicit naming `DefaultSellingPriceAed` (`default_selling_price`) and low stock threshold `MinimumStockQuantity` (`minimum_stock_quantity`).
+- Applied EF Core migration `20260807161835_Stage2FSparePartsRefactor`.
+- Implemented `IPartService` & `PartService` with auto-derived stock status (`InStock`, `OutOfStock`).
+- Enforced soft-delete archiving (`IsActive = false`) on `DELETE /api/parts/{id}`.
+- Created `PartsController` with public catalog read endpoints (`[AllowAnonymous]`) and protected admin mutation endpoints (`[Authorize]`).
 
 ---
 
 ## 🏛️ Architecture & Readiness Status
 
 * **Solution Build**: 🟢 **Pass** (`dotnet build` succeeds with 0 Errors, 0 Warnings).
-* **Invoice Engine**: 🟢 **Pass** (Sequential reference codes `INV-2026-0001`, 100% immutable snapshot, quotation locking guard).
-* **Database Schema**: 🟢 **Pass** (`invoices` and `invoice_items` tables operational in MySQL).
+* **Parts Catalog Engine**: 🟢 **Pass** (Public browsing, stock tracking, price override independence, soft-delete archiving).
+* **Database Schema**: 🟢 **Pass** (EF Core migration `Stage2FSparePartsRefactor` applied to MySQL).
 * **Git Baseline**: 🟢 **Pass** (Branch `main`, working tree clean, synced with `origin/main`).
 
 ---

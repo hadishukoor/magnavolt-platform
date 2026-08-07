@@ -18,8 +18,13 @@ public class PartConfiguration : IEntityTypeConfiguration<Part>
 
         builder.Property(p => p.PartName).HasColumnName("part_name").HasMaxLength(150).IsRequired();
         builder.Property(p => p.Category).HasColumnName("category").HasMaxLength(50).IsRequired();
-        builder.Property(p => p.PriceAed).HasColumnName("price_aed").HasPrecision(12, 2).HasDefaultValue(0.00m).IsRequired();
+        builder.Property(p => p.Description).HasColumnName("description").HasColumnType("text").IsRequired(false);
+        builder.Property(p => p.StockQuantity).HasColumnName("stock_quantity").HasDefaultValue(0).IsRequired();
+        builder.Property(p => p.MinimumStockQuantity).HasColumnName("minimum_stock_quantity").HasDefaultValue(5).IsRequired();
+        builder.Property(p => p.DefaultSellingPrice).HasColumnName("default_selling_price").HasPrecision(12, 2).HasDefaultValue(0.00m).IsRequired();
         builder.Property(p => p.StockStatus).HasColumnName("stock_status").HasMaxLength(20).HasConversion<string>().HasDefaultValue(Magnavolt.Core.Enums.PartStockStatus.InStock).IsRequired();
+        builder.Property(p => p.IsActive).HasColumnName("is_active").HasDefaultValue(true).IsRequired();
         builder.Property(p => p.CreatedAt).HasColumnName("created_at").HasColumnType("datetime").HasDefaultValueSql("CURRENT_TIMESTAMP").IsRequired();
+        builder.Property(p => p.UpdatedAt).HasColumnName("updated_at").HasColumnType("datetime").HasDefaultValueSql("CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP").IsRequired();
     }
 }

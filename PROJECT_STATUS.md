@@ -14,8 +14,8 @@
   - [x] **Planning Phase**: Requirements, Branding, UI Policy, Architecture & Master Document Frozen
   - [x] **Stage 1**: Solution, Domain Model, EF Core Configurations & Database Seed Data (`v0.1-foundation`)
   - [x] **Stage 2**: Application & Feature APIs (2A through 2K Complete, Master Baseline Tag `v1.0-backend-complete`)
-* **Current Stage Status**: 🟢 **Phase 3A Complete — Frontend Architecture & UI/UX Planning**
-* **Next Planned Stage**: ⏳ **Phase 3B: Design System & Core UI Component Library**
+* **Current Stage Status**: 🟢 **Phase 3A & Phase 3A.5 Complete — Frontend Architecture, UI/UX Planning & Grayscale Wireframes**
+* **Next Planned Stage**: ⏳ **Phase 3B: Design System & Core UI Component Library (Vite + Tailwind + Shadcn/UI)**
 
 ---
 
@@ -40,27 +40,27 @@
 - **Stage 2K**: Dashboard Analytics & Reporting APIs (Executive KPI summary, low-stock alerts, formatted recent activity timeline). Tagged `v0.95-dashboard-module`.
 - **BACKEND MASTER FREEZE**: Full regression suite verified, documentation synchronized, zero build warnings/errors. Tagged **`v1.0-backend-complete`**.
 
-### 🔹 Phase 3A — Frontend Architecture & UI/UX Planning
-- **Stack Selection**: Vite + React 18 + TypeScript 5 + Tailwind CSS 3.4 + React Router 6 + TanStack Query 5 + Axios + React Hook Form + Zod + Zustand + Lucide React.
-- **Architecture & Directory Structure**: Designed modular `frontend/src/` hierarchy (`app`, `components`, `features`, `hooks`, `layouts`, `services`, `store`, `types`).
-- **Layout Architecture**: Designed `AdminLayout` (left sidebar drawer, top navigation header, breadcrumbs, user profile, footer) and `PublicLayout` (corporate header, navigation links, emergency contact pill, TRN tax footer).
-- **Authentication & Security Strategy**: JWT token stored in `localStorage` + Zustand `useAuthStore`, Axios request interceptor adding `Bearer <token>`, `ProtectedRoute` guard, and 401 response interceptor for session expiration handling.
-- **Design System Palette**: MAGNAVOLT Primary Navy `#1D293B`, Accent Orange `#E09C47`, Dark Slate `#334155`, Light Surface `#F8FAFC`, Emerald `#10B981`, Red `#EF4444`.
-- **Page Inventory**: Mapped 11 Admin pages and 5 Public Website pages to existing frozen backend APIs.
-- **Reusable Component Registry**: Defined 15 atomic design system components (`DataTable`, `SearchBar`, `FilterPanel`, `StatusBadge`, `StatCard`, `ConfirmationDialog`, `PageHeader`, `PDFPreviewButton`, `WhatsAppButton`, `EmailButton`, `EmptyState`, `LoadingSpinner`, `Pagination`, etc.).
-- **Frontend Roadmap**: Established 11 sequential implementation stages (Phase 3B through Phase 3L).
+### 🔹 Phase 3A & 3A.5 — Frontend Architecture, UI/UX Planning & Wireframes
+- **Stack Selection**: Vite + React 18 + TypeScript 5 + Tailwind CSS 3.4 + Shadcn/UI Primitives + React Router 6 + TanStack Query 5 + Axios + React Hook Form + Zod + Zustand + Lucide React.
+- **Modules Covered**: Added Customers (`/admin/customers`), Companies (`/admin/companies`), and Equipment Fleet (`/admin/equipment`) modules.
+- **Error Boundaries**: Added `/404`, `/403`, and `/500` error boundary pages.
+- **Global Toast System**: Centralized toast notification provider for Success, Warning, Error, Info.
+- **Skeleton Screen Loaders**: Replaced raw spinners with smooth skeleton screen shimmer loaders (`SkeletonCard`, `SkeletonTable`).
+- **Unsaved Changes Navigation Guard**: Added `useUnsavedChanges` hook protecting uncommitted form edits.
+- **Theme Token Extensibility**: CSS custom properties configured for future dark mode support.
+- **Wireframes Specification**: Created `docs/FRONTEND_WIREFRAMES.md` with ASCII layouts for Login, Dashboard, Service Requests, Quotation Engine, Public Landing Page, and Ticket Tracker.
 
 ---
 
 ## 🏛️ Architecture & Readiness Status
 
 * **Backend Baseline**: 🟢 **Frozen & Certified — `v1.0-backend-complete`** (`0 Errors, 0 Warnings`).
-* **Frontend Planning**: 🟢 **100% Complete** (`docs/FRONTEND_ARCHITECTURE.md` and `docs/FRONTEND_ROADMAP.md` created).
+* **Frontend Planning**: 🟢 **100% Complete** (`docs/FRONTEND_ARCHITECTURE.md`, `docs/FRONTEND_ROADMAP.md`, `docs/FRONTEND_WIREFRAMES.md`).
 * **Git Baseline**: 🟢 **Pass** (Branch `main`, working tree clean, synced with `origin/main`).
 
 ---
 
 ## 🔒 Baseline Governance
-- **Source of Truth**: `docs/PROJECT_MASTER.md`, `docs/FRONTEND_ARCHITECTURE.md`, `docs/FRONTEND_ROADMAP.md`
+- **Source of Truth**: `docs/PROJECT_MASTER.md`, `docs/FRONTEND_ARCHITECTURE.md`, `docs/FRONTEND_ROADMAP.md`, `docs/FRONTEND_WIREFRAMES.md`
 - **Branding Tokens**: Primary Navy `#1D293B`, Accent Orange `#E09C47`, White `#FFFFFE`
 - **UI Policy**: Visual inspiration from Figma exports (`docs/ui/figma/*`); business logic strictly defined by backend REST APIs.

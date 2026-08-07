@@ -1,4 +1,4 @@
-# MAGNAVOLT Technical Services Platform — Frontend Architecture Specification
+# MAGNAVOLT Technical Services Platform — Frontend Architecture Specification (Refined)
 
 **Company:** MAGNAVOLT TECHNICAL SERVICES L.L.C - S.P.C (UAE)  
 **Backend API Baseline:** Frozen at `v1.0-backend-complete` (`http://localhost:5042`)  
@@ -16,12 +16,13 @@ The MAGNAVOLT Frontend Application is engineered as a high-performance Single Pa
 | **React** | `^18.x` | UI Framework | Component-driven architecture, robust ecosystem, declarative UI rendering. |
 | **TypeScript** | `^5.x` | Type Safety | End-to-end type safety matching backend C# DTOs, catching runtime errors early. |
 | **Tailwind CSS** | `^3.4` | Styling Engine | Utility-first styling with zero-runtime overhead, enabling consistent B2B branding. |
-| **React Router** | `^6.x` | Client Routing | Declarative nested routing, layout isolation, protected route guards. |
+| **Shadcn/UI** | Latest Primitives | Base UI Component Engine | Accessible, unstyled Radix primitives (Dialog, DropdownMenu, Tabs, Select, Form) styled via Tailwind. |
+| **React Router** | `^6.x` | Client Routing | Declarative nested routing, layout isolation, protected route guards, 404/403/500 error boundaries. |
 | **TanStack Query** | `^5.x` | Server State Management | Automated caching, background refetching, mutation management, optimistic updates. |
 | **Axios** | `^1.6` | HTTP Client | Centralized request/response interceptors, automatic JWT bearer injection, 401 handling. |
 | **React Hook Form** | `^7.x` | Form Management | Uncontrolled form handling for high performance, zero unnecessary re-renders. |
 | **Zod** | `^3.x` | Schema Validation | Type-safe form validation matching backend DTO constraints. |
-| **Zustand** | `^4.x` | Global Client State | Lightweight state management for Auth tokens, user profiles, and sidebar toggles. |
+| **Zustand** | `^4.x` | Global Client State | Lightweight state management for Auth tokens, Toast notifications, UI drawer toggles. |
 | **Lucide React** | `^0.x` | Iconography System | Modern, crisp SVG icons tailored for technical services and administrative dashboards. |
 
 ---
@@ -41,24 +42,28 @@ frontend/
 │   │   └── providers.tsx
 │   ├── assets/                   # Static branding images, icons & fonts
 │   ├── components/               # Atomic reusable UI design system components
-│   │   ├── ui/
+│   │   ├── ui/                   # Shadcn/UI accessible primitives + MAGNAVOLT tokens
 │   │   │   ├── Button.tsx
 │   │   │   ├── Input.tsx
 │   │   │   ├── Card.tsx
-│   │   │   ├── Modal.tsx
+│   │   │   ├── Dialog.tsx
+│   │   │   ├── DropdownMenu.tsx
+│   │   │   ├── Select.tsx
 │   │   │   ├── StatusBadge.tsx
 │   │   │   ├── StatCard.tsx
 │   │   │   ├── DataTable.tsx
 │   │   │   ├── SearchBar.tsx
 │   │   │   ├── FilterPanel.tsx
+│   │   │   ├── SkeletonCard.tsx
+│   │   │   ├── SkeletonTable.tsx
+│   │   │   ├── SkeletonForm.tsx
 │   │   │   ├── EmptyState.tsx
-│   │   │   ├── LoadingSpinner.tsx
 │   │   │   ├── PDFPreviewButton.tsx
 │   │   │   ├── WhatsAppButton.tsx
 │   │   │   ├── EmailButton.tsx
 │   │   │   └── Pagination.tsx
 │   │   └── feedback/
-│   │       └── Toast.tsx
+│   │       └── ToastContainer.tsx
 │   ├── features/                 # Modular feature domains matching backend modules
 │   │   ├── auth/
 │   │   ├── dashboard/
@@ -67,12 +72,19 @@ frontend/
 │   │   ├── invoices/
 │   │   ├── parts/
 │   │   ├── staff/
+│   │   ├── customers/
+│   │   ├── companies/
+│   │   ├── equipment/
 │   │   └── publicWebsite/
-│   ├── hooks/                    # Reusable custom React hooks
+│   ├── hooks/                    # Custom React hooks (useToast, useUnsavedChanges, useAuth)
 │   ├── layouts/                  # Primary layout wrappers
 │   │   ├── AdminLayout.tsx       # Sidebar, TopNav, Content area, Footer
 │   │   ├── PublicLayout.tsx      # Corporate Header, Navigation, Content, Footer
 │   │   └── AuthLayout.tsx        # Centered auth card container
+│   ├── pages/                    # Route page components
+│   │   ├── admin/
+│   │   ├── public/
+│   │   └── errors/               # Error Boundary Pages (NotFound404, Forbidden403, ServerError500)
 │   ├── services/                 # API service abstractions using Axios
 │   │   ├── apiClient.ts          # Base Axios instance with Bearer token injection
 │   │   ├── authService.ts
@@ -81,12 +93,16 @@ frontend/
 │   │   ├── invoiceService.ts
 │   │   ├── partService.ts
 │   │   ├── staffService.ts
+│   │   ├── customerService.ts
+│   │   ├── companyService.ts
+│   │   ├── equipmentService.ts
 │   │   ├── publicService.ts
 │   │   └── dashboardService.ts
 │   ├── store/                    # Zustand global client state stores
 │   │   ├── useAuthStore.ts
+│   │   ├── useToastStore.ts
 │   │   └── useUiStore.ts
-│   ├── styles/                   # Tailwind directives and custom CSS variables
+│   ├── styles/                   # Tailwind directives and CSS variables (Light/Dark Tokens)
 │   │   └── index.css
 │   └── types/                    # TypeScript interfaces mirroring C# Backend DTOs
 │       ├── auth.types.ts
@@ -95,6 +111,9 @@ frontend/
 │       ├── invoice.types.ts
 │       ├── part.types.ts
 │       ├── staff.types.ts
+│       ├── customer.types.ts
+│       ├── company.types.ts
+│       ├── equipment.types.ts
 │       ├── public.types.ts
 │       └── dashboard.types.ts
 ├── index.html
@@ -110,9 +129,9 @@ frontend/
 
 ### A. Admin Portal Layout (`AdminLayout.tsx`)
 Designed for MAGNAVOLT operational staff and commercial administrators:
-- **Left Sidebar**: Permanent vertical navigation drawer featuring MAGNAVOLT branding logo, navigation items (Dashboard, Service Requests, Quotations, Invoices, Spare Parts, Staff Directory, Activity Logs), and quick status badges. Responsive mobile drawer toggle.
-- **Top Navigation Header**: Breadcrumbs trail, search bar, active user profile pill (`admin@magnavolt.ae`), and Logout button.
-- **Main Content Area**: Dynamic route container (`<Outlet />`) with breadcrumb header, action bar, statistics grid, and responsive data tables.
+- **Left Sidebar**: Permanent vertical navigation drawer featuring MAGNAVOLT branding logo, navigation items (Dashboard, Service Requests, Quotations, Invoices, Spare Parts, Staff Directory, Customers, Companies, Equipment Fleet, Activity Logs), and quick status badges. Responsive mobile drawer toggle.
+- **Top Navigation Header**: Breadcrumb trail, search bar, active user profile pill (`admin@magnavolt.ae`), global notification bell, and Logout button.
+- **Main Content Area**: Dynamic route container (`<Outlet />`) wrapped in Error Boundaries, toast notification container, and skeleton loading fallbacks.
 - **Footer**: Legal copyright (`© 2026 MAGNAVOLT TECHNICAL SERVICES L.L.C - S.P.C`), API version baseline indicator (`v1.0-backend-complete`).
 
 ### B. Public Corporate Website Layout (`PublicLayout.tsx`)
@@ -123,65 +142,35 @@ Designed for commercial customers, hotel laundry managers, and commercial inquir
 
 ---
 
-## 🔐 4. Authentication & Security Flow Architecture
+## 🔐 4. Authentication, Security & Error Handling
 
-```
-                 +-----------------------+
-                 |  Admin Login Page     |
-                 +-----------+-----------+
-                             |
-                             v
-                 +-----------------------+
-                 | POST /api/auth/login  |
-                 +-----------+-----------+
-                             |
-                   Success (JWT Token)
-                             |
-                             v
-                 +-----------------------+
-                 | Save JWT & User Info  |
-                 | to Zustand & Storage  |
-                 +-----------+-----------+
-                             |
-            +----------------+----------------+
-            |                                 |
-            v                                 v
-+-----------------------+         +-----------------------+
-| Interceptor Injects   |         | Protected Route Guard |
-| Bearer <token>        |         | Redirects if No Token |
-+-----------------------+         +-----------------------+
-            |
-            v
-  On 401 Unauthorized Response
-            |
-            v
-+-----------------------+
-| Clear Session &       |
-| Redirect to /login    |
-+-----------------------+
-```
-
-1. **JWT Storage**: JWT token stored in `localStorage` for session persistence and mirrored in Zustand `useAuthStore` for fast access.
-2. **Axios Interceptor**: Outgoing requests automatically append `Authorization: Bearer <token>`.
+1. **JWT Storage Architecture**:
+   - **Phase 1 MVP**: JWT token stored in `localStorage` + Zustand `useAuthStore` for fast client-side session access.
+   - **Phase 2 Production Note**: Roadmap specifies transition to HttpOnly SameSite secure cookies with in-memory access token + refresh token mechanism.
+2. **Axios Interceptors**: Outgoing requests automatically append `Authorization: Bearer <token>`. Response interceptors catch `401 Unauthorized` (triggers auto-logout) and `500 Server Error` (triggers global error toast).
 3. **Protected Route Component (`ProtectedRoute.tsx`)**: Wraps admin routes. Checks `isAuthenticated` status; redirects unauthorized users to `/login` with return URL memory.
-4. **401 Interceptor**: Response interceptor catches `401 Unauthorized` responses (expired token) and automatically purges state and redirects to `/login`.
+4. **Dedicated Error Route Pages**:
+   - `/404` (`NotFound.tsx`): Friendly page for non-existent routes.
+   - `/403` (`Forbidden.tsx`): Access denied page for unauthorized role actions.
+   - `/500` (`ServerError.tsx`): Catch-all error boundary page for runtime crashes.
+5. **Unsaved Changes Navigation Guard (`useUnsavedChanges`)**:
+   - Protects active form modals, quotation line-item edits, and ticket status forms. Prompts user before discarding uncommitted changes.
 
 ---
 
-## 🎨 5. Design System & B2B Commercial Palette
+## 🎨 5. Design System, Theme Tokens & Shadcn/UI Integration
 
-Tailored specifically for industrial engineering and UAE commercial technical services:
+Adopt **Shadcn/UI** accessible primitives as base building blocks, styled using MAGNAVOLT CSS custom properties for seamless light and future dark mode support:
 
-```
-┌─────────────────────────────────────────────────────────────────────────┐
-│                          MAGNAVOLT COLOR PALETTE                        │
-├──────────────────────┬─────────────────────────┬────────────────────────┤
-│ Primary Navy         │ Accent Orange           │ Slate Dark             │
-│ #1D293B (Tailwind 900)│ #E09C47 (Tailwind 500)  │ #334155 (Tailwind 700) │
-├──────────────────────┼─────────────────────────┼────────────────────────┤
-│ Surface Background   │ Border Gray             │ Success Green          │
-│ #F8FAFC (Tailwind 50)│ #E2E8F0 (Tailwind 200)  │ #10B981 (Emerald 500)  │
-└──────────────────────┴─────────────────────────┴────────────────────────┘
+```css
+:root {
+  --background: 210 40% 98%;      /* Light Surface #F8FAFC */
+  --foreground: 215 25% 12%;      /* Primary Navy #1D293B */
+  --primary: 215 25% 12%;         /* Primary Navy #1D293B */
+  --primary-accent: 33 72% 57%;   /* Accent Orange #E09C47 */
+  --card: 0 0% 100%;              /* White #FFFFFF */
+  --border: 214 32% 91%;          /* Border Gray #E2E8F0 */
+}
 ```
 
 ### Component Design Tokens
@@ -192,7 +181,6 @@ Tailored specifically for industrial engineering and UAE commercial technical se
   - `InspectionRequired` / `Sent`: Soft Blue (`bg-blue-100 text-blue-800`)
   - `Approved` / `Paid` / `InStock`: Soft Emerald (`bg-emerald-100 text-emerald-800`)
   - `Emergency` / `Overdue` / `OutOfStock`: Soft Red (`bg-red-100 text-red-800`)
-- **Typography**: Inter / Roboto font family. Headers `font-bold text-slate-900`, Body `text-slate-700`.
 
 ---
 

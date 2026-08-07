@@ -315,10 +315,10 @@ Step 11: Public Website APIs & Ticket Tracker (/api/public/*) [COMPLETED ✅ - v
 Step 12: Dashboard Analytics & Operational Reporting [COMPLETED ✅ - v0.95-dashboard-module]
    │
    ▼
-Step 13: Phase 3A — Frontend Architecture & UI/UX Planning [COMPLETED ✅ - docs/FRONTEND_ARCHITECTURE.md]
+Step 13: Phase 3A & 3A.5 — Frontend Architecture, UI/UX Planning & Wireframes [COMPLETED ✅ - docs/FRONTEND_WIREFRAMES.md]
    │
    ▼
-Step 14: Phase 3B-3L — Admin & Corporate React Frontend Applications [PENDING ⏳]
+Step 14: Phase 3B-3L — Admin & Corporate React Frontend Applications (Vite + Tailwind + Shadcn/UI) [PENDING ⏳]
    │
    ▼
 Step 15: Docker Containerization, Nginx SSL, & GCP Deployment [PENDING ⏳]

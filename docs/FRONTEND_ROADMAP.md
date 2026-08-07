@@ -1,4 +1,4 @@
-# MAGNAVOLT Technical Services Platform — Frontend Implementation Roadmap
+# MAGNAVOLT Technical Services Platform — Frontend Implementation Roadmap (Refined)
 
 **Company:** MAGNAVOLT TECHNICAL SERVICES L.L.C - S.P.C (UAE)  
 **Backend API Baseline:** Frozen at `v1.0-backend-complete` (`http://localhost:5042`)  
@@ -13,7 +13,7 @@
 | Page Route | Page Purpose | Primary User Actions | Backend APIs Consumed | Key UI Components |
 | :--- | :--- | :--- | :--- | :--- |
 | `/login` | Staff Authentication | Submit login credentials, toggle password visibility | `POST /api/auth/login` | Card, Input, Button, Toast |
-| `/admin/dashboard` | Commercial Executive Overview | View KPIs, low stock alerts, recent activity feed | `GET /api/dashboard/summary`<br/>`GET /api/dashboard/low-stock`<br/>`GET /api/dashboard/recent-activity` | StatCard, DataTable, ActivityTimeline, StatusBadge |
+| `/admin/dashboard` | Commercial Executive Overview | View KPIs, low stock alerts, recent activity feed | `GET /api/dashboard/summary`<br/>`GET /api/dashboard/low-stock`<br/>`GET /api/dashboard/recent-activity` | StatCard, DataTable, ActivityTimeline, StatusBadge, SkeletonCard |
 | `/admin/servicerequests` | Service Request Management | Create ticket, filter status, assign staff, update status | `GET /api/servicerequests`<br/>`POST /api/servicerequests`<br/>`PATCH /api/servicerequests/{id}/status`<br/>`PATCH /api/servicerequests/{id}/assign-staff` | DataTable, FilterPanel, SearchBar, StatusBadge, Modal, Select |
 | `/admin/servicerequests/:id` | Service Request Detail | View complete ticket ledger, assigned staff, equipment info | `GET /api/servicerequests/{id}` | Card, StatusBadge, StaffAssignSelect, CreateQuotationButton |
 | `/admin/quotations` | Commercial Quotation Engine | Create quotation, view revisions, download PDF, share via Email/WhatsApp | `GET /api/quotations`<br/>`POST /api/quotations`<br/>`PATCH /api/quotations/{id}/status`<br/>`POST /api/quotations/{id}/revise`<br/>`GET /api/quotations/{id}/pdf`<br/>`POST /api/quotations/{id}/send-email`<br/>`GET /api/quotations/{id}/whatsapp-url` | DataTable, PDFPreviewButton, EmailButton, WhatsAppButton, ReviseModal |
@@ -22,7 +22,13 @@
 | `/admin/invoices/:id` | Invoice Detail Snapshot | View 100% immutable invoice snapshot, payment terms, status update | `GET /api/invoices/{id}` | Card, LineItemsTable, StatusUpdateModal, PDFPreviewButton |
 | `/admin/parts` | Spare Parts Inventory | View catalog, adjust stock, soft delete part, add new part | `GET /api/parts`<br/>`POST /api/parts`<br/>`PUT /api/parts/{id}`<br/>`PATCH /api/parts/{id}/stock`<br/>`DELETE /api/parts/{id}` | DataTable, SearchBar, StockAdjustmentModal, SoftDeleteDialog |
 | `/admin/staff` | Staff Directory & Dispatch | View staff, expertise tags, remarks, create/update staff, soft delete | `GET /api/staff`<br/>`POST /api/staff`<br/>`PUT /api/staff/{id}`<br/>`DELETE /api/staff/{id}` | DataTable, SearchBar, TagInput, StaffModal, SoftDeleteDialog |
+| `/admin/customers` | Customer Directory | View customer profiles, contact phone/email, linked company | `GET /api/servicerequests` (Derived) | DataTable, SearchBar, CustomerCard |
+| `/admin/companies` | Commercial Accounts | View commercial account accounts, TRN tax number, trade license | `GET /api/public/company` | DataTable, SearchBar, CompanyCard |
+| `/admin/equipment` | Machinery Fleet Ledger | View commercial equipment fleet units, brand, model, serial numbers | `GET /api/servicerequests` (Derived) | DataTable, SearchBar, EquipmentCard |
 | `/admin/auditlogs` | Audit Log History | View platform audit activity feed | `GET /api/dashboard/recent-activity?limit=50` | DataTable, ActivityFeed, SearchBar |
+| `/404` | Not Found Error Page | Route fallback error boundary | None | ErrorCard, BackButton |
+| `/403` | Forbidden Access | Unauthorized access boundary | None | ErrorCard, BackButton |
+| `/500` | Server Error Page | Application crash boundary | None | ErrorCard, ResetButton |
 
 ---
 
@@ -38,7 +44,7 @@
 
 ---
 
-## 🧱 2. Reusable UI Component Registry
+## 🧱 2. Reusable UI Component Registry (Shadcn/UI Base)
 
 1. **`DataTable`**: Generic sortable, paginated table component with column definitions and action menus.
 2. **`SearchBar`**: Debounced search input component.
@@ -50,22 +56,27 @@
 8. **`PDFPreviewButton`**: Button triggering QuestPDF download in new tab or binary blob download.
 9. **`WhatsAppButton`**: Button calling `GET whatsapp-url` and launching `https://wa.me/...`.
 10. **`EmailButton`**: Modal button prompting optional override email/notes and calling `POST send-email`.
-11. **`EmptyState`**: Friendly placeholder graphic for empty lists or search results.
-12. **`LoadingSpinner`**: Standardized loading spinner and skeleton screen loaders.
-13. **`Pagination`**: Page selection and page size dropdown navigation.
+11. **`ToastContainer`**: Global notification toast provider supporting `Success`, `Warning`, `Error`, `Info`.
+12. **`SkeletonCard` / `SkeletonTable`**: Smooth skeleton screen shimmer loaders replacing raw spinners.
+13. **`UnsavedChangesGuard`**: Navigation prompt dialog warning users before discarding unsaved form edits.
+14. **`Pagination`**: Page selection and page size dropdown navigation.
+15. **`Breadcrumb`**: Responsive navigation location path hierarchy.
 
 ---
 
-## 🚀 3. Frontend Implementation Roadmap (Stages 3B ➔ 3L)
+## 🚀 3. Master Frontend Roadmap (Phase 3A.5 ➔ Phase 3L)
 
 ```
-Phase 3B: Design System & Core UI Library
+Phase 3A.5: UI Wireframes Specification (Grayscale Layout Drawings)
+   │
+   ▼
+Phase 3B: Design System & Core UI Library Setup (Tailwind, Shadcn/UI primitives, Design Tokens)
    │
    ▼
 Phase 3C: Authentication UI & Protected Route Guard
    │
    ▼
-Phase 3D: Admin Layout Architecture (Sidebar, TopNav, Breadcrumbs)
+Phase 3D: Admin Layout Architecture (Sidebar, TopNav, Error Boundaries, Toast System)
    │
    ▼
 Phase 3E: Dashboard Analytics Module
@@ -83,24 +94,11 @@ Phase 3H: Invoice Billing Engine Module (Immutable Snapshots, PDF/Email/WhatsApp
 Phase 3I: Spare Parts Catalog & Inventory Management Module
    │
    ▼
-Phase 3J: Staff Directory & Technician Quick Dispatch Module
+Phase 3J: Staff Directory, Customer Management & Equipment Fleet Modules
    │
    ▼
-Phase 3K: Public Corporate Website Pages (Catalog, Tracker, Inquiry Form)
+Phase 3K: Public Corporate Website Pages (Catalog, Tracker, Booking Form, Contact)
    │
    ▼
 Phase 3L: End-to-End Integration Testing, Responsive Polish & Final Launch
 ```
-
-### Stage Breakdown Description
-- **Phase 3B (Design System)**: Setup Tailwind config, color variables, base typography, and atomic UI components (`Button`, `Input`, `Card`, `StatusBadge`, `Modal`).
-- **Phase 3C (Authentication UI)**: Implement `/login` page, Zustand `useAuthStore`, Axios interceptors, and `ProtectedRoute` guard.
-- **Phase 3D (Admin Layout)**: Build responsive `AdminLayout` (Sidebar, TopNav Header, Mobile Drawer, Breadcrumbs).
-- **Phase 3E (Dashboard)**: Build `/admin/dashboard` connecting `GET /api/dashboard/summary`, `low-stock`, and `recent-activity`.
-- **Phase 3F (Service Requests)**: Build `/admin/servicerequests` ticket list, detail view, staff assignment modal, and status transition pipeline.
-- **Phase 3G (Quotations)**: Build `/admin/quotations` engine, line item calculator, revision workflow (`R1`), PDF download, and Email/WhatsApp sharing.
-- **Phase 3H (Invoices)**: Build `/admin/invoices` billing module, snapshot generator from approved quotations, payment status updater, and PDF/Email/WhatsApp sharing.
-- **Phase 3I (Spare Parts)**: Build `/admin/parts` inventory management, search filters, stock adjustment modal, and soft-delete confirmation.
-- **Phase 3J (Staff Directory)**: Build `/admin/staff` directory, expertise tags management, and technician assignment.
-- **Phase 3K (Public Website)**: Build public corporate pages (`/`, `/parts`, `/track`, `/book`, `/contact`) consuming `/api/public/*` endpoints.
-- **Phase 3L (Polish & Launch)**: Comprehensive cross-browser testing, mobile responsiveness verification, loading state optimization, and final deployment release.

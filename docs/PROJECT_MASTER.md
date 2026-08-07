@@ -157,7 +157,7 @@ The initial delivery of Option 1 includes the following fully specified lean mod
 4. **Company Account Management Module**: Client business accounts, UAE Trade License numbers, and 15-digit TRN tax number records (`FR-007`–`FR-008A`).
 5. **Equipment Inventory & Service History Module**: Registered machinery unit profiles with brand, model, serial number (`FR-009`), and unit-level chronological maintenance history timeline drawers (`FR-010A`).
 6. **Service Request Lifecycle Module**: Online request capture, priority tags (`Low`, `Normal`, `High`, `Emergency`), status transitions (`Pending Review` → `Inspection Required` → `Quoted` → `In Progress` → `On Hold` → `Completed`), and timestamp logging (`closed_at`).
-7. **Quotation Generator Engine**: Quotation builder supporting line item binding from the Master Spare Parts Catalog OR custom free-text items, automatic subtotal, optional 5% UAE VAT, AED grand totals, revision chaining (`parent_quotation_id`), and official PDF document compilation.
+7. **Quotation Generator Engine**: Quotation builder supporting line item binding from the Master Spare Parts Catalog OR custom free-text items, automatic subtotal, discount AED calculations, AED grand totals, revision chaining (`parent_quotation_id`), and official PDF document compilation.
 8. **Invoice Generator Engine**: Automated locked PDF invoice creation from approved quotes with payment terms (`Net 30 Days`).
 9. **Semi-Automated WhatsApp Web Dispatch Workflow**:
    1. System automatically generates quotation/invoice records.

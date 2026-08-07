@@ -24,7 +24,7 @@ The purpose of this project is to implement an integrated, dual-part digital pla
 ## 2. Business Objectives
 
 * **Digitize Service Management**: Replace paper job sheets with a 6-state digital lifecycle engine (`Pending Review` → `Inspection Required` → `Quoted` → `In Progress` → `On Hold` → `Completed`).
-* **Accelerate Sales & Billing**: Enable rapid creation of official PDF quotations and locked invoices with 5% UAE VAT calculations and AED totals.
+* **Accelerate Sales & Billing**: Enable rapid creation of official PDF quotations and locked invoices in AED totals.
 * **Enable Direct WhatsApp E-Commerce**: Allow UAE hotel operators and commercial laundries to browse spare parts and click to generate pre-filled WhatsApp Web order requests.
 * **Provide Instant Client Tracking**: Allow clients to check job status using their Reference Code (`SR-YYYY-XXXX`) and Phone Number without authenticating.
 * **Establish a Lean, High-Yield Foundation**: Build a minimal, reliable Phase 1 core while deferring complex automation, custom CMS editors, and command palettes to Phase 2.
@@ -39,7 +39,7 @@ The purpose of this project is to implement an integrated, dual-part digital pla
 * **Customer & Company Management**: Customer contacts linked to multiple company accounts (`1 Contact` ↔ `N Companies`), TRN 15-digit tax number storage, soft-delete archiving.
 * **Equipment Inventory**: Machinery unit profiles (brand, model, serial number) and unit maintenance history timeline drawers.
 * **Service Request Lifecycle Engine**: 6-state workflow, priority tags, timestamp logging (`closed_at`).
-* **Quotation & Invoice Engine**: Dual line-item binding (Catalog Parts FK OR Custom Free-Text), 5% UAE VAT, revision chaining, official PDF compilation, and WhatsApp Web click-to-send dispatch links.
+* **Quotation & Invoice Engine**: Dual line-item binding (Catalog Parts FK OR Custom Free-Text), commercial pricing calculations, revision chaining, official PDF compilation, and WhatsApp Web click-to-send dispatch links.
 * **Staff Directory & Dispatch**: Admin list of staff expertise with instant call and WhatsApp dispatch action buttons.
 * **Targeted Status-Transition Audit Logging**: Explicit logging of critical status changes in business event logs.
 

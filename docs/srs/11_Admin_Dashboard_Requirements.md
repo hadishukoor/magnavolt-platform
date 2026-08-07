@@ -53,7 +53,7 @@ The Admin Dashboard provides internal operational management capabilities for Ma
 * Master request table, priority badges, 6-state transition action buttons (`Pending Review` → `Inspection Required` → `Quoted` → `In Progress` → `On Hold` → `Completed`), and timestamp logging.
 
 ### 2.6 `ADM-VW-006`: Quotation Generator View (`FR-015`–`FR-018`)
-* Quotation builder modal, line-item table (Catalog Spare Parts FK OR Custom Free-Text), 5% UAE VAT toggle, parent revision chaining (`parent_quotation_id`), and official PDF document compilation.
+* Quotation builder modal, line-item table (Catalog Spare Parts FK OR Custom Free-Text), commercial discount AED input, parent revision chaining (`parent_quotation_id`), and official PDF document compilation.
 
 ### 2.7 `ADM-VW-007`: Invoice Generator & Semi-Automated WhatsApp Dispatch View (`FR-019`, `FR-019A`)
 * **Locked PDF Invoice Generation**: Compiles locked invoice PDF from approved quotation with payment terms (`Net 30 Days`).

@@ -57,7 +57,7 @@
 
 ### Module 7: Digital Quotations & Invoicing
 * **`FR-015`**: The system shall compile digital quotations with dual line-item binding (Catalog Spare Parts FK OR Custom Free-Text Items).
-* **`FR-016`**: The system shall calculate line item totals, subtotal, optional 5% UAE VAT, and AED grand total.
+* **`FR-016`**: The system shall calculate line item totals, gross subtotal, AED discount, and AED grand total.
 * **`FR-017`**: The system shall support quotation revision chaining via `parent_quotation_id`.
 * **`FR-018`**: The system shall generate official downloadable PDF quotation documents.
 * **`FR-019`**: The system shall generate locked PDF invoices from approved quotations with payment terms (`Net 30 Days`).

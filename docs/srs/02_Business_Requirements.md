@@ -9,7 +9,7 @@
 ## 1. High-Level Business Domain Goals
 
 1. **Service Digitization**: Transition paper-based commercial laundry and kitchen equipment repair requests into a structured 6-state digital lifecycle engine.
-2. **Accelerated Sales & Billing**: Issue official PDF commercial quotations and locked invoices in UAE Dirhams (AED) with optional 5% UAE VAT calculations.
+2. **Accelerated Sales & Billing**: Issue official PDF commercial quotations and locked invoices in UAE Dirhams (AED) with commercial pricing totals.
 3. **WhatsApp E-Commerce**: Provide a public master spare parts catalogue with pre-filled WhatsApp Web click-to-send ordering capabilities.
 4. **Semi-Automated WhatsApp Dispatch**: Automatically prepare quotations, invoices, locked PDF documents, pre-filled WhatsApp messages, and customer phone formatting, launching WhatsApp Web for single-click final administrator dispatch.
 5. **Phase 1 Lean Operational Efficiency**: Establish core operations using right-sized authentication, targeted audit logging, and static public content while deferring complex CMS editors and automated gateways to Phase 2.
@@ -39,7 +39,7 @@
 * **`BR-010`**: The system shall enforce a 6-state lifecycle workflow (`Pending Review` → `Inspection Required` → `Quoted` → `In Progress` → `On Hold` → `Completed`) with transition guard rules, priority tags, and timestamp logging (`closed_at`).
 
 ### Module 6: Commercial Quotations & Invoicing Engine
-* **`BR-011`**: The system shall compile digital quotations with dual line-item binding (Catalog Spare Parts FK OR Custom Free-Text Items), 5% UAE VAT, revision chaining (`parent_quotation_id`), and PDF downloads.
+* **`BR-011`**: The system shall compile digital quotations with dual line-item binding (Catalog Spare Parts FK OR Custom Free-Text Items), commercial pricing calculations, revision chaining (`parent_quotation_id`), and PDF downloads.
 * **`BR-012`**: The system shall generate locked PDF invoices from approved quotations with payment terms (`Net 30 Days`).
 * **`BR-013` (Semi-Automated WhatsApp Dispatch)**: The system shall provide a semi-automated WhatsApp Web click-to-chat workflow where:
   1. System automatically generates quotations and invoices.

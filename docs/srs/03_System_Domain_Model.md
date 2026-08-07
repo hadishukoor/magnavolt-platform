@@ -59,8 +59,8 @@ This document defines the formal **System Domain Model** for the Magnavolt Techn
 * **Key Attributes**: `id`, `reference_code`, `customer_id`, `equipment_id`, `priority`, `status`, `preferred_visit_date`, `problem_description`, `closed_at`.
 
 ### 3.6 Domain Entity 6: `Quotation` & `QuotationItem` (`DM-006`)
-* **Business Purpose**: Commercial pricing estimate with dual line items (Parts FK or Free-Text), 5% UAE VAT, AED totals, and PDF compilation.
-* **Key Attributes**: `quotation_number`, `service_request_id`, `parent_quotation_id`, `subtotal`, `vat_amount`, `grand_total`.
+* **Business Purpose**: Commercial pricing estimate with dual line items (Parts FK or Free-Text), AED totals, and PDF compilation.
+* **Key Attributes**: `quotation_number`, `service_request_id`, `parent_quotation_id`, `subtotal`, `grand_total`.
 
 ### 3.7 Domain Entity 7: `Invoice` & `InvoiceItem` (`DM-007`)
 * **Business Purpose**: Locked billing PDF document generated from an approved quote.

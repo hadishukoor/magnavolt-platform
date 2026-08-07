@@ -19,7 +19,7 @@ This document outlines the phased release strategy for the Magnavolt Technical S
 * 🟢 **Customer & Company Management**: Customer directory, multi-company account linkage (`1 Contact` ↔ `N Companies`), 15-digit TRN tax number records, soft-delete archiving.
 * 🟢 **Equipment Fleet Inventory**: Machinery unit profiles and maintenance history timeline drawer (`vw_equipment_history`).
 * 🟢 **Service Request Lifecycle Engine**: 6-state workflow (`Pending Review` → `Inspection Required` → `Quoted` → `In Progress` → `On Hold` → `Completed`), priority tags, timestamp logging (`closed_at`).
-* 🟢 **Quotation Generator Engine**: Dual line-item binding (Catalog Parts FK OR Custom Free-Text), 5% UAE VAT, revision chaining, and PDF downloads.
+* 🟢 **Quotation Generator Engine**: Dual line-item binding (Catalog Parts FK OR Custom Free-Text), commercial pricing calculations, revision chaining, and PDF downloads.
 * 🟢 **Invoice Generator & WhatsApp Web Dispatch**: Automated locked PDF invoice compilation with payment terms (`Net 30 Days`) and pre-filled WhatsApp Web click-to-send message links.
 * 🟢 **Staff Directory & Dispatch Triggers**: Staff table view with instant call and WhatsApp Web dispatch action triggers.
 * 🟢 **Master Spare Parts Catalogue & WhatsApp E-Commerce**: Public catalogue browsing with pre-filled WhatsApp Web order request links.

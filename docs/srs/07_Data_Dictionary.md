@@ -16,7 +16,7 @@ This Data Dictionary defines all physical entity attributes, data types, nullabi
 3. `users`: Administrative staff login accounts (BCrypt hashed passwords, JWT auth status).
 4. `equipment`: Registered customer machinery units (brand, model, serial number).
 5. `service_requests`: Job tickets with 6-state lifecycle workflow (`Pending Review` → `Completed`).
-6. `quotations`: Commercial pricing estimates with 5% UAE VAT and revision chaining.
+6. `quotations`: Commercial pricing estimates with revision chaining.
 7. `quotation_items`: Child line items supporting spare parts FK or custom free-text items.
 8. `invoices`: Locked billing PDF documents compiled from approved quotations.
 9. `invoice_items`: Locked invoice child line items.
@@ -103,12 +103,10 @@ This Data Dictionary defines all physical entity attributes, data types, nullabi
 | `quotation_number` | `VARCHAR` | 20 | Yes | — | Format `QT-YYYY-XXXX` |
 | `service_request_id`| `BIGINT` | — | Yes | — | Foreign Key → `service_requests.id` |
 | `parent_quotation_id`| `BIGINT` | — | No | `NULL` | Revision chaining FK |
-| `status` | `VARCHAR` | 20 | Yes | `'Draft'` | `Draft`, `Sent`, `Approved`, `Rejected` |
-| `vat_rate` | `DECIMAL` | 5,2 | Yes | `5.00` | 5.00% UAE VAT |
+| `status` | `VARCHAR` | 20 | Yes | `'Draft'` | `Draft`, `Sent`, `Approved`, `Rejected`, `Revised` |
 | `currency_code` | `VARCHAR` | 3 | Yes | `'AED'` | Strictly UAE Dirhams |
-| `subtotal` | `DECIMAL` | 12,2| Yes | `0.00` | Calculated subtotal |
-| `vat_amount` | `DECIMAL` | 12,2| Yes | `0.00` | Calculated VAT amount |
-| `grand_total` | `DECIMAL` | 12,2| Yes | `0.00` | Subtotal + VAT |
+| `subtotal` | `DECIMAL` | 12,2| Yes | `0.00` | Sum of item line totals |
+| `grand_total` | `DECIMAL` | 12,2| Yes | `0.00` | Subtotal − Discount |
 | `created_at` | `DATETIME` | — | Yes | `NOW()` | Audit timestamp |
 | `updated_at` | `DATETIME` | — | Yes | `NOW()` | Audit timestamp |
 
@@ -131,10 +129,8 @@ This Data Dictionary defines all physical entity attributes, data types, nullabi
 | `quotation_id` | `BIGINT` | — | Yes | — | Foreign Key → `quotations.id` |
 | `status` | `VARCHAR` | 20 | Yes | `'Issued'`| `Issued`, `Paid`, `Overdue` |
 | `payment_terms` | `VARCHAR` | 50 | Yes | `'Net 30 Days'`| Fixed payment terms |
-| `vat_rate` | `DECIMAL` | 5,2 | Yes | `5.00` | 5.00% UAE VAT |
 | `currency_code` | `VARCHAR` | 3 | Yes | `'AED'` | Strictly UAE Dirhams |
 | `subtotal` | `DECIMAL` | 12,2| Yes | `0.00` | Locked subtotal |
-| `vat_amount` | `DECIMAL` | 12,2| Yes | `0.00` | Locked VAT amount |
 | `grand_total` | `DECIMAL` | 12,2| Yes | `0.00` | Locked grand total |
 | `issued_at` | `DATETIME` | — | Yes | `NOW()` | PDF issuance timestamp |
 | `created_at` | `DATETIME` | — | Yes | `NOW()` | Audit timestamp |

@@ -63,7 +63,18 @@ Before implementing any React page component in Phase 3D onwards, the following 
 ### 🎨 Page Design Review: [Page Name]
 - **Design Reference Used**: [Filename from Index]
 - **Target Route**: `/admin/...` or `/...`
-- **Matching Level**: 95–100%
+- **Matching Level Target**: 95–100%
 - **Additional UI Added**: [List any API-required controls, e.g. status transition buttons, export triggers]
 - **Design Rationale**: [Explanation of how additional controls preserve original design language]
 ```
+
+---
+
+## 🏛️ Permanent Design Governance Rules
+
+1. **Single Source of Truth**: All layouts, spacing, typography, colors, borders, cards, and tables MUST be built directly from `docs/DESIGN_REFERENCE_INDEX.md`. No generic dashboard templates.
+2. **Immediate Correction Guard**: If any previously built page falls below ~95% visual fidelity with its approved Figma mockup, development stops immediately to refactor that page before moving forward.
+3. **Cohesive Design Language**: New controls required by backend APIs must adopt existing MAGNAVOLT design tokens (`#1D293B`, `#E09C47`, `#334155`, `#F8FAFC`) so they appear natively designed as part of the original mockup.
+4. **Mandatory Visual QA**: Phase completion requires 0 build errors, 0 linter errors, 0 TypeScript errors, clean responsive alignment, and visual match verification.
+5. **Documentation Synchronization**: All 5 core docs (`DESIGN_REFERENCE_INDEX.md`, `FRONTEND_ARCHITECTURE.md`, `FRONTEND_ROADMAP.md`, `FRONTEND_WIREFRAMES.md`, `PROJECT_STATUS.md`) must stay 100% synchronized.
+

@@ -1,16 +1,17 @@
-using Microsoft.EntityFrameworkCore;
-using Magnavolt.Infrastructure.Data;
+using Magnavolt.Api.Middleware;
+using Magnavolt.Application;
+using Magnavolt.Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Register MagnavoltDbContext with Pomelo MySQL Provider (Explicit MySQL 8.0 server version for design-time safety)
-var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
-    ?? "Server=localhost;Port=3306;Database=magnavolt_db;User=root;Password=;";
-
-builder.Services.AddDbContext<MagnavoltDbContext>(options =>
-    options.UseMySql(connectionString, new MySqlServerVersion(new Version(8, 0, 36))));
+// Register Layered Dependency Injection Modules
+builder.Services.AddApplication();
+builder.Services.AddInfrastructure(builder.Configuration);
 
 var app = builder.Build();
+
+// Configure Middleware Pipeline
+app.UseMiddleware<GlobalExceptionMiddleware>();
 
 app.MapGet("/", () => "MAGNAVOLT API Host Running");
 

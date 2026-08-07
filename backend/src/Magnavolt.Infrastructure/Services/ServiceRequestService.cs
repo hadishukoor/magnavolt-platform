@@ -1,0 +1,160 @@
+using Microsoft.EntityFrameworkCore;
+using Magnavolt.Application.Common.Interfaces;
+using Magnavolt.Application.Common.Models;
+using Magnavolt.Application.ServiceRequests;
+using Magnavolt.Core.Entities;
+using Magnavolt.Core.Enums;
+using Magnavolt.Infrastructure.Data;
+
+namespace Magnavolt.Infrastructure.Services;
+
+public class ServiceRequestService : IServiceRequestService
+{
+    private readonly MagnavoltDbContext _dbContext;
+
+    public ServiceRequestService(MagnavoltDbContext dbContext)
+    {
+        _dbContext = dbContext;
+    }
+
+    public async Task<Result<ServiceRequestDto>> CreateAsync(CreateServiceRequestDto request, CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(request.ProblemDescription))
+        {
+            return Result.Failure<ServiceRequestDto>(new Error("ServiceRequest.InvalidData", "Problem description is required."));
+        }
+
+        var customer = await _dbContext.Customers
+            .Include(c => c.Company)
+            .FirstOrDefaultAsync(c => c.Id == request.CustomerId && !c.IsArchived, cancellationToken);
+
+        if (customer is null)
+        {
+            return Result.Failure<ServiceRequestDto>(new Error("ServiceRequest.CustomerNotFound", $"Customer with ID {request.CustomerId} was not found."));
+        }
+
+        Equipment? equipment = null;
+        if (request.EquipmentId.HasValue)
+        {
+            equipment = await _dbContext.Equipment
+                .FirstOrDefaultAsync(e => e.Id == request.EquipmentId.Value && !e.IsArchived, cancellationToken);
+
+            if (equipment is null)
+            {
+                return Result.Failure<ServiceRequestDto>(new Error("ServiceRequest.EquipmentNotFound", $"Equipment with ID {request.EquipmentId.Value} was not found."));
+            }
+        }
+
+        var currentYear = DateTime.UtcNow.Year;
+        var countThisYear = await _dbContext.ServiceRequests
+            .CountAsync(sr => sr.CreatedAt.Year == currentYear, cancellationToken);
+
+        var referenceCode = $"SR-{currentYear}-{(countThisYear + 1):D4}";
+
+        var serviceRequest = new ServiceRequest
+        {
+            ReferenceCode = referenceCode,
+            CustomerId = customer.Id,
+            EquipmentId = equipment?.Id,
+            Priority = request.Priority,
+            Status = ServiceRequestStatus.PendingReview,
+            PreferredVisitDate = request.PreferredVisitDate,
+            ProblemDescription = request.ProblemDescription,
+            CreatedAt = DateTime.UtcNow,
+            UpdatedAt = DateTime.UtcNow
+        };
+
+        _dbContext.ServiceRequests.Add(serviceRequest);
+        await _dbContext.SaveChangesAsync(cancellationToken);
+
+        var dto = MapToDto(serviceRequest, customer, equipment);
+        return Result.Success(dto);
+    }
+
+    public async Task<Result<ServiceRequestDto>> GetByIdAsync(long id, CancellationToken cancellationToken = default)
+    {
+        var sr = await _dbContext.ServiceRequests
+            .AsNoTracking()
+            .Include(s => s.Customer)
+                .ThenInclude(c => c.Company)
+            .Include(s => s.Equipment)
+            .FirstOrDefaultAsync(s => s.Id == id, cancellationToken);
+
+        if (sr is null)
+        {
+            return Result.Failure<ServiceRequestDto>(new Error("ServiceRequest.NotFound", $"Service Request with ID {id} was not found."));
+        }
+
+        return Result.Success(MapToDto(sr, sr.Customer, sr.Equipment));
+    }
+
+    public async Task<Result<IReadOnlyList<ServiceRequestDto>>> GetAllAsync(CancellationToken cancellationToken = default)
+    {
+        var requests = await _dbContext.ServiceRequests
+            .AsNoTracking()
+            .Include(s => s.Customer)
+                .ThenInclude(c => c.Company)
+            .Include(s => s.Equipment)
+            .OrderByDescending(s => s.CreatedAt)
+            .ToListAsync(cancellationToken);
+
+        var dtos = requests.Select(sr => MapToDto(sr, sr.Customer, sr.Equipment)).ToList();
+        return Result.Success<IReadOnlyList<ServiceRequestDto>>(dtos);
+    }
+
+    public async Task<Result<ServiceRequestDto>> UpdateStatusAsync(long id, UpdateServiceRequestStatusDto request, CancellationToken cancellationToken = default)
+    {
+        var sr = await _dbContext.ServiceRequests
+            .Include(s => s.Customer)
+                .ThenInclude(c => c.Company)
+            .Include(s => s.Equipment)
+            .FirstOrDefaultAsync(s => s.Id == id, cancellationToken);
+
+        if (sr is null)
+        {
+            return Result.Failure<ServiceRequestDto>(new Error("ServiceRequest.NotFound", $"Service Request with ID {id} was not found."));
+        }
+
+        // Validate Lifecycle Transitions
+        if (sr.Status == ServiceRequestStatus.Completed && request.Status != ServiceRequestStatus.Completed)
+        {
+            return Result.Failure<ServiceRequestDto>(new Error("ServiceRequest.InvalidStatusTransition", "Completed service requests cannot be reverted to an earlier state."));
+        }
+
+        sr.Status = request.Status;
+        sr.UpdatedAt = DateTime.UtcNow;
+
+        if (request.Status == ServiceRequestStatus.Completed)
+        {
+            sr.ClosedAt = request.ClosedAt ?? DateTime.UtcNow;
+        }
+
+        await _dbContext.SaveChangesAsync(cancellationToken);
+
+        return Result.Success(MapToDto(sr, sr.Customer, sr.Equipment));
+    }
+
+    private static ServiceRequestDto MapToDto(ServiceRequest sr, Customer customer, Equipment? equipment)
+    {
+        var customerName = $"{customer.FirstName} {customer.LastName}";
+        var companyName = customer.Company?.CompanyName;
+        var equipmentSummary = equipment != null ? $"{equipment.Brand} {equipment.Model} ({equipment.SerialNumber})" : null;
+
+        return new ServiceRequestDto(
+            sr.Id,
+            sr.ReferenceCode,
+            sr.CustomerId,
+            customerName,
+            companyName,
+            sr.EquipmentId,
+            equipmentSummary,
+            sr.Priority,
+            sr.Status,
+            sr.PreferredVisitDate,
+            sr.ProblemDescription,
+            sr.ClosedAt,
+            sr.CreatedAt,
+            sr.UpdatedAt
+        );
+    }
+}

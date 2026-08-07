@@ -7,6 +7,7 @@ using Microsoft.IdentityModel.Tokens;
 using Magnavolt.Application.Common.Interfaces;
 using Magnavolt.Infrastructure.Authentication;
 using Magnavolt.Infrastructure.Data;
+using Magnavolt.Infrastructure.Services;
 
 namespace Magnavolt.Infrastructure;
 
@@ -26,7 +27,10 @@ public static class DependencyInjection
         services.AddSingleton<IJwtTokenGenerator, JwtTokenGenerator>();
         services.AddScoped<IAuthenticationService, AuthenticationService>();
 
-        // 3. Configure JWT Bearer Authentication
+        // 3. Register Domain Module Services
+        services.AddScoped<IServiceRequestService, ServiceRequestService>();
+
+        // 4. Configure JWT Bearer Authentication
         var secretKey = configuration["JwtSettings:Secret"]
             ?? "Magnavolt_Development_Super_Secret_Key_2026_Minimum_32_Bytes_Long!";
         var issuer = configuration["JwtSettings:Issuer"] ?? "MagnavoltPlatform";

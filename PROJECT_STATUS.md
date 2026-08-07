@@ -18,8 +18,9 @@
   - [x] **Stage 1D**: Deterministic Initial Seed Data (`v0.1-foundation`)
   - [x] **Stage 2A**: Application Foundation (Result Models, Layered DI, Global Exception Middleware)
   - [x] **Stage 2B**: Authentication Foundation & Security DTOs (BCrypt Hashing, JWT Tokens, Thin AuthController)
-* **Current Stage Status**: 🟢 Stage 2B Complete & Verified
-* **Next Planned Stage**: ⏳ **Stage 2C: Service Request Module APIs**
+  - [x] **Stage 2C**: Service Request Module APIs (DTOs, Dynamic Reference Codes `SR-{YEAR}-0001`, Status Transition Guards, Protected Controller)
+* **Current Stage Status**: 🟢 Stage 2C Complete & Verified
+* **Next Planned Stage**: ⏳ **Stage 2D: Quotation Engine & Pricing APIs**
 
 ---
 
@@ -34,17 +35,21 @@
 - Updated initial seed data to store valid BCrypt hash for `admin` user (`password: "admin123"`).
 - Created Authentication DTOs (`LoginRequest`, `AuthResponse`, `UserDto`) and Interfaces (`IPasswordHasher`, `IJwtTokenGenerator`, `IAuthenticationService`).
 - Implemented `PasswordHasher` using `BCrypt.Net`, `JwtTokenGenerator` producing signed HS256 JWT tokens, and `AuthenticationService`.
-- Created thin `AuthController` delegating 100% logic to `IAuthenticationService` with `POST /api/auth/login` and protected `GET /api/auth/me`.
-- Registered JWT Bearer Authentication middleware (`UseAuthentication()`, `UseAuthorization()`).
+- Created thin `AuthController` with `POST /api/auth/login` and protected `GET /api/auth/me`.
+
+### 🔹 Stage 2C — Service Request Module APIs
+- Created Service Request DTOs (`CreateServiceRequestDto`, `UpdateServiceRequestStatusDto`, `ServiceRequestDto`).
+- Created `IServiceRequestService` contract and `ServiceRequestService` infrastructure implementation.
+- Implemented dynamic reference code generation (`SR-{YEAR}-{SEQUENCE:D4}`), foreign key validation against seeded `Customers` and `Equipment`, and state transition guards (terminal `Completed` state protection).
+- Created thin `ServiceRequestsController` protected with `[Authorize]` across `POST`, `GET`, `GET {id}`, and `PATCH {id}/status` endpoints.
 
 ---
 
 ## 🏛️ Architecture & Readiness Status
 
 * **Solution Build**: 🟢 **Pass** (`dotnet build` succeeds with 0 Errors, 0 Warnings).
-* **Security & Passwords**: 🟢 **Pass** (BCrypt verification exclusively, 0 plain-text password comparisons).
-* **JWT Infrastructure**: 🟢 **Pass** (HS256 Token generation & Bearer Authentication middleware active).
-* **Controller Isolation**: 🟢 **Pass** (`AuthController` is 100% thin with 0 inline DB queries or password logic).
+* **Security & Auth**: 🟢 **Pass** (`[Authorize]` protected endpoints across Service Requests API).
+* **Business Validation**: 🟢 **Pass** (Foreign key validation & status transition guards active).
 * **Git Baseline**: 🟢 **Pass** (Branch `main`, working tree clean, synced with `origin/main`).
 
 ---

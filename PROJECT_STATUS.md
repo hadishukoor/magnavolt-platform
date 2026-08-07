@@ -3,7 +3,7 @@
 **Company:** MAGNAVOLT TECHNICAL SERVICES L.L.C - S.P.C (UAE)  
 **Repository:** [magnavolt-platform](https://github.com/hadishukoor/magnavolt-platform)  
 **Last Updated Date:** 2026-08-07  
-**Git Baseline Checkpoint Tag:** `v0.3-service-request-module`  
+**Git Baseline Checkpoint Tag:** `v0.4-quotation-module`  
 
 ---
 
@@ -19,9 +19,10 @@
   - [x] **Stage 2A**: Application Foundation (Result Models, Layered DI, Global Exception Middleware)
   - [x] **Stage 2B**: Authentication Foundation & Security DTOs (BCrypt Hashing, JWT Tokens, Thin AuthController)
   - [x] **Stage 2C**: Service Request Module APIs (`v0.3-service-request-module`)
-  - [x] **Stage 2D**: Quotation Engine & Pricing APIs (Simplified Commercial Pricing Model, Multi-Revision Chaining `QT-{YEAR}-0001-R1`)
-* **Current Stage Status**: 🟢 Stage 2D Refactoring Complete & Verified
-* **Next Planned Stage**: ⏳ **Stage 2E: Invoice Engine APIs**
+  - [x] **Stage 2D**: Quotation Engine & Pricing APIs (`v0.4-quotation-module`)
+  - [x] **Stage 2E**: Invoice Engine APIs (100% Immutable Snapshot Engine, Quotation Locking Guard, `INV-{YEAR}-0001` Format)
+* **Current Stage Status**: 🟢 Stage 2E Complete & Verified
+* **Next Planned Stage**: ⏳ **Stage 2F: Spare Parts Catalog APIs**
 
 ---
 
@@ -42,21 +43,30 @@
 - Implemented dynamic reference codes (`SR-{YEAR}-{SEQUENCE:D4}`), foreign key validation, and terminal state transition protection.
 - Created thin `ServiceRequestsController` protected with `[Authorize]`. Tagged `v0.3-service-request-module`.
 
-### 🔹 Stage 2D — Quotation Engine & Pricing APIs (Refactored — Simplified Commercial Pricing)
-- Refactored pricing model per business decision: removed explicit 5% VAT calculations, `TaxConstants.cs`, `VatAmountAed`, `VatRate`, and `VatAmount` fields across Domain, Application DTOs, Infrastructure Services, API responses, and database schema.
-- Applied EF Core migration `20260807155521_RemoveVatFields` dropping `vat_amount` and `vat_rate` columns from `quotations` and `invoices` tables in MySQL.
-- Simplified Pricing Formula: `Line Total = Quantity × Unit Price`, `Subtotal = Sum(Line Totals)`, `Grand Total = Subtotal − Discount`.
-- Derived `CustomerId` and `CompanyId` directly from linked `ServiceRequest`.
-- Implemented multi-step revision chaining (`QT-2026-0001` ➔ `QT-2026-0001-R1` ➔ `QT-2026-0001-R2`).
-- Created thin `QuotationsController` protected with `[Authorize]`.
+### 🔹 Stage 2D — Quotation Engine & Pricing APIs
+- Simplified Commercial Pricing Model (`Grand Total = Subtotal - Discount`).
+- Derived `CustomerId` and `CompanyId` directly from `ServiceRequest`.
+- Implemented multi-step revision chaining (`QT-2026-0001` ➔ `R1` ➔ `R2`). Tagged `v0.4-quotation-module`.
+
+### 🔹 Stage 2E — Invoice Engine APIs
+- Created Invoice DTOs (`CreateInvoiceDto`, `InvoiceItemDto`, `UpdateInvoiceStatusDto`, `InvoiceDto`).
+- Implemented `IInvoiceService` and `InvoiceService` with sequential reference numbering (`INV-{YEAR}-{SEQUENCE:D4}`).
+- Enforced strict business rules:
+  1. **Approved Quotation Guard**: Invoices can only be created from `Approved` quotations.
+  2. **Zero-Item Guard**: Block invoice creation on empty quotations.
+  3. **1-to-1 Quotation Conversion Guard**: Prevents duplicate invoice creation for the same quotation.
+  4. **Permanent Quotation Lock**: Invoicing a quotation locks it permanently from editing, status rollback, or revision.
+  5. **100% Immutable Snapshot Copy**: Copies quotation items into `InvoiceItem` records.
+  6. Derived `CustomerId` and `CompanyId` automatically via `Invoice ➔ Quotation ➔ ServiceRequest ➔ Customer ➔ Company`.
+- Created thin `InvoicesController` protected with `[Authorize]`.
 
 ---
 
 ## 🏛️ Architecture & Readiness Status
 
 * **Solution Build**: 🟢 **Pass** (`dotnet build` succeeds with 0 Errors, 0 Warnings).
-* **Pricing Engine**: 🟢 **Pass** (Simplified commercial pricing formula: `Grand Total = Subtotal - Discount`).
-* **Database Schema**: 🟢 **Pass** (Applied migration `RemoveVatFields`; `quotations` and `invoices` schema synchronized).
+* **Invoice Engine**: 🟢 **Pass** (Sequential reference codes `INV-2026-0001`, 100% immutable snapshot, quotation locking guard).
+* **Database Schema**: 🟢 **Pass** (`invoices` and `invoice_items` tables operational in MySQL).
 * **Git Baseline**: 🟢 **Pass** (Branch `main`, working tree clean, synced with `origin/main`).
 
 ---

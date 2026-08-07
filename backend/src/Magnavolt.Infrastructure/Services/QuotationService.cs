@@ -140,6 +140,13 @@ public class QuotationService : IQuotationService
             return Result.Failure<QuotationDto>(new Error("Quotation.NotFound", $"Quotation with ID {id} was not found."));
         }
 
+        // Lock Guard: Invoiced quotations cannot change status
+        var isInvoiced = await _dbContext.Invoices.AnyAsync(i => i.QuotationId == quotation.Id, cancellationToken);
+        if (isInvoiced)
+        {
+            return Result.Failure<QuotationDto>(new Error("Quotation.Locked", "This quotation has already been invoiced and is permanently locked."));
+        }
+
         quotation.Status = request.Status;
         quotation.UpdatedAt = DateTime.UtcNow;
 
@@ -162,6 +169,13 @@ public class QuotationService : IQuotationService
         if (originalQuotation is null)
         {
             return Result.Failure<QuotationDto>(new Error("Quotation.NotFound", $"Quotation with ID {id} was not found."));
+        }
+
+        // Lock Guard: Invoiced quotations cannot be revised
+        var isInvoiced = await _dbContext.Invoices.AnyAsync(i => i.QuotationId == originalQuotation.Id, cancellationToken);
+        if (isInvoiced)
+        {
+            return Result.Failure<QuotationDto>(new Error("Quotation.Locked", "This quotation has already been invoiced and is permanently locked."));
         }
 
         // Verify that this is the latest revision in the chain

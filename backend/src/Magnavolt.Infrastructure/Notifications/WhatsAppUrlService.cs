@@ -1,0 +1,120 @@
+using System.Web;
+using Microsoft.EntityFrameworkCore;
+using Magnavolt.Application.Common.Interfaces;
+using Magnavolt.Application.Common.Models;
+using Magnavolt.Application.Notifications;
+using Magnavolt.Core.Entities;
+using Magnavolt.Infrastructure.Data;
+
+namespace Magnavolt.Infrastructure.Notifications;
+
+public class WhatsAppUrlService : IWhatsAppUrlService
+{
+    private readonly MagnavoltDbContext _dbContext;
+
+    public WhatsAppUrlService(MagnavoltDbContext dbContext)
+    {
+        _dbContext = dbContext;
+    }
+
+    public async Task<Result<WhatsAppUrlResponseDto>> GenerateQuotationWhatsAppUrlAsync(long quotationId, CancellationToken cancellationToken = default)
+    {
+        var quotation = await _dbContext.Quotations
+            .AsNoTracking()
+            .Include(q => q.ServiceRequest)
+                .ThenInclude(sr => sr.Customer)
+            .FirstOrDefaultAsync(q => q.Id == quotationId, cancellationToken);
+
+        if (quotation == null)
+        {
+            return Result.Failure<WhatsAppUrlResponseDto>(new Error("Quotation.NotFound", $"Quotation with ID {quotationId} was not found."));
+        }
+
+        var customer = quotation.ServiceRequest.Customer;
+        var cleanPhone = CleanPhoneNumber(customer.Phone);
+        var customerName = $"{customer.FirstName} {customer.LastName}";
+
+        var message = $"Dear {customerName},\n\nPlease find your commercial quotation {quotation.QuotationNumber} from MAGNAVOLT Technical Services.\n\nService Ticket: {quotation.ServiceRequest.ReferenceCode}\nTotal Amount: AED {quotation.GrandTotal:N2}\n\nPlease contact us if you have any questions.";
+
+        var encodedMessage = HttpUtility.UrlEncode(message);
+        var url = $"https://wa.me/{cleanPhone}?text={encodedMessage}";
+
+        // Record AuditLog history
+        var auditLog = new AuditLog
+        {
+            EntityName = "Quotation",
+            EntityId = quotation.Id,
+            Action = $"WhatsApp URL generated for Quotation {quotation.QuotationNumber}.",
+            PerformedByUserId = 1, // Admin System User
+            CreatedAt = DateTime.UtcNow
+        };
+        _dbContext.AuditLogs.Add(auditLog);
+        await _dbContext.SaveChangesAsync(cancellationToken);
+
+        return Result.Success(new WhatsAppUrlResponseDto
+        {
+            WhatsAppUrl = url,
+            RecipientPhone = customer.Phone,
+            PreformattedMessage = message
+        });
+    }
+
+    public async Task<Result<WhatsAppUrlResponseDto>> GenerateInvoiceWhatsAppUrlAsync(long invoiceId, CancellationToken cancellationToken = default)
+    {
+        var invoice = await _dbContext.Invoices
+            .AsNoTracking()
+            .Include(i => i.Quotation)
+                .ThenInclude(q => q.ServiceRequest)
+                    .ThenInclude(sr => sr.Customer)
+            .FirstOrDefaultAsync(i => i.Id == invoiceId, cancellationToken);
+
+        if (invoice == null)
+        {
+            return Result.Failure<WhatsAppUrlResponseDto>(new Error("Invoice.NotFound", $"Invoice with ID {invoiceId} was not found."));
+        }
+
+        var customer = invoice.Quotation.ServiceRequest.Customer;
+        var cleanPhone = CleanPhoneNumber(customer.Phone);
+        var customerName = $"{customer.FirstName} {customer.LastName}";
+
+        var message = $"Dear {customerName},\n\nPlease find your commercial invoice {invoice.InvoiceNumber} from MAGNAVOLT Technical Services.\n\nQuotation Reference: {invoice.Quotation.QuotationNumber}\nPayment Terms: {invoice.PaymentTerms}\nAmount Payable: AED {invoice.GrandTotal:N2}\n\nPlease contact us if you have any questions.";
+
+        var encodedMessage = HttpUtility.UrlEncode(message);
+        var url = $"https://wa.me/{cleanPhone}?text={encodedMessage}";
+
+        // Record AuditLog history
+        var auditLog = new AuditLog
+        {
+            EntityName = "Invoice",
+            EntityId = invoice.Id,
+            Action = $"WhatsApp URL generated for Invoice {invoice.InvoiceNumber}.",
+            PerformedByUserId = 1, // Admin System User
+            CreatedAt = DateTime.UtcNow
+        };
+        _dbContext.AuditLogs.Add(auditLog);
+        await _dbContext.SaveChangesAsync(cancellationToken);
+
+        return Result.Success(new WhatsAppUrlResponseDto
+        {
+            WhatsAppUrl = url,
+            RecipientPhone = customer.Phone,
+            PreformattedMessage = message
+        });
+    }
+
+    private static string CleanPhoneNumber(string phone)
+    {
+        if (string.IsNullOrWhiteSpace(phone)) return string.Empty;
+
+        // Remove spaces, dashes, plus signs, brackets
+        var cleaned = new string(phone.Where(char.IsDigit).ToArray());
+
+        // If local UAE number starting with 05..., convert to 9715...
+        if (cleaned.StartsWith("05") && cleaned.Length == 10)
+        {
+            cleaned = "971" + cleaned.Substring(1);
+        }
+
+        return cleaned;
+    }
+}

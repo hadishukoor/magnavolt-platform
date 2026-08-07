@@ -37,6 +37,8 @@ public static class DependencyInjection
         services.AddScoped<IPartService, PartService>();
         services.AddScoped<IStaffService, StaffService>();
         services.AddScoped<IPdfService, Magnavolt.Infrastructure.Pdf.PdfService>();
+        services.AddScoped<IEmailService, Magnavolt.Infrastructure.Notifications.EmailService>();
+        services.AddScoped<IWhatsAppUrlService, Magnavolt.Infrastructure.Notifications.WhatsAppUrlService>();
 
         // 4. Configure JWT Bearer Authentication
         var secretKey = configuration["JwtSettings:Secret"]

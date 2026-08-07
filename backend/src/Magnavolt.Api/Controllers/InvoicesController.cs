@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Magnavolt.Application.Common.Interfaces;
 using Magnavolt.Application.Invoices;
+using Magnavolt.Application.Notifications;
 
 namespace Magnavolt.Api.Controllers;
 
@@ -12,11 +13,19 @@ public class InvoicesController : ControllerBase
 {
     private readonly IInvoiceService _invoiceService;
     private readonly IPdfService _pdfService;
+    private readonly IEmailService _emailService;
+    private readonly IWhatsAppUrlService _whatsAppUrlService;
 
-    public InvoicesController(IInvoiceService invoiceService, IPdfService pdfService)
+    public InvoicesController(
+        IInvoiceService invoiceService,
+        IPdfService pdfService,
+        IEmailService emailService,
+        IWhatsAppUrlService whatsAppUrlService)
     {
         _invoiceService = invoiceService;
         _pdfService = pdfService;
+        _emailService = emailService;
+        _whatsAppUrlService = whatsAppUrlService;
     }
 
     [HttpPost]
@@ -58,6 +67,33 @@ public class InvoicesController : ControllerBase
             : $"Invoice-{id}.pdf";
 
         return File(pdfResult.Value, "application/pdf", fileName);
+    }
+
+    [HttpPost("{id:long}/send-email")]
+    public async Task<IActionResult> SendEmail(long id, [FromBody] SendEmailRequestDto? request, CancellationToken cancellationToken)
+    {
+        var dto = request ?? new SendEmailRequestDto();
+        var result = await _emailService.SendInvoiceEmailAsync(id, dto, cancellationToken);
+
+        if (result.IsFailure)
+        {
+            return BadRequest(new { error = result.Error.Code, message = result.Error.Message });
+        }
+
+        return Ok(result.Value);
+    }
+
+    [HttpGet("{id:long}/whatsapp-url")]
+    public async Task<IActionResult> GetWhatsAppUrl(long id, CancellationToken cancellationToken)
+    {
+        var result = await _whatsAppUrlService.GenerateInvoiceWhatsAppUrlAsync(id, cancellationToken);
+
+        if (result.IsFailure)
+        {
+            return NotFound(new { error = result.Error.Code, message = result.Error.Message });
+        }
+
+        return Ok(result.Value);
     }
 
     [HttpGet]

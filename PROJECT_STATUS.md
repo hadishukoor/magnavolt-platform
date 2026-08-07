@@ -3,7 +3,7 @@
 **Company:** MAGNAVOLT TECHNICAL SERVICES L.L.C - S.P.C (UAE)  
 **Repository:** [magnavolt-platform](https://github.com/hadishukoor/magnavolt-platform)  
 **Last Updated Date:** 2026-08-07  
-**Git Baseline Checkpoint Tag:** `v0.6-staff-module`  
+**Git Baseline Checkpoint Tag:** `v0.7-pdf-engine`  
 
 ---
 
@@ -23,9 +23,10 @@
   - [x] **Stage 2E**: Invoice Engine APIs (100% Immutable Snapshot Engine, Quotation Locking Guard)
   - [x] **Stage 2F**: Spare Parts Catalog & Inventory Management APIs (`v0.5-parts-module`)
   - [x] **Stage 2G**: Staff Directory & Quick Dispatch APIs (`v0.6-staff-module`)
-  - [x] **Stage 2H**: PDF Document Generation Engine (QuestPDF, Shared Rendering Engine, Dynamic Branding, `GET /api/quotations/{id}/pdf`, `GET /api/invoices/{id}/pdf`)
-* **Current Stage Status**: 🟢 Stage 2H Complete & Verified
-* **Next Planned Stage**: ⏳ **Stage 2I: Email & WhatsApp Document Sharing APIs**
+  - [x] **Stage 2H**: PDF Document Generation Engine (`v0.7-pdf-engine`)
+  - [x] **Stage 2I**: Communication & Document Delivery APIs (Customer Email Auto-Resolution, HTML Templates, Text-Only WhatsApp URL Generator, AuditLog Recording)
+* **Current Stage Status**: 🟢 Stage 2I Complete & Verified
+* **Next Planned Stage**: ⏳ **Stage 2J: Public Website APIs**
 
 ---
 
@@ -65,18 +66,22 @@
 - Applied EF Core migration `20260807163118_AddStaffAssignmentAndRemarks`. Tagged `v0.6-staff-module`.
 
 ### 🔹 Stage 2H — PDF Document Generation Engine (QuestPDF)
-- Added `QuestPDF` package to `Magnavolt.Infrastructure.csproj`.
-- Configured QuestPDF Community license during infrastructure startup (`QuestPDF.Settings.License = LicenseType.Community`).
-- Created shared rendering infrastructure in `Magnavolt.Infrastructure/Pdf/`: `PdfSharedComponents.cs`, `QuotationPdfDocument.cs`, `InvoicePdfDocument.cs`, `PdfService.cs`.
-- Implemented dynamic company branding (loading company name, address, TRN, Trade License, phone, email from database).
-- Added `GET /api/quotations/{id}/pdf` and `GET /api/invoices/{id}/pdf` endpoints returning binary PDF streams.
+- Shared rendering infrastructure in `Magnavolt.Infrastructure/Pdf/`.
+- Implemented dynamic company branding from database. Tagged `v0.7-pdf-engine`.
+
+### 🔹 Stage 2I — Communication & Document Delivery APIs
+- Implemented `IEmailService` and `EmailService` featuring customer email auto-resolution (`Customer.Email`) with optional override (`OverrideRecipientEmail`).
+- Created modular HTML email templates (`QuotationEmailTemplate.cs`, `InvoiceEmailTemplate.cs`) with QuestPDF document attachments.
+- Configured secure SMTP credentials via environment variables (`SMTP_USERNAME`/`SMTP_PASSWORD`) or .NET User Secrets.
+- Implemented `IWhatsAppUrlService` and `WhatsAppUrlService` generating text-only pre-formatted Click-to-Chat URLs (`https://wa.me/{phone}?text=...`).
+- Automated `AuditLog` history recording on `audit_logs` table for every email sent and WhatsApp URL generated.
 
 ---
 
 ## 🏛️ Architecture & Readiness Status
 
 * **Solution Build**: 🟢 **Pass** (`dotnet build` succeeds with 0 Errors, 0 Warnings).
-* **PDF Generation Engine**: 🟢 **Pass** (`GET /api/quotations/1/pdf` and `GET /api/invoices/1/pdf` generating valid PDF streams).
+* **Communication & Delivery Engine**: 🟢 **Pass** (`POST send-email` and `GET whatsapp-url` endpoints operational with AuditLog logging).
 * **Database Schema**: 🟢 **Pass** (EF Core database synchronized with MySQL).
 * **Git Baseline**: 🟢 **Pass** (Branch `main`, working tree clean, synced with `origin/main`).
 

@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Magnavolt.Application.Common.Interfaces;
+using Magnavolt.Application.Notifications;
 using Magnavolt.Application.Quotations;
 
 namespace Magnavolt.Api.Controllers;
@@ -12,11 +13,19 @@ public class QuotationsController : ControllerBase
 {
     private readonly IQuotationService _quotationService;
     private readonly IPdfService _pdfService;
+    private readonly IEmailService _emailService;
+    private readonly IWhatsAppUrlService _whatsAppUrlService;
 
-    public QuotationsController(IQuotationService quotationService, IPdfService pdfService)
+    public QuotationsController(
+        IQuotationService quotationService,
+        IPdfService pdfService,
+        IEmailService emailService,
+        IWhatsAppUrlService whatsAppUrlService)
     {
         _quotationService = quotationService;
         _pdfService = pdfService;
+        _emailService = emailService;
+        _whatsAppUrlService = whatsAppUrlService;
     }
 
     [HttpPost]
@@ -67,6 +76,33 @@ public class QuotationsController : ControllerBase
             : $"Quotation-{id}.pdf";
 
         return File(pdfResult.Value, "application/pdf", fileName);
+    }
+
+    [HttpPost("{id:long}/send-email")]
+    public async Task<IActionResult> SendEmail(long id, [FromBody] SendEmailRequestDto? request, CancellationToken cancellationToken)
+    {
+        var dto = request ?? new SendEmailRequestDto();
+        var result = await _emailService.SendQuotationEmailAsync(id, dto, cancellationToken);
+
+        if (result.IsFailure)
+        {
+            return BadRequest(new { error = result.Error.Code, message = result.Error.Message });
+        }
+
+        return Ok(result.Value);
+    }
+
+    [HttpGet("{id:long}/whatsapp-url")]
+    public async Task<IActionResult> GetWhatsAppUrl(long id, CancellationToken cancellationToken)
+    {
+        var result = await _whatsAppUrlService.GenerateQuotationWhatsAppUrlAsync(id, cancellationToken);
+
+        if (result.IsFailure)
+        {
+            return NotFound(new { error = result.Error.Code, message = result.Error.Message });
+        }
+
+        return Ok(result.Value);
     }
 
     [HttpPatch("{id:long}/status")]

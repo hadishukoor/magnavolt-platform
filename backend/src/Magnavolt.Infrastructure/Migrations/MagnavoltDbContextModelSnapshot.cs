@@ -409,20 +409,6 @@ namespace Magnavolt.Infrastructure.Migrations
                         .HasDefaultValue(0.00m)
                         .HasColumnName("subtotal");
 
-                    b.Property<decimal>("VatAmount")
-                        .ValueGeneratedOnAdd()
-                        .HasPrecision(12, 2)
-                        .HasColumnType("decimal(12,2)")
-                        .HasDefaultValue(0.00m)
-                        .HasColumnName("vat_amount");
-
-                    b.Property<decimal>("VatRate")
-                        .ValueGeneratedOnAdd()
-                        .HasPrecision(5, 2)
-                        .HasColumnType("decimal(5,2)")
-                        .HasDefaultValue(5.00m)
-                        .HasColumnName("vat_rate");
-
                     b.HasKey("Id");
 
                     b.HasIndex("InvoiceNumber")
@@ -752,20 +738,6 @@ namespace Magnavolt.Infrastructure.Migrations
                         .HasColumnName("updated_at")
                         .HasDefaultValueSql("CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP");
 
-                    b.Property<decimal>("VatAmount")
-                        .ValueGeneratedOnAdd()
-                        .HasPrecision(12, 2)
-                        .HasColumnType("decimal(12,2)")
-                        .HasDefaultValue(0.00m)
-                        .HasColumnName("vat_amount");
-
-                    b.Property<decimal>("VatRate")
-                        .ValueGeneratedOnAdd()
-                        .HasPrecision(5, 2)
-                        .HasColumnType("decimal(5,2)")
-                        .HasDefaultValue(5.00m)
-                        .HasColumnName("vat_rate");
-
                     b.HasKey("Id");
 
                     b.HasIndex("ParentQuotationId");
@@ -1040,7 +1012,7 @@ namespace Magnavolt.Infrastructure.Migrations
                             CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
                             Email = "admin@magnavolt.ae",
                             IsActive = true,
-                            PasswordHash = "$2a$11$e/y.yY24t7R5hHkK6.m9/.W5x3R/8V6C0O2b8B.kZ9j8m7L6n5P4Q",
+                            PasswordHash = "$2a$11$cgKP7K7iU0KlzzHjMcJbSePIwFTJD1b03rLdTPX6PMdtye1ETqM8m",
                             Role = "Admin",
                             UpdatedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
                             Username = "admin"

@@ -13,7 +13,6 @@ public record QuotationDto(
     long? CompanyId,
     string? CompanyName,
     decimal SubtotalAed,
-    decimal VatAmountAed,
     decimal DiscountAmountAed,
     decimal TotalAmountAed,
     QuotationStatus Status,

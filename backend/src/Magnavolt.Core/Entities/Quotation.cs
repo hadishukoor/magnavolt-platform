@@ -9,10 +9,8 @@ public class Quotation
     public long ServiceRequestId { get; set; }
     public long? ParentQuotationId { get; set; }
     public QuotationStatus Status { get; set; } = QuotationStatus.Draft;
-    public decimal VatRate { get; set; } = 5.00m;
     public string CurrencyCode { get; set; } = "AED";
     public decimal Subtotal { get; set; } = 0.00m;
-    public decimal VatAmount { get; set; } = 0.00m;
     public decimal GrandTotal { get; set; } = 0.00m;
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;

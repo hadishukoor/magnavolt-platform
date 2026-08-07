@@ -1,5 +1,4 @@
 using Microsoft.EntityFrameworkCore;
-using Magnavolt.Application.Common.Constants;
 using Magnavolt.Application.Common.Interfaces;
 using Magnavolt.Application.Common.Models;
 using Magnavolt.Application.Quotations;
@@ -55,19 +54,15 @@ public class QuotationService : IQuotationService
             return Result.Failure<QuotationDto>(new Error("Quotation.InvalidDiscount", "Discount amount cannot exceed the total items subtotal."));
         }
 
-        var netSubtotal = grossSubtotal - request.DiscountAmountAed;
-        var vatAmount = Math.Round(netSubtotal * TaxConstants.UaeVatRate, 2);
-        var grandTotal = netSubtotal + vatAmount;
+        var grandTotal = grossSubtotal - request.DiscountAmountAed;
 
         var quotation = new Quotation
         {
             QuotationNumber = quotationNumber,
             ParentQuotationId = null,
             ServiceRequestId = serviceRequest.Id,
-            Subtotal = netSubtotal,
-            VatAmount = vatAmount,
+            Subtotal = grossSubtotal,
             GrandTotal = grandTotal,
-            VatRate = TaxConstants.UaeVatRate * 100, // 5.00m
             CurrencyCode = "AED",
             Status = QuotationStatus.Draft,
             Items = items,
@@ -197,9 +192,7 @@ public class QuotationService : IQuotationService
         var revisionQuotationNumber = $"{baseNumber}-R{nextRevisionNumber}";
         var validityDays = request.ValidityDays > 0 ? request.ValidityDays : 30;
 
-        var netSubtotal = grossSubtotal - request.DiscountAmountAed;
-        var vatAmount = Math.Round(netSubtotal * TaxConstants.UaeVatRate, 2);
-        var grandTotal = netSubtotal + vatAmount;
+        var grandTotal = grossSubtotal - request.DiscountAmountAed;
 
         // Mark original quotation as Revised
         originalQuotation.Status = QuotationStatus.Revised;
@@ -210,10 +203,8 @@ public class QuotationService : IQuotationService
             QuotationNumber = revisionQuotationNumber,
             ParentQuotationId = originalQuotation.Id,
             ServiceRequestId = originalQuotation.ServiceRequestId,
-            Subtotal = netSubtotal,
-            VatAmount = vatAmount,
+            Subtotal = grossSubtotal,
             GrandTotal = grandTotal,
-            VatRate = TaxConstants.UaeVatRate * 100,
             CurrencyCode = "AED",
             Status = QuotationStatus.Draft,
             Items = items,
@@ -294,7 +285,7 @@ public class QuotationService : IQuotationService
     private static decimal CalculateDiscount(Quotation q)
     {
         var itemsSum = q.Items?.Sum(i => i.TotalPrice) ?? 0m;
-        var discount = itemsSum - q.Subtotal;
+        var discount = itemsSum - q.GrandTotal;
         return discount > 0 ? discount : 0m;
     }
 
@@ -323,7 +314,6 @@ public class QuotationService : IQuotationService
             customer.CompanyId,
             companyName,
             q.Subtotal,
-            q.VatAmount,
             discountAmount,
             q.GrandTotal,
             q.Status,

@@ -19,8 +19,8 @@
   - [x] **Stage 2A**: Application Foundation (Result Models, Layered DI, Global Exception Middleware)
   - [x] **Stage 2B**: Authentication Foundation & Security DTOs (BCrypt Hashing, JWT Tokens, Thin AuthController)
   - [x] **Stage 2C**: Service Request Module APIs (`v0.3-service-request-module`)
-  - [x] **Stage 2D**: Quotation Engine & Pricing APIs (Auto 5% UAE VAT, Derived Customer/Company, Multi-Revision Chaining `QT-{YEAR}-0001-R1`)
-* **Current Stage Status**: 🟢 Stage 2D Complete & Verified
+  - [x] **Stage 2D**: Quotation Engine & Pricing APIs (Simplified Commercial Pricing Model, Multi-Revision Chaining `QT-{YEAR}-0001-R1`)
+* **Current Stage Status**: 🟢 Stage 2D Refactoring Complete & Verified
 * **Next Planned Stage**: ⏳ **Stage 2E: Invoice Engine APIs**
 
 ---
@@ -35,19 +35,19 @@
 ### 🔹 Stage 2B — Authentication Foundation & Security DTOs
 - Updated initial seed data to store valid BCrypt hash for `admin` user (`password: "admin123"`).
 - Created Authentication DTOs and Interfaces (`IPasswordHasher`, `IJwtTokenGenerator`, `IAuthenticationService`).
-- Implemented `PasswordHasher`, `JwtTokenGenerator` (HS256 JWTs), `AuthenticationService`, and thin `AuthController`.
+- Implemented `PasswordHasher`, `JwtTokenGenerator`, `AuthenticationService`, and thin `AuthController`.
 
 ### 🔹 Stage 2C — Service Request Module APIs
 - Created Service Request DTOs and `IServiceRequestService`.
 - Implemented dynamic reference codes (`SR-{YEAR}-{SEQUENCE:D4}`), foreign key validation, and terminal state transition protection.
 - Created thin `ServiceRequestsController` protected with `[Authorize]`. Tagged `v0.3-service-request-module`.
 
-### 🔹 Stage 2D — Quotation Engine & Pricing APIs
-- Declared `TaxConstants.UaeVatRate = 0.05m` (5% UAE Standard VAT Rate).
-- Created Quotation DTOs (`CreateQuotationDto`, `QuotationDto`, `QuotationItemDto`, `UpdateQuotationStatusDto`).
-- Automatically derived `CustomerId` and `CompanyId` directly from the linked `ServiceRequest`.
-- Implemented `QuotationService` pricing calculations: `LineTotal = Quantity * UnitPrice`, `Subtotal = SUM(LineTotal) - Discount`, `VatAmount = Math.Round(Subtotal * TaxConstants.UaeVatRate, 2)`, `GrandTotal = Subtotal + VatAmount`.
-- Implemented multi-step revision chaining (`QT-2026-0001` ➔ `QT-2026-0001-R1` ➔ `QT-2026-0001-R2`), marking original quotations as `Revised` and locking non-latest revisions.
+### 🔹 Stage 2D — Quotation Engine & Pricing APIs (Refactored — Simplified Commercial Pricing)
+- Refactored pricing model per business decision: removed explicit 5% VAT calculations, `TaxConstants.cs`, `VatAmountAed`, `VatRate`, and `VatAmount` fields across Domain, Application DTOs, Infrastructure Services, API responses, and database schema.
+- Applied EF Core migration `20260807155521_RemoveVatFields` dropping `vat_amount` and `vat_rate` columns from `quotations` and `invoices` tables in MySQL.
+- Simplified Pricing Formula: `Line Total = Quantity × Unit Price`, `Subtotal = Sum(Line Totals)`, `Grand Total = Subtotal − Discount`.
+- Derived `CustomerId` and `CompanyId` directly from linked `ServiceRequest`.
+- Implemented multi-step revision chaining (`QT-2026-0001` ➔ `QT-2026-0001-R1` ➔ `QT-2026-0001-R2`).
 - Created thin `QuotationsController` protected with `[Authorize]`.
 
 ---
@@ -55,8 +55,8 @@
 ## 🏛️ Architecture & Readiness Status
 
 * **Solution Build**: 🟢 **Pass** (`dotnet build` succeeds with 0 Errors, 0 Warnings).
-* **Tax Engine**: 🟢 **Pass** (Centralized `TaxConstants.UaeVatRate = 0.05m` with 2-decimal AED rounding).
-* **Revision Chain Protection**: 🟢 **Pass** (Strict revision locks; only latest revision editable).
+* **Pricing Engine**: 🟢 **Pass** (Simplified commercial pricing formula: `Grand Total = Subtotal - Discount`).
+* **Database Schema**: 🟢 **Pass** (Applied migration `RemoveVatFields`; `quotations` and `invoices` schema synchronized).
 * **Git Baseline**: 🟢 **Pass** (Branch `main`, working tree clean, synced with `origin/main`).
 
 ---

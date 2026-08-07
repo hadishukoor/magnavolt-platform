@@ -18,14 +18,22 @@ import {
   Code,
 } from 'lucide-react';
 
+import { useToastStore } from '../store/useToastStore';
+
 export function AdminLayout() {
   const { user, logout } = useAuthStore();
+  const { addToast } = useToastStore();
   const { sidebarOpen, toggleSidebar } = useUiStore();
   const navigate = useNavigate();
   const location = useLocation();
 
   const handleLogout = () => {
     logout();
+    addToast({
+      type: 'info',
+      title: 'Signed Out',
+      description: 'You have been signed out successfully.',
+    });
     navigate('/login');
   };
 

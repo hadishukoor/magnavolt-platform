@@ -22,7 +22,7 @@ apiClient.interceptors.request.use(
   (error: AxiosError) => Promise.reject(error)
 );
 
-// Response Interceptor: Catch 401 Unauthorized & Standard Errors
+// Response Interceptor: Handle 401 Session Expiration & Network Errors
 apiClient.interceptors.response.use(
   (response) => response,
   (error: AxiosError) => {
@@ -31,12 +31,15 @@ apiClient.interceptors.response.use(
     const errorMessage = data?.message || data?.error || error.message || 'An unexpected error occurred.';
 
     if (status === 401) {
+      const wasAuthenticated = useAuthStore.getState().isAuthenticated;
       useAuthStore.getState().logout();
-      useToastStore.getState().addToast({
-        type: 'error',
-        title: 'Session Expired',
-        description: 'Please sign in again to continue.',
-      });
+      if (wasAuthenticated) {
+        useToastStore.getState().addToast({
+          type: 'error',
+          title: 'Session Expired',
+          description: 'Your session has expired. Please sign in again.',
+        });
+      }
       if (!window.location.pathname.startsWith('/login')) {
         window.location.href = `/login?returnUrl=${encodeURIComponent(window.location.pathname)}`;
       }
@@ -46,11 +49,17 @@ apiClient.interceptors.response.use(
         title: 'Access Denied',
         description: errorMessage || 'You do not have permission to perform this action.',
       });
-    } else if (status && status >= 500) {
+    } else if (error.code === 'ECONNABORTED' || error.message.includes('timeout')) {
       useToastStore.getState().addToast({
         type: 'error',
-        title: 'Server Error',
-        description: errorMessage || 'Internal backend error. Please try again later.',
+        title: 'Connection Timeout',
+        description: 'The backend server took too long to respond. Please verify connection.',
+      });
+    } else if (!error.response) {
+      useToastStore.getState().addToast({
+        type: 'error',
+        title: 'Network Error',
+        description: 'Unable to reach the MAGNAVOLT backend server.',
       });
     }
 

@@ -1,22 +1,28 @@
+import { AdminPageHeader } from '../../components/layout/AdminPageHeader';
 import { Card, CardHeader, CardTitle, CardContent } from '../../components/ui/Card';
 import { Badge } from '../../components/ui/Badge';
+import { Button } from '../../components/ui/Button';
+import { Plus } from 'lucide-react';
 
 export function ServiceRequests() {
   return (
-    <div className="space-y-4">
-      <div className="flex justify-between items-center">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900">Service Requests Lifecycle Tickets</h1>
-          <p className="text-xs text-slate-500">Manage on-site technician inspections & machinery jobs</p>
-        </div>
-        <Badge variant="info">Module 2C Baseline</Badge>
-      </div>
-      <Card>
-        <CardHeader>
-          <CardTitle>Service Request Tickets Ledger</CardTitle>
+    <div className="space-y-6">
+      <AdminPageHeader
+        title="Service Requests"
+        subtitle="Manage on-site technician inspections & machinery job tickets"
+        action={
+          <Button size="sm" className="text-xs bg-magnavolt-navy hover:bg-slate-800">
+            <Plus className="h-4 w-4 mr-1" /> New Service Request
+          </Button>
+        }
+      />
+      <Card className="border-slate-200">
+        <CardHeader className="flex flex-row items-center justify-between">
+          <CardTitle className="text-base">Service Requests Tickets Ledger</CardTitle>
+          <Badge variant="info">Module 2C Baseline</Badge>
         </CardHeader>
-        <CardContent className="text-sm text-slate-600">
-          Placeholder container for <code>GET /api/servicerequests</code> pipeline.
+        <CardContent className="text-xs text-slate-600">
+          Placeholder container for <code>GET /api/servicerequests</code> pipeline. Full feature implementation belongs to Phase 3F.
         </CardContent>
       </Card>
     </div>
@@ -25,20 +31,23 @@ export function ServiceRequests() {
 
 export function Quotations() {
   return (
-    <div className="space-y-4">
-      <div className="flex justify-between items-center">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900">Commercial Quotation Engine</h1>
-          <p className="text-xs text-slate-500">Price override independence, revision chains & QuestPDF generation</p>
-        </div>
-        <Badge variant="info">Module 2D Baseline</Badge>
-      </div>
-      <Card>
-        <CardHeader>
-          <CardTitle>Quotations Ledger</CardTitle>
+    <div className="space-y-6">
+      <AdminPageHeader
+        title="Quotations Engine"
+        subtitle="Price override independence, revision chains & QuestPDF generation"
+        action={
+          <Button size="sm" className="text-xs bg-magnavolt-navy hover:bg-slate-800">
+            <Plus className="h-4 w-4 mr-1" /> Create Quotation
+          </Button>
+        }
+      />
+      <Card className="border-slate-200">
+        <CardHeader className="flex flex-row items-center justify-between">
+          <CardTitle className="text-base">Quotations Ledger</CardTitle>
+          <Badge variant="info">Module 2D Baseline</Badge>
         </CardHeader>
-        <CardContent className="text-sm text-slate-600">
-          Placeholder container for <code>GET /api/quotations</code> pipeline.
+        <CardContent className="text-xs text-slate-600">
+          Placeholder container for <code>GET /api/quotations</code> pipeline. Full feature implementation belongs to Phase 3G.
         </CardContent>
       </Card>
     </div>
@@ -47,20 +56,23 @@ export function Quotations() {
 
 export function Invoices() {
   return (
-    <div className="space-y-4">
-      <div className="flex justify-between items-center">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900">Billing & Snapshot Invoices</h1>
-          <p className="text-xs text-slate-500">100% Immutable financial snapshot records</p>
-        </div>
-        <Badge variant="info">Module 2E Baseline</Badge>
-      </div>
-      <Card>
-        <CardHeader>
-          <CardTitle>Invoices Ledger</CardTitle>
+    <div className="space-y-6">
+      <AdminPageHeader
+        title="Billing Invoices"
+        subtitle="100% Immutable financial snapshot records & payment tracking"
+        action={
+          <Button size="sm" className="text-xs bg-magnavolt-navy hover:bg-slate-800">
+            <Plus className="h-4 w-4 mr-1" /> Issue Invoice
+          </Button>
+        }
+      />
+      <Card className="border-slate-200">
+        <CardHeader className="flex flex-row items-center justify-between">
+          <CardTitle className="text-base">Invoices Ledger</CardTitle>
+          <Badge variant="info">Module 2E Baseline</Badge>
         </CardHeader>
-        <CardContent className="text-sm text-slate-600">
-          Placeholder container for <code>GET /api/invoices</code> pipeline.
+        <CardContent className="text-xs text-slate-600">
+          Placeholder container for <code>GET /api/invoices</code> pipeline. Full feature implementation belongs to Phase 3H.
         </CardContent>
       </Card>
     </div>
@@ -69,20 +81,23 @@ export function Invoices() {
 
 export function Parts() {
   return (
-    <div className="space-y-4">
-      <div className="flex justify-between items-center">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900">Master Spare Parts Catalog</h1>
-          <p className="text-xs text-slate-500">Inventory levels, low stock warnings & soft delete</p>
-        </div>
-        <Badge variant="info">Module 2F Baseline</Badge>
-      </div>
-      <Card>
-        <CardHeader>
-          <CardTitle>Spare Parts Inventory</CardTitle>
+    <div className="space-y-6">
+      <AdminPageHeader
+        title="Spare Parts Catalog"
+        subtitle="Master inventory stock levels, reorder alerts & soft delete"
+        action={
+          <Button size="sm" className="text-xs bg-magnavolt-navy hover:bg-slate-800">
+            <Plus className="h-4 w-4 mr-1" /> Add New Part
+          </Button>
+        }
+      />
+      <Card className="border-slate-200">
+        <CardHeader className="flex flex-row items-center justify-between">
+          <CardTitle className="text-base">Spare Parts Inventory</CardTitle>
+          <Badge variant="info">Module 2F Baseline</Badge>
         </CardHeader>
-        <CardContent className="text-sm text-slate-600">
-          Placeholder container for <code>GET /api/parts</code> pipeline.
+        <CardContent className="text-xs text-slate-600">
+          Placeholder container for <code>GET /api/parts</code> pipeline. Full feature implementation belongs to Phase 3I.
         </CardContent>
       </Card>
     </div>
@@ -91,20 +106,23 @@ export function Parts() {
 
 export function Staff() {
   return (
-    <div className="space-y-4">
-      <div className="flex justify-between items-center">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900">Staff Directory & Quick Dispatch</h1>
-          <p className="text-xs text-slate-500">Technician staff profiles, remarks & expertise tags</p>
-        </div>
-        <Badge variant="info">Module 2G Baseline</Badge>
-      </div>
-      <Card>
-        <CardHeader>
-          <CardTitle>Technician Staff Roster</CardTitle>
+    <div className="space-y-6">
+      <AdminPageHeader
+        title="Staff Directory"
+        subtitle="Technician staff roster, remarks & expertise tags"
+        action={
+          <Button size="sm" className="text-xs bg-magnavolt-navy hover:bg-slate-800">
+            <Plus className="h-4 w-4 mr-1" /> Add Staff Member
+          </Button>
+        }
+      />
+      <Card className="border-slate-200">
+        <CardHeader className="flex flex-row items-center justify-between">
+          <CardTitle className="text-base">Technician Staff Roster</CardTitle>
+          <Badge variant="info">Module 2G Baseline</Badge>
         </CardHeader>
-        <CardContent className="text-sm text-slate-600">
-          Placeholder container for <code>GET /api/staff</code> pipeline.
+        <CardContent className="text-xs text-slate-600">
+          Placeholder container for <code>GET /api/staff</code> pipeline. Full feature implementation belongs to Phase 3J.
         </CardContent>
       </Card>
     </div>
@@ -113,19 +131,17 @@ export function Staff() {
 
 export function Customers() {
   return (
-    <div className="space-y-4">
-      <div className="flex justify-between items-center">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900">Customer Directory</h1>
-          <p className="text-xs text-slate-500">Contact information, phone numbers & email addresses</p>
-        </div>
-        <Badge variant="neutral">Customer Directory</Badge>
-      </div>
-      <Card>
-        <CardHeader>
-          <CardTitle>Customer Contacts</CardTitle>
+    <div className="space-y-6">
+      <AdminPageHeader
+        title="Customers Directory"
+        subtitle="Contact information, phone numbers & linked company accounts"
+      />
+      <Card className="border-slate-200">
+        <CardHeader className="flex flex-row items-center justify-between">
+          <CardTitle className="text-base">Customer Directory</CardTitle>
+          <Badge variant="neutral">Directory</Badge>
         </CardHeader>
-        <CardContent className="text-sm text-slate-600">
+        <CardContent className="text-xs text-slate-600">
           Placeholder container for customer management directory.
         </CardContent>
       </Card>
@@ -135,19 +151,17 @@ export function Customers() {
 
 export function Companies() {
   return (
-    <div className="space-y-4">
-      <div className="flex justify-between items-center">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900">Commercial Account Accounts</h1>
-          <p className="text-xs text-slate-500">Master TRN tax details & trade license records</p>
-        </div>
-        <Badge variant="neutral">Commercial Accounts</Badge>
-      </div>
-      <Card>
-        <CardHeader>
-          <CardTitle>Commercial Accounts Ledger</CardTitle>
+    <div className="space-y-6">
+      <AdminPageHeader
+        title="Commercial Accounts"
+        subtitle="Master company accounts, TRN tax numbers & trade licenses"
+      />
+      <Card className="border-slate-200">
+        <CardHeader className="flex flex-row items-center justify-between">
+          <CardTitle className="text-base">Commercial Accounts Ledger</CardTitle>
+          <Badge variant="neutral">Commercial Accounts</Badge>
         </CardHeader>
-        <CardContent className="text-sm text-slate-600">
+        <CardContent className="text-xs text-slate-600">
           Placeholder container for commercial company accounts.
         </CardContent>
       </Card>
@@ -157,20 +171,18 @@ export function Companies() {
 
 export function Equipment() {
   return (
-    <div className="space-y-4">
-      <div className="flex justify-between items-center">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900">Machinery Equipment Fleet</h1>
-          <p className="text-xs text-slate-500">Industrial washer/dryer/ironer units & serial numbers</p>
-        </div>
-        <Badge variant="neutral">Equipment Fleet</Badge>
-      </div>
-      <Card>
-        <CardHeader>
-          <CardTitle>Registered Fleet Units</CardTitle>
+    <div className="space-y-6">
+      <AdminPageHeader
+        title="Equipment Fleet"
+        subtitle="Registered industrial washer, dryer, and ironer fleet units"
+      />
+      <Card className="border-slate-200">
+        <CardHeader className="flex flex-row items-center justify-between">
+          <CardTitle className="text-base">Registered Machinery Fleet Units</CardTitle>
+          <Badge variant="neutral">Equipment Fleet</Badge>
         </CardHeader>
-        <CardContent className="text-sm text-slate-600">
-          Placeholder container for machinery equipment fleet ledger.
+        <CardContent className="text-xs text-slate-600">
+          Placeholder container for machinery equipment fleet units.
         </CardContent>
       </Card>
     </div>
@@ -179,19 +191,17 @@ export function Equipment() {
 
 export function AuditLogs() {
   return (
-    <div className="space-y-4">
-      <div className="flex justify-between items-center">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900">Audit Activity Logs</h1>
-          <p className="text-xs text-slate-500">Platform operational activity & history tracking</p>
-        </div>
-        <Badge variant="neutral">Audit Trail</Badge>
-      </div>
-      <Card>
-        <CardHeader>
-          <CardTitle>Activity History</CardTitle>
+    <div className="space-y-6">
+      <AdminPageHeader
+        title="Audit Activity Logs"
+        subtitle="Platform operational activity history & status transition audit feed"
+      />
+      <Card className="border-slate-200">
+        <CardHeader className="flex flex-row items-center justify-between">
+          <CardTitle className="text-base">Audit Trail Feed</CardTitle>
+          <Badge variant="neutral">Audit Trail</Badge>
         </CardHeader>
-        <CardContent className="text-sm text-slate-600">
+        <CardContent className="text-xs text-slate-600">
           Placeholder container for <code>GET /api/dashboard/recent-activity</code>.
         </CardContent>
       </Card>

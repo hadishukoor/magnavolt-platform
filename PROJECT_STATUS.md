@@ -3,7 +3,7 @@
 **Company:** MAGNAVOLT TECHNICAL SERVICES L.L.C - S.P.C (UAE)  
 **Repository:** [magnavolt-platform](https://github.com/hadishukoor/magnavolt-platform)  
 **Last Updated Date:** 2026-08-07 / 2026-08-08  
-**Git Baseline Checkpoint Tag:** `v1.2-authentication`  
+**Git Baseline Checkpoint Tag:** `v1.3-admin-layout`  
 
 ---
 
@@ -17,9 +17,9 @@
   - [x] **Phase 3A & 3A.5**: Frontend Architecture, UI/UX Planning & Grayscale Wireframes
   - [x] **Phase 3B**: Design System & Core UI Foundation (`v1.1-frontend-foundation`)
   - [x] **Phase 3C**: Authentication UI & Security Flow (`v1.2-authentication`)
-  - [x] **Design Reference Discovery**: Created Master Design Asset Index (`docs/DESIGN_REFERENCE_INDEX.md`)
-* **Current Stage Status**: 🟢 **Phase 3C Complete — Real Backend Auth Integration, Form Validation, Protected Routes & Master Design Reference Enforced**
-* **Next Planned Stage**: ⏳ **Phase 3D: Admin Layout Architecture & Dashboard Overview Page**
+  - [x] **Phase 3D**: Admin Layout Architecture Shell (`v1.3-admin-layout`)
+* **Current Stage Status**: 🟢 **Phase 3D Complete — Reusable Admin Application Shell, Responsive Sidebar Drawer, TopNav & Dynamic Breadcrumbs**
+* **Next Planned Stage**: ⏳ **Phase 3E: Dashboard Analytics Module (`GET /api/dashboard/*`)**
 
 ---
 
@@ -39,17 +39,23 @@
 - Built Vite React TS scaffolding, Tailwind tokens, Shadcn/UI primitives, Zustand stores, layout skeletons, and `/dev/components` playground. Tagged `v1.1-frontend-foundation`.
 
 ### 🔹 Phase 3C — Authentication UI & Security Flow
-- Integrated React Hook Form + Zod (`loginSchema`), password eye toggle, real `POST /api/auth/login` integration, JWT session persistence in `localStorage`, 401 session guard, protected routes, and logout toast. Tagged `v1.2-authentication`.
+- Real backend `POST /api/auth/login` integration, React Hook Form + Zod validation, password eye toggle, JWT session persistence, 401 session guard, protected routes, and logout toast. Tagged `v1.2-authentication`.
 
-### 🔹 Design Reference Enforcement Policy
-- Scanned repository and created `docs/DESIGN_REFERENCE_INDEX.md` indexing 32 Figma PDF exports, PNG mockups, and mobile screen designs across 11 Admin modules and 8 Public pages.
-- Established 5-step pre-requisite workflow: All future page implementations must perform a Design Review against their designated Figma source of truth, maintaining 95–100% visual fidelity.
+### 🔹 Phase 3D — Admin Layout Framework
+- **Design Review Header**: Desktop reference `Dashboard Overview - Phase 1 Admin.pdf` & Mobile screenshot `Dashboard Overview - Phase 1 Admin (Mobile).png` mapped in `docs/DESIGN_REFERENCE_INDEX.md` (Target Fidelity: 95–100%).
+- **Responsive Sidebar (`AdminSidebar.tsx`)**: Built vertical left navigation holding all 10 management entries with active item highlighting (Navy `#1D293B` + Accent Gold/Orange `#E09C47` border indicator), collapse/expand desktop toggle, and off-canvas mobile drawer overlay.
+- **Top Header Bar (`AdminTopNav.tsx`)**: Built sticky navigation header with mobile drawer trigger, global quick search input, notification bell placeholder with pulse badge, user profile pill (`admin@magnavolt.ae`), and sign-out trigger with toast feedback.
+- **Dynamic Breadcrumb System (`AdminBreadcrumbs.tsx`)**: Built breadcrumbs automatically mapping route paths to human-readable section titles.
+- **Reusable Page Wrapper (`AdminPageHeader.tsx`)**: Standardized header wrapper with Title, Subtitle, and Primary Action slot (`+ New Item`).
+- **Footer Component (`AdminFooter.tsx`)**: Legal copyright, backend baseline badge (`v1.0-backend-complete`), and frontend shell badge (`v1.3-admin-layout`).
+- **Full Route Hierarchy**: Configured 10 admin nested routes (`/admin/dashboard`, `servicerequests`, `quotations`, `invoices`, `parts`, `staff`, `customers`, `companies`, `equipment`, `auditlogs`).
+- **Technical & Visual QA**: Verified 0 TypeScript errors, 0 build errors, 0 oxlint warnings, and 100% clean visual rendering on desktop, tablet, and mobile breakpoints. Tagged **`v1.3-admin-layout`**.
 
 ---
 
 ## 🏛️ Architecture & Readiness Status
 
 * **Backend Baseline**: 🟢 **Frozen & Certified — `v1.0-backend-complete`**
-* **Frontend Authentication**: 🟢 **100% Verified — `v1.2-authentication`** (`0 Errors, 0 Warnings`)
+* **Frontend Shell Baseline**: 🟢 **100% Verified — `v1.3-admin-layout`** (`0 Errors, 0 Warnings`)
 * **Design Asset Mapping**: 🟢 **100% Mapped — `docs/DESIGN_REFERENCE_INDEX.md`**
 * **Git Baseline**: 🟢 **Pass** (Branch `main`, working tree clean, synced with `origin/main`)

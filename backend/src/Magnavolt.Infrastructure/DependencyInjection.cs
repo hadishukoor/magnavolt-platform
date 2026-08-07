@@ -27,12 +27,16 @@ public static class DependencyInjection
         services.AddSingleton<IJwtTokenGenerator, JwtTokenGenerator>();
         services.AddScoped<IAuthenticationService, AuthenticationService>();
 
-        // 3. Register Domain Module Services
+        // 3. Register QuestPDF License
+        QuestPDF.Settings.License = QuestPDF.Infrastructure.LicenseType.Community;
+
+        // 4. Register Domain Module Services
         services.AddScoped<IServiceRequestService, ServiceRequestService>();
         services.AddScoped<IQuotationService, QuotationService>();
         services.AddScoped<IInvoiceService, InvoiceService>();
         services.AddScoped<IPartService, PartService>();
         services.AddScoped<IStaffService, StaffService>();
+        services.AddScoped<IPdfService, Magnavolt.Infrastructure.Pdf.PdfService>();
 
         // 4. Configure JWT Bearer Authentication
         var secretKey = configuration["JwtSettings:Secret"]

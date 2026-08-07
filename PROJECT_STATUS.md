@@ -3,7 +3,7 @@
 **Company:** MAGNAVOLT TECHNICAL SERVICES L.L.C - S.P.C (UAE)  
 **Repository:** [magnavolt-platform](https://github.com/hadishukoor/magnavolt-platform)  
 **Last Updated Date:** 2026-08-07  
-**Git Baseline Checkpoint Tag:** `v0.5-parts-module`  
+**Git Baseline Checkpoint Tag:** `v0.6-staff-module`  
 
 ---
 
@@ -22,9 +22,10 @@
   - [x] **Stage 2D**: Quotation Engine & Pricing APIs (`v0.4-quotation-module`)
   - [x] **Stage 2E**: Invoice Engine APIs (100% Immutable Snapshot Engine, Quotation Locking Guard)
   - [x] **Stage 2F**: Spare Parts Catalog & Inventory Management APIs (`v0.5-parts-module`)
-  - [x] **Stage 2G**: Staff Directory & Quick Dispatch APIs (`PATCH /api/servicerequests/{id}/assign-staff`, Remarks, Soft-Delete Archiving)
-* **Current Stage Status**: 🟢 Stage 2G Complete & Verified
-* **Next Planned Stage**: ⏳ **Stage 2H: PDF Document Generation Engine (QuestPDF)**
+  - [x] **Stage 2G**: Staff Directory & Quick Dispatch APIs (`v0.6-staff-module`)
+  - [x] **Stage 2H**: PDF Document Generation Engine (QuestPDF, Shared Rendering Engine, Dynamic Branding, `GET /api/quotations/{id}/pdf`, `GET /api/invoices/{id}/pdf`)
+* **Current Stage Status**: 🟢 Stage 2H Complete & Verified
+* **Next Planned Stage**: ⏳ **Stage 2I: Email & WhatsApp Document Sharing APIs**
 
 ---
 
@@ -42,8 +43,7 @@
 
 ### 🔹 Stage 2C — Service Request Module APIs
 - Created Service Request DTOs and `IServiceRequestService`.
-- Implemented dynamic reference codes (`SR-{YEAR}-{SEQUENCE:D4}`), foreign key validation, and terminal state transition protection.
-- Created thin `ServiceRequestsController` protected with `[Authorize]`. Tagged `v0.3-service-request-module`.
+- Implemented dynamic reference codes (`SR-{YEAR}-{SEQUENCE:D4}`), foreign key validation, and terminal state transition protection. Tagged `v0.3-service-request-module`.
 
 ### 🔹 Stage 2D — Quotation Engine & Pricing APIs
 - Simplified Commercial Pricing Model (`Grand Total = Subtotal - Discount`).
@@ -62,18 +62,22 @@
 ### 🔹 Stage 2G — Staff Directory & Quick Dispatch APIs
 - Updated `StaffMember` entity with `Remarks` and comma-separated expertise tags.
 - Updated `ServiceRequest` entity with `AssignedStaffMemberId` and navigation property `AssignedStaffMember`.
-- Applied EF Core migration `20260807163118_AddStaffAssignmentAndRemarks`.
-- Implemented `IStaffService` & `StaffService` with soft-delete archiving (`IsActive = false`).
-- Added technician dispatch assignment endpoint `PATCH /api/servicerequests/{id}/assign-staff` returning assigned staff details (`assignedStaffMemberId`, `assignedStaffName`, `assignedStaffPhone`).
-- Created protected `StaffController` with full CRUD management endpoints.
+- Applied EF Core migration `20260807163118_AddStaffAssignmentAndRemarks`. Tagged `v0.6-staff-module`.
+
+### 🔹 Stage 2H — PDF Document Generation Engine (QuestPDF)
+- Added `QuestPDF` package to `Magnavolt.Infrastructure.csproj`.
+- Configured QuestPDF Community license during infrastructure startup (`QuestPDF.Settings.License = LicenseType.Community`).
+- Created shared rendering infrastructure in `Magnavolt.Infrastructure/Pdf/`: `PdfSharedComponents.cs`, `QuotationPdfDocument.cs`, `InvoicePdfDocument.cs`, `PdfService.cs`.
+- Implemented dynamic company branding (loading company name, address, TRN, Trade License, phone, email from database).
+- Added `GET /api/quotations/{id}/pdf` and `GET /api/invoices/{id}/pdf` endpoints returning binary PDF streams.
 
 ---
 
 ## 🏛️ Architecture & Readiness Status
 
 * **Solution Build**: 🟢 **Pass** (`dotnet build` succeeds with 0 Errors, 0 Warnings).
-* **Technician Dispatch Engine**: 🟢 **Pass** (`PATCH /api/servicerequests/{id}/assign-staff` assigns staff to job tickets).
-* **Database Schema**: 🟢 **Pass** (EF Core migration `AddStaffAssignmentAndRemarks` applied to MySQL).
+* **PDF Generation Engine**: 🟢 **Pass** (`GET /api/quotations/1/pdf` and `GET /api/invoices/1/pdf` generating valid PDF streams).
+* **Database Schema**: 🟢 **Pass** (EF Core database synchronized with MySQL).
 * **Git Baseline**: 🟢 **Pass** (Branch `main`, working tree clean, synced with `origin/main`).
 
 ---

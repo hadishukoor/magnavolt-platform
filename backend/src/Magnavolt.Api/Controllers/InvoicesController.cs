@@ -11,10 +11,12 @@ namespace Magnavolt.Api.Controllers;
 public class InvoicesController : ControllerBase
 {
     private readonly IInvoiceService _invoiceService;
+    private readonly IPdfService _pdfService;
 
-    public InvoicesController(IInvoiceService invoiceService)
+    public InvoicesController(IInvoiceService invoiceService, IPdfService pdfService)
     {
         _invoiceService = invoiceService;
+        _pdfService = pdfService;
     }
 
     [HttpPost]
@@ -39,6 +41,23 @@ public class InvoicesController : ControllerBase
         }
 
         return Ok(result.Value);
+    }
+
+    [HttpGet("{id:long}/pdf")]
+    public async Task<IActionResult> GetPdf(long id, CancellationToken cancellationToken)
+    {
+        var pdfResult = await _pdfService.GenerateInvoicePdfAsync(id, cancellationToken);
+        if (pdfResult.IsFailure)
+        {
+            return NotFound(new { error = pdfResult.Error.Code, message = pdfResult.Error.Message });
+        }
+
+        var invoiceResult = await _invoiceService.GetByIdAsync(id, cancellationToken);
+        var fileName = invoiceResult.IsSuccess
+            ? $"Invoice-{invoiceResult.Value.InvoiceNumber}.pdf"
+            : $"Invoice-{id}.pdf";
+
+        return File(pdfResult.Value, "application/pdf", fileName);
     }
 
     [HttpGet]

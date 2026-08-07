@@ -11,10 +11,12 @@ namespace Magnavolt.Api.Controllers;
 public class QuotationsController : ControllerBase
 {
     private readonly IQuotationService _quotationService;
+    private readonly IPdfService _pdfService;
 
-    public QuotationsController(IQuotationService quotationService)
+    public QuotationsController(IQuotationService quotationService, IPdfService pdfService)
     {
         _quotationService = quotationService;
+        _pdfService = pdfService;
     }
 
     [HttpPost]
@@ -48,6 +50,23 @@ public class QuotationsController : ControllerBase
         }
 
         return Ok(result.Value);
+    }
+
+    [HttpGet("{id:long}/pdf")]
+    public async Task<IActionResult> GetPdf(long id, CancellationToken cancellationToken)
+    {
+        var pdfResult = await _pdfService.GenerateQuotationPdfAsync(id, cancellationToken);
+        if (pdfResult.IsFailure)
+        {
+            return NotFound(new { message = pdfResult.Error.Message });
+        }
+
+        var quotationResult = await _quotationService.GetByIdAsync(id, cancellationToken);
+        var fileName = quotationResult.IsSuccess
+            ? $"Quotation-{quotationResult.Value.QuotationNumber}.pdf"
+            : $"Quotation-{id}.pdf";
+
+        return File(pdfResult.Value, "application/pdf", fileName);
     }
 
     [HttpPatch("{id:long}/status")]

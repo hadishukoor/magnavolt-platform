@@ -29,6 +29,7 @@ public static class DependencyInjection
 
         // 3. Register Domain Module Services
         services.AddScoped<IServiceRequestService, ServiceRequestService>();
+        services.AddScoped<IQuotationService, QuotationService>();
 
         // 4. Configure JWT Bearer Authentication
         var secretKey = configuration["JwtSettings:Secret"]

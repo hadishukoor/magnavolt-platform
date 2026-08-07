@@ -1,4 +1,4 @@
-export type ServicePriority = 'Low' | 'Medium' | 'High' | 'Emergency' | 0 | 1 | 2 | 3;
+export type ServicePriority = 'Low' | 'Medium' | 'High' | 'Emergency' | number;
 
 export type ServiceRequestStatus =
   | 'Pending'
@@ -33,14 +33,15 @@ export interface ServiceRequestDto {
 
 export interface CreateServiceRequestDto {
   customerId: number;
+  companyId?: number;
   equipmentId?: number;
+  problemDescription: string;
   priority: number; // 0=Low, 1=Medium, 2=High, 3=Emergency
   preferredVisitDate?: string;
-  problemDescription: string;
 }
 
 export interface UpdateServiceRequestStatusDto {
-  status: number; // 0=Pending, 1=InspectionAssigned, 2=InDiagnosis, 3=QuotationPending, 4=QuotationApproved, 5=InRepair, 6=Completed, 7=Cancelled
+  status: number;
 }
 
 export interface AssignStaffDto {

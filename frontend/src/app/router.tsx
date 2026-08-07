@@ -4,7 +4,7 @@ import { AdminLayout } from '../layouts/AdminLayout';
 import { PublicLayout } from '../layouts/PublicLayout';
 import { AuthLayout } from '../layouts/AuthLayout';
 
-// Admin Pages
+// Admin ERP Pages
 import { Login } from '../pages/admin/Login';
 import { AdminDashboard } from '../pages/admin/AdminDashboard';
 import { ServiceRequestsList } from '../pages/admin/ServiceRequestsList';
@@ -13,14 +13,14 @@ import { QuotationsList } from '../pages/admin/QuotationsList';
 import { QuotationDetail } from '../pages/admin/QuotationDetail';
 import { InvoicesList } from '../pages/admin/InvoicesList';
 import { InvoiceDetail } from '../pages/admin/InvoiceDetail';
-import {
-  Parts,
-  Staff,
-  Customers,
-  Companies,
-  Equipment,
-  AuditLogs,
-} from '../pages/admin/AdminPlaceholders';
+
+// Internal Management Pages (Phase 3I & 3J)
+import { PartsList } from '../pages/admin/PartsList';
+import { StaffList } from '../pages/admin/StaffList';
+import { CustomersList } from '../pages/admin/CustomersList';
+import { CompaniesList } from '../pages/admin/CompaniesList';
+import { EquipmentList } from '../pages/admin/EquipmentList';
+import { AuditLogs } from '../pages/admin/AdminPlaceholders';
 
 // Public Pages
 import {
@@ -82,12 +82,14 @@ export const router = createBrowserRouter([
       { path: 'invoices', element: <InvoicesList /> },
       { path: 'invoices/:id', element: <InvoiceDetail /> },
 
-      // Management Modules (Phase 3I & 3J)
-      { path: 'parts', element: <Parts /> },
-      { path: 'staff', element: <Staff /> },
-      { path: 'customers', element: <Customers /> },
-      { path: 'companies', element: <Companies /> },
-      { path: 'equipment', element: <Equipment /> },
+      // Phase 3I Spare Parts Inventory
+      { path: 'parts', element: <PartsList /> },
+
+      // Phase 3J Management Modules
+      { path: 'staff', element: <StaffList /> },
+      { path: 'customers', element: <CustomersList /> },
+      { path: 'companies', element: <CompaniesList /> },
+      { path: 'equipment', element: <EquipmentList /> },
       { path: 'auditlogs', element: <AuditLogs /> },
     ],
   },

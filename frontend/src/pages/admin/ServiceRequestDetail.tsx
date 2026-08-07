@@ -31,7 +31,7 @@ export function ServiceRequestDetail() {
   const navigate = useNavigate();
 
   const { data: request, isLoading, isError } = useServiceRequestDetail(requestId);
-  const { data: staffList } = useQuery({ queryKey: ['staff'], queryFn: staffService.getAll });
+  const { data: staffList } = useQuery({ queryKey: ['staff'], queryFn: () => staffService.getAll(true) });
   const statusMutation = useUpdateServiceRequestStatus();
   const assignMutation = useAssignStaff();
 
@@ -332,7 +332,7 @@ export function ServiceRequestDetail() {
               <option value={0}>-- Select Technician --</option>
               {(staffList || []).map((st) => (
                 <option key={st.id} value={st.id}>
-                  {st.fullName} ({st.roleTitle})
+                  {st.staffName} ({st.expertise})
                 </option>
               ))}
             </select>

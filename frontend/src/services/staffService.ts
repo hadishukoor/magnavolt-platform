@@ -1,19 +1,28 @@
 import { apiClient } from './apiClient';
-
-export interface StaffMemberDto {
-  id: number;
-  fullName: string;
-  email: string;
-  phoneNumber: string;
-  roleTitle: string;
-  isActive: boolean;
-  remarks?: string;
-  expertiseTags?: string[];
-}
+import { StaffMemberDto, CreateStaffMemberDto, UpdateStaffMemberDto } from '../types/staff.types';
 
 export const staffService = {
-  getAll: async (): Promise<StaffMemberDto[]> => {
-    const response = await apiClient.get<StaffMemberDto[]>('/api/staff');
+  getAll: async (includeInactive: boolean = true): Promise<StaffMemberDto[]> => {
+    const response = await apiClient.get<StaffMemberDto[]>(`/api/staff?includeInactive=${includeInactive}`);
     return response.data;
+  },
+
+  getById: async (id: number): Promise<StaffMemberDto> => {
+    const response = await apiClient.get<StaffMemberDto>(`/api/staff/${id}`);
+    return response.data;
+  },
+
+  create: async (data: CreateStaffMemberDto): Promise<StaffMemberDto> => {
+    const response = await apiClient.post<StaffMemberDto>('/api/staff', data);
+    return response.data;
+  },
+
+  update: async (id: number, data: UpdateStaffMemberDto): Promise<StaffMemberDto> => {
+    const response = await apiClient.put<StaffMemberDto>(`/api/staff/${id}`, data);
+    return response.data;
+  },
+
+  delete: async (id: number): Promise<void> => {
+    await apiClient.delete(`/api/staff/${id}`);
   },
 };

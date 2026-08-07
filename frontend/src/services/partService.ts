@@ -1,0 +1,33 @@
+import { apiClient } from './apiClient';
+import { PartDto, CreatePartDto, UpdatePartDto, UpdateStockQuantityDto } from '../types/part.types';
+
+export const partService = {
+  getAll: async (): Promise<PartDto[]> => {
+    const response = await apiClient.get<PartDto[]>('/api/parts');
+    return response.data;
+  },
+
+  getById: async (id: number): Promise<PartDto> => {
+    const response = await apiClient.get<PartDto>(`/api/parts/${id}`);
+    return response.data;
+  },
+
+  create: async (data: CreatePartDto): Promise<PartDto> => {
+    const response = await apiClient.post<PartDto>('/api/parts', data);
+    return response.data;
+  },
+
+  update: async (id: number, data: UpdatePartDto): Promise<PartDto> => {
+    const response = await apiClient.put<PartDto>(`/api/parts/${id}`, data);
+    return response.data;
+  },
+
+  updateStock: async (id: number, data: UpdateStockQuantityDto): Promise<PartDto> => {
+    const response = await apiClient.patch<PartDto>(`/api/parts/${id}/stock`, data);
+    return response.data;
+  },
+
+  delete: async (id: number): Promise<void> => {
+    await apiClient.delete(`/api/parts/${id}`);
+  },
+};

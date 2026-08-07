@@ -30,7 +30,7 @@ import {
 
 export function ServiceRequestsList() {
   const { data: requests, isLoading, isError, refetch } = useServiceRequests();
-  const { data: staffList } = useQuery({ queryKey: ['staff'], queryFn: staffService.getAll });
+  const { data: staffList } = useQuery({ queryKey: ['staff'], queryFn: () => staffService.getAll(true) });
   const createMutation = useCreateServiceRequest();
   const assignMutation = useAssignStaff();
 
@@ -382,7 +382,7 @@ export function ServiceRequestsList() {
               <option value={0}>-- Select Staff Member --</option>
               {(staffList || []).map((st) => (
                 <option key={st.id} value={st.id}>
-                  {st.fullName} ({st.roleTitle})
+                  {st.staffName} ({st.expertise})
                 </option>
               ))}
             </select>

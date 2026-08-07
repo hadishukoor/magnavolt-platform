@@ -1,0 +1,110 @@
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { partService } from '../../../services/partService';
+import { CreatePartDto, UpdatePartDto, UpdateStockQuantityDto } from '../../../types/part.types';
+import { useToastStore } from '../../../store/useToastStore';
+
+export function useParts() {
+  return useQuery({
+    queryKey: ['parts'],
+    queryFn: partService.getAll,
+    staleTime: 30000,
+  });
+}
+
+export function usePartDetail(id: number) {
+  return useQuery({
+    queryKey: ['parts', id],
+    queryFn: () => partService.getById(id),
+    enabled: !isNaN(id) && id > 0,
+  });
+}
+
+export function useCreatePart() {
+  const queryClient = useQueryClient();
+  const { addToast } = useToastStore();
+
+  return useMutation({
+    mutationFn: (data: CreatePartDto) => partService.create(data),
+    onSuccess: (newPart) => {
+      queryClient.invalidateQueries({ queryKey: ['parts'] });
+      queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+      addToast({
+        type: 'success',
+        title: 'Spare Part Cataloged',
+        description: `Part ${newPart.partNumber} created successfully.`,
+      });
+    },
+    onError: (error: any) => {
+      const msg = error.response?.data?.message || 'Failed to create spare part.';
+      addToast({ type: 'error', title: 'Part Creation Failed', description: msg });
+    },
+  });
+}
+
+export function useUpdatePart() {
+  const queryClient = useQueryClient();
+  const { addToast } = useToastStore();
+
+  return useMutation({
+    mutationFn: ({ id, data }: { id: number; data: UpdatePartDto }) => partService.update(id, data),
+    onSuccess: (updatedPart) => {
+      queryClient.invalidateQueries({ queryKey: ['parts'] });
+      queryClient.invalidateQueries({ queryKey: ['parts', updatedPart.id] });
+      queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+      addToast({
+        type: 'success',
+        title: 'Spare Part Updated',
+        description: `Part ${updatedPart.partNumber} updated successfully.`,
+      });
+    },
+    onError: (error: any) => {
+      const msg = error.response?.data?.message || 'Failed to update spare part.';
+      addToast({ type: 'error', title: 'Update Failed', description: msg });
+    },
+  });
+}
+
+export function useUpdateStockQuantity() {
+  const queryClient = useQueryClient();
+  const { addToast } = useToastStore();
+
+  return useMutation({
+    mutationFn: ({ id, data }: { id: number; data: UpdateStockQuantityDto }) => partService.updateStock(id, data),
+    onSuccess: (updatedPart) => {
+      queryClient.invalidateQueries({ queryKey: ['parts'] });
+      queryClient.invalidateQueries({ queryKey: ['parts', updatedPart.id] });
+      queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+      addToast({
+        type: 'success',
+        title: 'Stock Quantity Adjusted',
+        description: `Part ${updatedPart.partNumber} inventory adjusted to ${updatedPart.stockQuantity} units.`,
+      });
+    },
+    onError: (error: any) => {
+      const msg = error.response?.data?.message || 'Failed to adjust stock quantity.';
+      addToast({ type: 'error', title: 'Stock Adjustment Failed', description: msg });
+    },
+  });
+}
+
+export function useDeletePart() {
+  const queryClient = useQueryClient();
+  const { addToast } = useToastStore();
+
+  return useMutation({
+    mutationFn: (id: number) => partService.delete(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['parts'] });
+      queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+      addToast({
+        type: 'success',
+        title: 'Part Soft-Deleted',
+        description: 'Spare part marked as inactive.',
+      });
+    },
+    onError: (error: any) => {
+      const msg = error.response?.data?.message || 'Failed to delete spare part.';
+      addToast({ type: 'error', title: 'Deletion Failed', description: msg });
+    },
+  });
+}

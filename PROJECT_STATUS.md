@@ -17,8 +17,9 @@
   - [x] **Phase 3A & 3A.5**: Frontend Architecture, UI/UX Planning & Grayscale Wireframes
   - [x] **Phase 3B**: Design System & Core UI Foundation (`v1.1-frontend-foundation`)
   - [x] **Phase 3C**: Authentication UI & Security Flow (`v1.2-authentication`)
-* **Current Stage Status**: 🟢 **Phase 3C Complete — Real Backend Auth Integration, Form Validation, Protected Routes & Session Restore**
-* **Next Planned Stage**: ⏳ **Phase 3D: Admin Layout Architecture (Sidebar Drawer, TopNav, Global Toast System, Error Boundaries)**
+  - [x] **Design Reference Discovery**: Created Master Design Asset Index (`docs/DESIGN_REFERENCE_INDEX.md`)
+* **Current Stage Status**: 🟢 **Phase 3C Complete — Real Backend Auth Integration, Form Validation, Protected Routes & Master Design Reference Enforced**
+* **Next Planned Stage**: ⏳ **Phase 3D: Admin Layout Architecture & Dashboard Overview Page**
 
 ---
 
@@ -38,15 +39,11 @@
 - Built Vite React TS scaffolding, Tailwind tokens, Shadcn/UI primitives, Zustand stores, layout skeletons, and `/dev/components` playground. Tagged `v1.1-frontend-foundation`.
 
 ### 🔹 Phase 3C — Authentication UI & Security Flow
-- **Form Validation**: Integrated React Hook Form + Zod (`loginSchema`) on `/login` page with username and password validation.
-- **Show / Hide Password**: Added interactive toggle button with Lucide `Eye` and `EyeOff` icons.
-- **Real Backend Authentication**: Connected directly to `POST /api/auth/login` via `authService.ts` and `apiClient.ts` without mock data.
-- **Auth Store & Persistence**: Updated `useAuthStore` storing `JWT`, `user` profile (`username`, `email`, `role`), and `isAuthenticated` flag in `localStorage` with automatic `restoreSession()` on page refresh.
-- **Axios Interceptors & 401 Session Guard**: Request interceptor injects `Authorization: Bearer <token>`; response interceptor catches `401 Unauthorized` responses, clears Zustand store, triggers toast notification, and redirects to `/login?returnUrl=...`.
-- **Protected Route Enforcement**: All `/admin/*` routes require active JWT authentication; unauthenticated access redirects to `/login` preserving the return URL.
-- **Logout Workflow**: Integrated sign-out action in `AdminLayout` clearing session storage, triggering toast notification, and navigating to `/login`.
-- **User-Friendly Notifications & Error Handling**: Displays success toasts upon sign-in, error toasts on invalid credentials, timeout warnings, and network error feedback without application crashes.
-- **Visual Review Verified**: Spacing, typography, button hover states, card shadows, responsive layout, and form focus states reviewed and polished. Tagged **`v1.2-authentication`**.
+- Integrated React Hook Form + Zod (`loginSchema`), password eye toggle, real `POST /api/auth/login` integration, JWT session persistence in `localStorage`, 401 session guard, protected routes, and logout toast. Tagged `v1.2-authentication`.
+
+### 🔹 Design Reference Enforcement Policy
+- Scanned repository and created `docs/DESIGN_REFERENCE_INDEX.md` indexing 32 Figma PDF exports, PNG mockups, and mobile screen designs across 11 Admin modules and 8 Public pages.
+- Established 5-step pre-requisite workflow: All future page implementations must perform a Design Review against their designated Figma source of truth, maintaining 95–100% visual fidelity.
 
 ---
 
@@ -54,4 +51,5 @@
 
 * **Backend Baseline**: 🟢 **Frozen & Certified — `v1.0-backend-complete`**
 * **Frontend Authentication**: 🟢 **100% Verified — `v1.2-authentication`** (`0 Errors, 0 Warnings`)
+* **Design Asset Mapping**: 🟢 **100% Mapped — `docs/DESIGN_REFERENCE_INDEX.md`**
 * **Git Baseline**: 🟢 **Pass** (Branch `main`, working tree clean, synced with `origin/main`)

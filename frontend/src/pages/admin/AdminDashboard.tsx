@@ -1,87 +1,387 @@
+import { useQueryClient } from '@tanstack/react-query';
+import {
+  useDashboardSummary,
+  useLowStockParts,
+  useRecentActivity,
+} from '../../features/dashboard/hooks/useDashboardData';
 import { AdminPageHeader } from '../../components/layout/AdminPageHeader';
 import { Card, CardHeader, CardTitle, CardContent } from '../../components/ui/Card';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
-import { RefreshCw } from 'lucide-react';
+import { SkeletonCard, SkeletonTable } from '../../components/ui/Skeleton';
+import {
+  DollarSign,
+  Wrench,
+  FileText,
+  Receipt,
+  Package,
+  Users,
+  AlertTriangle,
+  RefreshCw,
+  Clock,
+  CheckCircle2,
+  AlertCircle,
+  TrendingUp,
+} from 'lucide-react';
 
 export function AdminDashboard() {
+  const queryClient = useQueryClient();
+  const summaryQuery = useDashboardSummary();
+  const lowStockQuery = useLowStockParts();
+  const activityQuery = useRecentActivity(10);
+
+  const isRefreshing = summaryQuery.isFetching || lowStockQuery.isFetching || activityQuery.isFetching;
+
+  const handleRefresh = () => {
+    queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+  };
+
+  const getStockBadge = (status: string) => {
+    switch (status?.toLowerCase()) {
+      case 'critical':
+      case 'out-of-stock':
+        return <Badge variant="destructive">Critical Out of Stock</Badge>;
+      case 'lowstock':
+      case 'low stock':
+      case 'low':
+        return <Badge variant="warning">Low Stock</Badge>;
+      default:
+        return <Badge variant="success">Sufficient Stock</Badge>;
+    }
+  };
+
+  const getEntityBadge = (entityType: string) => {
+    switch (entityType?.toLowerCase()) {
+      case 'servicerequest':
+        return <Badge variant="info">Service Ticket</Badge>;
+      case 'quotation':
+        return <Badge variant="warning">Quotation</Badge>;
+      case 'invoice':
+        return <Badge variant="success">Invoice</Badge>;
+      case 'part':
+        return <Badge variant="neutral">Part Catalog</Badge>;
+      case 'staffmember':
+      case 'staff':
+        return <Badge variant="neutral">Staff Roster</Badge>;
+      default:
+        return <Badge variant="neutral">{entityType || 'System'}</Badge>;
+    }
+  };
+
+  const formatDate = (isoString: string) => {
+    if (!isoString) return 'Just now';
+    try {
+      const date = new Date(isoString);
+      return date.toLocaleString('en-US', {
+        month: 'short',
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+      });
+    } catch {
+      return isoString;
+    }
+  };
+
   return (
     <div className="space-y-6">
+      {/* Top Page Header */}
       <AdminPageHeader
         title="Executive Dashboard"
-        subtitle="Commercial Operations & KPI Analytics Overview"
+        subtitle="Live Commercial Operations, Financial Indicators & Asset Analytics"
         action={
-          <Button size="sm" variant="outline" className="text-xs">
-            <RefreshCw className="h-3.5 w-3.5 mr-1.5" /> Refresh KPIs
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={handleRefresh}
+            isLoading={isRefreshing}
+            disabled={isRefreshing}
+            className="text-xs bg-white hover:bg-slate-50 border-slate-300"
+          >
+            <RefreshCw className={`h-3.5 w-3.5 mr-1.5 ${isRefreshing ? 'animate-spin' : ''}`} />
+            <span>Refresh Analytics</span>
           </Button>
         }
       />
 
+      {/* Global Error Banner */}
+      {summaryQuery.isError && (
+        <Card className="border-red-200 bg-red-50 text-red-900 shadow-xs">
+          <CardContent className="p-4 flex items-center space-x-3">
+            <AlertCircle className="h-5 w-5 text-red-600 flex-shrink-0" />
+            <div className="text-xs">
+              <p className="font-bold">Backend Communication Notice</p>
+              <p className="text-red-700 mt-0.5">
+                Unable to fetch live dashboard summary data from <code>http://localhost:5042</code>. Please verify backend API host is running.
+              </p>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* KPI Summary Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <Card className="shadow-xs border-slate-200">
-          <CardHeader className="pb-2">
-            <CardTitle className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-              Total Service Requests
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-3xl font-black text-slate-900">3</div>
-            <p className="text-xs text-slate-500 mt-1">2 Open Tickets Pending</p>
-          </CardContent>
-        </Card>
+        {summaryQuery.isLoading ? (
+          <>
+            <SkeletonCard />
+            <SkeletonCard />
+            <SkeletonCard />
+            <SkeletonCard />
+          </>
+        ) : (
+          <>
+            {/* KPI 1: Revenue Paid */}
+            <Card className="shadow-xs border-slate-200 bg-white">
+              <CardHeader className="flex flex-row items-center justify-between pb-2">
+                <CardTitle className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                  Total Revenue (Paid)
+                </CardTitle>
+                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600">
+                  <DollarSign className="h-4 w-4" />
+                </div>
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl sm:text-3xl font-black text-slate-900">
+                  {(summaryQuery.data?.totalRevenuePaidAED ?? 0).toLocaleString('en-US', {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2,
+                  })}{' '}
+                  <span className="text-xs font-bold text-slate-500">AED</span>
+                </div>
+                <div className="flex items-center space-x-1.5 text-xs text-slate-500 mt-1">
+                  <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" />
+                  <span>{summaryQuery.data?.paidInvoices ?? 0} Paid Invoices</span>
+                </div>
+              </CardContent>
+            </Card>
 
-        <Card className="shadow-xs border-slate-200">
-          <CardHeader className="pb-2">
-            <CardTitle className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-              Pending Quotations
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-3xl font-black text-slate-900">1</div>
-            <p className="text-xs text-slate-500 mt-1">1 Approved Quotation</p>
-          </CardContent>
-        </Card>
+            {/* KPI 2: Outstanding Balance */}
+            <Card className="shadow-xs border-slate-200 bg-white">
+              <CardHeader className="flex flex-row items-center justify-between pb-2">
+                <CardTitle className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                  Outstanding Amount
+                </CardTitle>
+                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-amber-50 text-amber-600">
+                  <TrendingUp className="h-4 w-4" />
+                </div>
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl sm:text-3xl font-black text-slate-900">
+                  {(summaryQuery.data?.outstandingAmountAED ?? 0).toLocaleString('en-US', {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2,
+                  })}{' '}
+                  <span className="text-xs font-bold text-slate-500">AED</span>
+                </div>
+                <div className="flex items-center space-x-1.5 text-xs text-slate-500 mt-1">
+                  <Clock className="h-3.5 w-3.5 text-amber-500" />
+                  <span>{summaryQuery.data?.outstandingInvoices ?? 0} Pending Payments</span>
+                </div>
+              </CardContent>
+            </Card>
 
-        <Card className="shadow-xs border-slate-200">
-          <CardHeader className="pb-2">
-            <CardTitle className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-              Total Revenue Paid
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-3xl font-black text-emerald-600">756.00 AED</div>
-            <p className="text-xs text-slate-500 mt-1">1 Paid Invoice</p>
-          </CardContent>
-        </Card>
+            {/* KPI 3: Service Requests */}
+            <Card className="shadow-xs border-slate-200 bg-white">
+              <CardHeader className="flex flex-row items-center justify-between pb-2">
+                <CardTitle className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                  Service Requests
+                </CardTitle>
+                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-50 text-blue-600">
+                  <Wrench className="h-4 w-4" />
+                </div>
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl sm:text-3xl font-black text-slate-900">
+                  {summaryQuery.data?.openServiceRequests ?? 0}
+                  <span className="text-sm font-semibold text-slate-400">
+                    {' '}/ {summaryQuery.data?.totalServiceRequests ?? 0} Total
+                  </span>
+                </div>
+                <div className="flex items-center space-x-1.5 text-xs text-slate-500 mt-1">
+                  <span className="inline-block h-2 w-2 rounded-full bg-blue-500" />
+                  <span>Active Inspections & Repairs</span>
+                </div>
+              </CardContent>
+            </Card>
 
-        <Card className="shadow-xs border-slate-200">
-          <CardHeader className="pb-2">
-            <CardTitle className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-              Outstanding Balance
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-3xl font-black text-slate-900">0.00 AED</div>
-            <p className="text-xs text-slate-500 mt-1">0 Overdue Invoices</p>
-          </CardContent>
-        </Card>
+            {/* KPI 4: Quotations */}
+            <Card className="shadow-xs border-slate-200 bg-white">
+              <CardHeader className="flex flex-row items-center justify-between pb-2">
+                <CardTitle className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                  Pending Quotations
+                </CardTitle>
+                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-purple-50 text-purple-600">
+                  <FileText className="h-4 w-4" />
+                </div>
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl sm:text-3xl font-black text-slate-900">
+                  {summaryQuery.data?.pendingQuotations ?? 0}
+                  <span className="text-sm font-semibold text-slate-400">
+                    {' '}/ {summaryQuery.data?.approvedQuotations ?? 0} Approved
+                  </span>
+                </div>
+                <div className="flex items-center space-x-1.5 text-xs text-slate-500 mt-1">
+                  <span className="inline-block h-2 w-2 rounded-full bg-purple-500" />
+                  <span>Awaiting Customer Sign-Off</span>
+                </div>
+              </CardContent>
+            </Card>
+          </>
+        )}
       </div>
 
-      <Card className="border-slate-200 shadow-xs">
-        <CardHeader className="flex flex-row items-center justify-between">
-          <CardTitle className="text-base font-bold text-slate-900">Admin Shell Baseline Status</CardTitle>
-          <Badge variant="success">v1.3-admin-layout Shell Active</Badge>
-        </CardHeader>
-        <CardContent className="text-xs text-slate-600 space-y-2">
-          <p>
-            The reusable <strong>Admin Application Shell</strong> is rendering all 10 management navigation items,
-            dynamic breadcrumbs, responsive sidebar drawer, user profile pill, and legal footer.
-          </p>
-          <p>
-            Full executive dashboard analytics will be integrated with <code>GET /api/dashboard/*</code> APIs in Phase 3E.
-          </p>
-        </CardContent>
-      </Card>
+      {/* Secondary Quick Stats Bar */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div className="bg-white border border-slate-200 rounded-xl p-3.5 flex items-center space-x-3 shadow-xs">
+          <div className="p-2 rounded-lg bg-slate-100 text-slate-700">
+            <Receipt className="h-4 w-4" />
+          </div>
+          <div>
+            <p className="text-[11px] text-slate-500 font-semibold uppercase">Total Invoices</p>
+            <p className="text-base font-bold text-slate-900">{summaryQuery.data?.totalInvoices ?? 0}</p>
+          </div>
+        </div>
+
+        <div className="bg-white border border-slate-200 rounded-xl p-3.5 flex items-center space-x-3 shadow-xs">
+          <div className="p-2 rounded-lg bg-slate-100 text-slate-700">
+            <Package className="h-4 w-4" />
+          </div>
+          <div>
+            <p className="text-[11px] text-slate-500 font-semibold uppercase">Spare Parts Catalog</p>
+            <p className="text-base font-bold text-slate-900">{summaryQuery.data?.totalSpareParts ?? 0} SKUs</p>
+          </div>
+        </div>
+
+        <div className="bg-white border border-slate-200 rounded-xl p-3.5 flex items-center space-x-3 shadow-xs">
+          <div className="p-2 rounded-lg bg-slate-100 text-slate-700">
+            <Users className="h-4 w-4" />
+          </div>
+          <div>
+            <p className="text-[11px] text-slate-500 font-semibold uppercase">Active Staff Roster</p>
+            <p className="text-base font-bold text-slate-900">{summaryQuery.data?.activeStaffCount ?? 0} Personnel</p>
+          </div>
+        </div>
+
+        <div className="bg-white border border-slate-200 rounded-xl p-3.5 flex items-center space-x-3 shadow-xs">
+          <div className="p-2 rounded-lg bg-amber-50 text-amber-700">
+            <AlertTriangle className="h-4 w-4" />
+          </div>
+          <div>
+            <p className="text-[11px] text-slate-500 font-semibold uppercase">Low Stock Alerts</p>
+            <p className="text-base font-bold text-slate-900">{lowStockQuery.data?.length ?? 0} Items</p>
+          </div>
+        </div>
+      </div>
+
+      {/* Main Grid: Low Stock Table (Left 7 Cols) & Recent Activity Feed (Right 5 Cols) */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        {/* Low Stock Alerts Table Section */}
+        <div className="lg:col-span-7 space-y-4">
+          <Card className="border-slate-200 shadow-xs bg-white">
+            <CardHeader className="flex flex-row items-center justify-between pb-3">
+              <div>
+                <CardTitle className="text-base font-bold text-slate-900 flex items-center space-x-2">
+                  <AlertTriangle className="h-4 w-4 text-amber-500" />
+                  <span>Spare Parts Stock Reorder Alerts</span>
+                </CardTitle>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Parts operating below safety minimum threshold quantities
+                </p>
+              </div>
+              <Badge variant="warning">{lowStockQuery.data?.length ?? 0} Reorder Required</Badge>
+            </CardHeader>
+            <CardContent className="p-0">
+              {lowStockQuery.isLoading ? (
+                <div className="p-4">
+                  <SkeletonTable rows={4} />
+                </div>
+              ) : lowStockQuery.data && lowStockQuery.data.length > 0 ? (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-xs">
+                    <thead className="bg-slate-50 text-slate-600 font-bold uppercase tracking-wider border-y border-slate-200">
+                      <tr>
+                        <th className="py-2.5 px-4">Part Name</th>
+                        <th className="py-2.5 px-3">Part #</th>
+                        <th className="py-2.5 px-3 text-center">Current</th>
+                        <th className="py-2.5 px-3 text-center">Min Stock</th>
+                        <th className="py-2.5 px-3 text-center">Status</th>
+                        <th className="py-2.5 px-4 text-right">Suggested Reorder</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100 font-medium">
+                      {lowStockQuery.data.map((part) => (
+                        <tr key={part.partId} className="hover:bg-slate-50/80 transition-colors">
+                          <td className="py-3 px-4 text-slate-900 font-semibold">{part.partName}</td>
+                          <td className="py-3 px-3 text-slate-500 font-mono">{part.partNumber}</td>
+                          <td className="py-3 px-3 text-center font-bold text-red-600">{part.currentStockQuantity}</td>
+                          <td className="py-3 px-3 text-center text-slate-500">{part.minimumStockQuantity}</td>
+                          <td className="py-3 px-3 text-center">{getStockBadge(part.stockStatus)}</td>
+                          <td className="py-3 px-4 text-right font-bold text-slate-900">
+                            +{part.suggestedReorderQuantity} units
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              ) : (
+                <div className="p-8 text-center space-y-2">
+                  <CheckCircle2 className="mx-auto h-8 w-8 text-emerald-500" />
+                  <p className="text-sm font-semibold text-slate-800">All Stock Levels Sufficient</p>
+                  <p className="text-xs text-slate-500 max-w-sm mx-auto">
+                    No spare parts are currently operating below their required minimum safety threshold.
+                  </p>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Recent Activity Audit Feed Section */}
+        <div className="lg:col-span-5 space-y-4">
+          <Card className="border-slate-200 shadow-xs bg-white">
+            <CardHeader className="flex flex-row items-center justify-between pb-3">
+              <div>
+                <CardTitle className="text-base font-bold text-slate-900 flex items-center space-x-2">
+                  <Clock className="h-4 w-4 text-magnavolt-accent" />
+                  <span>Recent Audit Activity</span>
+                </CardTitle>
+                <p className="text-xs text-slate-500 mt-0.5">Chronological system action feed</p>
+              </div>
+              <Badge variant="neutral">Live Audit</Badge>
+            </CardHeader>
+            <CardContent className="p-4 pt-2">
+              {activityQuery.isLoading ? (
+                <div className="space-y-3">
+                  <SkeletonCard />
+                  <SkeletonCard />
+                  <SkeletonCard />
+                </div>
+              ) : activityQuery.data && activityQuery.data.length > 0 ? (
+                <div className="relative border-l-2 border-slate-200 ml-3 space-y-5 py-2">
+                  {activityQuery.data.map((act) => (
+                    <div key={act.id} className="relative pl-6">
+                      <span className="absolute -left-[9px] top-1 h-4 w-4 rounded-full bg-white border-2 border-magnavolt-accent" />
+                      <div className="flex flex-wrap items-center justify-between gap-1 mb-1">
+                        {getEntityBadge(act.entityType)}
+                        <span className="text-[10px] text-slate-400 font-medium">{formatDate(act.timestamp)}</span>
+                      </div>
+                      <p className="text-xs font-semibold text-slate-900">{act.action}</p>
+                      {act.details && <p className="text-xs text-slate-500 mt-0.5 line-clamp-2">{act.details}</p>}
+                      <p className="text-[10px] text-slate-400 mt-1 font-medium">By: {act.performedBy || 'System'}</p>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="p-6 text-center text-xs text-slate-500">
+                  No recent audit activity records found.
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </div>
+      </div>
     </div>
   );
 }

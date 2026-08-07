@@ -3,7 +3,7 @@
 **Company:** MAGNAVOLT TECHNICAL SERVICES L.L.C - S.P.C (UAE)  
 **Repository:** [magnavolt-platform](https://github.com/hadishukoor/magnavolt-platform)  
 **Last Updated Date:** 2026-08-07 / 2026-08-08  
-**Git Baseline Checkpoint Tag:** `v1.3-admin-layout`  
+**Git Baseline Checkpoint Tag:** `v1.4-dashboard-analytics`  
 
 ---
 
@@ -18,8 +18,9 @@
   - [x] **Phase 3B**: Design System & Core UI Foundation (`v1.1-frontend-foundation`)
   - [x] **Phase 3C**: Authentication UI & Security Flow (`v1.2-authentication`)
   - [x] **Phase 3D**: Admin Layout Architecture Shell (`v1.3-admin-layout`)
-* **Current Stage Status**: 🟢 **Phase 3D Complete — Reusable Admin Application Shell, Responsive Sidebar Drawer, TopNav & Dynamic Breadcrumbs**
-* **Next Planned Stage**: ⏳ **Phase 3E: Dashboard Analytics Module (`GET /api/dashboard/*`)**
+  - [x] **Phase 3E**: Dashboard Analytics Module (`v1.4-dashboard-analytics`)
+* **Current Stage Status**: 🟢 **Phase 3E Complete — Live Backend Dashboard Endpoints (`GET /api/dashboard/*`), KPI Summary Cards, Low Stock Reorder Table & Audit Activity Feed**
+* **Next Planned Stage**: ⏳ **Phase 3F: Service Request Management Module (`GET/POST/PATCH /api/servicerequests`)**
 
 ---
 
@@ -42,20 +43,21 @@
 - Real backend `POST /api/auth/login` integration, React Hook Form + Zod validation, password eye toggle, JWT session persistence, 401 session guard, protected routes, and logout toast. Tagged `v1.2-authentication`.
 
 ### 🔹 Phase 3D — Admin Layout Framework
-- **Design Review Header**: Desktop reference `Dashboard Overview - Phase 1 Admin.pdf` & Mobile screenshot `Dashboard Overview - Phase 1 Admin (Mobile).png` mapped in `docs/DESIGN_REFERENCE_INDEX.md` (Target Fidelity: 95–100%).
-- **Responsive Sidebar (`AdminSidebar.tsx`)**: Built vertical left navigation holding all 10 management entries with active item highlighting (Navy `#1D293B` + Accent Gold/Orange `#E09C47` border indicator), collapse/expand desktop toggle, and off-canvas mobile drawer overlay.
-- **Top Header Bar (`AdminTopNav.tsx`)**: Built sticky navigation header with mobile drawer trigger, global quick search input, notification bell placeholder with pulse badge, user profile pill (`admin@magnavolt.ae`), and sign-out trigger with toast feedback.
-- **Dynamic Breadcrumb System (`AdminBreadcrumbs.tsx`)**: Built breadcrumbs automatically mapping route paths to human-readable section titles.
-- **Reusable Page Wrapper (`AdminPageHeader.tsx`)**: Standardized header wrapper with Title, Subtitle, and Primary Action slot (`+ New Item`).
-- **Footer Component (`AdminFooter.tsx`)**: Legal copyright, backend baseline badge (`v1.0-backend-complete`), and frontend shell badge (`v1.3-admin-layout`).
-- **Full Route Hierarchy**: Configured 10 admin nested routes (`/admin/dashboard`, `servicerequests`, `quotations`, `invoices`, `parts`, `staff`, `customers`, `companies`, `equipment`, `auditlogs`).
-- **Technical & Visual QA**: Verified 0 TypeScript errors, 0 build errors, 0 oxlint warnings, and 100% clean visual rendering on desktop, tablet, and mobile breakpoints. Tagged **`v1.3-admin-layout`**.
+- Built reusable Admin Application Shell (`AdminLayout`), responsive sidebar drawer (`AdminSidebar`), top navigation header (`AdminTopNav`), dynamic breadcrumbs (`AdminBreadcrumbs`), page header wrapper (`AdminPageHeader`), and footer (`AdminFooter`). Tagged `v1.3-admin-layout`.
+
+### 🔹 Phase 3E — Dashboard Analytics Module
+- **Live API Integration**: Integrated `GET /api/dashboard/summary`, `GET /api/dashboard/low-stock`, and `GET /api/dashboard/recent-activity` via TanStack Query and Axios client targeting live backend host `http://localhost:5042`. Zero mock data.
+- **KPI Summary Grid**: Renders live total revenue paid (AED), outstanding balance (AED), open vs total service requests, pending vs approved quotations, paid vs total invoices, total spare parts catalog count, and active technician staff count.
+- **Low Stock Reorder Table**: Displays spare parts operating below safety threshold levels with part name, part number, current stock, minimum stock, stock status badge (`Critical`, `LowStock`, `Sufficient`), and suggested reorder quantities.
+- **Recent Audit Activity Feed**: Displays chronological audit log timeline with entity type badges, action text, performed by user, and formatted timestamps.
+- **Loading & Error Handling**: Integrated `SkeletonCard` and `SkeletonTable` shimmer loaders during data fetching, graceful empty state handlers, and connection error banners if backend host is unreachable.
+- **Quality & Visual Verification**: Verified 0 TypeScript errors, 0 build errors, 0 oxlint warnings, and captured live browser screenshot (`docs/ui/reviews/phase-3e-live-dashboard.png`). Tagged **`v1.4-dashboard-analytics`**.
 
 ---
 
 ## 🏛️ Architecture & Readiness Status
 
 * **Backend Baseline**: 🟢 **Frozen & Certified — `v1.0-backend-complete`**
-* **Frontend Shell Baseline**: 🟢 **100% Verified — `v1.3-admin-layout`** (`0 Errors, 0 Warnings`)
+* **Frontend Analytics Baseline**: 🟢 **100% Verified — `v1.4-dashboard-analytics`** (`0 Errors, 0 Warnings`)
 * **Design Asset Mapping**: 🟢 **100% Mapped — `docs/DESIGN_REFERENCE_INDEX.md`**
 * **Git Baseline**: 🟢 **Pass** (Branch `main`, working tree clean, synced with `origin/main`)

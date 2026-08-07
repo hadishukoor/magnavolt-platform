@@ -67,7 +67,7 @@ public class ServiceRequestService : IServiceRequestService
         _dbContext.ServiceRequests.Add(serviceRequest);
         await _dbContext.SaveChangesAsync(cancellationToken);
 
-        var dto = MapToDto(serviceRequest, customer, equipment);
+        var dto = MapToDto(serviceRequest, customer, equipment, null);
         return Result.Success(dto);
     }
 
@@ -78,6 +78,7 @@ public class ServiceRequestService : IServiceRequestService
             .Include(s => s.Customer)
                 .ThenInclude(c => c.Company)
             .Include(s => s.Equipment)
+            .Include(s => s.AssignedStaffMember)
             .FirstOrDefaultAsync(s => s.Id == id, cancellationToken);
 
         if (sr is null)
@@ -85,7 +86,7 @@ public class ServiceRequestService : IServiceRequestService
             return Result.Failure<ServiceRequestDto>(new Error("ServiceRequest.NotFound", $"Service Request with ID {id} was not found."));
         }
 
-        return Result.Success(MapToDto(sr, sr.Customer, sr.Equipment));
+        return Result.Success(MapToDto(sr, sr.Customer, sr.Equipment, sr.AssignedStaffMember));
     }
 
     public async Task<Result<IReadOnlyList<ServiceRequestDto>>> GetAllAsync(CancellationToken cancellationToken = default)
@@ -95,10 +96,11 @@ public class ServiceRequestService : IServiceRequestService
             .Include(s => s.Customer)
                 .ThenInclude(c => c.Company)
             .Include(s => s.Equipment)
+            .Include(s => s.AssignedStaffMember)
             .OrderByDescending(s => s.CreatedAt)
             .ToListAsync(cancellationToken);
 
-        var dtos = requests.Select(sr => MapToDto(sr, sr.Customer, sr.Equipment)).ToList();
+        var dtos = requests.Select(sr => MapToDto(sr, sr.Customer, sr.Equipment, sr.AssignedStaffMember)).ToList();
         return Result.Success<IReadOnlyList<ServiceRequestDto>>(dtos);
     }
 
@@ -108,6 +110,7 @@ public class ServiceRequestService : IServiceRequestService
             .Include(s => s.Customer)
                 .ThenInclude(c => c.Company)
             .Include(s => s.Equipment)
+            .Include(s => s.AssignedStaffMember)
             .FirstOrDefaultAsync(s => s.Id == id, cancellationToken);
 
         if (sr is null)
@@ -131,10 +134,46 @@ public class ServiceRequestService : IServiceRequestService
 
         await _dbContext.SaveChangesAsync(cancellationToken);
 
-        return Result.Success(MapToDto(sr, sr.Customer, sr.Equipment));
+        return Result.Success(MapToDto(sr, sr.Customer, sr.Equipment, sr.AssignedStaffMember));
     }
 
-    private static ServiceRequestDto MapToDto(ServiceRequest sr, Customer customer, Equipment? equipment)
+    public async Task<Result<ServiceRequestDto>> AssignStaffAsync(long id, AssignStaffDto request, CancellationToken cancellationToken = default)
+    {
+        var sr = await _dbContext.ServiceRequests
+            .Include(s => s.Customer)
+                .ThenInclude(c => c.Company)
+            .Include(s => s.Equipment)
+            .Include(s => s.AssignedStaffMember)
+            .FirstOrDefaultAsync(s => s.Id == id, cancellationToken);
+
+        if (sr is null)
+        {
+            return Result.Failure<ServiceRequestDto>(new Error("ServiceRequest.NotFound", $"Service Request with ID {id} was not found."));
+        }
+
+        var staff = await _dbContext.StaffMembers
+            .FirstOrDefaultAsync(s => s.Id == request.StaffMemberId, cancellationToken);
+
+        if (staff is null)
+        {
+            return Result.Failure<ServiceRequestDto>(new Error("ServiceRequest.StaffNotFound", $"Staff member with ID {request.StaffMemberId} was not found."));
+        }
+
+        if (!staff.IsActive)
+        {
+            return Result.Failure<ServiceRequestDto>(new Error("ServiceRequest.StaffInactive", $"Staff member '{staff.StaffName}' is inactive and cannot be assigned."));
+        }
+
+        sr.AssignedStaffMemberId = staff.Id;
+        sr.AssignedStaffMember = staff;
+        sr.UpdatedAt = DateTime.UtcNow;
+
+        await _dbContext.SaveChangesAsync(cancellationToken);
+
+        return Result.Success(MapToDto(sr, sr.Customer, sr.Equipment, staff));
+    }
+
+    private static ServiceRequestDto MapToDto(ServiceRequest sr, Customer customer, Equipment? equipment, StaffMember? assignedStaff)
     {
         var customerName = $"{customer.FirstName} {customer.LastName}";
         var companyName = customer.Company?.CompanyName;
@@ -148,6 +187,9 @@ public class ServiceRequestService : IServiceRequestService
             companyName,
             sr.EquipmentId,
             equipmentSummary,
+            assignedStaff?.Id ?? sr.AssignedStaffMemberId,
+            assignedStaff?.StaffName,
+            assignedStaff?.PhoneNumber,
             sr.Priority,
             sr.Status,
             sr.PreferredVisitDate,

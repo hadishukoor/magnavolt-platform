@@ -62,4 +62,17 @@ public class ServiceRequestsController : ControllerBase
 
         return Ok(result.Value);
     }
+
+    [HttpPatch("{id:long}/assign-staff")]
+    public async Task<IActionResult> AssignStaff(long id, [FromBody] AssignStaffDto request, CancellationToken cancellationToken)
+    {
+        var result = await _serviceRequestService.AssignStaffAsync(id, request, cancellationToken);
+
+        if (result.IsFailure)
+        {
+            return BadRequest(new { message = result.Error.Message });
+        }
+
+        return Ok(result.Value);
+    }
 }

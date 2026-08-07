@@ -951,6 +951,10 @@ namespace Magnavolt.Infrastructure.Migrations
 
                     MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<long>("Id"));
 
+                    b.Property<long?>("AssignedStaffMemberId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("assigned_staff_member_id");
+
                     b.Property<DateTime?>("ClosedAt")
                         .HasColumnType("datetime")
                         .HasColumnName("closed_at");
@@ -1008,6 +1012,8 @@ namespace Magnavolt.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("AssignedStaffMemberId");
+
                     b.HasIndex("CustomerId");
 
                     b.HasIndex("EquipmentId");
@@ -1056,10 +1062,16 @@ namespace Magnavolt.Infrastructure.Migrations
 
                     MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<long>("Id"));
 
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
                     b.Property<string>("Expertise")
                         .IsRequired()
-                        .HasMaxLength(150)
-                        .HasColumnType("varchar(150)")
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)")
                         .HasColumnName("expertise");
 
                     b.Property<bool>("IsActive")
@@ -1074,11 +1086,22 @@ namespace Magnavolt.Infrastructure.Migrations
                         .HasColumnType("varchar(20)")
                         .HasColumnName("phone_number");
 
+                    b.Property<string>("Remarks")
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)")
+                        .HasColumnName("remarks");
+
                     b.Property<string>("StaffName")
                         .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("varchar(100)")
                         .HasColumnName("staff_name");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime")
+                        .HasColumnName("updated_at")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP");
 
                     b.HasKey("Id");
 
@@ -1281,6 +1304,11 @@ namespace Magnavolt.Infrastructure.Migrations
 
             modelBuilder.Entity("Magnavolt.Core.Entities.ServiceRequest", b =>
                 {
+                    b.HasOne("Magnavolt.Core.Entities.StaffMember", "AssignedStaffMember")
+                        .WithMany("AssignedServiceRequests")
+                        .HasForeignKey("AssignedStaffMemberId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("Magnavolt.Core.Entities.Customer", "Customer")
                         .WithMany("ServiceRequests")
                         .HasForeignKey("CustomerId")
@@ -1291,6 +1319,8 @@ namespace Magnavolt.Infrastructure.Migrations
                         .WithMany("ServiceRequests")
                         .HasForeignKey("EquipmentId")
                         .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("AssignedStaffMember");
 
                     b.Navigation("Customer");
 
@@ -1340,6 +1370,11 @@ namespace Magnavolt.Infrastructure.Migrations
                     b.Navigation("Quotations");
 
                     b.Navigation("ServiceHistories");
+                });
+
+            modelBuilder.Entity("Magnavolt.Core.Entities.StaffMember", b =>
+                {
+                    b.Navigation("AssignedServiceRequests");
                 });
 
             modelBuilder.Entity("Magnavolt.Core.Entities.User", b =>

@@ -3,7 +3,7 @@
 **Company:** MAGNAVOLT TECHNICAL SERVICES L.L.C - S.P.C (UAE)  
 **Repository:** [magnavolt-platform](https://github.com/hadishukoor/magnavolt-platform)  
 **Last Updated Date:** 2026-08-07  
-**Git Baseline Checkpoint Tag:** `v0.4-quotation-module`  
+**Git Baseline Checkpoint Tag:** `v0.5-parts-module`  
 
 ---
 
@@ -21,9 +21,10 @@
   - [x] **Stage 2C**: Service Request Module APIs (`v0.3-service-request-module`)
   - [x] **Stage 2D**: Quotation Engine & Pricing APIs (`v0.4-quotation-module`)
   - [x] **Stage 2E**: Invoice Engine APIs (100% Immutable Snapshot Engine, Quotation Locking Guard)
-  - [x] **Stage 2F**: Spare Parts Catalog & Inventory Management APIs (`DefaultSellingPriceAed`, `MinimumStockQuantity`, Soft-Delete Archiving)
-* **Current Stage Status**: 🟢 Stage 2F Complete & Verified
-* **Next Planned Stage**: ⏳ **Stage 2G: Staff Directory & Dispatch Triggers APIs**
+  - [x] **Stage 2F**: Spare Parts Catalog & Inventory Management APIs (`v0.5-parts-module`)
+  - [x] **Stage 2G**: Staff Directory & Quick Dispatch APIs (`PATCH /api/servicerequests/{id}/assign-staff`, Remarks, Soft-Delete Archiving)
+* **Current Stage Status**: 🟢 Stage 2G Complete & Verified
+* **Next Planned Stage**: ⏳ **Stage 2H: PDF Document Generation Engine (QuestPDF)**
 
 ---
 
@@ -56,18 +57,23 @@
 
 ### 🔹 Stage 2F — Spare Parts Catalog & Inventory Management APIs
 - Refactored `Part` entity & MySQL schema with explicit naming `DefaultSellingPriceAed` (`default_selling_price`) and low stock threshold `MinimumStockQuantity` (`minimum_stock_quantity`).
-- Applied EF Core migration `20260807161835_Stage2FSparePartsRefactor`.
-- Implemented `IPartService` & `PartService` with auto-derived stock status (`InStock`, `OutOfStock`).
-- Enforced soft-delete archiving (`IsActive = false`) on `DELETE /api/parts/{id}`.
-- Created `PartsController` with public catalog read endpoints (`[AllowAnonymous]`) and protected admin mutation endpoints (`[Authorize]`).
+- Applied EF Core migration `20260807161835_Stage2FSparePartsRefactor`. Tagged `v0.5-parts-module`.
+
+### 🔹 Stage 2G — Staff Directory & Quick Dispatch APIs
+- Updated `StaffMember` entity with `Remarks` and comma-separated expertise tags.
+- Updated `ServiceRequest` entity with `AssignedStaffMemberId` and navigation property `AssignedStaffMember`.
+- Applied EF Core migration `20260807163118_AddStaffAssignmentAndRemarks`.
+- Implemented `IStaffService` & `StaffService` with soft-delete archiving (`IsActive = false`).
+- Added technician dispatch assignment endpoint `PATCH /api/servicerequests/{id}/assign-staff` returning assigned staff details (`assignedStaffMemberId`, `assignedStaffName`, `assignedStaffPhone`).
+- Created protected `StaffController` with full CRUD management endpoints.
 
 ---
 
 ## 🏛️ Architecture & Readiness Status
 
 * **Solution Build**: 🟢 **Pass** (`dotnet build` succeeds with 0 Errors, 0 Warnings).
-* **Parts Catalog Engine**: 🟢 **Pass** (Public browsing, stock tracking, price override independence, soft-delete archiving).
-* **Database Schema**: 🟢 **Pass** (EF Core migration `Stage2FSparePartsRefactor` applied to MySQL).
+* **Technician Dispatch Engine**: 🟢 **Pass** (`PATCH /api/servicerequests/{id}/assign-staff` assigns staff to job tickets).
+* **Database Schema**: 🟢 **Pass** (EF Core migration `AddStaffAssignmentAndRemarks` applied to MySQL).
 * **Git Baseline**: 🟢 **Pass** (Branch `main`, working tree clean, synced with `origin/main`).
 
 ---

@@ -9,4 +9,5 @@ public interface IServiceRequestService
     Task<Result<ServiceRequestDto>> GetByIdAsync(long id, CancellationToken cancellationToken = default);
     Task<Result<IReadOnlyList<ServiceRequestDto>>> GetAllAsync(CancellationToken cancellationToken = default);
     Task<Result<ServiceRequestDto>> UpdateStatusAsync(long id, UpdateServiceRequestStatusDto request, CancellationToken cancellationToken = default);
+    Task<Result<ServiceRequestDto>> AssignStaffAsync(long id, AssignStaffDto request, CancellationToken cancellationToken = default);
 }

@@ -8,6 +8,7 @@ public class ServiceRequest
     public string ReferenceCode { get; set; } = string.Empty;
     public long CustomerId { get; set; }
     public long? EquipmentId { get; set; }
+    public long? AssignedStaffMemberId { get; set; }
     public ServicePriority Priority { get; set; } = ServicePriority.Normal;
     public ServiceRequestStatus Status { get; set; } = ServiceRequestStatus.PendingReview;
     public DateTime? PreferredVisitDate { get; set; }
@@ -19,6 +20,7 @@ public class ServiceRequest
     // Navigation Properties
     public Customer Customer { get; set; } = null!;
     public Equipment? Equipment { get; set; }
+    public StaffMember? AssignedStaffMember { get; set; }
     public ICollection<Quotation> Quotations { get; set; } = new List<Quotation>();
     public ICollection<EquipmentServiceHistory> ServiceHistories { get; set; } = new List<EquipmentServiceHistory>();
 }

@@ -2,8 +2,8 @@
 
 **Company:** MAGNAVOLT TECHNICAL SERVICES L.L.C - S.P.C (UAE)  
 **Backend API Baseline:** Frozen at `v1.0-backend-complete` (`http://localhost:5042`)  
-**Frontend Baseline Tag:** `v1.4-dashboard-analytics`  
-**Phase:** 🗺️ **Phase 3E Complete — Executive Dashboard Analytics Module**  
+**Frontend Baseline Tag:** `v1.5-commercial-erp-complete`  
+**Phase:** 🗺️ **Phase 3E + 3F + 3G + 3H Complete — Commercial ERP Workflow**  
 
 ---
 
@@ -15,12 +15,12 @@
 | :--- | :--- | :--- | :--- | :--- | :---: |
 | `/login` | Staff Authentication | Submit login credentials, toggle password visibility | `POST /api/auth/login` | Card, Input, Button, Toast | 🟢 Complete |
 | `/admin/dashboard` | Commercial Executive Overview | View KPIs, low stock alerts, recent activity feed | `GET /api/dashboard/summary`<br/>`GET /api/dashboard/low-stock`<br/>`GET /api/dashboard/recent-activity` | StatCard, DataTable, ActivityTimeline, StatusBadge, SkeletonCard | 🟢 Complete |
-| `/admin/servicerequests` | Service Request Management | Create ticket, filter status, assign staff, update status | `GET /api/servicerequests`<br/>`POST /api/servicerequests`<br/>`PATCH /api/servicerequests/{id}/status`<br/>`PATCH /api/servicerequests/{id}/assign-staff` | DataTable, FilterPanel, SearchBar, StatusBadge, Modal, Select | 🟢 Shell Active |
-| `/admin/servicerequests/:id` | Service Request Detail | View complete ticket ledger, assigned staff, equipment info | `GET /api/servicerequests/{id}` | Card, StatusBadge, StaffAssignSelect, CreateQuotationButton | 🟢 Shell Active |
-| `/admin/quotations` | Commercial Quotation Engine | Create quotation, view revisions, download PDF, share via Email/WhatsApp | `GET /api/quotations`<br/>`POST /api/quotations`<br/>`PATCH /api/quotations/{id}/status`<br/>`POST /api/quotations/{id}/revise`<br/>`GET /api/quotations/{id}/pdf`<br/>`POST /api/quotations/{id}/send-email`<br/>`GET /api/quotations/{id}/whatsapp-url` | DataTable, PDFPreviewButton, EmailButton, WhatsAppButton, ReviseModal | 🟢 Shell Active |
-| `/admin/quotations/:id` | Quotation Detail View | Preview items, grand totals, status updates, invoice generation | `GET /api/quotations/{id}`<br/>`POST /api/invoices` | Card, LineItemsTable, PDFPreviewButton, GenerateInvoiceButton | 🟢 Shell Active |
-| `/admin/invoices` | Billing & Snapshot Invoices | View invoices, payment status, PDF download, Email/WhatsApp sharing | `GET /api/invoices`<br/>`POST /api/invoices`<br/>`PATCH /api/invoices/{id}/status`<br/>`GET /api/invoices/{id}/pdf`<br/>`POST /api/invoices/{id}/send-email`<br/>`GET /api/invoices/{id}/whatsapp-url` | DataTable, PDFPreviewButton, EmailButton, WhatsAppButton, StatusBadge | 🟢 Shell Active |
-| `/admin/invoices/:id` | Invoice Detail Snapshot | View 100% immutable invoice snapshot, payment terms, status update | `GET /api/invoices/{id}` | Card, LineItemsTable, StatusUpdateModal, PDFPreviewButton | 🟢 Shell Active |
+| `/admin/servicerequests` | Service Request Management | Create ticket, filter status, assign staff, update status | `GET /api/servicerequests`<br/>`POST /api/servicerequests`<br/>`PATCH /api/servicerequests/{id}/status`<br/>`PATCH /api/servicerequests/{id}/assign-staff` | DataTable, FilterPanel, SearchBar, StatusBadge, Modal, Select | 🟢 Complete |
+| `/admin/servicerequests/:id` | Service Request Detail | View complete ticket ledger, assigned staff, equipment info | `GET /api/servicerequests/{id}` | Card, StatusBadge, StaffAssignSelect, CreateQuotationButton | 🟢 Complete |
+| `/admin/quotations` | Commercial Quotation Engine | Create quotation, view revisions, download PDF, share via Email/WhatsApp | `GET /api/quotations`<br/>`POST /api/quotations`<br/>`PATCH /api/quotations/{id}/status`<br/>`POST /api/quotations/{id}/revise`<br/>`GET /api/quotations/{id}/pdf`<br/>`POST /api/quotations/{id}/send-email`<br/>`GET /api/quotations/{id}/whatsapp-url` | DataTable, PDFPreviewButton, EmailButton, WhatsAppButton, ReviseModal | 🟢 Complete |
+| `/admin/quotations/:id` | Quotation Detail View | Preview items, grand totals, status updates, invoice generation | `GET /api/quotations/{id}`<br/>`POST /api/invoices` | Card, LineItemsTable, PDFPreviewButton, GenerateInvoiceButton | 🟢 Complete |
+| `/admin/invoices` | Billing & Snapshot Invoices | View invoices, payment status, PDF download, Email/WhatsApp sharing | `GET /api/invoices`<br/>`POST /api/invoices`<br/>`PATCH /api/invoices/{id}/status`<br/>`GET /api/invoices/{id}/pdf`<br/>`POST /api/invoices/{id}/send-email`<br/>`GET /api/invoices/{id}/whatsapp-url` | DataTable, PDFPreviewButton, EmailButton, WhatsAppButton, StatusBadge | 🟢 Complete |
+| `/admin/invoices/:id` | Invoice Detail Snapshot | View 100% immutable invoice snapshot, payment terms, status update | `GET /api/invoices/{id}` | Card, LineItemsTable, StatusUpdateModal, PDFPreviewButton | 🟢 Complete |
 | `/admin/parts` | Spare Parts Inventory | View catalog, adjust stock, soft delete part, add new part | `GET /api/parts`<br/>`POST /api/parts`<br/>`PUT /api/parts/{id}`<br/>`PATCH /api/parts/{id}/stock`<br/>`DELETE /api/parts/{id}` | DataTable, SearchBar, StockAdjustmentModal, SoftDeleteDialog | 🟢 Shell Active |
 | `/admin/staff` | Staff Directory & Dispatch | View staff, expertise tags, remarks, create/update staff, soft delete | `GET /api/staff`<br/>`POST /api/staff`<br/>`PUT /api/staff/{id}`<br/>`DELETE /api/staff/{id}` | DataTable, SearchBar, TagInput, StaffModal, SoftDeleteDialog | 🟢 Shell Active |
 | `/admin/customers` | Customer Directory | View customer profiles, contact phone/email, linked company | `GET /api/servicerequests` | DataTable, SearchBar, CustomerCard | 🟢 Shell Active |
@@ -49,13 +49,13 @@ Phase 3D: Admin Layout Framework Shell [COMPLETED ✅ - v1.3-admin-layout]
 Phase 3E: Dashboard Analytics Module [COMPLETED ✅ - v1.4-dashboard-analytics]
    │
    ▼
-Phase 3F: Service Request Management Module [PENDING ⏳]
+Phase 3F: Service Request Management Module [COMPLETED ✅]
    │
    ▼
-Phase 3G: Commercial Quotation Engine Module [PENDING ⏳]
+Phase 3G: Commercial Quotation Engine Module [COMPLETED ✅]
    │
    ▼
-Phase 3H: Invoice Billing Engine Module [PENDING ⏳]
+Phase 3H: Invoice Billing Module [COMPLETED ✅ - v1.5-commercial-erp-complete]
    │
    ▼
 Phase 3I: Spare Parts Catalog & Inventory Management Module [PENDING ⏳]

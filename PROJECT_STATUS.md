@@ -3,7 +3,7 @@
 **Company:** MAGNAVOLT TECHNICAL SERVICES L.L.C - S.P.C (UAE)  
 **Repository:** [magnavolt-platform](https://github.com/hadishukoor/magnavolt-platform)  
 **Last Updated Date:** 2026-08-07 / 2026-08-08  
-**Git Baseline Checkpoint Tag:** `v1.4-dashboard-analytics`  
+**Git Baseline Checkpoint Tag:** `v1.5-commercial-erp-complete`  
 
 ---
 
@@ -19,8 +19,11 @@
   - [x] **Phase 3C**: Authentication UI & Security Flow (`v1.2-authentication`)
   - [x] **Phase 3D**: Admin Layout Architecture Shell (`v1.3-admin-layout`)
   - [x] **Phase 3E**: Dashboard Analytics Module (`v1.4-dashboard-analytics`)
-* **Current Stage Status**: 🟢 **Phase 3E Complete — Live Backend Dashboard Endpoints (`GET /api/dashboard/*`), KPI Summary Cards, Low Stock Reorder Table & Audit Activity Feed**
-* **Next Planned Stage**: ⏳ **Phase 3F: Service Request Management Module (`GET/POST/PATCH /api/servicerequests`)**
+  - [x] **Phase 3F**: Service Request Management Module
+  - [x] **Phase 3G**: Commercial Quotation Engine Module
+  - [x] **Phase 3H**: Invoice Billing Module (`v1.5-commercial-erp-complete`)
+* **Current Stage Status**: 🛑 **MANDATORY REVIEW CHECKPOINT — Commercial ERP Flow Complete (Login ➔ Dashboard ➔ Service Requests ➔ Quotations ➔ Invoices ➔ QuestPDF / Email / WhatsApp)**
+* **Next Planned Stage**: ⏳ **Phase 3I: Spare Parts Catalog & Inventory Management Module (Pending Review Approval)**
 
 ---
 
@@ -33,31 +36,20 @@
 ### 🔹 Stage 2 — Application & Feature APIs (11 Sub-Stages)
 - Completed Stages 2A through 2K. Certified backend freeze milestone tag **`v1.0-backend-complete`**.
 
-### 🔹 Phase 3A & 3A.5 — Architecture & Wireframes
-- Designed modular frontend architecture, Customers/Companies/Equipment modules, error routes, global Toast system, skeleton loaders, and ASCII wireframes (`docs/FRONTEND_WIREFRAMES.md`).
+### 🔹 Phase 3A through 3D — Architecture & Layout Shell
+- Modular React TS + Vite + Tailwind + Shadcn/UI setup, auth flow, and reusable admin shell (`v1.3-admin-layout`).
 
-### 🔹 Phase 3B — Design System & Core UI Foundation
-- Built Vite React TS scaffolding, Tailwind tokens, Shadcn/UI primitives, Zustand stores, layout skeletons, and `/dev/components` playground. Tagged `v1.1-frontend-foundation`.
-
-### 🔹 Phase 3C — Authentication UI & Security Flow
-- Real backend `POST /api/auth/login` integration, React Hook Form + Zod validation, password eye toggle, JWT session persistence, 401 session guard, protected routes, and logout toast. Tagged `v1.2-authentication`.
-
-### 🔹 Phase 3D — Admin Layout Framework
-- Built reusable Admin Application Shell (`AdminLayout`), responsive sidebar drawer (`AdminSidebar`), top navigation header (`AdminTopNav`), dynamic breadcrumbs (`AdminBreadcrumbs`), page header wrapper (`AdminPageHeader`), and footer (`AdminFooter`). Tagged `v1.3-admin-layout`.
-
-### 🔹 Phase 3E — Dashboard Analytics Module
-- **Live API Integration**: Integrated `GET /api/dashboard/summary`, `GET /api/dashboard/low-stock`, and `GET /api/dashboard/recent-activity` via TanStack Query and Axios client targeting live backend host `http://localhost:5042`. Zero mock data.
-- **KPI Summary Grid**: Renders live total revenue paid (AED), outstanding balance (AED), open vs total service requests, pending vs approved quotations, paid vs total invoices, total spare parts catalog count, and active technician staff count.
-- **Low Stock Reorder Table**: Displays spare parts operating below safety threshold levels with part name, part number, current stock, minimum stock, stock status badge (`Critical`, `LowStock`, `Sufficient`), and suggested reorder quantities.
-- **Recent Audit Activity Feed**: Displays chronological audit log timeline with entity type badges, action text, performed by user, and formatted timestamps.
-- **Loading & Error Handling**: Integrated `SkeletonCard` and `SkeletonTable` shimmer loaders during data fetching, graceful empty state handlers, and connection error banners if backend host is unreachable.
-- **Quality & Visual Verification**: Verified 0 TypeScript errors, 0 build errors, 0 oxlint warnings, and captured live browser screenshot (`docs/ui/reviews/phase-3e-live-dashboard.png`). Tagged **`v1.4-dashboard-analytics`**.
+### 🔹 Phase 3E + 3F + 3G + 3H — Commercial ERP Execution
+- **Phase 3E (Dashboard Analytics)**: Connected to `GET /api/dashboard/summary`, `GET /api/dashboard/low-stock`, `GET /api/dashboard/recent-activity`.
+- **Phase 3F (Service Requests)**: Built `/admin/servicerequests` and `/admin/servicerequests/:id` connected to `GET/POST/PATCH /api/servicerequests`. Features ticket creation modal, status updates, technician staff dispatch assignment, and ticket detail ledgers.
+- **Phase 3G (Commercial Quotations)**: Built `/admin/quotations` and `/admin/quotations/:id` connected to `GET/POST/PATCH /api/quotations`. Features quotation creation line-item builder, price override independence, QuestPDF downloading, email dispatch, WhatsApp sharing, revision workflow, and invoice generation trigger.
+- **Phase 3H (Invoice Billing)**: Built `/admin/invoices` and `/admin/invoices/:id` connected to `GET/POST/PATCH /api/invoices`. Features 100% immutable invoice snapshot line items table, payment status updates, QuestPDF downloading, email dispatch, and WhatsApp text sharing links.
+- **Verification**: 0 TypeScript errors, 0 build errors, 0 oxlint warnings. Captured 7 live application screenshots in `docs/ui/reviews/`. Tagged **`v1.5-commercial-erp-complete`**.
 
 ---
 
 ## 🏛️ Architecture & Readiness Status
 
 * **Backend Baseline**: 🟢 **Frozen & Certified — `v1.0-backend-complete`**
-* **Frontend Analytics Baseline**: 🟢 **100% Verified — `v1.4-dashboard-analytics`** (`0 Errors, 0 Warnings`)
-* **Design Asset Mapping**: 🟢 **100% Mapped — `docs/DESIGN_REFERENCE_INDEX.md`**
+* **Commercial ERP Baseline**: 🟢 **100% Certified — `v1.5-commercial-erp-complete`** (`0 Errors, 0 Warnings`)
 * **Git Baseline**: 🟢 **Pass** (Branch `main`, working tree clean, synced with `origin/main`)

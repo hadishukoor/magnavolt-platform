@@ -1,0 +1,37 @@
+import { apiClient } from './apiClient';
+import { InvoiceDto, UpdateInvoiceStatusDto } from '../types/invoice.types';
+import { SendEmailRequestDto, WhatsAppUrlResponseDto } from '../types/quotation.types';
+
+export const invoiceService = {
+  getAll: async (): Promise<InvoiceDto[]> => {
+    const response = await apiClient.get<InvoiceDto[]>('/api/invoices');
+    return response.data;
+  },
+
+  getById: async (id: number): Promise<InvoiceDto> => {
+    const response = await apiClient.get<InvoiceDto>(`/api/invoices/${id}`);
+    return response.data;
+  },
+
+  updateStatus: async (id: number, data: UpdateInvoiceStatusDto): Promise<InvoiceDto> => {
+    const response = await apiClient.patch<InvoiceDto>(`/api/invoices/${id}/status`, data);
+    return response.data;
+  },
+
+  downloadPdf: async (id: number): Promise<Blob> => {
+    const response = await apiClient.get(`/api/invoices/${id}/pdf`, {
+      responseType: 'blob',
+    });
+    return response.data;
+  },
+
+  sendEmail: async (id: number, data?: SendEmailRequestDto): Promise<any> => {
+    const response = await apiClient.post(`/api/invoices/${id}/send-email`, data || {});
+    return response.data;
+  },
+
+  getWhatsAppUrl: async (id: number): Promise<WhatsAppUrlResponseDto> => {
+    const response = await apiClient.get<WhatsAppUrlResponseDto>(`/api/invoices/${id}/whatsapp-url`);
+    return response.data;
+  },
+};

@@ -1,0 +1,326 @@
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import {
+  useInvoices,
+  useUpdateInvoiceStatus,
+  useSendInvoiceEmail,
+} from '../../features/invoices/hooks/useInvoices';
+import { invoiceService } from '../../services/invoiceService';
+import { InvoiceDto, InvoiceStatus } from '../../types/invoice.types';
+import { AdminPageHeader } from '../../components/layout/AdminPageHeader';
+import { Card, CardHeader, CardTitle, CardContent } from '../../components/ui/Card';
+import { Badge } from '../../components/ui/Badge';
+import { Button } from '../../components/ui/Button';
+import { Input } from '../../components/ui/Input';
+import { Dialog } from '../../components/ui/Dialog';
+import { SkeletonTable } from '../../components/ui/Skeleton';
+import { useToastStore } from '../../store/useToastStore';
+import {
+  Search,
+  Filter,
+  Eye,
+  Receipt,
+  Download,
+  Mail,
+  MessageSquare,
+  AlertCircle,
+  Building,
+  CheckCircle2,
+} from 'lucide-react';
+
+export function InvoicesList() {
+  const { data: invoices, isLoading, isError } = useInvoices();
+  const updateStatusMutation = useUpdateInvoiceStatus();
+  const sendEmailMutation = useSendInvoiceEmail();
+  const { addToast } = useToastStore();
+
+  const [searchTerm, setSearchTerm] = useState('');
+  const [statusFilter, setStatusFilter] = useState('ALL');
+
+  // Modals
+  const [statusTarget, setStatusTarget] = useState<InvoiceDto | null>(null);
+  const [newStatusValue, setNewStatusValue] = useState<number>(0);
+
+  const [emailTarget, setEmailTarget] = useState<InvoiceDto | null>(null);
+  const [overrideEmail, setOverrideEmail] = useState('');
+
+  const getStatusBadge = (status: InvoiceStatus) => {
+    const s = typeof status === 'string' ? status : String(status);
+    switch (s.toLowerCase()) {
+      case 'unpaid':
+      case '0':
+        return <Badge variant="warning">Unpaid Outstanding</Badge>;
+      case 'paid':
+      case '1':
+        return <Badge variant="success">Paid</Badge>;
+      case 'overdue':
+      case '2':
+        return <Badge variant="destructive">Overdue</Badge>;
+      case 'cancelled':
+      case '3':
+        return <Badge variant="neutral">Cancelled</Badge>;
+      default:
+        return <Badge variant="neutral">{s}</Badge>;
+    }
+  };
+
+  const filteredInvoices = (invoices || []).filter((inv) => {
+    const matchesSearch =
+      inv.invoiceNumber.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      inv.quotationNumber.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      inv.customerName.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      (inv.companyName && inv.companyName.toLowerCase().includes(searchTerm.toLowerCase()));
+
+    const matchesStatus = statusFilter === 'ALL' || String(inv.status).toLowerCase() === statusFilter.toLowerCase();
+
+    return matchesSearch && matchesStatus;
+  });
+
+  const handleDownloadPdf = async (inv: InvoiceDto) => {
+    try {
+      addToast({ type: 'info', title: 'Generating PDF', description: `Preparing QuestPDF invoice ${inv.invoiceNumber}...` });
+      const blob = await invoiceService.downloadPdf(inv.id);
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `Invoice-${inv.invoiceNumber}.pdf`;
+      link.click();
+      window.URL.revokeObjectURL(url);
+    } catch {
+      addToast({ type: 'error', title: 'PDF Error', description: 'Failed to download invoice PDF document.' });
+    }
+  };
+
+  const handleWhatsApp = async (inv: InvoiceDto) => {
+    try {
+      const res = await invoiceService.getWhatsAppUrl(inv.id);
+      window.open(res.whatsAppUrl, '_blank');
+    } catch {
+      addToast({ type: 'error', title: 'WhatsApp Error', description: 'Could not generate WhatsApp share URL.' });
+    }
+  };
+
+  const handleStatusSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!statusTarget) return;
+    await updateStatusMutation.mutateAsync({
+      id: statusTarget.id,
+      data: { status: Number(newStatusValue) },
+    });
+    setStatusTarget(null);
+  };
+
+  const handleSendEmailSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!emailTarget) return;
+    await sendEmailMutation.mutateAsync({
+      id: emailTarget.id,
+      data: { overrideRecipientEmail: overrideEmail || undefined },
+    });
+    setEmailTarget(null);
+    setOverrideEmail('');
+  };
+
+  return (
+    <div className="space-y-6">
+      <AdminPageHeader
+        title="Billing Invoices Ledger"
+        subtitle="100% Immutable Snapshot Financial Invoices & Payment Ledger"
+      />
+
+      {/* Filter Bar */}
+      <Card className="border-slate-200 shadow-xs bg-white">
+        <CardContent className="p-4 flex flex-col md:flex-row items-center justify-between gap-4">
+          <div className="relative w-full md:w-80">
+            <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+            <Input
+              type="text"
+              placeholder="Search invoice #, quotation #, customer..."
+              className="pl-9 h-9 text-xs"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+            />
+          </div>
+
+          <div className="flex items-center space-x-3 w-full md:w-auto">
+            <Filter className="h-4 w-4 text-slate-400" />
+            <span className="text-xs font-semibold text-slate-600">Payment Status:</span>
+            <select
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value)}
+              className="h-9 px-3 rounded-lg border border-slate-200 bg-white text-xs text-slate-700 font-medium focus:ring-2 focus:ring-slate-900"
+            >
+              <option value="ALL">All Statuses</option>
+              <option value="Unpaid">Unpaid</option>
+              <option value="Paid">Paid</option>
+              <option value="Overdue">Overdue</option>
+              <option value="Cancelled">Cancelled</option>
+            </select>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Table */}
+      <Card className="border-slate-200 shadow-xs bg-white">
+        <CardHeader className="flex flex-row items-center justify-between pb-3">
+          <CardTitle className="text-base font-bold text-slate-900">
+            Invoices Ledger ({filteredInvoices.length})
+          </CardTitle>
+          <Badge variant="neutral">Financial Snapshot</Badge>
+        </CardHeader>
+        <CardContent className="p-0">
+          {isLoading ? (
+            <div className="p-4">
+              <SkeletonTable rows={5} />
+            </div>
+          ) : isError ? (
+            <div className="p-8 text-center text-xs text-red-600 space-y-2">
+              <AlertCircle className="mx-auto h-8 w-8 text-red-500" />
+              <p className="font-bold">Failed to load billing invoices from backend host.</p>
+            </div>
+          ) : filteredInvoices.length > 0 ? (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="bg-slate-50 text-slate-600 font-bold uppercase tracking-wider border-y border-slate-200">
+                  <tr>
+                    <th className="py-3 px-4">Invoice #</th>
+                    <th className="py-3 px-3">Quotation #</th>
+                    <th className="py-3 px-4">Customer / Company</th>
+                    <th className="py-3 px-4 text-right">Total Amount (AED)</th>
+                    <th className="py-3 px-3 text-center">Payment Status</th>
+                    <th className="py-3 px-4">Issued At</th>
+                    <th className="py-3 px-4 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 font-medium">
+                  {filteredInvoices.map((inv) => (
+                    <tr key={inv.id} className="hover:bg-slate-50/80 transition-colors">
+                      <td className="py-3 px-4 font-mono font-bold text-slate-900">{inv.invoiceNumber}</td>
+                      <td className="py-3 px-3 font-mono text-slate-500">{inv.quotationNumber}</td>
+                      <td className="py-3 px-4">
+                        <div className="flex flex-col">
+                          <span className="font-semibold text-slate-900">{inv.customerName}</span>
+                          {inv.companyName && (
+                            <span className="text-[11px] text-slate-500 flex items-center mt-0.5">
+                              <Building className="h-3 w-3 mr-1 text-slate-400" />
+                              {inv.companyName}
+                            </span>
+                          )}
+                        </div>
+                      </td>
+                      <td className="py-3 px-4 text-right font-black text-slate-900 text-sm">
+                        {inv.totalAmountAed.toLocaleString('en-US', { minimumFractionDigits: 2 })} AED
+                      </td>
+                      <td className="py-3 px-3 text-center">{getStatusBadge(inv.status)}</td>
+                      <td className="py-3 px-4 text-slate-600 font-mono">
+                        {new Date(inv.issuedAt).toLocaleDateString()}
+                      </td>
+                      <td className="py-3 px-4 text-right space-x-1">
+                        <Link to={`/admin/invoices/${inv.id}`}>
+                          <Button size="sm" variant="ghost" className="h-8 px-2 text-slate-600 hover:text-slate-900">
+                            <Eye className="h-3.5 w-3.5" />
+                          </Button>
+                        </Link>
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => handleDownloadPdf(inv)}
+                          className="h-8 px-2 text-blue-600 hover:bg-blue-50"
+                          title="Download QuestPDF Invoice"
+                        >
+                          <Download className="h-3.5 w-3.5" />
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => setEmailTarget(inv)}
+                          className="h-8 px-2 text-purple-600 hover:bg-purple-50"
+                          title="Email Invoice"
+                        >
+                          <Mail className="h-3.5 w-3.5" />
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => handleWhatsApp(inv)}
+                          className="h-8 px-2 text-emerald-600 hover:bg-emerald-50"
+                          title="Share via WhatsApp"
+                        >
+                          <MessageSquare className="h-3.5 w-3.5" />
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => {
+                            setStatusTarget(inv);
+                            setNewStatusValue(typeof inv.status === 'number' ? inv.status : 0);
+                          }}
+                          className="h-8 px-2 text-amber-600 hover:bg-amber-50"
+                          title="Update Payment Status"
+                        >
+                          <CheckCircle2 className="h-3.5 w-3.5" />
+                        </Button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <div className="p-8 text-center text-xs text-slate-500 space-y-2">
+              <Receipt className="mx-auto h-8 w-8 text-slate-300" />
+              <p className="font-semibold text-slate-700">No Billing Invoices Issued</p>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Modal 1: Update Payment Status */}
+      <Dialog isOpen={!!statusTarget} onClose={() => setStatusTarget(null)} title={`Update Payment Status — ${statusTarget?.invoiceNumber || ''}`}>
+        <form onSubmit={handleStatusSubmit} className="space-y-4 pt-2">
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 mb-1">Select Payment Status</label>
+            <select
+              value={newStatusValue}
+              onChange={(e) => setNewStatusValue(Number(e.target.value))}
+              className="w-full h-10 px-3 border border-slate-300 rounded-lg text-xs font-medium focus:ring-2 focus:ring-slate-900"
+            >
+              <option value={0}>Unpaid</option>
+              <option value={1}>Paid</option>
+              <option value={2}>Overdue</option>
+              <option value={3}>Cancelled</option>
+            </select>
+          </div>
+          <div className="flex justify-end space-x-2 pt-2">
+            <Button type="button" variant="outline" size="sm" onClick={() => setStatusTarget(null)}>Cancel</Button>
+            <Button type="submit" size="sm" className="bg-magnavolt-navy hover:bg-slate-800 text-white" isLoading={updateStatusMutation.isPending}>
+              Update Payment Status
+            </Button>
+          </div>
+        </form>
+      </Dialog>
+
+      {/* Modal 2: Send Email */}
+      <Dialog isOpen={!!emailTarget} onClose={() => setEmailTarget(null)} title={`Send Email — ${emailTarget?.invoiceNumber || ''}`}>
+        <form onSubmit={handleSendEmailSubmit} className="space-y-4 pt-2">
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 mb-1">Override Recipient Email (Optional)</label>
+            <Input
+              type="email"
+              placeholder="e.g. finance@customer.ae"
+              value={overrideEmail}
+              onChange={(e) => setOverrideEmail(e.target.value)}
+              className="h-9 text-xs"
+            />
+          </div>
+          <div className="flex justify-end space-x-2 pt-2">
+            <Button type="button" variant="outline" size="sm" onClick={() => setEmailTarget(null)}>Cancel</Button>
+            <Button type="submit" size="sm" className="bg-magnavolt-navy hover:bg-slate-800 text-white" isLoading={sendEmailMutation.isPending}>
+              Dispatch Invoice Email
+            </Button>
+          </div>
+        </form>
+      </Dialog>
+    </div>
+  );
+}

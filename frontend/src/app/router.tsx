@@ -4,12 +4,16 @@ import { AdminLayout } from '../layouts/AdminLayout';
 import { PublicLayout } from '../layouts/PublicLayout';
 import { AuthLayout } from '../layouts/AuthLayout';
 
+// Admin Pages
 import { Login } from '../pages/admin/Login';
 import { AdminDashboard } from '../pages/admin/AdminDashboard';
+import { ServiceRequestsList } from '../pages/admin/ServiceRequestsList';
+import { ServiceRequestDetail } from '../pages/admin/ServiceRequestDetail';
+import { QuotationsList } from '../pages/admin/QuotationsList';
+import { QuotationDetail } from '../pages/admin/QuotationDetail';
+import { InvoicesList } from '../pages/admin/InvoicesList';
+import { InvoiceDetail } from '../pages/admin/InvoiceDetail';
 import {
-  ServiceRequests,
-  Quotations,
-  Invoices,
   Parts,
   Staff,
   Customers,
@@ -18,6 +22,7 @@ import {
   AuditLogs,
 } from '../pages/admin/AdminPlaceholders';
 
+// Public Pages
 import {
   PublicHome,
   PublicParts,
@@ -26,48 +31,12 @@ import {
   PublicContact,
 } from '../pages/public/PublicPlaceholders';
 
+// Dev & Errors
 import { DevPlayground } from '../pages/dev/DevPlayground';
 import { NotFound404, Forbidden403, ServerError500 } from '../pages/errors/ErrorPages';
 
 export const router = createBrowserRouter([
-  // Auth Layout Routes
-  {
-    element: <AuthLayout />,
-    children: [
-      { path: '/login', element: <Login /> },
-    ],
-  },
-
-  // Admin Protected Layout Routes
-  {
-    path: '/admin',
-    element: (
-      <ProtectedRoute>
-        <AdminLayout />
-      </ProtectedRoute>
-    ),
-    children: [
-      { index: true, element: <Navigate to="/admin/dashboard" replace /> },
-      { path: 'dashboard', element: <AdminDashboard /> },
-      { path: 'servicerequests', element: <ServiceRequests /> },
-      { path: 'quotations', element: <Quotations /> },
-      { path: 'invoices', element: <Invoices /> },
-      { path: 'parts', element: <Parts /> },
-      { path: 'staff', element: <Staff /> },
-      { path: 'customers', element: <Customers /> },
-      { path: 'companies', element: <Companies /> },
-      { path: 'equipment', element: <Equipment /> },
-      { path: 'auditlogs', element: <AuditLogs /> },
-    ],
-  },
-
-  // Development Component Playground Route
-  {
-    path: '/dev/components',
-    element: <DevPlayground />,
-  },
-
-  // Public Corporate Website Layout Routes
+  // Public Corporate Website Routes
   {
     path: '/',
     element: <PublicLayout />,
@@ -80,7 +49,56 @@ export const router = createBrowserRouter([
     ],
   },
 
-  // Error Pages
+  // Auth Routes
+  {
+    path: '/',
+    element: <AuthLayout />,
+    children: [
+      { path: 'login', element: <Login /> },
+    ],
+  },
+
+  // Protected Administrative ERP Routes
+  {
+    path: '/admin',
+    element: (
+      <ProtectedRoute>
+        <AdminLayout />
+      </ProtectedRoute>
+    ),
+    children: [
+      { index: true, element: <Navigate to="/admin/dashboard" replace /> },
+      { path: 'dashboard', element: <AdminDashboard /> },
+
+      // Phase 3F Service Requests
+      { path: 'servicerequests', element: <ServiceRequestsList /> },
+      { path: 'servicerequests/:id', element: <ServiceRequestDetail /> },
+
+      // Phase 3G Commercial Quotations
+      { path: 'quotations', element: <QuotationsList /> },
+      { path: 'quotations/:id', element: <QuotationDetail /> },
+
+      // Phase 3H Invoice Billing
+      { path: 'invoices', element: <InvoicesList /> },
+      { path: 'invoices/:id', element: <InvoiceDetail /> },
+
+      // Management Modules (Phase 3I & 3J)
+      { path: 'parts', element: <Parts /> },
+      { path: 'staff', element: <Staff /> },
+      { path: 'customers', element: <Customers /> },
+      { path: 'companies', element: <Companies /> },
+      { path: 'equipment', element: <Equipment /> },
+      { path: 'auditlogs', element: <AuditLogs /> },
+    ],
+  },
+
+  // Internal Dev Playground
+  {
+    path: '/dev/components',
+    element: <DevPlayground />,
+  },
+
+  // Error Boundary Routes
   { path: '/403', element: <Forbidden403 /> },
   { path: '/500', element: <ServerError500 /> },
   { path: '/404', element: <NotFound404 /> },

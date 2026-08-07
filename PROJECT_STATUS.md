@@ -24,9 +24,10 @@
   - [x] **Stage 2F**: Spare Parts Catalog & Inventory Management APIs (`v0.5-parts-module`)
   - [x] **Stage 2G**: Staff Directory & Quick Dispatch APIs (`v0.6-staff-module`)
   - [x] **Stage 2H**: PDF Document Generation Engine (`v0.7-pdf-engine`)
-  - [x] **Stage 2I**: Communication & Document Delivery APIs (Customer Email Auto-Resolution, HTML Templates, Text-Only WhatsApp URL Generator, AuditLog Recording)
-* **Current Stage Status**: 🟢 Stage 2I Complete & Verified
-* **Next Planned Stage**: ⏳ **Stage 2J: Public Website APIs**
+  - [x] **Stage 2I**: Communication & Document Delivery APIs (`v0.8-communication-module`)
+  - [x] **Stage 2J**: Public Website APIs (`/api/public/*` Prefix, Public Catalog DTOs, Ticket Tracker, Inquiry Booking Submission, Master Company Profile)
+* **Current Stage Status**: 🟢 Stage 2J Complete & Verified
+* **Next Planned Stage**: ⏳ **Stage 2K: Dashboard Analytics & Reporting APIs**
 
 ---
 
@@ -72,16 +73,19 @@
 ### 🔹 Stage 2I — Communication & Document Delivery APIs
 - Implemented `IEmailService` and `EmailService` featuring customer email auto-resolution (`Customer.Email`) with optional override (`OverrideRecipientEmail`).
 - Created modular HTML email templates (`QuotationEmailTemplate.cs`, `InvoiceEmailTemplate.cs`) with QuestPDF document attachments.
-- Configured secure SMTP credentials via environment variables (`SMTP_USERNAME`/`SMTP_PASSWORD`) or .NET User Secrets.
-- Implemented `IWhatsAppUrlService` and `WhatsAppUrlService` generating text-only pre-formatted Click-to-Chat URLs (`https://wa.me/{phone}?text=...`).
-- Automated `AuditLog` history recording on `audit_logs` table for every email sent and WhatsApp URL generated.
+- Implemented `IWhatsAppUrlService` and `WhatsAppUrlService` generating text-only pre-formatted Click-to-Chat URLs (`https://wa.me/{phone}?text=...`). Tagged `v0.8-communication-module`.
+
+### 🔹 Stage 2J — Public Website APIs
+- Isolated public customer-facing APIs under dedicated `/api/public/` route prefix (`[AllowAnonymous]`).
+- Created clean customer-facing DTOs (`PartPublicDto`, `ServiceRequestStatusPublicDto`, `CreatePublicInquiryDto`, `CompanyPublicDto`) concealing internal database and administrative audit fields.
+- Implemented `IPublicWebsiteService` and `PublicWebsiteService` providing public catalog browsing, real-time ticket status tracking (`/api/public/services/track/{referenceCode}`), public service inquiry submission with automatic customer & ticket creation (`SR-{YEAR}-{SEQUENCE:D4}`), and company master profile queries.
 
 ---
 
 ## 🏛️ Architecture & Readiness Status
 
 * **Solution Build**: 🟢 **Pass** (`dotnet build` succeeds with 0 Errors, 0 Warnings).
-* **Communication & Delivery Engine**: 🟢 **Pass** (`POST send-email` and `GET whatsapp-url` endpoints operational with AuditLog logging).
+* **Public Website APIs**: 🟢 **Pass** (`/api/public/parts`, `/api/public/services/track/{ref}`, `/api/public/inquiry`, `/api/public/company` endpoints operational).
 * **Database Schema**: 🟢 **Pass** (EF Core database synchronized with MySQL).
 * **Git Baseline**: 🟢 **Pass** (Branch `main`, working tree clean, synced with `origin/main`).
 

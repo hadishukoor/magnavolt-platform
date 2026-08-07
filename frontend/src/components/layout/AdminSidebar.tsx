@@ -1,5 +1,6 @@
 import { Link, useLocation } from 'react-router-dom';
 import { useUiStore } from '../../store/useUiStore';
+import { MagnavoltLogo } from '../common/MagnavoltLogo';
 import {
   LayoutDashboard,
   Wrench,
@@ -11,7 +12,6 @@ import {
   UserCheck,
   Cog,
   History,
-  ShieldCheck,
   ChevronLeft,
   X,
 } from 'lucide-react';
@@ -44,16 +44,10 @@ export function AdminSidebar() {
         {/* Sidebar Header Logo */}
         <div className="h-16 flex items-center justify-between px-4 border-b border-slate-800 bg-slate-950">
           <Link to="/admin/dashboard" className="flex items-center space-x-3 overflow-hidden">
-            <div className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg bg-magnavolt-navy border border-slate-700 shadow-sm">
-              <ShieldCheck className="h-5 w-5 text-magnavolt-accent" />
-            </div>
-            {sidebarOpen && (
-              <div className="flex flex-col leading-none">
-                <span className="text-base font-black tracking-tight text-white">MAGNAVOLT</span>
-                <span className="text-[9px] font-semibold text-slate-400 tracking-wider uppercase mt-0.5">
-                  Technical Admin
-                </span>
-              </div>
+            {sidebarOpen ? (
+              <MagnavoltLogo variant="horizontal-reverse" height={32} />
+            ) : (
+              <MagnavoltLogo variant="icon-reverse" height={28} />
             )}
           </Link>
           <button
@@ -106,7 +100,7 @@ export function AdminSidebar() {
             </div>
             <div className="flex justify-between items-center">
               <span>Frontend Baseline:</span>
-              <span className="text-magnavolt-accent font-semibold">v1.3-admin-layout</span>
+              <span className="text-magnavolt-accent font-semibold">v1.5-commercial-erp</span>
             </div>
           </div>
         )}
@@ -122,8 +116,7 @@ export function AdminSidebar() {
           <div className="relative w-72 max-w-[80vw] bg-slate-900 text-slate-200 flex flex-col h-full shadow-2xl border-r border-slate-800 z-10 animate-in slide-in-from-left duration-200">
             <div className="h-16 flex items-center justify-between px-4 border-b border-slate-800 bg-slate-950">
               <Link to="/admin/dashboard" className="flex items-center space-x-3" onClick={() => setSidebarOpen(false)}>
-                <ShieldCheck className="h-6 w-6 text-magnavolt-accent" />
-                <span className="text-lg font-black tracking-tight text-white">MAGNAVOLT ADMIN</span>
+                <MagnavoltLogo variant="horizontal-reverse" height={32} />
               </Link>
               <button
                 onClick={() => setSidebarOpen(false)}

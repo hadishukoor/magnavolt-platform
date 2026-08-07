@@ -1,5 +1,6 @@
 import { Outlet, Link, useLocation } from 'react-router-dom';
-import { Phone, ShieldCheck } from 'lucide-react';
+import { Phone } from 'lucide-react';
+import { MagnavoltLogo } from '../components/common/MagnavoltLogo';
 
 export function PublicLayout() {
   const location = useLocation();
@@ -18,13 +19,7 @@ export function PublicLayout() {
       <header className="bg-magnavolt-navy text-white shadow-md">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
           <Link to="/" className="flex items-center space-x-3">
-            <ShieldCheck className="h-8 w-8 text-magnavolt-accent" />
-            <div>
-              <span className="text-2xl font-black tracking-tight text-white block leading-none">MAGNAVOLT</span>
-              <span className="text-[10px] tracking-widest text-slate-300 uppercase block mt-1">
-                Technical Services L.L.C - S.P.C
-              </span>
-            </div>
+            <MagnavoltLogo variant="horizontal-reverse" height={38} />
           </Link>
           <div className="hidden md:flex items-center space-x-6">
             {publicNavs.map((nav) => (
@@ -68,7 +63,9 @@ export function PublicLayout() {
       <footer className="bg-slate-900 text-slate-400 py-10 border-t border-slate-800">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 md:grid-cols-3 gap-8">
           <div>
-            <h3 className="text-white font-bold text-lg mb-2">MAGNAVOLT TECHNICAL SERVICES L.L.C - S.P.C</h3>
+            <div className="mb-3">
+              <MagnavoltLogo variant="horizontal-reverse" height={32} />
+            </div>
             <p className="text-xs leading-relaxed text-slate-400">
               Commercial & Industrial Laundry Equipment Services in UAE. Specialist technician repairs, preventive
               maintenance, and OEM spare parts supply.

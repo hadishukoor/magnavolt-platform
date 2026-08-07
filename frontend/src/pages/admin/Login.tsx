@@ -9,7 +9,8 @@ import { useToastStore } from '../../store/useToastStore';
 import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '../../components/ui/Card';
-import { ShieldCheck, Lock, User, Eye, EyeOff, KeyRound, CheckCircle2 } from 'lucide-react';
+import { MagnavoltLogo } from '../../components/common/MagnavoltLogo';
+import { Lock, User, Eye, EyeOff, KeyRound, CheckCircle2 } from 'lucide-react';
 
 export function Login() {
   const [showPassword, setShowPassword] = useState(false);
@@ -57,8 +58,8 @@ export function Login() {
       <div className="h-1.5 w-full bg-gradient-to-r from-magnavolt-navy via-magnavolt-accent to-magnavolt-navy" />
 
       <CardHeader className="text-center pt-8 pb-4 px-6 sm:px-8">
-        <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-slate-950 border border-slate-800 shadow-xl ring-1 ring-slate-800/80">
-          <ShieldCheck className="h-9 w-9 text-magnavolt-accent drop-shadow-md" />
+        <div className="mx-auto mb-4 flex items-center justify-center p-3 rounded-2xl bg-slate-950/80 border border-slate-800 shadow-xl ring-1 ring-slate-800/80 max-w-[200px]">
+          <MagnavoltLogo variant="horizontal-reverse" height={36} />
         </div>
         <CardTitle className="text-2xl sm:text-3xl font-black tracking-tight text-white">
           MAGNAVOLT
@@ -125,7 +126,7 @@ export function Login() {
             {isSubmitting ? 'Authenticating Credentials...' : 'Sign In to Commercial Portal'}
           </Button>
 
-          {/* Redesigned MFA & Security Clearance Box */}
+          {/* MFA & Security Clearance Box */}
           <div className="w-full rounded-xl bg-slate-950/60 border border-slate-800 p-3 space-y-1.5 text-center">
             <div className="flex items-center justify-center space-x-1.5 text-[11px] font-bold text-emerald-400 uppercase tracking-wider">
               <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" />

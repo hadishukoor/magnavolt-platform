@@ -1,23 +1,14 @@
 import { Outlet, Link } from 'react-router-dom';
-import { ShieldCheck, Phone, ArrowLeft } from 'lucide-react';
+import { Phone, ArrowLeft } from 'lucide-react';
+import { MagnavoltLogo } from '../components/common/MagnavoltLogo';
 
 export function AuthLayout() {
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950 flex flex-col font-sans text-slate-100 selection:bg-magnavolt-accent selection:text-slate-900">
       {/* Corporate Top Header */}
-      <header className="w-full border-b border-slate-800/80 bg-slate-950/70 backdrop-blur-md px-4 sm:px-8 py-3.5 flex items-center justify-between z-20">
+      <header className="w-full border-b border-slate-800/80 bg-slate-950/70 backdrop-blur-md px-4 sm:px-8 py-3 flex items-center justify-between z-20">
         <Link to="/" className="flex items-center space-x-3 group">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-magnavolt-navy border border-slate-700/80 shadow-md group-hover:border-magnavolt-accent transition-colors">
-            <ShieldCheck className="h-6 w-6 text-magnavolt-accent" />
-          </div>
-          <div className="flex flex-col">
-            <span className="text-base font-black tracking-wider text-white group-hover:text-magnavolt-accent transition-colors">
-              MAGNAVOLT
-            </span>
-            <span className="text-[10px] font-semibold text-slate-400 uppercase tracking-widest leading-none">
-              TECHNICAL SERVICES L.L.C - S.P.C
-            </span>
-          </div>
+          <MagnavoltLogo variant="horizontal-reverse" height={36} />
         </Link>
 
         <div className="flex items-center space-x-4">
@@ -33,7 +24,7 @@ export function AuthLayout() {
             className="flex items-center space-x-1.5 text-xs font-medium text-slate-400 hover:text-white transition-colors"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
-            <span className="hidden sm:inline">Back to Website</span>
+            <span className="hidden sm:inline">Back to Corporate Site</span>
           </Link>
         </div>
       </header>

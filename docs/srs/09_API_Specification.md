@@ -37,51 +37,56 @@ The Magnavolt backend API is implemented as an ASP.NET Core 8 Web API following 
 ## 2. Resource Endpoints Catalog
 
 ### 2.1 Authentication (`/api/v1/auth`)
-* `POST /api/v1/auth/login`: Authenticate admin staff via email/password, returning 8-hour JWT token.
+### 2.1 Authentication & Operational Security (`/api/auth`)
+* `POST /api/auth/login`: Authenticate admin staff via username/password, returning HS256 JWT token.
+* `GET /api/auth/me`: Fetch authenticated user profile details (`[Authorize]`).
 
-### 2.2 Customer Management (`/api/v1/customers`)
-* `GET /api/v1/customers`: List customers (supports search & pagination).
-* `POST /api/v1/customers`: Create customer profile.
-* `GET /api/v1/customers/{id}`: Get customer profile & company linkages.
-* `PUT /api/v1/customers/{id}`: Update customer profile.
-* `DELETE /api/v1/customers/{id}`: Soft-delete archive customer record.
+### 2.2 Customer Management (`/api/customers`)
+* `GET /api/customers`: List customers (supports search & pagination).
+* `POST /api/customers`: Create customer profile.
+* `GET /api/customers/{id}`: Get customer profile & company linkages.
+* `PUT /api/customers/{id}`: Update customer profile.
+* `DELETE /api/customers/{id}`: Soft-delete archive customer record.
 
-### 2.3 Company Management (`/api/v1/companies`)
-* `GET /api/v1/companies`: List client companies.
-* `POST /api/v1/companies`: Create company profile (TRN 15-digit validation).
-* `GET /api/v1/companies/{id}`: Get company profile.
-* `PUT /api/v1/companies/{id}`: Update company profile.
-* `DELETE /api/v1/companies/{id}`: Soft-delete archive company record.
+### 2.3 Company Management (`/api/companies`)
+* `GET /api/companies`: List client companies.
+* `POST /api/companies`: Create company profile (TRN 15-digit validation).
+* `GET /api/companies/{id}`: Get company profile.
+* `PUT /api/companies/{id}`: Update company profile.
+* `DELETE /api/companies/{id}`: Soft-delete archive company record.
 
-### 2.4 Equipment Fleet (`/api/v1/equipment`)
-* `GET /api/v1/equipment`: List equipment fleet.
-* `POST /api/v1/equipment`: Register machinery unit.
-* `GET /api/v1/equipment/{id}/history`: Fetch maintenance history timeline drawer (`vw_equipment_history`).
+### 2.4 Equipment Fleet (`/api/equipment`)
+* `GET /api/equipment`: List equipment fleet.
+* `POST /api/equipment`: Register machinery unit.
+* `GET /api/equipment/{id}/history`: Fetch maintenance history timeline drawer (`vw_equipment_history`).
 
-### 2.5 Service Requests (`/api/v1/service-requests`)
-* `GET /api/v1/service-requests`: List service requests with filter by status/priority.
-* `POST /api/v1/service-requests`: Capture service request (auto-generates `SR-YYYY-XXXX`).
-* `PUT /api/v1/service-requests/{id}/status`: Transition lifecycle state (`Pending Review` → `Completed`).
-* `GET /api/v1/service-requests/track`: Simplified public lookup endpoint (`?ref=SR-YYYY-XXXX&phone=+971...`) returning status summary card JSON.
+### 2.5 Service Requests (`/api/servicerequests`)
+* `GET /api/servicerequests`: List service requests with filter by status/priority.
+* `POST /api/servicerequests`: Capture service request (auto-generates `SR-YYYY-XXXX`).
+* `GET /api/servicerequests/{id}`: Get service request details.
+* `PATCH /api/servicerequests/{id}/status`: Transition lifecycle state (`Pending Review` → `Completed`).
+* `GET /api/servicerequests/track`: Simplified public lookup endpoint (`?ref=SR-YYYY-XXXX&phone=+971...`) returning status summary card JSON.
 
-### 2.6 Quotations & WhatsApp Click-to-Chat (`/api/v1/quotations`)
-* `GET /api/v1/quotations`: List quotations.
-* `POST /api/v1/quotations`: Compile digital quotation (Dual line-item binding).
-* `GET /api/v1/quotations/{id}/pdf`: Generate & stream official PDF quotation document.
-* `POST /api/v1/quotations/{id}/revision`: Create quotation revision (`parent_quotation_id`).
-* `GET /api/v1/quotations/{id}/whatsapp-link`: Generates the 6-step semi-automated WhatsApp click-to-chat URL (`https://web.whatsapp.com/send?phone=971XXXXXXXXX&text=...`) containing customer phone, document ref, AED grand total, and download link.
+### 2.6 Quotations Engine (`/api/quotations`)
+* `GET /api/quotations`: List quotations.
+* `POST /api/quotations`: Compile digital quotation (Dual line-item binding, simplified AED commercial pricing).
+* `GET /api/quotations/{id}`: Get quotation by ID.
+* `PATCH /api/quotations/{id}/status`: Update quotation status (`Draft`, `Sent`, `Approved`, `Rejected`).
+* `POST /api/quotations/{id}/revise`: Create quotation revision (`QT-YYYY-XXXX-R1`). Blocked if quotation is invoiced.
+* `GET /api/quotations/{id}/pdf`: Generate & stream official PDF quotation document (Deferred to Stage 2H).
 
-### 2.7 Invoices & WhatsApp Click-to-Chat (`/api/v1/invoices`)
-* `GET /api/v1/invoices`: List locked billing invoices.
-* `POST /api/v1/invoices/from-quotation/{quotationId}`: Generate locked invoice from approved quote.
-* `GET /api/v1/invoices/{id}/pdf`: Generate & stream locked PDF invoice document.
-* `GET /api/v1/invoices/{id}/whatsapp-link`: Generates the 6-step semi-automated WhatsApp Web click-to-chat URL (`https://web.whatsapp.com/send?phone=971XXXXXXXXX&text=...`) containing customer phone, invoice ref, payment terms, and AED grand total.
+### 2.7 Invoices Engine (`/api/invoices`)
+* `GET /api/invoices`: List locked billing invoices.
+* `POST /api/invoices`: Generate 100% immutable invoice snapshot from approved quotation (`INV-YYYY-XXXX`).
+* `GET /api/invoices/{id}`: Get invoice details by ID.
+* `PATCH /api/invoices/{id}/status`: Update invoice status (`Issued`, `Paid`, `Overdue`).
+* `GET /api/invoices/{id}/pdf`: Generate & stream locked PDF invoice document (Deferred to Stage 2H).
 
-### 2.8 Spare Parts Catalogue (`/api/v1/parts`)
-* `GET /api/v1/parts`: List public master spare parts catalogue (supports search & category filters).
+### 2.8 Spare Parts Catalogue (`/api/parts`)
+* `GET /api/parts`: List master spare parts catalog (supports category & stock status filters).
 
-### 2.9 Staff Directory (`/api/v1/staff`)
-* `GET /api/v1/staff`: List internal staff members & expertise tags for dispatch.
+### 2.9 Staff Directory (`/api/staff`)
+* `GET /api/staff`: List internal staff members & expertise tags for dispatch.
 
 ---
 

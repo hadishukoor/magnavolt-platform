@@ -1,8 +1,8 @@
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { useAuthStore } from '../../store/useAuthStore';
 import { useToastStore } from '../../store/useToastStore';
 import { useUiStore } from '../../store/useUiStore';
-import { Menu, Search, Bell, LogOut, Code, User as UserIcon } from 'lucide-react';
+import { Menu, Search, Bell, LogOut, User as UserIcon } from 'lucide-react';
 
 export function AdminTopNav() {
   const { user, logout } = useAuthStore();
@@ -45,16 +45,6 @@ export function AdminTopNav() {
 
       {/* Right Controls & User Profile Pill */}
       <div className="flex items-center space-x-3 sm:space-x-4">
-        {/* Dev Component Playground Link */}
-        <Link
-          to="/dev/components"
-          className="hidden lg:flex items-center space-x-1 text-xs text-amber-700 hover:text-amber-800 bg-amber-50 hover:bg-amber-100 border border-amber-200 px-2.5 py-1.5 rounded-lg transition-colors font-medium"
-          title="Internal UI Component Playground"
-        >
-          <Code className="h-3.5 w-3.5" />
-          <span>Dev Playground</span>
-        </Link>
-
         {/* Notifications Bell Button */}
         <button
           className="relative p-2 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors"

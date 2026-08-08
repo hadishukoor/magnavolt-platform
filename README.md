@@ -1,91 +1,125 @@
 # MAGNAVOLT Technical Services Platform
 
-> **Project Status: Phase 1 Active Implementation (Stage 2 Application & Feature APIs). Backend ASP.NET Core solution built in `backend/Magnavolt.sln` through Stage 2E (Invoice Engine APIs).**
+> **Project Status**: Stable Production Milestone Complete. ASP.NET Core 10 Web API backend (`http://localhost:5042`) and React Vite Enterprise B2B Frontend (`http://localhost:3000`) fully integrated with dynamic QuestPDF quotation and invoice engines.
 
-**Company:** MAGNAVOLT TECHNICAL SERVICES L.L.C - S.P.C (UAE)  
-**Project:** Integrated Business Website & Digital Service Management Solution  
-**Phase:** 🟢 Phase 1 Implementation Active (Backend Stage 2E Complete & Verified)  
-
----
-
-## 📌 Master Governance & Source of Truth
-
-> **CRITICAL INSTRUCTION FOR ALL DEVELOPERS & AI AGENTS**:  
-> Read **[docs/PROJECT_MASTER.md](docs/PROJECT_MASTER.md)** before performing any work on this repository.
-
-### Priority Hierarchy Rule
-If any conflict exists between project components, the following order of precedence strictly applies:
-`PROJECT_MASTER.md` → `SRS (docs/srs/*)` → `Technical Architecture` → `Database` → `API` → `Figma UI Reference` → `Application Code`
-
-* **Rule**: If visual UI mockups conflict with SRS documentation, **THE SRS ALWAYS TAKES PRECEDENCE**.
+**Company:** MAGNAVOLT TECHNICAL SERVICES L.L.C - S.P.C (Dubai, UAE)  
+**Project:** Enterprise Business Platform & Digital Service Management Solution  
+**Status:** 🟢 **Stable Milestone (v1.5 Enterprise B2B Baseline Complete)**
 
 ---
 
-## 🔒 Final Repository Freeze Policy
+## 🏛️ System Overview
 
-> All Phase 1 SRS specifications (`docs/srs/*`), brand token specifications (`#1D293B`, `#E09C47`, `#FFFFFE`), Figma UI export references, and repository structures are **LOCKED & FROZEN**. AI agents MUST NOT rewrite, redesign, or restructure documentation unless explicitly instructed.
+The **MAGNAVOLT Platform** is an enterprise-grade B2B engineering service management system built specifically for commercial industrial machinery, laundry equipment, steam boilers, and electrical control systems servicing major corporate clients across the United Arab Emirates.
+
+### Core Modules:
+- **Public B2B Portal & Service Dispatch**: Service request logging, emergency dispatch tracking, equipment fleet management.
+- **Service Ticket & Fleet Engine**: Lifecycle tracking of industrial job tickets (`PendingReview`, `Assigned`, `InInspection`, `Completed`).
+- **Commercial Quotation Engine**: Dynamic quotation generation with OEM spare part catalog lookups, validity terms, structured warranty, and lead engineer resolution.
+- **Financial Billing Snapshot Engine**: Immutable invoice generation capturing permanent commercial, banking, and signatory snapshots (`PreparedBy`, `ReviewedBy`, `ApprovedBy`).
+- **QuestPDF Document Pipeline**: 1:1 pixel-perfect PDF downloads with official dark navy corporate letterhead, reverse gold/white logo branding, and payment remittance details.
+- **Spare Parts & Inventory Management**: OEM part stock tracking, category breakdowns, and low-stock alerts.
+- **Audit & Governance Logs**: Real-time compliance event tracking for administrative actions.
 
 ---
 
-## 📂 Project Directory Structure
+## 📂 Repository Structure
 
 ```
-MAGNAVOLT/
-├── assets/                   # Single Source of Truth for Design & Media Assets
-│   ├── logo/                 # Official logo production package
-│   │   ├── primary/          # magnavolt-primary.svg / .png / .pdf
-│   │   ├── reverse/          # magnavolt-reverse.svg / .png / .pdf
-│   │   ├── horizontal/       # magnavolt-horizontal.svg / .png
-│   │   ├── icon/             # magnavolt-icon.svg / .png
-│   │   ├── source/           # magnavolt-logo-master.svg (Single Editable Master)
-│   │   └── README.md
-│   ├── images/               # Corporate & equipment brand images
-│   ├── ui-icons/             # SVG UI icon sets
-│   └── fonts/                # Typography font files (Manrope, Inter)
-├── docs/                     # Project Documentation Baseline (LOCKED BASELINE)
-│   ├── PROJECT_MASTER.md     # Single Master Governance Blueprint
-│   ├── README.md             # Documentation Hub Index
+MAGNAVOLT LLC-SPC UAE/
+├── .agents/                  # Developer & AI Agent Governance Guidelines (AGENTS.md)
+├── assets/                   # Master Brand Assets & Logos (Primary, Reverse, Icon, Badges)
+├── backend/                  # ASP.NET Core 10 Web API Layered Solution (Magnavolt.sln)
+│   └── src/
+│       ├── Magnavolt.Api           # API Controllers, JWT Auth, Global Exception Middleware
+│       ├── Magnavolt.Application   # Application DTOs, Service Interfaces, PDF ViewModels
+│       ├── Magnavolt.Core          # Domain Entities, Enums, Value Objects
+│       └── Magnavolt.Infrastructure# EF Core MySql DbContext, QuestPDF Engines, Services
+├── docs/                     # Documentation Baseline
+│   ├── archive/              # Historical milestone reports & handover docs
+│   ├── branding/             # Brand Guidelines, Color Tokens (#1D293B, #DE9843), Typography
 │   ├── srs/                  # Software Requirements Specification (01 to 16)
-│   ├── branding/             # Brand Guidelines Documentation
-│   │   ├── brand_guidelines.md # Master brand guide
-│   │   ├── color_palette.md   # Color token specifications (#1D293B, #E09C47, #FFFFFE)
-│   │   ├── typography.md      # Typography specifications
-│   │   └── logo-showcase.png  # Brand logo showcase preview
-│   ├── ui/                   # Figma UI Reference Exports & Guidelines
-│   │   ├── figma/            # Official Figma UI Exports & Reference Guide
-│   │   │   ├── desktop/      # Desktop layout assets
-│   │   │   ├── mobile/       # Mobile layout assets
-│   │   │   ├── MAGNAVOLT_Desktop_UI_v1.0.pdf
-│   │   │   ├── MAGNAVOLT_Mobile_UI_v1.0.pdf
-│   │   │   └── README.md     # Figma Reference Guide
-│   │   └── ui_guidelines.md  # UI Guidelines & Policy
-│   ├── technical_architecture/# Technical Architecture Diagrams & Specs
-│   └── releases/             # Release Archive
-│       └── v1.0-planning/    # Planning release archive
-├── frontend/                 # Clean - Pending Implementation Approval (.gitkeep)
-│   └── .gitkeep
-├── backend/                  # Clean - Pending Implementation Approval (.gitkeep)
-│   └── .gitkeep
-├── database/                 # Clean - Pending Implementation Approval (.gitkeep)
-│   └── .gitkeep
-├── Magnavolt_Solution_Proposal.pdf # Original Client Solution Proposal PDF
-├── README.md                 # Root Overview & Documentation Guide (THIS FILE)
-├── LICENSE                   # Proprietary Software License
-└── .gitignore                # Git Exclusions
+│   ├── ui/                   # Figma Layout References & UI Guidelines
+│   ├── API_REFERENCE.md      # API Endpoint Specifications
+│   ├── Business_Workflow_Overview.md # Business State Machine & Financial Snapshot Workflow
+│   ├── DESIGN_REFERENCE_INDEX.md     # Figma & QuestPDF Design Mapping
+│   ├── FRONTEND_ARCHITECTURE.md     # Frontend Architecture, Design Tokens, & UI Standards
+│   ├── FRONTEND_ROADMAP.md          # Completed Frontend Milestones & Quality Gates
+│   └── README.md             # Documentation Hub Index
+├── frontend/                 # React 18 + Vite + TypeScript + Tailwind CSS B2B SPA
+│   ├── src/
+│   │   ├── app/              # Router & Core App Shell
+│   │   ├── components/       # Shared Corporate UI Components & MagnavoltLogo
+│   │   ├── pages/admin/      # Enterprise Admin Module Views (Dashboard, Quotations, Invoices, etc.)
+│   │   ├── services/         # Axios API Client & Authentication Storage
+│   │   ├── styles/           # Tailwind CSS Base & Token Layer (index.css)
+│   │   └── types/            # TypeScript DTO Interfaces & Domain Types
+├── database/                 # Database Scripts & Keep Marker
+├── Magnavolt_Solution_Proposal.pdf # Client Solution Proposal Reference
+├── PROJECT_STATUS.md         # Master System Status & Quality Gate Report
+├── README.md                 # System Overview & Execution Guide (THIS FILE)
+└── LICENSE                   # Proprietary Software License
 ```
 
 ---
 
-## 🎨 Approved Brand Tokens (Single Source of Truth)
+## ⚡ Quick Start & Execution Guide
 
-* **Primary Navy**: `#1D293B`
-* **Accent Orange**: `#E09C47`
-* **White**: `#FFFFFE`
-* **Headings**: `Manrope`
-* **Body**: `Inter`
+### 1. Prerequisites
+- **.NET 10 SDK**
+- **Node.js v18+ & npm**
+- **MySQL 8.0+** (Database: `magnavolt_db`)
+
+### 2. Backend API Setup
+```bash
+# Navigate to repository root
+cd "/Users/hadishukoor/Developer/client-projects/MAGNAVOLT LLC-SPC UAE"
+
+# Build backend solution
+dotnet build backend/src/Magnavolt.Api
+
+# Launch ASP.NET Core Web API host
+dotnet run --project backend/src/Magnavolt.Api
+# API Server runs on http://localhost:5042
+```
+
+### 3. Frontend Web Client Setup
+```bash
+# Navigate to frontend directory
+cd frontend
+
+# Install dependencies (if needed)
+npm install
+
+# Type-check TypeScript
+npx tsc --noEmit
+
+# Launch Vite Dev Server
+npm run dev
+# Web Application runs on http://localhost:3000
+```
+
+### 4. Technical Quality Gate Verification
+```bash
+# Run backend build
+dotnet build backend/src/Magnavolt.Api
+
+# Run frontend quality gates
+cd frontend
+npx tsc --noEmit && npm run build && npm run lint
+```
+
+---
+
+## 🎨 Approved Brand Specifications
+
+- **Primary Navy**: `#1D293B`
+- **Accent Gold**: `#DE9843`
+- **Background**: `#F8FAFC`
+- **Typography**: `Inter` / `Manrope`
 
 ---
 
 ## 📄 License
 
-Proprietary Software — Copyright © 2026 MAGNAVOLT TECHNICAL SERVICES L.L.C - S.P.C. All rights reserved.
+Proprietary Software — Copyright © 2026 **MAGNAVOLT TECHNICAL SERVICES L.L.C - S.P.C**. All rights reserved.

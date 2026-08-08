@@ -211,22 +211,11 @@ public class PublicWebsiteService : IPublicWebsiteService
         return Result.Success(new CompanyPublicDto
         {
             CompanyName = !string.IsNullOrWhiteSpace(company.CompanyName) ? company.CompanyName : "MAGNAVOLT TECHNICAL SERVICES L.L.C - S.P.C",
-            Address = !string.IsNullOrWhiteSpace(company.Address) ? company.Address : "P.O. Box 94821, Dubai & Abu Dhabi",
+            Address = !string.IsNullOrWhiteSpace(company.Address) ? company.Address : "Riyadh Street, Oud Metha, Dubai, UAE",
             City = !string.IsNullOrWhiteSpace(company.City) ? company.City : "Dubai",
-            TrnNumber = !string.IsNullOrWhiteSpace(company.TrnNumber) ? company.TrnNumber : "100492817200003",
-            TradeLicenseNumber = !string.IsNullOrWhiteSpace(company.TradeLicenseNumber) ? company.TradeLicenseNumber : "CN-1092834",
             ContactPhone = !string.IsNullOrWhiteSpace(company.ContactPhone) ? company.ContactPhone : "+971 4 888 9900",
             ContactEmail = !string.IsNullOrWhiteSpace(company.ContactEmail) ? company.ContactEmail : "info@magnavolt.ae",
-            Website = !string.IsNullOrWhiteSpace(company.Website) ? company.Website : "www.magnavolt.ae",
-            BankName = !string.IsNullOrWhiteSpace(company.BankName) ? company.BankName : "Commercial Bank of Dubai (CBD) / First Abu Dhabi Bank (FAB)",
-            BankAccountName = !string.IsNullOrWhiteSpace(company.BankAccountName) ? company.BankAccountName : "MAGNAVOLT TECHNICAL SERVICES L.L.C - S.P.C",
-            Iban = !string.IsNullOrWhiteSpace(company.Iban) ? company.Iban : "AE48 0260 0000 1234 5678 901",
-            SwiftCode = !string.IsNullOrWhiteSpace(company.SwiftCode) ? company.SwiftCode : "CBDUAE2X",
-            DefaultPaymentTerms = !string.IsNullOrWhiteSpace(company.DefaultPaymentTerms) ? company.DefaultPaymentTerms : "Net 30 Days",
-            DefaultWarrantyDuration = company.DefaultWarrantyDuration > 0 ? company.DefaultWarrantyDuration : 90,
-            DefaultWarrantyUnit = !string.IsNullOrWhiteSpace(company.DefaultWarrantyUnit) ? company.DefaultWarrantyUnit : "Days",
-            DefaultWarrantyDescription = !string.IsNullOrWhiteSpace(company.DefaultWarrantyDescription) ? company.DefaultWarrantyDescription : "Commercial warranty on OEM spare parts & workmanship",
-            DefaultFooterText = !string.IsNullOrWhiteSpace(company.DefaultFooterText) ? company.DefaultFooterText : "MAGNAVOLT Technical Services L.L.C - S.P.C  |  Official Commercial Document  |  P.O. Box 94821, Dubai, UAE"
+            Website = !string.IsNullOrWhiteSpace(company.Website) ? company.Website : "www.magnavolt.ae"
         });
     }
 

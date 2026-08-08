@@ -14,7 +14,7 @@ import { QuotationDetail } from '../pages/admin/QuotationDetail';
 import { InvoicesList } from '../pages/admin/InvoicesList';
 import { InvoiceDetail } from '../pages/admin/InvoiceDetail';
 
-// Internal Management Pages (Phase 3I & 3J)
+// Internal Management Pages
 import { PartsList } from '../pages/admin/PartsList';
 import { StaffList } from '../pages/admin/StaffList';
 import { CustomersList } from '../pages/admin/CustomersList';
@@ -23,29 +23,29 @@ import { EquipmentList } from '../pages/admin/EquipmentList';
 import { CompanySettingsPage } from '../pages/admin/CompanySettings';
 import { AuditLogsList } from '../pages/admin/AuditLogsList';
 
-// Public Pages
-import {
-  PublicHome,
-  PublicParts,
-  PublicTrack,
-  PublicBook,
-  PublicContact,
-} from '../pages/public/PublicPlaceholders';
+// Public Corporate Website Pages
+import { PublicHome } from '../pages/public/PublicHome';
+import { PublicAbout } from '../pages/public/PublicAbout';
+import { PublicServices } from '../pages/public/PublicServices';
+import { PublicRequestService } from '../pages/public/PublicRequestService';
+import { PublicContact } from '../pages/public/PublicContact';
 
 // Errors
 import { NotFound404, Forbidden403, ServerError500 } from '../pages/errors/ErrorPages';
 
 export const router = createBrowserRouter([
-  // Public Corporate Website Routes
+  // Public Corporate Website Routes (Approved 5-Route Scope)
   {
     path: '/',
     element: <PublicLayout />,
     children: [
       { index: true, element: <PublicHome /> },
-      { path: 'parts', element: <PublicParts /> },
-      { path: 'track', element: <PublicTrack /> },
-      { path: 'book', element: <PublicBook /> },
+      { path: 'about', element: <PublicAbout /> },
+      { path: 'services', element: <PublicServices /> },
+      { path: 'request-service', element: <PublicRequestService /> },
       { path: 'contact', element: <PublicContact /> },
+      // Redirect legacy routes to request-service
+      { path: 'book', element: <Navigate to="/request-service" replace /> },
     ],
   },
 
@@ -70,22 +70,22 @@ export const router = createBrowserRouter([
       { index: true, element: <Navigate to="/admin/dashboard" replace /> },
       { path: 'dashboard', element: <AdminDashboard /> },
 
-      // Phase 3F Service Requests
+      // Service Requests
       { path: 'servicerequests', element: <ServiceRequestsList /> },
       { path: 'servicerequests/:id', element: <ServiceRequestDetail /> },
 
-      // Phase 3G Commercial Quotations
+      // Commercial Quotations
       { path: 'quotations', element: <QuotationsList /> },
       { path: 'quotations/:id', element: <QuotationDetail /> },
 
-      // Phase 3H Invoice Billing
+      // Financial Invoices
       { path: 'invoices', element: <InvoicesList /> },
       { path: 'invoices/:id', element: <InvoiceDetail /> },
 
-      // Phase 3I Spare Parts Inventory
+      // Spare Parts Inventory
       { path: 'parts', element: <PartsList /> },
 
-      // Phase 3J Management Modules
+      // Management Modules
       { path: 'staff', element: <StaffList /> },
       { path: 'customers', element: <CustomersList /> },
       { path: 'companies', element: <CompaniesList /> },

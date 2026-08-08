@@ -141,7 +141,14 @@ public static class ModelBuilderExtensions
             }
         );
 
-        // 6. Seed 15 Spare Parts Catalog Records
+        // 6. Seed Staff Directory Members
+        modelBuilder.Entity<StaffMember>().HasData(
+            new StaffMember { Id = 1, StaffName = "Tariq Al-Mansoori", PhoneNumber = "+971501112233", Expertise = "Lead Engineering Specialist", Remarks = "Electrolux & Girbau Certified Lead Engineer", IsActive = true, CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc), UpdatedAt = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc) },
+            new StaffMember { Id = 2, StaffName = "Ahmed Hassan", PhoneNumber = "+971554445566", Expertise = "Senior Laundry Systems Specialist", Remarks = "Washer-Extractor & Drive Systems Engineer", IsActive = true, CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc), UpdatedAt = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc) },
+            new StaffMember { Id = 3, StaffName = "Rashid Khan", PhoneNumber = "+971527778899", Expertise = "Steam & Ironer Controls Specialist", Remarks = "Flatwork Ironers & Boiler Controls Specialist", IsActive = true, CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc), UpdatedAt = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc) }
+        );
+
+        // 7. Seed 15 Spare Parts Catalog Records
         modelBuilder.Entity<Part>().HasData(
             new Part { Id = 1, PartNumber = "PRT-ELX-001", PartName = "Electrolux Washer Door Seal Gasket 28kg", Category = "Washer Parts", Description = "Heavy-duty rubber door seal gasket.", StockQuantity = 15, MinimumStockQuantity = 5, DefaultSellingPrice = 350.00m, StockStatus = PartStockStatus.InStock, IsActive = true, CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc), UpdatedAt = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc) },
             new Part { Id = 2, PartNumber = "PRT-ELX-002", PartName = "Electrolux Drain Valve Assembly 3 Inch", Category = "Washer Parts", Description = "3-inch motorized drain valve.", StockQuantity = 8, MinimumStockQuantity = 3, DefaultSellingPrice = 780.00m, StockStatus = PartStockStatus.InStock, IsActive = true, CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc), UpdatedAt = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc) },

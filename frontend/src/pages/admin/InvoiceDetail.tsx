@@ -294,20 +294,20 @@ export function InvoiceDetail() {
               <div className="flex justify-between items-center pt-2 border-t border-slate-200 bg-slate-900 text-white p-3.5 rounded-lg">
                 <span className="text-xs font-black uppercase tracking-wider">INVOICE TOTAL:</span>
                 <span className="text-xl font-black text-magnavolt-accent font-mono">
-                  {invoice.totalAmountAed.toFixed(2)} AED
+                  {invoice.subtotalAed.toFixed(2)} AED
                 </span>
               </div>
               <div className="pt-2 border-t border-slate-200 space-y-1 text-xs">
                 <div className="flex justify-between items-center text-slate-600 font-semibold">
                   <span>Amount Settled:</span>
                   <span className="font-mono text-emerald-600">
-                    {String(invoice.status).toLowerCase() === 'paid' || String(invoice.status) === '1' ? `${invoice.totalAmountAed.toFixed(2)} AED` : '0.00 AED'}
+                    {String(invoice.status).toLowerCase() === 'paid' || String(invoice.status) === '1' ? `${invoice.subtotalAed.toFixed(2)} AED` : '0.00 AED'}
                   </span>
                 </div>
                 <div className="flex justify-between items-center text-slate-900 font-bold">
                   <span>Outstanding Balance:</span>
                   <span className="font-mono text-slate-900">
-                    {String(invoice.status).toLowerCase() === 'paid' || String(invoice.status) === '1' ? '0.00 AED' : `${invoice.totalAmountAed.toFixed(2)} AED`}
+                    {String(invoice.status).toLowerCase() === 'paid' || String(invoice.status) === '1' ? '0.00 AED' : `${invoice.subtotalAed.toFixed(2)} AED`}
                   </span>
                 </div>
               </div>

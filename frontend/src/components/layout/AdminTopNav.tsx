@@ -21,7 +21,7 @@ export function AdminTopNav() {
   };
 
   return (
-    <header className="sticky top-0 z-30 bg-white border-b border-slate-200 h-16 flex items-center justify-between px-4 sm:px-6 shadow-sm">
+    <header className="sticky top-0 z-30 bg-white border-b border-slate-200 h-20 flex items-center justify-between px-4 sm:px-6 shadow-sm">
       {/* Left Menu Toggle & Search Bar */}
       <div className="flex items-center space-x-3 sm:space-x-4 flex-1 max-w-xl">
         <button

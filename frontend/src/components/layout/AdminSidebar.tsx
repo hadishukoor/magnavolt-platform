@@ -42,12 +42,12 @@ export function AdminSidebar() {
         }`}
       >
         {/* Sidebar Header Logo */}
-        <div className="h-16 flex items-center justify-between px-4 border-b border-slate-800 bg-slate-950">
+        <div className="h-20 flex items-center justify-between px-4 border-b border-slate-800 bg-slate-950">
           <Link to="/admin/dashboard" className="flex items-center space-x-3 overflow-hidden">
             {sidebarOpen ? (
-              <MagnavoltLogo variant="primary" height={32} />
+              <MagnavoltLogo variant="primary" height={38} />
             ) : (
-              <MagnavoltLogo variant="icon" height={28} />
+              <MagnavoltLogo variant="icon" height={32} />
             )}
           </Link>
           <button
@@ -107,9 +107,9 @@ export function AdminSidebar() {
 
           {/* Drawer Content */}
           <div className="relative w-72 max-w-[80vw] bg-slate-900 text-slate-200 flex flex-col h-full shadow-2xl border-r border-slate-800 z-10 animate-in slide-in-from-left duration-200">
-            <div className="h-16 flex items-center justify-between px-4 border-b border-slate-800 bg-slate-950">
+            <div className="h-20 flex items-center justify-between px-4 border-b border-slate-800 bg-slate-950">
               <Link to="/admin/dashboard" className="flex items-center space-x-3" onClick={() => setSidebarOpen(false)}>
-                <MagnavoltLogo variant="primary" height={32} />
+                <MagnavoltLogo variant="primary" height={38} />
               </Link>
               <button
                 onClick={() => setSidebarOpen(false)}

@@ -6,9 +6,9 @@ export function AuthLayout() {
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950 flex flex-col font-sans text-slate-100 selection:bg-magnavolt-accent selection:text-slate-900">
       {/* Corporate Top Header */}
-      <header className="w-full border-b border-slate-800/80 bg-slate-950/70 backdrop-blur-md px-4 sm:px-8 py-3 flex items-center justify-between z-20">
+      <header className="w-full h-20 border-b border-slate-800/80 bg-slate-950/70 backdrop-blur-md px-4 sm:px-8 flex items-center justify-between z-20">
         <Link to="/" className="flex items-center space-x-3 group">
-          <MagnavoltLogo variant="primary" height={36} />
+          <MagnavoltLogo variant="primary" height={38} />
         </Link>
 
         <div className="flex items-center space-x-4">
@@ -31,7 +31,7 @@ export function AuthLayout() {
 
       {/* Main Auth Card Container */}
       <main className="flex-1 flex items-center justify-center p-4 sm:p-6 lg:p-8 z-10">
-        <div className="w-full max-w-md">
+        <div className="w-full max-w-[490px]">
           <Outlet />
         </div>
       </main>

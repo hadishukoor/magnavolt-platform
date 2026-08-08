@@ -66,8 +66,8 @@ export function Login() {
       <div className="h-1.5 w-full bg-gradient-to-r from-magnavolt-navy via-magnavolt-accent to-magnavolt-navy" />
 
       <CardHeader className="text-center pt-8 pb-4 px-6 sm:px-8">
-        <div className="mx-auto mb-4 flex items-center justify-center p-3.5 rounded-2xl bg-slate-950/80 border border-slate-800 shadow-xl ring-1 ring-slate-800/80 max-w-[240px]">
-          <MagnavoltLogo variant="primary" isStacked height={64} />
+        <div className="mx-auto mb-4 flex items-center justify-center p-3.5 rounded-2xl bg-slate-950/80 border border-slate-800 shadow-xl ring-1 ring-slate-800/80 max-w-[270px]">
+          <MagnavoltLogo variant="primary" isStacked height={74} />
         </div>
         <CardTitle className="text-2xl sm:text-3xl font-black tracking-tight text-white">
           MAGNAVOLT

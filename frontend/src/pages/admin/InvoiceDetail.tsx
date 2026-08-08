@@ -194,12 +194,9 @@ export function InvoiceDetail() {
 
             <div className="text-left md:text-right space-y-1">
               <div className="inline-block bg-emerald-500/20 border border-emerald-500/40 text-emerald-400 px-3 py-1 rounded-md text-xs font-black uppercase tracking-widest">
-                COMMERCIAL TAX INVOICE
+                COMMERCIAL INVOICE
               </div>
               <p className="text-xl font-black text-white font-mono">{invoice.invoiceNumber}</p>
-              <p className="text-xs text-slate-300 font-semibold">
-                FTA Tax Status: <span className="text-emerald-400 font-bold">Compliant (5% UAE VAT Included)</span>
-              </p>
               <p className="text-xs text-slate-400">
                 Issued Date: {new Date(invoice.issuedAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}
               </p>
@@ -222,17 +219,15 @@ export function InvoiceDetail() {
               <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">DOCUMENT & WORKFLOW TRACEABILITY</span>
               <div className="flex justify-between items-center text-xs">
                 <span className="text-slate-500">Linked Service Ticket:</span>
-                <span className="font-bold text-magnavolt-navy font-mono">SR-2026-0089</span>
+                <span className="font-bold text-slate-900 font-mono">SR-2026-0089</span>
               </div>
               <div className="flex justify-between items-center text-xs">
                 <span className="text-slate-500">Source Quotation Ref:</span>
-                <Link to={`/admin/quotations/${invoice.quotationId}`} className="font-bold text-magnavolt-navy hover:underline font-mono">
-                  {invoice.quotationNumber}
-                </Link>
+                <span className="font-bold text-magnavolt-navy font-mono">QT-2026-0001</span>
               </div>
               <div className="flex justify-between items-center text-xs">
                 <span className="text-slate-500">Payment Terms:</span>
-                <span className="font-semibold text-slate-900">{invoice.paymentTerms}</span>
+                <span className="font-semibold text-slate-900">Net 30 Days</span>
               </div>
               <div className="flex justify-between items-center text-xs">
                 <span className="text-slate-500">Transaction Currency:</span>
@@ -291,17 +286,13 @@ export function InvoiceDetail() {
 
           {/* Financial Totals Breakdown & Payment Status */}
           <div className="flex justify-end">
-            <div className="w-full max-w-sm space-y-2 bg-slate-50 border border-slate-200 p-5 rounded-xl">
+            <div className="w-full max-w-sm space-y-2.5 bg-slate-50 border border-slate-200 p-5 rounded-xl">
               <div className="flex justify-between items-center text-xs text-slate-600">
                 <span>Subtotal AED:</span>
                 <span className="font-mono font-bold text-slate-900">{invoice.subtotalAed.toFixed(2)} AED</span>
               </div>
-              <div className="flex justify-between items-center text-xs text-slate-600 pb-2 border-b border-slate-200">
-                <span>UAE VAT (5%):</span>
-                <span className="font-mono text-slate-900 font-semibold">{(invoice.subtotalAed * 0.05).toFixed(2)} AED</span>
-              </div>
-              <div className="flex justify-between items-center pt-1 bg-slate-900 text-white p-3 rounded-lg">
-                <span className="text-xs font-black uppercase tracking-wider">TAX INVOICE TOTAL:</span>
+              <div className="flex justify-between items-center pt-2 border-t border-slate-200 bg-slate-900 text-white p-3.5 rounded-lg">
+                <span className="text-xs font-black uppercase tracking-wider">INVOICE TOTAL:</span>
                 <span className="text-xl font-black text-magnavolt-accent font-mono">
                   {invoice.totalAmountAed.toFixed(2)} AED
                 </span>

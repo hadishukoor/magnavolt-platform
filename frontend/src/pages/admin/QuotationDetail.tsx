@@ -346,20 +346,18 @@ export function QuotationDetail() {
 
           {/* Financial Totals Breakdown */}
           <div className="flex justify-end">
-            <div className="w-full max-w-sm space-y-2 bg-slate-50 border border-slate-200 p-5 rounded-xl">
+            <div className="w-full max-w-sm space-y-2.5 bg-slate-50 border border-slate-200 p-5 rounded-xl">
               <div className="flex justify-between items-center text-xs text-slate-600">
                 <span>Subtotal AED:</span>
                 <span className="font-mono font-bold text-slate-900">{quotation.subtotalAed.toFixed(2)} AED</span>
               </div>
-              <div className="flex justify-between items-center text-xs text-slate-600">
-                <span>Commercial Discount:</span>
-                <span className="font-mono text-red-600 font-semibold">-{quotation.discountAmountAed.toFixed(2)} AED</span>
-              </div>
-              <div className="flex justify-between items-center text-xs text-slate-600 pb-2 border-b border-slate-200">
-                <span>UAE VAT (5%):</span>
-                <span className="font-mono text-slate-900 font-semibold">{(quotation.subtotalAed * 0.05).toFixed(2)} AED</span>
-              </div>
-              <div className="flex justify-between items-center pt-1 bg-slate-900 text-white p-3 rounded-lg">
+              {quotation.discountAmountAed > 0 && (
+                <div className="flex justify-between items-center text-xs text-slate-600">
+                  <span>Commercial Discount:</span>
+                  <span className="font-mono text-red-600 font-semibold">-{quotation.discountAmountAed.toFixed(2)} AED</span>
+                </div>
+              )}
+              <div className="flex justify-between items-center pt-2 border-t border-slate-200 bg-slate-900 text-white p-3.5 rounded-lg">
                 <span className="text-xs font-black uppercase tracking-wider">GRAND TOTAL (AED):</span>
                 <span className="text-xl font-black text-magnavolt-accent font-mono">
                   {quotation.totalAmountAed.toFixed(2)} AED

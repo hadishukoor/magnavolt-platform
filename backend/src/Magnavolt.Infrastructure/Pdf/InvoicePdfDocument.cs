@@ -31,7 +31,7 @@ public class InvoicePdfDocument : IDocument
             {
                 var isPaid = _invoice.Status == Magnavolt.Core.Enums.InvoiceStatus.Paid;
                 var subTitle = $"Status: {_invoice.Status}  |  Payment Status: {(isPaid ? "PAID IN FULL" : "UNPAID / PENDING")}";
-                PdfSharedComponents.ComposeHeader(c, _primaryCompany, "COMMERCIAL TAX INVOICE", _invoice.InvoiceNumber, subTitle, _invoice.IssuedAt);
+                PdfSharedComponents.ComposeHeader(c, _primaryCompany, "COMMERCIAL INVOICE", _invoice.InvoiceNumber, subTitle, _invoice.IssuedAt);
             });
 
             // Content Body
@@ -54,7 +54,7 @@ public class InvoicePdfDocument : IDocument
                     _invoice.Quotation.QuotationNumber,
                     _invoice.PaymentTerms ?? "Net 30 Days",
                     customerTrn,
-                    "R0 Tax Invoice",
+                    "R0 Commercial Invoice",
                     dueDate
                 ));
 

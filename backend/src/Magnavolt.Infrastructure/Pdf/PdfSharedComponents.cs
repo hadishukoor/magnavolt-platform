@@ -169,8 +169,7 @@ public static class PdfSharedComponents
 
     public static void ComposeTotals(IContainer container, decimal subtotal, decimal discount, decimal grandTotal, decimal paidAmount = 0)
     {
-        var vatAmount = subtotal * 0.05m;
-        var finalTotal = grandTotal > 0 ? grandTotal : (subtotal - discount + vatAmount);
+        var finalTotal = subtotal - discount;
         var balanceDue = finalTotal - paidAmount;
 
         container.AlignRight().Width(260).Column(column =>
@@ -189,12 +188,6 @@ public static class PdfSharedComponents
                     r.RelativeItem().AlignRight().Text($"-{discount:N2} AED").FontSize(8.5f).FontColor(DarkGray);
                 });
             }
-
-            column.Item().Row(r =>
-            {
-                r.RelativeItem().Text("UAE VAT (5%):").FontSize(8.5f).FontColor(DarkGray);
-                r.RelativeItem().AlignRight().Text($"{vatAmount:N2} AED").FontSize(8.5f).FontColor(DarkGray);
-            });
 
             column.Item().LineHorizontal(1).LineColor(BorderColor);
 

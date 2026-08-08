@@ -23,10 +23,10 @@ public static class PdfSharedComponents
         {
             var pathsToTry = new[]
             {
-                Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "wwwroot", "assets", "logo", "primary", "reverse.png"),
-                Path.Combine(Directory.GetCurrentDirectory(), "frontend", "public", "assets", "logo", "primary", "reverse.png"),
-                Path.Combine(Directory.GetCurrentDirectory(), "..", "frontend", "public", "assets", "logo", "primary", "reverse.png"),
-                "/Users/hadishukoor/Developer/client-projects/MAGNAVOLT LLC-SPC UAE/frontend/public/assets/logo/primary/reverse.png"
+                Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "wwwroot", "assets", "logo", "primary", "primary.png"),
+                Path.Combine(Directory.GetCurrentDirectory(), "frontend", "public", "assets", "logo", "primary", "primary.png"),
+                Path.Combine(Directory.GetCurrentDirectory(), "..", "frontend", "public", "assets", "logo", "primary", "primary.png"),
+                "/Users/hadishukoor/Developer/client-projects/MAGNAVOLT LLC-SPC UAE/frontend/public/assets/logo/primary/primary.png"
             };
 
             foreach (var p in pathsToTry)

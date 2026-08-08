@@ -14,9 +14,23 @@ import { chromium } from 'playwright';
   const authData = await authResponse.json();
   console.log('Logged in successfully!');
 
+  // Fetch list of quotations
+  const quotesRes = await page.request.get('http://localhost:5042/api/quotations', {
+    headers: { Authorization: `Bearer ${authData.token}` },
+  });
+  const quotes = await quotesRes.json();
+  const targetQuoteId = quotes && quotes.length > 0 ? quotes[0].id : 1;
+
+  // Fetch list of invoices
+  const invoicesRes = await page.request.get('http://localhost:5042/api/invoices', {
+    headers: { Authorization: `Bearer ${authData.token}` },
+  });
+  const invoices = await invoicesRes.json();
+  const targetInvoiceId = invoices && invoices.length > 0 ? invoices[0].id : 1;
+
   // 1. Download Quotation PDF from backend API endpoint
-  console.log('Downloading Quotation 1 PDF from API endpoint /api/quotations/1/pdf ...');
-  const quotePdfResponse = await page.request.get('http://localhost:5042/api/quotations/1/pdf', {
+  console.log(`Downloading Quotation ${targetQuoteId} PDF from API endpoint /api/quotations/${targetQuoteId}/pdf ...`);
+  const quotePdfResponse = await page.request.get(`http://localhost:5042/api/quotations/${targetQuoteId}/pdf`, {
     headers: { Authorization: `Bearer ${authData.token}` },
   });
   const quotePdfBuffer = await quotePdfResponse.body();
@@ -25,8 +39,8 @@ import { chromium } from 'playwright';
   console.log(`Saved Quotation PDF (${quotePdfBuffer.length} bytes) to ${quotePdfPath}`);
 
   // 2. Download Invoice PDF from backend API endpoint
-  console.log('Downloading Invoice 1 PDF from API endpoint /api/invoices/1/pdf ...');
-  const invoicePdfResponse = await page.request.get('http://localhost:5042/api/invoices/1/pdf', {
+  console.log(`Downloading Invoice ${targetInvoiceId} PDF from API endpoint /api/invoices/${targetInvoiceId}/pdf ...`);
+  const invoicePdfResponse = await page.request.get(`http://localhost:5042/api/invoices/${targetInvoiceId}/pdf`, {
     headers: { Authorization: `Bearer ${authData.token}` },
   });
   const invoicePdfBuffer = await invoicePdfResponse.body();

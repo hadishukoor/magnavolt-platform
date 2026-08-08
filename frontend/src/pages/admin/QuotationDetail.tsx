@@ -295,7 +295,7 @@ export function QuotationDetail() {
               </div>
               <div className="flex justify-between items-center text-xs">
                 <span className="text-slate-500">Payment Terms:</span>
-                <span className="font-semibold text-slate-900">Net 30 Days (On Approved Corporate Credit)</span>
+                <span className="font-semibold text-slate-900">{quotation.paymentTerms || 'Net 30 Days'} (On Approved Credit)</span>
               </div>
               <div className="flex justify-between items-center text-xs">
                 <span className="text-slate-500">Transaction Currency:</span>
@@ -308,13 +308,13 @@ export function QuotationDetail() {
           <div className="bg-amber-50/60 border border-amber-200/80 rounded-xl p-4 space-y-1.5 text-xs text-slate-800">
             <span className="text-[10px] font-bold text-magnavolt-navy uppercase tracking-widest">PROJECT SCOPE & TECHNICAL SPECIFICATIONS</span>
             <p className="font-semibold text-slate-900">
-              Lead Engineer: <span className="font-normal text-slate-700">Senior Commercial Laundry Specialist</span> | Estimated Duration: <span className="font-normal text-slate-700">1 - 2 Business Days (On-Site)</span>
+              Lead Engineer: <span className="font-normal text-slate-700">{quotation.leadEngineerName || 'Senior Engineering Specialist'}</span> | Estimated Duration: <span className="font-normal text-slate-700">1 - 2 Days On-Site</span>
             </p>
             <p className="text-slate-700 leading-relaxed">
-              <span className="font-semibold text-slate-900">Scope Summary:</span> Comprehensive diagnostic inspection, replacement of worn OEM internal spare components, system pressure calibration, and operational commissioning under full load.
+              <span className="font-semibold text-slate-900">Scope Summary:</span> {quotation.scopeSummary || 'Comprehensive diagnostic inspection, component replacement, and system pressure calibration.'}
             </p>
             <p className="font-semibold text-amber-900">
-              Warranty Terms: <span className="font-normal text-amber-800">90 Days warranty on OEM spare parts & technical labor.</span>
+              Warranty Terms: <span className="font-normal text-amber-800">{quotation.warrantyDuration ? `${quotation.warrantyDuration} ${quotation.warrantyUnit} — ${quotation.warrantyDescription}` : '90 Days Commercial Warranty Valid'}</span>
             </p>
           </div>
 
@@ -370,19 +370,19 @@ export function QuotationDetail() {
           <div className="pt-6 border-t border-slate-200">
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-center text-xs">
               <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-6">
-                <span className="font-bold text-slate-900 text-[11px] block">Prepared By</span>
+                <span className="font-bold text-slate-900 text-[11px] block">Prepared By: {quotation.preparedByStaffName || 'Service Administration'}</span>
                 <div className="border-b border-dashed border-slate-300 pb-1" />
-                <span className="text-[10px] text-slate-500 block">Service Administration</span>
+                <span className="text-[10px] text-slate-500 block">{quotation.preparedByStaffRole || 'Service Administrator'}</span>
               </div>
               <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-6">
-                <span className="font-bold text-slate-900 text-[11px] block">Reviewed By</span>
+                <span className="font-bold text-slate-900 text-[11px] block">Reviewed By: {quotation.reviewedByStaffName || 'Lead Operations Engineer'}</span>
                 <div className="border-b border-dashed border-slate-300 pb-1" />
-                <span className="text-[10px] text-slate-500 block">Operations Manager</span>
+                <span className="text-[10px] text-slate-500 block">{quotation.reviewedByStaffRole || 'Operations Engineer'}</span>
               </div>
               <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-6">
-                <span className="font-bold text-slate-900 text-[11px] block">Approved By</span>
+                <span className="font-bold text-slate-900 text-[11px] block">Approved By: {quotation.approvedByStaffName || 'General Management'}</span>
                 <div className="border-b border-dashed border-slate-300 pb-1" />
-                <span className="text-[10px] text-slate-500 block">General Management</span>
+                <span className="text-[10px] text-slate-500 block">{quotation.approvedByStaffRole || 'General Manager'}</span>
               </div>
               <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-6">
                 <span className="font-bold text-slate-900 text-[11px] block">Client Acceptance & Stamp</span>

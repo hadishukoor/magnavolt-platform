@@ -223,17 +223,31 @@ export function InvoiceDetail() {
               </div>
               <div className="flex justify-between items-center text-xs">
                 <span className="text-slate-500">Source Quotation Ref:</span>
-                <span className="font-bold text-magnavolt-navy font-mono">QT-2026-0001</span>
+                <span className="font-bold text-magnavolt-navy font-mono">{invoice.quotationNumber}</span>
               </div>
               <div className="flex justify-between items-center text-xs">
                 <span className="text-slate-500">Payment Terms:</span>
-                <span className="font-semibold text-slate-900">Net 30 Days</span>
+                <span className="font-semibold text-slate-900">{invoice.paymentTerms || 'Net 30 Days'}</span>
               </div>
               <div className="flex justify-between items-center text-xs">
                 <span className="text-slate-500">Transaction Currency:</span>
                 <span className="font-bold text-slate-900 font-mono">AED (United Arab Emirates Dirham)</span>
               </div>
             </div>
+          </div>
+
+          {/* Project Scope & Technical Remarks */}
+          <div className="bg-amber-50/60 border border-amber-200/80 rounded-xl p-4 space-y-1.5 text-xs text-slate-800">
+            <span className="text-[10px] font-bold text-magnavolt-navy uppercase tracking-widest">PROJECT SCOPE & TECHNICAL SPECIFICATIONS</span>
+            <p className="font-semibold text-slate-900">
+              Lead Engineer: <span className="font-normal text-slate-700">{invoice.leadEngineerName || 'Senior Engineering Specialist'}</span> | Estimated Duration: <span className="font-normal text-slate-700">Completed Execution</span>
+            </p>
+            <p className="text-slate-700 leading-relaxed">
+              <span className="font-semibold text-slate-900">Scope Summary:</span> {invoice.scopeSummary || 'Girbau Industrial Ironer Heating Element replacement completed.'}
+            </p>
+            <p className="font-semibold text-amber-900">
+              Warranty Terms: <span className="font-normal text-amber-800">{invoice.warrantyDuration ? `${invoice.warrantyDuration} ${invoice.warrantyUnit} — ${invoice.warrantyDescription}` : '90 Days Commercial Warranty Valid'}</span>
+            </p>
           </div>
 
           {/* Bank Remittance Details Box */}
@@ -245,15 +259,15 @@ export function InvoiceDetail() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-slate-300">
               <div>
                 <p className="text-slate-400 text-[10px]">Beneficiary Account Name:</p>
-                <p className="font-bold text-white text-xs">MAGNAVOLT TECHNICAL SERVICES L.L.C - S.P.C</p>
+                <p className="font-bold text-white text-xs">{invoice.bankAccountName || 'MAGNAVOLT TECHNICAL SERVICES L.L.C - S.P.C'}</p>
                 <p className="text-slate-400 text-[10px] mt-1.5">Bank Institution:</p>
-                <p className="font-semibold text-slate-200">Commercial Bank of Dubai (CBD) / First Abu Dhabi Bank (FAB)</p>
+                <p className="font-semibold text-slate-200">{invoice.bankName || 'Commercial Bank of Dubai (CBD) / First Abu Dhabi Bank (FAB)'}</p>
               </div>
               <div>
                 <p className="text-slate-400 text-[10px]">IBAN (AED):</p>
-                <p className="font-mono font-bold text-magnavolt-accent text-xs">AE48 0260 0000 1234 5678 901</p>
+                <p className="font-mono font-bold text-magnavolt-accent text-xs">{invoice.iban || 'AE48 0260 0000 1234 5678 901'}</p>
                 <p className="text-slate-400 text-[10px] mt-1.5">SWIFT / BIC Code:</p>
-                <p className="font-mono font-semibold text-slate-200">CBDUAE2X</p>
+                <p className="font-mono font-semibold text-slate-200">{invoice.swiftCode || 'CBDUAE2X'}</p>
               </div>
             </div>
           </div>
@@ -318,19 +332,19 @@ export function InvoiceDetail() {
           <div className="pt-6 border-t border-slate-200">
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-center text-xs">
               <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-6">
-                <span className="font-bold text-slate-900 text-[11px] block">Prepared By</span>
+                <span className="font-bold text-slate-900 text-[11px] block">Prepared By: {invoice.preparedByStaffName || 'Accounts & Billing'}</span>
                 <div className="border-b border-dashed border-slate-300 pb-1" />
-                <span className="text-[10px] text-slate-500 block">Accounts & Billing</span>
+                <span className="text-[10px] text-slate-500 block">{invoice.preparedByStaffRole || 'Billing Specialist'}</span>
               </div>
               <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-6">
-                <span className="font-bold text-slate-900 text-[11px] block">Reviewed By</span>
+                <span className="font-bold text-slate-900 text-[11px] block">Reviewed By: {invoice.reviewedByStaffName || 'Finance Controller'}</span>
                 <div className="border-b border-dashed border-slate-300 pb-1" />
-                <span className="text-[10px] text-slate-500 block">Finance Controller</span>
+                <span className="text-[10px] text-slate-500 block">{invoice.reviewedByStaffRole || 'Finance Controller'}</span>
               </div>
               <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-6">
-                <span className="font-bold text-slate-900 text-[11px] block">Approved By</span>
+                <span className="font-bold text-slate-900 text-[11px] block">Approved By: {invoice.approvedByStaffName || 'General Management'}</span>
                 <div className="border-b border-dashed border-slate-300 pb-1" />
-                <span className="text-[10px] text-slate-500 block">General Management</span>
+                <span className="text-[10px] text-slate-500 block">{invoice.approvedByStaffRole || 'General Manager'}</span>
               </div>
               <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-6">
                 <span className="font-bold text-slate-900 text-[11px] block">Client Acceptance & Stamp</span>

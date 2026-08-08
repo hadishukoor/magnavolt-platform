@@ -1,19 +1,17 @@
 using QuestPDF.Fluent;
 using QuestPDF.Helpers;
 using QuestPDF.Infrastructure;
-using Magnavolt.Core.Entities;
+using Magnavolt.Application.Pdf;
 
 namespace Magnavolt.Infrastructure.Pdf;
 
 public class InvoicePdfDocument : IDocument
 {
-    private readonly Invoice _invoice;
-    private readonly Company _primaryCompany;
+    private readonly InvoicePdfViewModel _vm;
 
-    public InvoicePdfDocument(Invoice invoice, Company primaryCompany)
+    public InvoicePdfDocument(InvoicePdfViewModel viewModel)
     {
-        _invoice = invoice;
-        _primaryCompany = primaryCompany;
+        _vm = viewModel;
     }
 
     public DocumentMetadata GetMetadata() => DocumentMetadata.Default;
@@ -29,42 +27,43 @@ public class InvoicePdfDocument : IDocument
             // Header
             page.Header().Element(c =>
             {
-                var isPaid = _invoice.Status == Magnavolt.Core.Enums.InvoiceStatus.Paid;
-                var subTitle = $"Status: {_invoice.Status}  |  Payment Status: {(isPaid ? "PAID IN FULL" : "UNPAID / PENDING")}";
-                PdfSharedComponents.ComposeHeader(c, _primaryCompany, "COMMERCIAL INVOICE", _invoice.InvoiceNumber, subTitle, _invoice.IssuedAt);
+                PdfSharedComponents.ComposeHeader(
+                    c,
+                    _vm.CompanyName,
+                    _vm.CompanyAddress,
+                    _vm.TradeLicenseNumber,
+                    _vm.CompanyTrn,
+                    "COMMERCIAL INVOICE",
+                    _vm.InvoiceNumber,
+                    _vm.IssuedAt
+                );
             });
 
             // Content Body
             page.Content().PaddingVertical(8).Column(column =>
             {
-                var customer = _invoice.Quotation.ServiceRequest.Customer;
-                var customerName = $"{customer.FirstName} {customer.LastName}";
-                var companyName = customer.Company?.CompanyName;
-                var customerTrn = customer.Company?.TrnNumber;
-                var dueDate = _invoice.IssuedAt.AddDays(30);
-
                 // Bill-To & Reference Details Box
                 column.Item().Element(c => PdfSharedComponents.ComposeBillTo(
                     c,
-                    customerName,
-                    companyName,
-                    customer.Phone,
-                    customer.Email,
-                    _invoice.Quotation.ServiceRequest.ReferenceCode,
-                    _invoice.Quotation.QuotationNumber,
-                    _invoice.PaymentTerms ?? "Net 30 Days",
-                    customerTrn,
+                    _vm.CustomerName,
+                    _vm.ClientCompanyName,
+                    _vm.CustomerPhone,
+                    _vm.CustomerEmail,
+                    _vm.ServiceTicketRef,
+                    _vm.LinkedQuotationRef,
+                    _vm.PaymentTerms,
+                    _vm.ClientTrn,
                     "R0 Commercial Invoice",
-                    dueDate
+                    _vm.DueDate
                 ));
 
                 // Project Remarks & Scope of Work
                 column.Item().Element(c => PdfSharedComponents.ComposeProjectRemarks(
                     c,
-                    "Senior Engineering Specialist",
-                    "Completed Execution",
-                    _invoice.Quotation.ServiceRequest.ProblemDescription,
-                    "90 Days Commercial Warranty Valid"
+                    _vm.LeadEngineerName,
+                    _vm.EstimatedDuration,
+                    _vm.ScopeSummary,
+                    _vm.WarrantyFormatted
                 ));
 
                 // Line Items Table
@@ -90,38 +89,30 @@ public class InvoicePdfDocument : IDocument
                     });
 
                     // Rows
-                    var index = 1;
-                    foreach (var item in _invoice.Items)
+                    foreach (var item in _vm.Items)
                     {
-                        var bg = index % 2 == 0 ? PdfSharedComponents.LightBg : "#FFFFFF";
+                        var bg = item.Index % 2 == 0 ? PdfSharedComponents.LightBg : "#FFFFFF";
 
-                        table.Cell().Background(bg).Padding(4).Text(index.ToString());
+                        table.Cell().Background(bg).Padding(4).Text(item.Index.ToString());
                         table.Cell().Background(bg).Padding(4).Text(item.ItemDescription);
                         table.Cell().Background(bg).Padding(4).AlignRight().Text(item.Quantity.ToString());
-                        table.Cell().Background(bg).Padding(4).AlignRight().Text($"{item.UnitPrice:N2}");
-                        table.Cell().Background(bg).Padding(4).AlignRight().Text($"{item.TotalPrice:N2}");
-
-                        index++;
+                        table.Cell().Background(bg).Padding(4).AlignRight().Text($"{item.UnitPriceAed:N2}");
+                        table.Cell().Background(bg).Padding(4).AlignRight().Text($"{item.TotalPriceAed:N2}");
                     }
                 });
 
                 // Totals & Paid / Balance Outstanding
-                var discountAmount = _invoice.Subtotal - _invoice.GrandTotal;
-                var isPaidFull = _invoice.Status == Magnavolt.Core.Enums.InvoiceStatus.Paid;
-                var paidAmount = isPaidFull ? _invoice.GrandTotal : 0m;
-                column.Item().PaddingTop(8).Element(c => PdfSharedComponents.ComposeTotals(c, _invoice.Subtotal, discountAmount > 0 ? discountAmount : 0, _invoice.GrandTotal, paidAmount));
+                column.Item().PaddingTop(8).Element(c => PdfSharedComponents.ComposeTotals(c, _vm.SubtotalAed, _vm.DiscountAmountAed, _vm.GrandTotalAed, _vm.PaidAmountAed));
 
-                // Payment Remittance Box
-                var trnStr = !string.IsNullOrWhiteSpace(_primaryCompany.TrnNumber) ? _primaryCompany.TrnNumber : "100492817200003";
-                column.Item().Element(c => PdfSharedComponents.ComposePaymentRemittance(c, _primaryCompany.CompanyName, trnStr));
+                // Payment Remittance Box (Dynamic Bank Settings / Override)
+                column.Item().Element(c => PdfSharedComponents.ComposePaymentRemittance(c, _vm.CompanyName, _vm.BankName, _vm.BankAccountName, _vm.Iban, _vm.SwiftCode));
 
                 // Signature Area
-                column.Item().Element(c => PdfSharedComponents.ComposeSignatureArea(c, _primaryCompany.CompanyName));
+                column.Item().Element(c => PdfSharedComponents.ComposeSignatureArea(c, _vm.PreparedByName, _vm.PreparedByRole, _vm.ReviewedByName, _vm.ReviewedByRole, _vm.ApprovedByName, _vm.ApprovedByRole));
             });
 
             // Footer
-            page.Footer().Element(PdfSharedComponents.ComposeFooter);
+            page.Footer().Element(c => PdfSharedComponents.ComposeFooter(c, _vm.CompanyName, _vm.CompanyAddress));
         });
     }
 }
-

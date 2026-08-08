@@ -1,19 +1,17 @@
 using QuestPDF.Fluent;
 using QuestPDF.Helpers;
 using QuestPDF.Infrastructure;
-using Magnavolt.Core.Entities;
+using Magnavolt.Application.Pdf;
 
 namespace Magnavolt.Infrastructure.Pdf;
 
 public class QuotationPdfDocument : IDocument
 {
-    private readonly Quotation _quotation;
-    private readonly Company _primaryCompany;
+    private readonly QuotationPdfViewModel _vm;
 
-    public QuotationPdfDocument(Quotation quotation, Company primaryCompany)
+    public QuotationPdfDocument(QuotationPdfViewModel viewModel)
     {
-        _quotation = quotation;
-        _primaryCompany = primaryCompany;
+        _vm = viewModel;
     }
 
     public DocumentMetadata GetMetadata() => DocumentMetadata.Default;
@@ -29,41 +27,43 @@ public class QuotationPdfDocument : IDocument
             // Header
             page.Header().Element(c =>
             {
-                var subTitle = $"Status: {_quotation.Status}";
-                PdfSharedComponents.ComposeHeader(c, _primaryCompany, "COMMERCIAL QUOTATION", _quotation.QuotationNumber, subTitle, _quotation.CreatedAt);
+                PdfSharedComponents.ComposeHeader(
+                    c,
+                    _vm.CompanyName,
+                    _vm.CompanyAddress,
+                    _vm.TradeLicenseNumber,
+                    _vm.CompanyTrn,
+                    "COMMERCIAL QUOTATION",
+                    _vm.QuotationNumber,
+                    _vm.IssueDate
+                );
             });
 
             // Content Body
             page.Content().PaddingVertical(8).Column(column =>
             {
-                var customer = _quotation.ServiceRequest.Customer;
-                var customerName = $"{customer.FirstName} {customer.LastName}";
-                var companyName = customer.Company?.CompanyName;
-                var customerTrn = customer.Company?.TrnNumber;
-                var validityDate = _quotation.CreatedAt.AddDays(30);
-
                 // Bill-To & Reference Details Box
                 column.Item().Element(c => PdfSharedComponents.ComposeBillTo(
                     c,
-                    customerName,
-                    companyName,
-                    customer.Phone,
-                    customer.Email,
-                    _quotation.ServiceRequest.ReferenceCode,
-                    _quotation.QuotationNumber,
-                    "Net 30 Days (On Approved Credit)",
-                    customerTrn,
-                    "R0 Initial Issue",
-                    validityDate
+                    _vm.CustomerName,
+                    _vm.ClientCompanyName,
+                    _vm.CustomerPhone,
+                    _vm.CustomerEmail,
+                    _vm.ServiceTicketRef,
+                    _vm.QuotationNumber,
+                    _vm.PaymentTerms,
+                    _vm.ClientTrn,
+                    _vm.RevisionText,
+                    _vm.ValidUntil
                 ));
 
                 // Project Remarks & Scope of Work
                 column.Item().Element(c => PdfSharedComponents.ComposeProjectRemarks(
                     c,
-                    "Senior Engineering Specialist",
-                    "1 - 2 Days On-Site",
-                    _quotation.ServiceRequest.ProblemDescription,
-                    "90 Days Warranty on OEM spare parts & labor"
+                    _vm.LeadEngineerName,
+                    _vm.EstimatedDuration,
+                    _vm.ScopeSummary,
+                    _vm.WarrantyFormatted
                 ));
 
                 // Line Items Table
@@ -89,32 +89,27 @@ public class QuotationPdfDocument : IDocument
                     });
 
                     // Rows
-                    var index = 1;
-                    foreach (var item in _quotation.Items)
+                    foreach (var item in _vm.Items)
                     {
-                        var bg = index % 2 == 0 ? PdfSharedComponents.LightBg : "#FFFFFF";
+                        var bg = item.Index % 2 == 0 ? PdfSharedComponents.LightBg : "#FFFFFF";
 
-                        table.Cell().Background(bg).Padding(4).Text(index.ToString());
+                        table.Cell().Background(bg).Padding(4).Text(item.Index.ToString());
                         table.Cell().Background(bg).Padding(4).Text(item.ItemDescription);
                         table.Cell().Background(bg).Padding(4).AlignRight().Text(item.Quantity.ToString());
-                        table.Cell().Background(bg).Padding(4).AlignRight().Text($"{item.UnitPrice:N2}");
-                        table.Cell().Background(bg).Padding(4).AlignRight().Text($"{item.TotalPrice:N2}");
-
-                        index++;
+                        table.Cell().Background(bg).Padding(4).AlignRight().Text($"{item.UnitPriceAed:N2}");
+                        table.Cell().Background(bg).Padding(4).AlignRight().Text($"{item.TotalPriceAed:N2}");
                     }
                 });
 
                 // Totals
-                var discountAmount = _quotation.Subtotal - _quotation.GrandTotal;
-                column.Item().PaddingTop(8).Element(c => PdfSharedComponents.ComposeTotals(c, _quotation.Subtotal, discountAmount > 0 ? discountAmount : 0, _quotation.GrandTotal));
+                column.Item().PaddingTop(8).Element(c => PdfSharedComponents.ComposeTotals(c, _vm.SubtotalAed, _vm.DiscountAmountAed, _vm.GrandTotalAed));
 
                 // Signature Area
-                column.Item().Element(c => PdfSharedComponents.ComposeSignatureArea(c, _primaryCompany.CompanyName));
+                column.Item().Element(c => PdfSharedComponents.ComposeSignatureArea(c, _vm.PreparedByName, _vm.PreparedByRole, _vm.ReviewedByName, _vm.ReviewedByRole, _vm.ApprovedByName, _vm.ApprovedByRole));
             });
 
             // Footer
-            page.Footer().Element(PdfSharedComponents.ComposeFooter);
+            page.Footer().Element(c => PdfSharedComponents.ComposeFooter(c, _vm.CompanyName, _vm.CompanyAddress));
         });
     }
 }
-

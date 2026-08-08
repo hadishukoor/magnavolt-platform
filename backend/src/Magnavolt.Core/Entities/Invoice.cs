@@ -13,9 +13,33 @@ public class Invoice
     public decimal Subtotal { get; set; } = 0.00m;
     public decimal GrandTotal { get; set; } = 0.00m;
     public DateTime IssuedAt { get; set; } = DateTime.UtcNow;
+    public DateTime DueDate { get; set; } = DateTime.UtcNow.AddDays(30);
+
+    // Permanent Financial Snapshot Properties (copied from Quotation upon generation)
+    public int WarrantyDuration { get; set; } = 90;
+    public string WarrantyUnit { get; set; } = "Days";
+    public string WarrantyDescription { get; set; } = "Commercial warranty on OEM spare parts & workmanship";
+    public string? ScopeSummary { get; set; }
+    public string? Notes { get; set; }
+
+    // Relational Signatory References
+    public long? PreparedByStaffId { get; set; }
+    public long? ReviewedByStaffId { get; set; }
+    public long? ApprovedByStaffId { get; set; }
+
+    // Optional Bank Remittance Overrides
+    public bool HasBankOverride { get; set; } = false;
+    public string? OverrideBankName { get; set; }
+    public string? OverrideBankAccountName { get; set; }
+    public string? OverrideIban { get; set; }
+    public string? OverrideSwiftCode { get; set; }
+
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
     // Navigation Properties
     public Quotation Quotation { get; set; } = null!;
+    public StaffMember? PreparedByStaff { get; set; }
+    public StaffMember? ReviewedByStaff { get; set; }
+    public StaffMember? ApprovedByStaff { get; set; }
     public ICollection<InvoiceItem> Items { get; set; } = new List<InvoiceItem>();
 }

@@ -23,6 +23,11 @@ public class InvoiceService : IInvoiceService
             .Include(q => q.ServiceRequest)
                 .ThenInclude(sr => sr.Customer)
                     .ThenInclude(c => c.Company)
+            .Include(q => q.ServiceRequest)
+                .ThenInclude(sr => sr.AssignedStaffMember)
+            .Include(q => q.PreparedByStaff)
+            .Include(q => q.ReviewedByStaff)
+            .Include(q => q.ApprovedByStaff)
             .Include(q => q.Items)
             .FirstOrDefaultAsync(q => q.Id == request.QuotationId, cancellationToken);
 
@@ -57,9 +62,9 @@ public class InvoiceService : IInvoiceService
             .CountAsync(i => i.CreatedAt.Year == currentYear, cancellationToken);
 
         var invoiceNumber = $"INV-{currentYear}-{(countThisYear + 1):D4}";
-        var paymentTerms = string.IsNullOrWhiteSpace(request.PaymentTerms) ? "Net 30 Days" : request.PaymentTerms;
+        var paymentTerms = string.IsNullOrWhiteSpace(request.PaymentTerms) ? quotation.PaymentTerms : request.PaymentTerms;
 
-        // 4. 100% Immutable Snapshot Copy from Quotation Items to Invoice Items
+        // 4. 100% Immutable Permanent Snapshot from Quotation to Invoice
         var invoiceItems = quotation.Items.Select(qi => new InvoiceItem
         {
             ItemDescription = qi.ItemDescription,
@@ -68,6 +73,7 @@ public class InvoiceService : IInvoiceService
             TotalPrice = qi.TotalPrice
         }).ToList();
 
+        var issuedAt = DateTime.UtcNow;
         var invoice = new Invoice
         {
             InvoiceNumber = invoiceNumber,
@@ -77,15 +83,25 @@ public class InvoiceService : IInvoiceService
             CurrencyCode = "AED",
             Subtotal = quotation.Subtotal,
             GrandTotal = quotation.GrandTotal,
-            IssuedAt = DateTime.UtcNow,
-            CreatedAt = DateTime.UtcNow,
+            IssuedAt = issuedAt,
+            DueDate = issuedAt.AddDays(30),
+            WarrantyDuration = quotation.WarrantyDuration > 0 ? quotation.WarrantyDuration : 90,
+            WarrantyUnit = !string.IsNullOrWhiteSpace(quotation.WarrantyUnit) ? quotation.WarrantyUnit : "Days",
+            WarrantyDescription = !string.IsNullOrWhiteSpace(quotation.WarrantyDescription) ? quotation.WarrantyDescription : "Commercial warranty on OEM spare parts & workmanship",
+            ScopeSummary = quotation.ScopeSummary ?? quotation.ServiceRequest.ProblemDescription,
+            Notes = quotation.Notes,
+            PreparedByStaffId = quotation.PreparedByStaffId,
+            ReviewedByStaffId = quotation.ReviewedByStaffId,
+            ApprovedByStaffId = quotation.ApprovedByStaffId,
+            CreatedAt = issuedAt,
             Items = invoiceItems
         };
 
         _dbContext.Invoices.Add(invoice);
         await _dbContext.SaveChangesAsync(cancellationToken);
 
-        return Result.Success(MapToDto(invoice, quotation, quotation.ServiceRequest, quotation.ServiceRequest.Customer, quotation.ServiceRequest.Customer.Company));
+        var primaryCompany = await _dbContext.Companies.AsNoTracking().FirstOrDefaultAsync(c => c.Id == 1, cancellationToken);
+        return Result.Success(MapToDto(invoice, quotation, quotation.ServiceRequest, quotation.ServiceRequest.Customer, quotation.ServiceRequest.Customer.Company, primaryCompany));
     }
 
     public async Task<Result<InvoiceDto>> GetByIdAsync(long id, CancellationToken cancellationToken = default)
@@ -96,6 +112,12 @@ public class InvoiceService : IInvoiceService
                 .ThenInclude(q => q.ServiceRequest)
                     .ThenInclude(sr => sr.Customer)
                         .ThenInclude(c => c.Company)
+            .Include(i => i.Quotation)
+                .ThenInclude(q => q.ServiceRequest)
+                    .ThenInclude(sr => sr.AssignedStaffMember)
+            .Include(i => i.PreparedByStaff)
+            .Include(i => i.ReviewedByStaff)
+            .Include(i => i.ApprovedByStaff)
             .Include(i => i.Items)
             .FirstOrDefaultAsync(i => i.Id == id, cancellationToken);
 
@@ -104,7 +126,8 @@ public class InvoiceService : IInvoiceService
             return Result.Failure<InvoiceDto>(new Error("Invoice.NotFound", $"Invoice with ID {id} was not found."));
         }
 
-        return Result.Success(MapToDto(invoice, invoice.Quotation, invoice.Quotation.ServiceRequest, invoice.Quotation.ServiceRequest.Customer, invoice.Quotation.ServiceRequest.Customer.Company));
+        var primaryCompany = await _dbContext.Companies.AsNoTracking().FirstOrDefaultAsync(c => c.Id == 1, cancellationToken);
+        return Result.Success(MapToDto(invoice, invoice.Quotation, invoice.Quotation.ServiceRequest, invoice.Quotation.ServiceRequest.Customer, invoice.Quotation.ServiceRequest.Customer.Company, primaryCompany));
     }
 
     public async Task<Result<IReadOnlyList<InvoiceDto>>> GetAllAsync(CancellationToken cancellationToken = default)
@@ -115,11 +138,18 @@ public class InvoiceService : IInvoiceService
                 .ThenInclude(q => q.ServiceRequest)
                     .ThenInclude(sr => sr.Customer)
                         .ThenInclude(c => c.Company)
+            .Include(i => i.Quotation)
+                .ThenInclude(q => q.ServiceRequest)
+                    .ThenInclude(sr => sr.AssignedStaffMember)
+            .Include(i => i.PreparedByStaff)
+            .Include(i => i.ReviewedByStaff)
+            .Include(i => i.ApprovedByStaff)
             .Include(i => i.Items)
             .OrderByDescending(i => i.CreatedAt)
             .ToListAsync(cancellationToken);
 
-        var dtos = invoices.Select(i => MapToDto(i, i.Quotation, i.Quotation.ServiceRequest, i.Quotation.ServiceRequest.Customer, i.Quotation.ServiceRequest.Customer.Company)).ToList();
+        var primaryCompany = await _dbContext.Companies.AsNoTracking().FirstOrDefaultAsync(c => c.Id == 1, cancellationToken);
+        var dtos = invoices.Select(i => MapToDto(i, i.Quotation, i.Quotation.ServiceRequest, i.Quotation.ServiceRequest.Customer, i.Quotation.ServiceRequest.Customer.Company, primaryCompany)).ToList();
         return Result.Success<IReadOnlyList<InvoiceDto>>(dtos);
     }
 
@@ -130,6 +160,12 @@ public class InvoiceService : IInvoiceService
                 .ThenInclude(q => q.ServiceRequest)
                     .ThenInclude(sr => sr.Customer)
                         .ThenInclude(c => c.Company)
+            .Include(i => i.Quotation)
+                .ThenInclude(q => q.ServiceRequest)
+                    .ThenInclude(sr => sr.AssignedStaffMember)
+            .Include(i => i.PreparedByStaff)
+            .Include(i => i.ReviewedByStaff)
+            .Include(i => i.ApprovedByStaff)
             .Include(i => i.Items)
             .FirstOrDefaultAsync(i => i.Id == id, cancellationToken);
 
@@ -139,16 +175,42 @@ public class InvoiceService : IInvoiceService
         }
 
         invoice.Status = request.Status;
-
         await _dbContext.SaveChangesAsync(cancellationToken);
 
-        return Result.Success(MapToDto(invoice, invoice.Quotation, invoice.Quotation.ServiceRequest, invoice.Quotation.ServiceRequest.Customer, invoice.Quotation.ServiceRequest.Customer.Company));
+        var primaryCompany = await _dbContext.Companies.AsNoTracking().FirstOrDefaultAsync(c => c.Id == 1, cancellationToken);
+        return Result.Success(MapToDto(invoice, invoice.Quotation, invoice.Quotation.ServiceRequest, invoice.Quotation.ServiceRequest.Customer, invoice.Quotation.ServiceRequest.Customer.Company, primaryCompany));
     }
 
-    private static InvoiceDto MapToDto(Invoice invoice, Quotation quotation, ServiceRequest sr, Customer customer, Company? company)
+    private static InvoiceDto MapToDto(Invoice invoice, Quotation quotation, ServiceRequest sr, Customer customer, Company? company, Company? primaryCompany)
     {
         var customerName = $"{customer.FirstName} {customer.LastName}";
         var companyName = company?.CompanyName;
+
+        var leadEng = sr.AssignedStaffMember?.StaffName ?? "Senior Engineering Specialist";
+
+        // Bank Remittance Resolution: Use Invoice overrides if HasBankOverride is true, otherwise inherit from Primary Company
+        var bankName = invoice.HasBankOverride && !string.IsNullOrWhiteSpace(invoice.OverrideBankName)
+            ? invoice.OverrideBankName
+            : (primaryCompany?.BankName ?? "Commercial Bank of Dubai (CBD) / First Abu Dhabi Bank (FAB)");
+
+        var bankAccountName = invoice.HasBankOverride && !string.IsNullOrWhiteSpace(invoice.OverrideBankAccountName)
+            ? invoice.OverrideBankAccountName
+            : (primaryCompany?.BankAccountName ?? "MAGNAVOLT TECHNICAL SERVICES L.L.C - S.P.C");
+
+        var iban = invoice.HasBankOverride && !string.IsNullOrWhiteSpace(invoice.OverrideIban)
+            ? invoice.OverrideIban
+            : (primaryCompany?.Iban ?? "AE48 0260 0000 1234 5678 901");
+
+        var swiftCode = invoice.HasBankOverride && !string.IsNullOrWhiteSpace(invoice.OverrideSwiftCode)
+            ? invoice.OverrideSwiftCode
+            : (primaryCompany?.SwiftCode ?? "CBDUAE2X");
+
+        var preparedName = invoice.PreparedByStaff?.StaffName ?? "Accounts & Billing";
+        var preparedRole = invoice.PreparedByStaff?.Expertise ?? "Billing Specialist";
+        var reviewedName = invoice.ReviewedByStaff?.StaffName ?? "Finance Controller";
+        var reviewedRole = invoice.ReviewedByStaff?.Expertise ?? "Finance Controller";
+        var approvedName = invoice.ApprovedByStaff?.StaffName ?? "General Management";
+        var approvedRole = invoice.ApprovedByStaff?.Expertise ?? "General Manager";
 
         var itemDtos = invoice.Items?.Select(i => new InvoiceItemDto(
             i.Id,
@@ -170,9 +232,30 @@ public class InvoiceService : IInvoiceService
             companyName,
             invoice.Status,
             invoice.PaymentTerms,
+            invoice.IssuedAt,
+            invoice.DueDate,
+            invoice.WarrantyDuration,
+            invoice.WarrantyUnit ?? "Days",
+            invoice.WarrantyDescription ?? "Commercial warranty on OEM spare parts & workmanship",
+            invoice.ScopeSummary ?? sr.ProblemDescription,
+            leadEng,
+            invoice.PreparedByStaffId,
+            preparedName,
+            preparedRole,
+            invoice.ReviewedByStaffId,
+            reviewedName,
+            reviewedRole,
+            invoice.ApprovedByStaffId,
+            approvedName,
+            approvedRole,
+            invoice.HasBankOverride,
+            bankName,
+            bankAccountName,
+            iban,
+            swiftCode,
+            invoice.Notes,
             invoice.Subtotal,
             invoice.GrandTotal,
-            invoice.IssuedAt,
             itemDtos,
             invoice.CreatedAt
         );

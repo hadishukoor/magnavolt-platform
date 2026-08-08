@@ -1,7 +1,6 @@
 using QuestPDF.Fluent;
 using QuestPDF.Helpers;
 using QuestPDF.Infrastructure;
-using Magnavolt.Core.Entities;
 using System;
 using System.IO;
 
@@ -44,7 +43,15 @@ public static class PdfSharedComponents
         return null;
     }
 
-    public static void ComposeHeader(IContainer container, Company primaryCompany, string documentTitle, string documentNumber, string documentSubTitle, DateTime issueDate)
+    public static void ComposeHeader(
+        IContainer container, 
+        string companyName, 
+        string companyAddress, 
+        string tradeLicenseNumber, 
+        string trnNumber, 
+        string documentTitle, 
+        string documentNumber, 
+        DateTime issueDate)
     {
         var logoBytes = GetLogoImageBytes();
 
@@ -63,7 +70,7 @@ public static class PdfSharedComponents
 
                     leftRow.RelativeItem().Column(column =>
                     {
-                        column.Item().Text("MAGNAVOLT TECHNICAL SERVICES L.L.C - S.P.C")
+                        column.Item().Text(companyName)
                             .FontSize(10.5f)
                             .ExtraBold()
                             .FontColor(Colors.White);
@@ -73,18 +80,11 @@ public static class PdfSharedComponents
                             .SemiBold()
                             .FontColor(AccentGold);
 
-                        var addressStr = !string.IsNullOrWhiteSpace(primaryCompany.Address) 
-                            ? $"{primaryCompany.Address}, {primaryCompany.City}, UAE" 
-                            : "P.O. Box 94821, Dubai & Abu Dhabi, United Arab Emirates";
-
-                        column.Item().Text(addressStr)
+                        column.Item().Text(companyAddress)
                             .FontSize(7f)
                             .FontColor("#94A3B8");
 
-                        var trnStr = !string.IsNullOrWhiteSpace(primaryCompany.TrnNumber) ? primaryCompany.TrnNumber : "100492817200003";
-                        var licenseStr = !string.IsNullOrWhiteSpace(primaryCompany.TradeLicenseNumber) ? primaryCompany.TradeLicenseNumber : "CN-1092834";
-
-                        column.Item().Text($"TRN: {trnStr}  |  Trade License: {licenseStr}")
+                        column.Item().Text($"TRN: {trnNumber}  |  Trade License: {tradeLicenseNumber}")
                             .FontSize(7f)
                             .SemiBold()
                             .FontColor("#CBD5E1");
@@ -241,12 +241,8 @@ public static class PdfSharedComponents
         });
     }
 
-    public static void ComposePaymentRemittance(IContainer container, string companyName, string trn)
+    public static void ComposePaymentRemittance(IContainer container, string companyName, string bankName, string accountName, string iban, string swiftCode)
     {
-        var accountName = !string.IsNullOrWhiteSpace(companyName) && companyName.Contains("MAGNAVOLT")
-            ? companyName
-            : "MAGNAVOLT TECHNICAL SERVICES L.L.C - S.P.C";
-
         container.PaddingTop(5).Background(NavyColor).Border(1).BorderColor("#1E293B").Padding(6).Column(c =>
         {
             c.Item().Row(r =>
@@ -264,21 +260,28 @@ public static class PdfSharedComponents
                     col.Item().Text("Beneficiary Account Name:").FontSize(6.5f).FontColor("#94A3B8");
                     col.Item().Text(accountName).FontSize(7.5f).Bold().FontColor(Colors.White);
                     col.Item().PaddingTop(1).Text("Bank Institution:").FontSize(6.5f).FontColor("#94A3B8");
-                    col.Item().Text("Commercial Bank of Dubai (CBD) / First Abu Dhabi Bank (FAB)").FontSize(7.5f).FontColor("#E2E8F0");
+                    col.Item().Text(bankName).FontSize(7.5f).FontColor("#E2E8F0");
                 });
 
                 row.RelativeItem().Column(col =>
                 {
                     col.Item().Text("IBAN (AED):").FontSize(6.5f).FontColor("#94A3B8");
-                    col.Item().Text("AE48 0260 0000 1234 5678 901").FontSize(8f).Bold().FontColor(AccentGold);
+                    col.Item().Text(iban).FontSize(8f).Bold().FontColor(AccentGold);
                     col.Item().PaddingTop(1).Text("SWIFT / BIC Code:").FontSize(6.5f).FontColor("#94A3B8");
-                    col.Item().Text("CBDUAE2X").FontSize(7.5f).FontColor("#E2E8F0");
+                    col.Item().Text(swiftCode).FontSize(7.5f).FontColor("#E2E8F0");
                 });
             });
         });
     }
 
-    public static void ComposeSignatureArea(IContainer container, string companyName)
+    public static void ComposeSignatureArea(
+        IContainer container, 
+        string preparedName, 
+        string preparedRole, 
+        string reviewedName, 
+        string reviewedRole, 
+        string approvedName, 
+        string approvedRole)
     {
         container.PaddingTop(10).Column(col =>
         {
@@ -286,27 +289,27 @@ public static class PdfSharedComponents
             {
                 row.RelativeItem().Border(1).BorderColor(BorderColor).Background(LightBg).Padding(5).Column(c =>
                 {
-                    c.Item().AlignCenter().Text("Prepared By").FontSize(7f).Bold().FontColor(NavyColor);
+                    c.Item().AlignCenter().Text($"Prepared By: {preparedName}").FontSize(7f).Bold().FontColor(NavyColor);
                     c.Item().PaddingTop(14).LineHorizontal(0.5f).LineColor(BorderColor);
-                    c.Item().AlignCenter().Text("Service Administration").FontSize(6.5f).FontColor(MutedGray);
+                    c.Item().AlignCenter().Text(preparedRole).FontSize(6.5f).FontColor(MutedGray);
                 });
 
                 row.RelativeItem(0.12f); // Spacer
 
                 row.RelativeItem().Border(1).BorderColor(BorderColor).Background(LightBg).Padding(5).Column(c =>
                 {
-                    c.Item().AlignCenter().Text("Reviewed By").FontSize(7f).Bold().FontColor(NavyColor);
+                    c.Item().AlignCenter().Text($"Reviewed By: {reviewedName}").FontSize(7f).Bold().FontColor(NavyColor);
                     c.Item().PaddingTop(14).LineHorizontal(0.5f).LineColor(BorderColor);
-                    c.Item().AlignCenter().Text("Finance Controller").FontSize(6.5f).FontColor(MutedGray);
+                    c.Item().AlignCenter().Text(reviewedRole).FontSize(6.5f).FontColor(MutedGray);
                 });
 
                 row.RelativeItem(0.12f); // Spacer
 
                 row.RelativeItem().Border(1).BorderColor(BorderColor).Background(LightBg).Padding(5).Column(c =>
                 {
-                    c.Item().AlignCenter().Text("Approved By").FontSize(7f).Bold().FontColor(NavyColor);
+                    c.Item().AlignCenter().Text($"Approved By: {approvedName}").FontSize(7f).Bold().FontColor(NavyColor);
                     c.Item().PaddingTop(14).LineHorizontal(0.5f).LineColor(BorderColor);
-                    c.Item().AlignCenter().Text("General Management").FontSize(6.5f).FontColor(MutedGray);
+                    c.Item().AlignCenter().Text(approvedRole).FontSize(6.5f).FontColor(MutedGray);
                 });
 
                 row.RelativeItem(0.12f); // Spacer
@@ -321,11 +324,12 @@ public static class PdfSharedComponents
         });
     }
 
-    public static void ComposeFooter(IContainer container)
+    public static void ComposeFooter(IContainer container, string companyName, string companyAddress)
     {
         container.AlignMiddle().Row(row =>
         {
-            row.RelativeItem().Text("MAGNAVOLT Technical Services L.L.C - S.P.C  |  Official Commercial Document  |  P.O. Box 94821, Dubai, UAE")
+            var footerText = $"{companyName}  |  Official Commercial Document  |  {companyAddress}";
+            row.RelativeItem().Text(footerText)
                 .FontSize(7f).FontColor(MutedGray);
 
             row.RelativeItem().AlignRight().Text(x =>

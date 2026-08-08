@@ -1,6 +1,8 @@
+using Microsoft.EntityFrameworkCore;
 using Magnavolt.Api.Middleware;
 using Magnavolt.Application;
 using Magnavolt.Infrastructure;
+using Magnavolt.Infrastructure.Data;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -19,6 +21,14 @@ builder.Services.AddCors(options =>
 builder.Services.AddControllers();
 
 var app = builder.Build();
+
+// Recreate database with fresh schema and seed data
+using (var scope = app.Services.CreateScope())
+{
+    var dbContext = scope.ServiceProvider.GetRequiredService<MagnavoltDbContext>();
+    dbContext.Database.EnsureDeleted();
+    dbContext.Database.EnsureCreated();
+}
 
 // Configure Middleware Pipeline
 app.UseMiddleware<GlobalExceptionMiddleware>();

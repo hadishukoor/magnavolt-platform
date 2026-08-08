@@ -4,27 +4,27 @@
 **Repository:** [https://github.com/hadishukoor/magnavolt-platform](https://github.com/hadishukoor/magnavolt-platform)  
 **Backend API Host:** `http://localhost:5042` (ASP.NET Core 10 Web API)  
 **Frontend Web Host:** `http://localhost:3000` (React 18 + Vite + TypeScript)  
-**Current Milestone Tag:** `v2.0-stable-milestone-complete`  
+**Current Milestone Tag:** `v2.5-initial-stage-cleanup-complete`  
 **Last Updated:** August 9, 2026
 
 ---
 
 ## 🟢 Current Project Milestone Summary
 
-The **MAGNAVOLT Platform** has reached a stable production implementation milestone.
+The **MAGNAVOLT Platform** Initial Admin ERP stage is complete and prepared for client workflow study.
 
-All enterprise modules (Service Requests, Quotation Engine, Financial Invoice Billing, Spare Parts Inventory, Staff Directory, Audit Logs, and QuestPDF Document Generators) are 100% functional, fully integrated with backend MySQL database persistence, and visually verified.
+All enterprise modules (Service Requests, Quotation Engine, Financial Invoice Billing, Company Settings, Spare Parts Inventory, Staff Directory, Audit Logs, and QuestPDF Document Generators) are 100% functional, fully integrated with backend MySQL database persistence, and verified.
 
 ### 🏛️ Key Completed Engineering Milestones:
-1. **Company Settings Single Source of Truth**:
-   - Master bank remittance details (`CBD / FAB`, IBAN `AE48 0260 0000 1234 5678 901`), default payment terms, warranty specs, and company contact details stored in `Company.cs`.
+1. **Simplified Company Settings**:
+   - Clean 3-section layout (`Company Profile`, `Banking Details`, `Commercial Settings`) providing master defaults for payment terms, warranty, footers, and legal identity.
 2. **Immutable Financial Invoice Snapshot**:
    - Invoices store independent permanent copies of all commercial, warranty, scope, and signatory attributes (`PreparedBy`, `ReviewedBy`, `ApprovedBy`). Future quotation edits never modify existing invoices.
 3. **Standalone QuestPDF ViewModels & 1:1 Parity**:
    - QuestPDF documents render strictly from `QuotationPdfViewModel` and `InvoicePdfViewModel` with 0 EF Core logic in PDF rendering code.
    - Web detail previewers ([`QuotationDetail.tsx`](file:///Users/hadishukoor/Developer/client-projects/MAGNAVOLT%20LLC-SPC%20UAE/frontend/src/pages/admin/QuotationDetail.tsx), [`InvoiceDetail.tsx`](file:///Users/hadishukoor/Developer/client-projects/MAGNAVOLT%20LLC-SPC%20UAE/frontend/src/pages/admin/InvoiceDetail.tsx)) and QuestPDF downloads have 1:1 visual and data parity.
-4. **Repository & Documentation Cleanup**:
-   - Obsolete temporary files, duplicate root markdowns, review screenshots, and scratch scripts purged. Historical milestone docs archived under `docs/archive/`.
+4. **Clean Project & Workflow Documentation**:
+   - Single source of truth workflow documentation established in [`docs/Business_Workflow.md`](file:///Users/hadishukoor/Developer/client-projects/MAGNAVOLT%20LLC-SPC%20UAE/docs/Business_Workflow.md).
 
 ---
 
@@ -38,6 +38,7 @@ All enterprise modules (Service Requests, Quotation Engine, Financial Invoice Bi
 | **Service Requests** | `/admin/servicerequests` | `GET/POST /api/servicerequests` | 🟢 100% Certified. Staff assignment, lifecycle tracking. |
 | **Commercial Quotation Engine**| `/admin/quotations` | `GET/POST/PATCH /api/quotations` | 🟢 100% Certified. Dynamic ViewModels, QuestPDF parity. |
 | **Financial Invoice Engine** | `/admin/invoices` | `GET/POST/PATCH /api/invoices` | 🟢 100% Certified. Permanent financial snapshot copy. |
+| **Company Settings** | `/admin/settings` | `GET/PUT /api/company/settings` | 🟢 100% Certified. Simplified 3-tab configuration master. |
 | **Spare Parts Catalog** | `/admin/parts` | `GET/POST/PUT /api/parts` | 🟢 100% Certified. Low-stock alerts, category tags. |
 | **Staff Roster** | `/admin/staff` | `GET/POST /api/staff` | 🟢 100% Certified. FK signatory references, expertise. |
 | **Customer Directory** | `/admin/customers` | Derived from backend | 🟢 100% Certified. Corporate accounts, contact info. |
@@ -51,6 +52,6 @@ All enterprise modules (Service Requests, Quotation Engine, Financial Invoice Bi
 
 - 🟢 **Backend C# Compilation**: `dotnet build backend/src/Magnavolt.Api` (0 warnings, 0 errors)
 - 🟢 **TypeScript Type Safety**: `npx tsc --noEmit` (0 errors)
-- 🟢 **Vite Production Build**: `npm run build` (built in 773ms, 0 build errors)
-- 🟢 **Oxlint Code Quality**: `npm run lint` (0 warnings, 0 errors across 67 files)
+- 🟢 **Vite Production Build**: `npm run build` (0 build errors)
+- 🟢 **Oxlint Code Quality**: `npm run lint` (0 warnings, 0 errors)
 - 🟢 **Console & Network Health**: 0 browser console errors, 0 uncaught runtime exceptions

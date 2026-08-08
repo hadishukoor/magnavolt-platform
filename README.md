@@ -1,10 +1,10 @@
 # MAGNAVOLT Technical Services Platform
 
-> **Project Status**: Stable Production Milestone Complete. ASP.NET Core 10 Web API backend (`http://localhost:5042`) and React Vite Enterprise B2B Frontend (`http://localhost:3000`) fully integrated with dynamic QuestPDF quotation and invoice engines.
+> **Project Status**: Initial Stage Admin ERP Complete & Prepared for Client Workflow Study. ASP.NET Core 10 Web API backend (`http://localhost:5042`) and React Vite Enterprise B2B Frontend (`http://localhost:3000`) fully integrated with dynamic QuestPDF quotation and invoice engines.
 
 **Company:** MAGNAVOLT TECHNICAL SERVICES L.L.C - S.P.C (Dubai, UAE)  
 **Project:** Enterprise Business Platform & Digital Service Management Solution  
-**Status:** 🟢 **Stable Milestone (v1.5 Enterprise B2B Baseline Complete)**
+**Status:** 🟢 **Initial Stage Baseline Complete**
 
 ---
 
@@ -14,16 +14,17 @@ The **MAGNAVOLT Platform** is an enterprise-grade B2B engineering service manage
 
 ### Core Modules:
 - **Public B2B Portal & Service Dispatch**: Service request logging, emergency dispatch tracking, equipment fleet management.
-- **Service Ticket & Fleet Engine**: Lifecycle tracking of industrial job tickets (`PendingReview`, `Assigned`, `InInspection`, `Completed`).
+- **Service Ticket & Fleet Engine**: Lifecycle tracking of industrial job tickets (`PendingReview`, `Assigned`, `InspectionRequired`, `Completed`).
 - **Commercial Quotation Engine**: Dynamic quotation generation with OEM spare part catalog lookups, validity terms, structured warranty, and lead engineer resolution.
 - **Financial Billing Snapshot Engine**: Immutable invoice generation capturing permanent commercial, banking, and signatory snapshots (`PreparedBy`, `ReviewedBy`, `ApprovedBy`).
-- **QuestPDF Document Pipeline**: 1:1 pixel-perfect PDF downloads with official dark navy corporate letterhead, reverse gold/white logo branding, and payment remittance details.
+- **QuestPDF Document Pipeline**: 1:1 pixel-perfect PDF downloads with official dark navy corporate letterhead, gold/white logo branding, and payment remittance details.
+- **Company Settings**: Simplified single source of truth for Company Profile, Banking Details, and Commercial Defaults.
 - **Spare Parts & Inventory Management**: OEM part stock tracking, category breakdowns, and low-stock alerts.
 - **Audit & Governance Logs**: Real-time compliance event tracking for administrative actions.
 
 ---
 
-## 📂 Repository Structure
+## 📁 Repository Structure
 
 ```
 MAGNAVOLT LLC-SPC UAE/
@@ -36,21 +37,20 @@ MAGNAVOLT LLC-SPC UAE/
 │       ├── Magnavolt.Core          # Domain Entities, Enums, Value Objects
 │       └── Magnavolt.Infrastructure# EF Core MySql DbContext, QuestPDF Engines, Services
 ├── docs/                     # Documentation Baseline
-│   ├── archive/              # Historical milestone reports & handover docs
 │   ├── branding/             # Brand Guidelines, Color Tokens (#1D293B, #DE9843), Typography
 │   ├── srs/                  # Software Requirements Specification (01 to 16)
 │   ├── ui/                   # Figma Layout References & UI Guidelines
 │   ├── API_REFERENCE.md      # API Endpoint Specifications
-│   ├── Business_Workflow_Overview.md # Business State Machine & Financial Snapshot Workflow
-│   ├── DESIGN_REFERENCE_INDEX.md     # Figma & QuestPDF Design Mapping
-│   ├── FRONTEND_ARCHITECTURE.md     # Frontend Architecture, Design Tokens, & UI Standards
-│   ├── FRONTEND_ROADMAP.md          # Completed Frontend Milestones & Quality Gates
+│   ├── Business_Workflow.md  # Single Source of Truth Business Workflow & Lifecycle
+│   ├── DESIGN_REFERENCE_INDEX.md # Figma & QuestPDF Design Mapping
+│   ├── FRONTEND_ARCHITECTURE.md # Frontend Architecture, Design Tokens, & UI Standards
+│   ├── FRONTEND_ROADMAP.md      # Completed Frontend Milestones & Quality Gates
 │   └── README.md             # Documentation Hub Index
 ├── frontend/                 # React 18 + Vite + TypeScript + Tailwind CSS B2B SPA
 │   ├── src/
 │   │   ├── app/              # Router & Core App Shell
 │   │   ├── components/       # Shared Corporate UI Components & MagnavoltLogo
-│   │   ├── pages/admin/      # Enterprise Admin Module Views (Dashboard, Quotations, Invoices, etc.)
+│   │   ├── pages/admin/      # Enterprise Admin Module Views (Dashboard, Quotations, Invoices, Company Settings, etc.)
 │   │   ├── services/         # Axios API Client & Authentication Storage
 │   │   ├── styles/           # Tailwind CSS Base & Token Layer (index.css)
 │   │   └── types/            # TypeScript DTO Interfaces & Domain Types
@@ -72,9 +72,6 @@ MAGNAVOLT LLC-SPC UAE/
 
 ### 2. Backend API Setup
 ```bash
-# Navigate to repository root
-cd "/Users/hadishukoor/Developer/client-projects/MAGNAVOLT LLC-SPC UAE"
-
 # Build backend solution
 dotnet build backend/src/Magnavolt.Api
 
@@ -88,7 +85,7 @@ dotnet run --project backend/src/Magnavolt.Api
 # Navigate to frontend directory
 cd frontend
 
-# Install dependencies (if needed)
+# Install dependencies
 npm install
 
 # Type-check TypeScript
@@ -111,12 +108,9 @@ npx tsc --noEmit && npm run build && npm run lint
 
 ---
 
-## 🎨 Approved Brand Specifications
+## 💼 Business Workflow Reference
 
-- **Primary Navy**: `#1D293B`
-- **Accent Gold**: `#DE9843`
-- **Background**: `#F8FAFC`
-- **Typography**: `Inter` / `Manrope`
+For a complete explanation of the MAGNAVOLT operational lifecycle from customer intake to payment settlement, see [`docs/Business_Workflow.md`](docs/Business_Workflow.md).
 
 ---
 

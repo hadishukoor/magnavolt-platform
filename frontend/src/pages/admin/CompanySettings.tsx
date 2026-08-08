@@ -1,11 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import {
   Building2,
-  Palette,
   Landmark,
   Briefcase,
-  FileText,
-  Users,
   CheckCircle,
   AlertCircle,
   Loader2
@@ -24,7 +21,7 @@ const PAYMENT_TERMS_PRESETS = [
 ];
 
 export const CompanySettingsPage: React.FC = () => {
-  const [activeTab, setActiveTab] = useState<'profile' | 'branding' | 'banking' | 'commercial' | 'templates' | 'users'>('profile');
+  const [activeTab, setActiveTab] = useState<'profile' | 'banking' | 'commercial'>('profile');
   const [settings, setSettings] = useState<CompanySettingsType | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -119,8 +116,8 @@ export const CompanySettingsPage: React.FC = () => {
               <Building2 className="w-6 h-6" />
             </div>
             <div>
-              <h1 className="text-2xl font-bold text-slate-900 tracking-tight">System & Company Settings</h1>
-              <p className="text-sm text-slate-500">Master configuration, corporate identity, banking remittance, & commercial defaults</p>
+              <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Company Settings</h1>
+              <p className="text-sm text-slate-500">Master company profile, banking remittance details, and commercial defaults</p>
             </div>
           </div>
         </div>
@@ -158,18 +155,6 @@ export const CompanySettingsPage: React.FC = () => {
           </button>
 
           <button
-            onClick={() => setActiveTab('branding')}
-            className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl font-medium text-sm transition-all ${
-              activeTab === 'branding'
-                ? 'bg-slate-900 text-magnavolt-accent font-semibold shadow-sm'
-                : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
-            }`}
-          >
-            <Palette className="w-5 h-5 shrink-0" />
-            <span>Branding & Logo</span>
-          </button>
-
-          <button
             onClick={() => setActiveTab('banking')}
             className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl font-medium text-sm transition-all ${
               activeTab === 'banking'
@@ -192,30 +177,6 @@ export const CompanySettingsPage: React.FC = () => {
             <Briefcase className="w-5 h-5 shrink-0" />
             <span>Commercial Settings</span>
           </button>
-
-          <button
-            onClick={() => setActiveTab('templates')}
-            className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl font-medium text-sm transition-all ${
-              activeTab === 'templates'
-                ? 'bg-slate-900 text-magnavolt-accent font-semibold shadow-sm'
-                : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
-            }`}
-          >
-            <FileText className="w-5 h-5 shrink-0" />
-            <span>Document Templates</span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab('users')}
-            className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl font-medium text-sm transition-all ${
-              activeTab === 'users'
-                ? 'bg-slate-900 text-magnavolt-accent font-semibold shadow-sm'
-                : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
-            }`}
-          >
-            <Users className="w-5 h-5 shrink-0" />
-            <span>Users & Roles</span>
-          </button>
         </div>
 
         {/* Tab Content Panel */}
@@ -224,8 +185,8 @@ export const CompanySettingsPage: React.FC = () => {
           {activeTab === 'profile' && (
             <div className="space-y-6">
               <div>
-                <h2 className="text-lg font-bold text-slate-900">Corporate Legal Profile</h2>
-                <p className="text-xs text-slate-500">Legal entity information registered with UAE DED and FTA</p>
+                <h2 className="text-lg font-bold text-slate-900">Company Profile</h2>
+                <p className="text-xs text-slate-500">Legal entity information and contact details</p>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -328,55 +289,18 @@ export const CompanySettingsPage: React.FC = () => {
             </div>
           )}
 
-          {/* TAB 2: Branding & Logo */}
-          {activeTab === 'branding' && (
-            <div className="space-y-6">
-              <div>
-                <h2 className="text-lg font-bold text-slate-900">Corporate Branding & Logo Assets</h2>
-                <p className="text-xs text-slate-500">Master logo asset path consumed across Web Previewers, Header, Sidebar, and QuestPDF Documents</p>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
-                    Master Logo Asset Path / URL
-                  </label>
-                  <input
-                    type="text"
-                    value={settings.logoUrl}
-                    onChange={(e) => setSettings({ ...settings, logoUrl: e.target.value })}
-                    className="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-amber-500 focus:border-transparent text-sm font-medium"
-                  />
-                  <p className="mt-2 text-xs text-slate-500">
-                    Default path: <code className="bg-slate-100 px-2 py-0.5 rounded text-slate-800">assets/logo/primary/primary.png</code>
-                  </p>
-                </div>
-
-                <div className="p-6 rounded-2xl bg-slate-900 text-white flex flex-col items-center justify-center text-center space-y-3">
-                  <span className="text-xs font-semibold text-magnavolt-accent uppercase tracking-wider">Live Brand Preview</span>
-                  <img
-                    src="/assets/logo/primary/primary.png"
-                    alt="MAGNAVOLT Corporate Logo"
-                    className="h-14 object-contain"
-                  />
-                  <span className="text-xs text-slate-400">MAGNAVOLT TECHNICAL SERVICES L.L.C - S.P.C</span>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* TAB 3: Banking Details */}
+          {/* TAB 2: Banking Details */}
           {activeTab === 'banking' && (
             <div className="space-y-6">
               <div>
-                <h2 className="text-lg font-bold text-slate-900">Corporate Banking & Remittance Details</h2>
-                <p className="text-xs text-slate-500">Master UAE corporate bank account details rendered on all commercial invoices and payment instructions</p>
+                <h2 className="text-lg font-bold text-slate-900">Banking & Remittance Details</h2>
+                <p className="text-xs text-slate-500">Corporate bank account details displayed on invoices and remittance requests</p>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="md:col-span-2">
                   <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
-                    Bank Institution Name
+                    Bank Name
                   </label>
                   <input
                     type="text"
@@ -388,7 +312,7 @@ export const CompanySettingsPage: React.FC = () => {
 
                 <div className="md:col-span-2">
                   <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
-                    Account Beneficiary Name
+                    Account Name (Beneficiary)
                   </label>
                   <input
                     type="text"
@@ -425,19 +349,19 @@ export const CompanySettingsPage: React.FC = () => {
             </div>
           )}
 
-          {/* TAB 4: Commercial Settings */}
+          {/* TAB 3: Commercial Settings */}
           {activeTab === 'commercial' && (
             <div className="space-y-6">
               <div>
-                <h2 className="text-lg font-bold text-slate-900">Commercial & Operational Defaults</h2>
-                <p className="text-xs text-slate-500">Default commercial terms inherited automatically by new Quotations and Invoices</p>
+                <h2 className="text-lg font-bold text-slate-900">Commercial Defaults</h2>
+                <p className="text-xs text-slate-500">Default commercial parameters inherited automatically by new Quotations and Invoices</p>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {/* Payment Terms Presets */}
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
-                    Default Payment Terms Preset
+                    Default Payment Terms
                   </label>
                   <select
                     value={selectedTermPreset}
@@ -467,20 +391,7 @@ export const CompanySettingsPage: React.FC = () => {
 
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
-                    Default Currency
-                  </label>
-                  <input
-                    type="text"
-                    value={settings.defaultCurrency}
-                    onChange={(e) => setSettings({ ...settings, defaultCurrency: e.target.value })}
-                    className="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-amber-500 focus:border-transparent text-sm font-medium uppercase"
-                  />
-                </div>
-
-                {/* Structured Warranty */}
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
-                    Warranty Duration Number
+                    Default Warranty Duration Number
                   </label>
                   <input
                     type="number"
@@ -492,7 +403,7 @@ export const CompanySettingsPage: React.FC = () => {
 
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
-                    Warranty Time Unit
+                    Default Warranty Time Unit
                   </label>
                   <select
                     value={settings.defaultWarrantyUnit}
@@ -507,7 +418,7 @@ export const CompanySettingsPage: React.FC = () => {
 
                 <div className="md:col-span-2">
                   <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
-                    Warranty Detailed Description
+                    Default Warranty Description
                   </label>
                   <input
                     type="text"
@@ -519,69 +430,15 @@ export const CompanySettingsPage: React.FC = () => {
 
                 <div className="md:col-span-2">
                   <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
-                    Default Quotation Document Footer Text
+                    Default Document Footer Text
                   </label>
                   <input
                     type="text"
-                    value={settings.quotationFooterText}
-                    onChange={(e) => setSettings({ ...settings, quotationFooterText: e.target.value })}
+                    value={settings.defaultFooterText}
+                    onChange={(e) => setSettings({ ...settings, defaultFooterText: e.target.value })}
                     className="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-amber-500 focus:border-transparent text-sm font-medium"
                   />
                 </div>
-
-                <div className="md:col-span-2">
-                  <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
-                    Default Invoice Tax Document Footer Text
-                  </label>
-                  <input
-                    type="text"
-                    value={settings.invoiceFooterText}
-                    onChange={(e) => setSettings({ ...settings, invoiceFooterText: e.target.value })}
-                    className="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-amber-500 focus:border-transparent text-sm font-medium"
-                  />
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* TAB 5: Document Templates */}
-          {activeTab === 'templates' && (
-            <div className="space-y-6">
-              <div>
-                <h2 className="text-lg font-bold text-slate-900">Commercial Document Templates & QuestPDF Governance</h2>
-                <p className="text-xs text-slate-500">Overview of 1:1 synchronized QuestPDF generators and HTML previewers</p>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="p-5 rounded-xl border border-slate-200 bg-slate-50 space-y-2">
-                  <span className="text-xs font-semibold text-[#DE9843] uppercase tracking-wider">Quotation PDF Template</span>
-                  <h3 className="text-base font-bold text-slate-900">Enterprise Commercial Quotation</h3>
-                  <p className="text-xs text-slate-600">Features dark navy corporate header, gold accents, scope summary, line item table, payment terms, and 3-stage signatory authorization blocks.</p>
-                </div>
-
-                <div className="p-5 rounded-xl border border-slate-200 bg-slate-50 space-y-2">
-                  <span className="text-xs font-semibold text-[#DE9843] uppercase tracking-wider">Invoice PDF Template</span>
-                  <h3 className="text-base font-bold text-slate-900">Commercial Tax Invoice Snapshot</h3>
-                  <p className="text-xs text-slate-600">Features permanent snapshot data, banking remittance details (with optional custom override), due date, and payment status indicators.</p>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* TAB 6: Users & Roles */}
-          {activeTab === 'users' && (
-            <div className="space-y-6">
-              <div>
-                <h2 className="text-lg font-bold text-slate-900">Users, Roles & Permission Governance</h2>
-                <p className="text-xs text-slate-500">Manage administrative roles and access control boundaries</p>
-              </div>
-
-              <div className="p-8 rounded-2xl border border-dashed border-slate-300 text-center space-y-3 bg-slate-50">
-                <Users className="w-10 h-10 text-slate-400 mx-auto" />
-                <h3 className="text-base font-bold text-slate-800">Role-Based Access Control Active</h3>
-                <p className="text-xs text-slate-500 max-w-md mx-auto">
-                  Administrator users (`Role: Admin`) have full access to manage Company Settings, create/edit Quotations and Invoices, and manage Staff directories.
-                </p>
               </div>
             </div>
           )}

@@ -8,7 +8,6 @@ import { useAuthStore } from '../../store/useAuthStore';
 import { useToastStore } from '../../store/useToastStore';
 import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
-import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '../../components/ui/Card';
 import { MagnavoltLogo } from '../../components/common/MagnavoltLogo';
 import { Lock, User, Eye, EyeOff, KeyRound, CheckCircle2 } from 'lucide-react';
 
@@ -43,7 +42,6 @@ export function Login() {
       const returnUrl = searchParams.get('returnUrl') || '/admin/dashboard';
       navigate(returnUrl, { replace: true });
     } catch (error: any) {
-      // If server responded with an HTTP status code
       if (error.response) {
         const message =
           error.response.status === 401
@@ -56,33 +54,31 @@ export function Login() {
           description: message,
         });
       }
-      // If !error.response (Network Error / Unreachable), apiClient response interceptor already handled displaying the Network Error toast.
     }
   };
 
   return (
-    <Card className="shadow-2xl border border-slate-800 bg-slate-900/95 backdrop-blur-xl text-slate-100 overflow-hidden rounded-2xl">
-      {/* Top Gold Accent Bar */}
-      <div className="h-1.5 w-full bg-gradient-to-r from-magnavolt-navy via-magnavolt-accent to-magnavolt-navy" />
-
-      <CardHeader className="text-center pt-8 pb-4 px-6 sm:px-8">
-        <div className="mx-auto mb-4 flex items-center justify-center h-20 w-20 rounded-2xl bg-slate-950/80 border border-slate-800 shadow-xl ring-1 ring-slate-800/80">
-          <MagnavoltLogo variant="icon" height={48} />
+    <div className="w-full max-w-md rounded-2xl bg-slate-900/95 border border-slate-800 shadow-2xl p-8 sm:p-10 backdrop-blur-xl text-slate-100">
+      <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col">
+        {/* Header Group */}
+        <div className="flex flex-col items-center text-center mb-8">
+          <div className="mb-4 flex items-center justify-center h-20 w-20 rounded-2xl bg-slate-950/80 border border-slate-800 shadow-xl ring-1 ring-slate-800/80">
+            <MagnavoltLogo variant="icon" height={48} />
+          </div>
+          <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-white">
+            MAGNAVOLT
+          </h1>
+          <p className="text-[11px] uppercase tracking-widest text-slate-400 font-bold mt-1">
+            Technical Services L.L.C - S.P.C (UAE)
+          </p>
+          <div className="inline-flex items-center space-x-1.5 bg-slate-800/60 border border-slate-700/60 px-3 py-1 rounded-full text-[11px] font-semibold text-slate-300 mt-3">
+            <KeyRound className="h-3.5 w-3.5 text-magnavolt-accent" />
+            <span>Management Portal Authentication</span>
+          </div>
         </div>
-        <CardTitle className="text-2xl sm:text-3xl font-black tracking-tight text-white">
-          MAGNAVOLT
-        </CardTitle>
-        <CardDescription className="text-[11px] uppercase tracking-widest text-slate-400 font-bold mt-1.5">
-          Technical Services L.L.C - S.P.C (UAE)
-        </CardDescription>
-        <div className="inline-flex items-center space-x-1.5 bg-slate-800/60 border border-slate-700/60 px-3 py-1 rounded-full text-[11px] font-semibold text-slate-300 mx-auto mt-3">
-          <KeyRound className="h-3.5 w-3.5 text-magnavolt-accent" />
-          <span>Management Portal Authentication</span>
-        </div>
-      </CardHeader>
 
-      <form onSubmit={handleSubmit(onSubmit)}>
-        <CardContent className="space-y-5 px-6 sm:px-8 pt-2 pb-4">
+        {/* Input Group */}
+        <div className="flex flex-col gap-5 mb-8">
           <div>
             <label className="block text-xs font-bold text-slate-300 uppercase tracking-wider mb-1.5">
               Username or Corporate Email
@@ -122,9 +118,10 @@ export function Login() {
               </button>
             </div>
           </div>
-        </CardContent>
+        </div>
 
-        <CardFooter className="flex flex-col space-y-4 px-6 sm:px-8 pt-2 pb-8">
+        {/* Action Group */}
+        <div className="flex flex-col gap-4">
           <Button
             type="submit"
             className="w-full h-11 bg-magnavolt-navy hover:bg-slate-800 text-white font-bold text-sm tracking-wide rounded-xl border border-slate-700 hover:border-magnavolt-accent shadow-lg transition-all"
@@ -134,8 +131,8 @@ export function Login() {
             {isSubmitting ? 'Authenticating Credentials...' : 'Sign In to Commercial Portal'}
           </Button>
 
-          {/* MFA & Security Clearance Box */}
-          <div className="w-full rounded-xl bg-slate-950/60 border border-slate-800 p-3 space-y-1.5 text-center">
+          {/* SSL Clearance Badge */}
+          <div className="w-full rounded-xl bg-slate-950/60 border border-slate-800 p-3 space-y-1 text-center">
             <div className="flex items-center justify-center space-x-1.5 text-[11px] font-bold text-emerald-400 uppercase tracking-wider">
               <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" />
               <span>256-Bit Encrypted Secure SSL Channel</span>
@@ -144,8 +141,8 @@ export function Login() {
               Authorized MAGNAVOLT Staff & Management Personnel Only
             </p>
           </div>
-        </CardFooter>
+        </div>
       </form>
-    </Card>
+    </div>
   );
 }

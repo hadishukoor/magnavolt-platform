@@ -5,7 +5,7 @@ import { CheckCircle2, Wrench, Cog, ShieldCheck, Cpu } from 'lucide-react';
 export const PublicServices: React.FC = () => {
   return (
     <div className="space-y-20 pb-20">
-      {/* 1. HERO CATALOG HEADER (Matching Figma Design Exactly) */}
+      {/* 1. HERO CATALOG HEADER */}
       <section className="bg-white py-16 border-b border-slate-200">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-4">
           <div className="inline-block bg-[#0B1528] text-white font-extrabold text-[11px] uppercase tracking-widest px-3 py-1 rounded-sm">
@@ -15,12 +15,12 @@ export const PublicServices: React.FC = () => {
             Specialized Technical Services
           </h1>
           <p className="text-sm sm:text-base text-slate-600 max-w-3xl leading-relaxed">
-            Magnavolt delivers high-precision engineering solutions for industrial and commercial infrastructure. Our specialized technicians ensure your mission-critical equipment operates at peak efficiency through rigorous maintenance and expert repair.
+            Magnavolt delivers high-precision technical solutions for commercial laundry equipment and industrial machinery. Our specialized technicians ensure your equipment operates at peak efficiency through scheduled maintenance and expert repair.
           </p>
         </div>
       </section>
 
-      {/* 2. FEATURED SERVICE 01 (Figma Split 2-Column Layout) */}
+      {/* 2. FEATURED SERVICE 01 (Commercial Laundry Equipment Servicing) */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="bg-white rounded-xl border border-slate-300 shadow-sm overflow-hidden grid grid-cols-1 lg:grid-cols-12 gap-0">
           {/* Left Specs Column */}
@@ -52,23 +52,23 @@ export const PublicServices: React.FC = () => {
                 to="/request-service"
                 className="inline-block border-2 border-slate-900 hover:bg-slate-900 hover:text-white text-slate-900 px-6 py-3 rounded font-extrabold text-xs uppercase tracking-widest transition-colors"
               >
-                EXPLORE SPECIFICATIONS
+                REQUEST SERVICE INSPECTION
               </Link>
             </div>
           </div>
 
-          {/* Right Image Container Column */}
+          {/* Right Image Container Column (Commercial Washer / Male Technician - NO women) */}
           <div className="lg:col-span-6 bg-slate-900 relative min-h-[340px]">
             <img
               src="https://images.unsplash.com/photo-1581092335397-9583fe92d232?auto=format&fit=crop&w=1200&q=80"
-              alt="Technician servicing commercial washer"
+              alt="Male Technician servicing commercial washer-extractor"
               className="w-full h-full object-cover"
             />
           </div>
         </div>
       </section>
 
-      {/* 3. SERVICES GRID ROW 02 & 03 (Figma Grid Layout) */}
+      {/* 3. SERVICES GRID ROW 02 & 03 (Flatwork Ironers & Preventive Maintenance) */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
           {/* Card 02 */}
@@ -76,27 +76,27 @@ export const PublicServices: React.FC = () => {
             <div className="h-56 bg-slate-900 relative overflow-hidden">
               <img
                 src="https://images.unsplash.com/photo-1581091226825-a6a2a5aee158?auto=format&fit=crop&w=800&q=80"
-                alt="Kitchen Technical Services"
+                alt="Flatwork Ironer & Finishing Line Overhauls"
                 className="w-full h-full object-cover"
               />
             </div>
             <div className="p-8 space-y-4">
               <span className="text-2xl font-extrabold text-[#E09C47] font-display">02</span>
               <h3 className="text-xl font-extrabold uppercase text-slate-900 font-display">
-                Kitchen Equipment Technical Services
+                Flatwork Ironer Overhauls & Roll Padding
               </h3>
               <p className="text-xs text-slate-600 leading-relaxed">
-                Comprehensive support for industrial-scale culinary environments, ensuring safety and compliance through expert diagnostics and part replacement.
+                Nomex padding felt replacement, steam trap repair kits, heating element replacements, and drive belt adjustment for industrial flatwork ironers.
               </p>
 
               <div className="pt-4 border-t border-slate-100 grid grid-cols-2 gap-4 text-[11px] text-slate-500">
                 <div>
-                  <strong className="block text-slate-900 font-bold uppercase">OVENS & RANGES</strong>
-                  Thermal Calibration
+                  <strong className="block text-slate-900 font-bold uppercase">ROLL PADDING</strong>
+                  Nomex Felt Wrap
                 </div>
                 <div>
-                  <strong className="block text-slate-900 font-bold uppercase">REFRIGERATION</strong>
-                  Compressor Service
+                  <strong className="block text-slate-900 font-bold uppercase">STEAM SYSTEM</strong>
+                  Trap & Valve Overhaul
                 </div>
               </div>
             </div>
@@ -107,27 +107,27 @@ export const PublicServices: React.FC = () => {
             <div className="h-56 bg-slate-900 relative overflow-hidden">
               <img
                 src="https://images.unsplash.com/photo-1581092580497-e0d23cbdf1dc?auto=format&fit=crop&w=800&q=80"
-                alt="Preventive Maintenance Programs"
+                alt="Preventive Maintenance Inspection"
                 className="w-full h-full object-cover"
               />
             </div>
             <div className="p-8 space-y-4">
               <span className="text-2xl font-extrabold text-[#E09C47] font-display">03</span>
               <h3 className="text-xl font-extrabold uppercase text-slate-900 font-display">
-                Preventive Maintenance Programs
+                Preventive Maintenance SLAs
               </h3>
               <p className="text-xs text-slate-600 leading-relaxed">
-                Scheduled technical inspections designed to identify wear before failure. Our programs minimize operational downtime and extend equipment lifecycle.
+                Scheduled technical inspections designed to identify wear before failure. Our programs minimize operational downtime for commercial facility operators.
               </p>
 
               <div className="pt-4 border-t border-slate-100 grid grid-cols-2 gap-4 text-[11px] text-slate-500">
                 <div>
-                  <strong className="block text-slate-900 font-bold uppercase">SCHEDULED OPS</strong>
-                  Quarterly Audits
+                  <strong className="block text-slate-900 font-bold uppercase">SCHEDULED AUDITS</strong>
+                  Monthly & Quarterly
                 </div>
                 <div>
-                  <strong className="block text-slate-900 font-bold uppercase">DOWNTIME REDUCTION</strong>
-                  99.9% Reliability
+                  <strong className="block text-slate-900 font-bold uppercase">SLA CONTRACTS</strong>
+                  Hotel & Commercial Facilities
                 </div>
               </div>
             </div>
@@ -143,7 +143,7 @@ export const PublicServices: React.FC = () => {
               The Engineering Workflow
             </h2>
             <p className="text-xs sm:text-sm text-slate-300">
-              Our systematic approach to technical services ensures every repair meets international safety standards.
+              Our systematic approach to technical services ensures every repair meets commercial safety standards.
             </p>
           </div>
 
@@ -156,7 +156,7 @@ export const PublicServices: React.FC = () => {
               </div>
               <h3 className="text-sm font-extrabold uppercase font-display text-white">Diagnostics</h3>
               <p className="text-xs text-slate-400 leading-relaxed">
-                In-depth technical analysis using advanced diagnostic tools to identify root causes.
+                In-depth technical analysis of control boards, drive motors, and pneumatic circuits.
               </p>
             </div>
 
@@ -168,7 +168,7 @@ export const PublicServices: React.FC = () => {
               </div>
               <h3 className="text-sm font-extrabold uppercase font-display text-white">Genuine Parts</h3>
               <p className="text-xs text-slate-400 leading-relaxed">
-                Sourcing of OEM components to guarantee compatibility and operational longevity.
+                Sourcing of OEM components to guarantee machinery compatibility and long service life.
               </p>
             </div>
 
@@ -180,7 +180,7 @@ export const PublicServices: React.FC = () => {
               </div>
               <h3 className="text-sm font-extrabold uppercase font-display text-white">Expert Repair</h3>
               <p className="text-xs text-slate-400 leading-relaxed">
-                Certified mechanical and electrical intervention performed by senior engineers.
+                Mechanical and electrical technician repairs performed on-site at your facility.
               </p>
             </div>
 
@@ -190,9 +190,9 @@ export const PublicServices: React.FC = () => {
                 <span className="text-xl font-extrabold text-[#E09C47] font-display">04</span>
                 <ShieldCheck className="w-5 h-5 text-slate-300" />
               </div>
-              <h3 className="text-sm font-extrabold uppercase font-display text-white">Quality Testing</h3>
+              <h3 className="text-sm font-extrabold uppercase font-display text-white">Operational Testing</h3>
               <p className="text-xs text-slate-400 leading-relaxed">
-                Rigorous stress testing and HSE verification before returning to service.
+                Comprehensive cycle testing and verification before returning machinery to daily service.
               </p>
             </div>
           </div>
@@ -204,10 +204,10 @@ export const PublicServices: React.FC = () => {
         <div className="bg-white rounded-2xl p-10 sm:p-12 text-center space-y-6 border border-slate-300 shadow-md">
           <div className="max-w-2xl mx-auto space-y-2">
             <h2 className="text-2xl sm:text-3xl font-extrabold uppercase text-slate-900 font-display tracking-tight">
-              Ready to Optimize Your Infrastructure?
+              Ready to Service Your Machinery?
             </h2>
             <p className="text-xs sm:text-sm text-slate-600">
-              Connect with our technical advisory team to discuss a customized preventive maintenance program or immediate repair requirements.
+              Submit your service requirements or speak with our technical team to schedule an on-site technician visit.
             </p>
           </div>
 
@@ -216,13 +216,13 @@ export const PublicServices: React.FC = () => {
               to="/request-service"
               className="bg-[#0B1528] hover:bg-slate-800 text-white px-7 py-3.5 rounded font-extrabold text-xs uppercase tracking-widest shadow transition-all"
             >
-              SCHEDULE MAINTENANCE
+              REQUEST SERVICE INSPECTION
             </Link>
             <Link
               to="/contact"
               className="border-2 border-slate-900 hover:bg-slate-900 hover:text-white text-slate-900 px-7 py-3.5 rounded font-extrabold text-xs uppercase tracking-widest transition-all"
             >
-              SPEAK WITH AN ENGINEER
+              CONTACT TECHNICAL TEAM
             </Link>
           </div>
         </div>

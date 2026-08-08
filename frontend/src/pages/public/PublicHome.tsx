@@ -5,25 +5,25 @@ import { Wrench, Cog, ShieldCheck, ArrowRight, CheckCircle2 } from 'lucide-react
 export const PublicHome: React.FC = () => {
   return (
     <div className="space-y-20 pb-20">
-      {/* 1. HERO BANNER SECTION (Matching Figma Design Exactly) */}
+      {/* 1. HERO BANNER SECTION (Figma Design with Verified Content) */}
       <section className="bg-[#0B1528] text-white relative overflow-hidden border-b border-slate-800">
-        {/* Machinery Image Container & Overlay Gradient */}
-        <div className="absolute inset-0 z-0 opacity-20 bg-cover bg-center" style={{ backgroundImage: "url('https://images.unsplash.com/photo-1581092160607-ee22621dd758?auto=format&fit=crop&w=1600&q=80')" }}>
-          <div className="absolute inset-0 bg-gradient-to-r from-[#0B1528] via-[#0B1528]/90 to-transparent" />
+        {/* Commercial Laundry & Machinery Facility Overlay Background */}
+        <div className="absolute inset-0 z-0 opacity-25 bg-cover bg-center" style={{ backgroundImage: "url('https://images.unsplash.com/photo-1581092160607-ee22621dd758?auto=format&fit=crop&w=1600&q=80')" }}>
+          <div className="absolute inset-0 bg-gradient-to-r from-[#0B1528] via-[#0B1528]/95 to-transparent" />
         </div>
 
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-24 sm:py-28 relative z-10 space-y-8">
           <div className="inline-block bg-[#E09C47] text-slate-950 font-extrabold text-[11px] uppercase tracking-widest px-3.5 py-1.5 rounded-sm">
-            ENGINEERING PRECISION
+            TECHNICAL SERVICES & MAINTENANCE
           </div>
 
           <div className="max-w-4xl space-y-4">
             <h1 className="text-3xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight uppercase leading-tight font-display text-white">
-              PRECISION ENGINEERING FOR COMMERCIAL LAUNDRY & KITCHEN SYSTEMS
+              COMMERCIAL LAUNDRY & INDUSTRIAL EQUIPMENT TECHNICAL SUPPORT
             </h1>
 
             <p className="text-base sm:text-lg text-slate-300 max-w-2xl font-normal leading-relaxed">
-              Leading Technical Services, Maintenance, and Industrial Spare Parts in the UAE. We ensure your critical operations never stop.
+              MAGNAVOLT TECHNICAL SERVICES L.L.C - S.P.C delivers certified field technician repairs, scheduled preventive maintenance contracts, and spare parts support across the UAE.
             </p>
           </div>
 
@@ -32,7 +32,7 @@ export const PublicHome: React.FC = () => {
               to="/request-service"
               className="bg-[#E09C47] hover:bg-amber-600 text-slate-950 px-7 py-4 rounded font-extrabold text-xs uppercase tracking-widest shadow-lg transition-all transform hover:-translate-y-0.5"
             >
-              REQUEST IMMEDIATE SERVICE
+              REQUEST SERVICE INSPECTION
             </Link>
 
             <Link
@@ -65,7 +65,7 @@ export const PublicHome: React.FC = () => {
                 LAUNDRY EQUIPMENT REPAIR
               </h3>
               <p className="text-xs text-slate-600 leading-relaxed">
-                Full-cycle maintenance and repair for industrial washing machines, dryers, and ironing systems. Minimizing downtime through expert diagnostics.
+                Field technician diagnostic repairs for commercial washer-extractors, tumble dryers, and flatwork ironer finishing machinery. Minimizing downtime for laundry operators.
               </p>
             </div>
             <div className="pt-2 border-t border-slate-100">
@@ -82,15 +82,15 @@ export const PublicHome: React.FC = () => {
                 <Cog className="w-6 h-6 text-[#E09C47]" />
               </div>
               <h3 className="text-lg font-extrabold text-slate-900 uppercase tracking-tight font-display">
-                KITCHEN TECHNICAL SERVICES
+                PREVENTIVE MAINTENANCE SLAs
               </h3>
               <p className="text-xs text-slate-600 leading-relaxed">
-                Comprehensive technical support for commercial kitchens, including refrigeration, HVAC, and specialized cooking equipment.
+                Scheduled monthly and quarterly SLA contracts to inspect mechanical seals, thermostatic sensors, drive belts, and electrical control panels before failures occur.
               </p>
             </div>
             <div className="pt-2 border-t border-slate-100">
               <Link to="/services" className="inline-flex items-center text-xs font-bold text-slate-900 hover:text-[#E09C47] uppercase tracking-wider group">
-                EXPLORE SOLUTIONS <ArrowRight className="w-3.5 h-3.5 ml-1.5 group-hover:translate-x-1 transition-transform" />
+                EXPLORE MAINTENANCE CONTRACTS <ArrowRight className="w-3.5 h-3.5 ml-1.5 group-hover:translate-x-1 transition-transform" />
               </Link>
             </div>
           </div>
@@ -102,65 +102,65 @@ export const PublicHome: React.FC = () => {
                 <ShieldCheck className="w-6 h-6 text-[#E09C47]" />
               </div>
               <h3 className="text-lg font-extrabold text-slate-900 uppercase tracking-tight font-display">
-                SPARE PARTS SUPPLY
+                OEM SPARE PARTS SUPPORT
               </h3>
               <p className="text-xs text-slate-600 leading-relaxed">
-                Direct access to OEM-grade industrial spare parts. We maintain a robust inventory of critical components for major commercial brands.
+                Supply and installation of genuine OEM replacement parts, including door seals, solenoid valves, heating elements, Nomex felt padding, and VFD drive boards.
               </p>
             </div>
             <div className="pt-2 border-t border-slate-100">
               <Link to="/services" className="inline-flex items-center text-xs font-bold text-slate-900 hover:text-[#E09C47] uppercase tracking-wider group">
-                ORDER PARTS <ArrowRight className="w-3.5 h-3.5 ml-1.5 group-hover:translate-x-1 transition-transform" />
+                VIEW PARTS OVERVIEW <ArrowRight className="w-3.5 h-3.5 ml-1.5 group-hover:translate-x-1 transition-transform" />
               </Link>
             </div>
           </div>
         </div>
       </section>
 
-      {/* 3. TRUSTED BY COMMERCIAL LEADERS (Figma Metric & Certification Row) */}
+      {/* 3. COMMERCIAL REPUTATION & INTEGRITY */}
       <section className="bg-slate-100/60 py-16 border-y border-slate-200">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
           <div className="lg:col-span-5 space-y-3">
             <h3 className="text-xl sm:text-2xl font-extrabold uppercase text-slate-900 font-display tracking-tight">
-              TRUSTED BY COMMERCIAL LEADERS
+              COMMERCIAL OPERATIONAL STANDARDS
             </h3>
             <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-              MAGNAVOLT holds the highest certifications for technical service in the UAE, partnering with five-star hotels and industrial laundry facilities nationwide.
+              MAGNAVOLT TECHNICAL SERVICES provides structured service dispatch and certified technical maintenance for hotel laundries, commercial linen plants, and facility managers across the UAE.
             </p>
           </div>
 
           <div className="lg:col-span-7 grid grid-cols-2 sm:grid-cols-4 gap-4">
-            <div className="bg-white p-6 rounded border border-slate-300 text-center font-extrabold text-slate-800 text-sm uppercase shadow-xs">
-              HSE CERT
+            <div className="bg-white p-6 rounded border border-slate-300 text-center font-extrabold text-slate-800 text-xs uppercase shadow-xs">
+              SAFETY COMPLIANT
             </div>
-            <div className="bg-white p-6 rounded border border-slate-300 text-center font-extrabold text-slate-800 text-sm uppercase shadow-xs">
-              ISO 9001
+            <div className="bg-white p-6 rounded border border-slate-300 text-center font-extrabold text-slate-800 text-xs uppercase shadow-xs">
+              OEM PARTS
             </div>
-            <div className="bg-white p-6 rounded border border-slate-300 text-center font-extrabold text-slate-800 text-sm uppercase shadow-xs">
-              B2B ALLY
+            <div className="bg-white p-6 rounded border border-slate-300 text-center font-extrabold text-slate-800 text-xs uppercase shadow-xs">
+              ON-SITE DISPATCH
             </div>
-            <div className="bg-white p-6 rounded border border-slate-300 text-center font-extrabold text-slate-800 text-sm uppercase shadow-xs">
-              UAE TECH
+            <div className="bg-white p-6 rounded border border-slate-300 text-center font-extrabold text-slate-800 text-xs uppercase shadow-xs">
+              UAE REGISTRATION
             </div>
           </div>
         </div>
       </section>
 
-      {/* 4. MACHINERY SHOWCASE GRID (Figma Image & Metric Banner Layout) */}
+      {/* 4. MACHINERY SHOWCASE GRID (Compliant Photography - Male Technician & Machinery) */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
           {/* Left Large Machinery Photo Feature Container */}
           <div className="lg:col-span-6 bg-slate-900 rounded-xl overflow-hidden relative min-h-[380px] shadow-md border border-slate-800 flex flex-col justify-end group">
             <img
               src="https://images.unsplash.com/photo-1581092335397-9583fe92d232?auto=format&fit=crop&w=1200&q=80"
-              alt="MAGNAVOLT Industrial Machinery Service"
+              alt="Male Engineer inspecting commercial equipment"
               className="absolute inset-0 w-full h-full object-cover opacity-75 group-hover:scale-105 transition-transform duration-500"
             />
             <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/40 to-transparent" />
             
             <div className="relative z-10 p-8 space-y-3 bg-slate-900/90 backdrop-blur-xs border-t border-slate-800">
               <h3 className="text-lg font-extrabold uppercase text-white font-display tracking-tight">
-                PREVENTATIVE MAINTENANCE
+                PREVENTIVE MAINTENANCE
               </h3>
               <p className="text-xs text-slate-300 leading-relaxed max-w-md">
                 Extend equipment lifespan and reduce operational risk with our scheduled technical audits.
@@ -169,7 +169,7 @@ export const PublicHome: React.FC = () => {
                 to="/request-service"
                 className="inline-flex items-center text-xs font-extrabold text-[#E09C47] uppercase tracking-widest pt-1"
               >
-                BOOK AUDIT &rarr;
+                BOOK INSPECTION &rarr;
               </Link>
             </div>
           </div>
@@ -181,20 +181,20 @@ export const PublicHome: React.FC = () => {
               <div className="bg-[#0B1528] text-white p-8 rounded-xl border border-slate-800 shadow-sm flex flex-col justify-between space-y-4">
                 <span className="text-4xl font-extrabold text-[#E09C47] font-display">24/7</span>
                 <div className="space-y-1">
-                  <h4 className="text-sm font-extrabold uppercase font-display tracking-wider">EMERGENCY RESPONSE</h4>
+                  <h4 className="text-sm font-extrabold uppercase font-display tracking-wider">ON-CALL DISPATCH</h4>
                   <p className="text-xs text-slate-400 leading-relaxed">
-                    Rapid deployment for critical equipment failures across the Emirates.
+                    Rapid deployment for critical equipment failures across Dubai and Abu Dhabi.
                   </p>
                 </div>
               </div>
 
               {/* Light White Metric Card */}
               <div className="bg-white text-slate-900 p-8 rounded-xl border border-slate-200 shadow-sm flex flex-col justify-between space-y-4">
-                <span className="text-4xl font-extrabold text-slate-900 font-display">15+</span>
+                <span className="text-4xl font-extrabold text-slate-900 font-display">SLA</span>
                 <div className="space-y-1">
-                  <h4 className="text-sm font-extrabold uppercase font-display tracking-wider">YEARS EXCELLENCE</h4>
+                  <h4 className="text-sm font-extrabold uppercase font-display tracking-wider">MAINTENANCE CONTRACTS</h4>
                   <p className="text-xs text-slate-600 leading-relaxed">
-                    Dedicated engineering experience in commercial systems.
+                    Structured maintenance agreements for commercial laundry facilities.
                   </p>
                 </div>
               </div>
@@ -204,10 +204,10 @@ export const PublicHome: React.FC = () => {
             <div className="bg-[#E09C47] text-slate-950 p-8 rounded-xl shadow-md flex items-center justify-between gap-4">
               <div className="space-y-1">
                 <h4 className="text-base font-extrabold uppercase font-display tracking-tight">
-                  GLOBAL BRAND EXPERTS
+                  CERTIFIED FIELD TECHNICIANS
                 </h4>
                 <p className="text-xs font-medium text-slate-900">
-                  Authorized Service Partners for Lead Global Manufacturers.
+                  Technical Maintenance & OEM Spare Parts Support for Commercial Operators.
                 </p>
               </div>
               <div className="p-3 bg-slate-950 text-[#E09C47] rounded-full shrink-0">

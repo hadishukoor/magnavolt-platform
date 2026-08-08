@@ -56,12 +56,14 @@ export function StaffList() {
   });
 
   const filteredStaff = (staffList || []).filter((s) => {
-    return (
-      s.staffName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      s.phoneNumber.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      s.expertise.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      (s.remarks && s.remarks.toLowerCase().includes(searchTerm.toLowerCase()))
-    );
+    if (!s) return false;
+    const term = (searchTerm || '').toLowerCase().trim();
+    if (!term) return true;
+    const name = s.staffName ? String(s.staffName).toLowerCase() : '';
+    const phone = s.phoneNumber ? String(s.phoneNumber).toLowerCase() : '';
+    const exp = s.expertise ? String(s.expertise).toLowerCase() : '';
+    const rem = s.remarks ? String(s.remarks).toLowerCase() : '';
+    return name.includes(term) || phone.includes(term) || exp.includes(term) || rem.includes(term);
   });
 
   const handleCreateSubmit = async (e: React.FormEvent) => {

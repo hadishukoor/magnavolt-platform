@@ -56,13 +56,15 @@ export function CompaniesList() {
 
   const companiesList = Array.from(companyMap.values());
 
-  const filteredCompanies = companiesList.filter((c) => {
-    return (
-      c.companyName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      c.trnNumber.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      c.tradeLicense.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      c.branchCity.toLowerCase().includes(searchTerm.toLowerCase())
-    );
+  const filteredCompanies = (companiesList || []).filter((c) => {
+    if (!c) return false;
+    const term = (searchTerm || '').toLowerCase().trim();
+    if (!term) return true;
+    const name = c.companyName ? String(c.companyName).toLowerCase() : '';
+    const trn = c.trnNumber ? String(c.trnNumber).toLowerCase() : '';
+    const lic = c.tradeLicense ? String(c.tradeLicense).toLowerCase() : '';
+    const city = c.branchCity ? String(c.branchCity).toLowerCase() : '';
+    return name.includes(term) || trn.includes(term) || lic.includes(term) || city.includes(term);
   });
 
   return (

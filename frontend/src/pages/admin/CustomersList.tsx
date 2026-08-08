@@ -56,12 +56,14 @@ export function CustomersList() {
 
   const customersList = Array.from(customerMap.values());
 
-  const filteredCustomers = customersList.filter((c) => {
-    return (
-      c.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      c.phone.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      (c.companyName && c.companyName.toLowerCase().includes(searchTerm.toLowerCase()))
-    );
+  const filteredCustomers = (customersList || []).filter((c) => {
+    if (!c) return false;
+    const term = (searchTerm || '').toLowerCase().trim();
+    if (!term) return true;
+    const name = c.name ? String(c.name).toLowerCase() : '';
+    const phone = c.phone ? String(c.phone).toLowerCase() : '';
+    const comp = c.companyName ? String(c.companyName).toLowerCase() : '';
+    return name.includes(term) || phone.includes(term) || comp.includes(term);
   });
 
   return (

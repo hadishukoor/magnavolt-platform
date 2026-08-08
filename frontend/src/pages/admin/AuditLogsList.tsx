@@ -24,11 +24,22 @@ export function AuditLogsList() {
   const [searchTerm, setSearchTerm] = useState('');
 
   const filteredLogs = (activityLogs || []).filter((log) => {
+    if (!log) return false;
+    const term = (searchTerm || '').toLowerCase().trim();
+    if (!term) return true;
+
+    const entityType = log.entityType ? String(log.entityType).toLowerCase() : '';
+    const action = log.action ? String(log.action).toLowerCase() : '';
+    const entityId = log.entityId != null ? String(log.entityId).toLowerCase() : '';
+    const performedBy = log.performedBy ? String(log.performedBy).toLowerCase() : '';
+    const details = log.details ? String(log.details).toLowerCase() : '';
+
     return (
-      log.entityType.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      log.action.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      String(log.entityId).includes(searchTerm) ||
-      (log.performedBy && log.performedBy.toLowerCase().includes(searchTerm.toLowerCase()))
+      entityType.includes(term) ||
+      action.includes(term) ||
+      entityId.includes(term) ||
+      performedBy.includes(term) ||
+      details.includes(term)
     );
   });
 
@@ -88,15 +99,15 @@ export function AuditLogsList() {
                 </thead>
                 <tbody className="divide-y divide-slate-100 font-medium">
                   {filteredLogs.map((log) => (
-                    <tr key={log.id} className="hover:bg-slate-50/80 transition-colors">
-                      <td className="py-3 px-4 font-mono text-slate-500 font-bold whitespace-nowrap">#{log.id}</td>
+                    <tr key={log.id || Math.random()} className="hover:bg-slate-50/80 transition-colors">
+                      <td className="py-3 px-4 font-mono text-slate-500 font-bold whitespace-nowrap">#{log.id ?? '-'}</td>
                       <td className="py-3 px-4 whitespace-nowrap">
                         <span className="inline-block bg-slate-100 text-slate-900 font-bold px-2 py-0.5 rounded text-[11px] uppercase tracking-wider">
-                          {log.entityType}
+                          {log.entityType || 'System'}
                         </span>
                       </td>
-                      <td className="py-3 px-3 font-mono font-bold text-slate-900 whitespace-nowrap">#{log.entityId}</td>
-                      <td className="py-3 px-4 text-slate-800 font-semibold">{log.action}</td>
+                      <td className="py-3 px-3 font-mono font-bold text-slate-900 whitespace-nowrap">#{log.entityId ?? '-'}</td>
+                      <td className="py-3 px-4 text-slate-800 font-semibold">{log.action || 'System Action'}</td>
                       <td className="py-3 px-4 text-slate-700 whitespace-nowrap">
                         <span className="inline-flex items-center">
                           <User className="h-3 w-3 mr-1 text-slate-400" />
@@ -106,7 +117,7 @@ export function AuditLogsList() {
                       <td className="py-3 px-4 text-right font-mono text-slate-500 whitespace-nowrap">
                         <span className="inline-flex items-center">
                           <Clock className="h-3 w-3 mr-1 text-slate-400" />
-                          {new Date(log.timestamp).toLocaleString()}
+                          {log.timestamp ? new Date(log.timestamp).toLocaleString() : 'Recent'}
                         </span>
                       </td>
                     </tr>

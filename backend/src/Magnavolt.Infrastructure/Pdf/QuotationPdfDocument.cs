@@ -23,8 +23,8 @@ public class QuotationPdfDocument : IDocument
         container.Page(page =>
         {
             page.Size(PageSizes.A4);
-            page.Margin(30);
-            page.DefaultTextStyle(x => x.FontFamily("Arial").FontSize(9));
+            page.Margin(28);
+            page.DefaultTextStyle(x => x.FontFamily("Arial").FontSize(8.5f));
 
             // Header
             page.Header().Element(c =>
@@ -34,35 +34,58 @@ public class QuotationPdfDocument : IDocument
             });
 
             // Content Body
-            page.Content().PaddingVertical(10).Column(column =>
+            page.Content().PaddingVertical(8).Column(column =>
             {
                 var customer = _quotation.ServiceRequest.Customer;
                 var customerName = $"{customer.FirstName} {customer.LastName}";
                 var companyName = customer.Company?.CompanyName;
+                var customerTrn = customer.Company?.TrnNumber;
+                var validityDate = _quotation.CreatedAt.AddDays(30);
 
                 // Bill-To & Reference Details Box
-                column.Item().Element(c => PdfSharedComponents.ComposeBillTo(c, customerName, companyName, customer.Phone, customer.Email, _quotation.ServiceRequest.ReferenceCode));
+                column.Item().Element(c => PdfSharedComponents.ComposeBillTo(
+                    c,
+                    customerName,
+                    companyName,
+                    customer.Phone,
+                    customer.Email,
+                    _quotation.ServiceRequest.ReferenceCode,
+                    _quotation.QuotationNumber,
+                    "Net 30 Days (On Approved Credit)",
+                    customerTrn,
+                    "R0 Initial Issue",
+                    validityDate
+                ));
+
+                // Project Remarks & Scope of Work
+                column.Item().Element(c => PdfSharedComponents.ComposeProjectRemarks(
+                    c,
+                    "Senior Engineering Specialist",
+                    "1 - 2 Days On-Site",
+                    _quotation.ServiceRequest.ProblemDescription,
+                    "90 Days Warranty on OEM spare parts & labor"
+                ));
 
                 // Line Items Table
-                column.Item().PaddingTop(10).Table(table =>
+                column.Item().PaddingTop(8).Table(table =>
                 {
                     table.ColumnsDefinition(columns =>
                     {
-                        columns.ConstantColumn(30);  // #
-                        columns.RelativeColumn(5);  // Description
-                        columns.ConstantColumn(50);  // Qty
-                        columns.ConstantColumn(80);  // Unit Price
-                        columns.ConstantColumn(90);  // Total Price
+                        columns.ConstantColumn(25);  // #
+                        columns.RelativeColumn(5);  // Description / Scope of Work
+                        columns.ConstantColumn(45);  // Qty
+                        columns.ConstantColumn(75);  // Unit Price (AED)
+                        columns.ConstantColumn(85);  // Total (AED)
                     });
 
                     // Table Header
                     table.Header(header =>
                     {
-                        header.Cell().Background(PdfSharedComponents.NavyColor).Padding(5).Text("#").Bold().FontColor(Colors.White);
-                        header.Cell().Background(PdfSharedComponents.NavyColor).Padding(5).Text("Item Description").Bold().FontColor(Colors.White);
-                        header.Cell().Background(PdfSharedComponents.NavyColor).Padding(5).AlignRight().Text("Qty").Bold().FontColor(Colors.White);
-                        header.Cell().Background(PdfSharedComponents.NavyColor).Padding(5).AlignRight().Text("Unit Price").Bold().FontColor(Colors.White);
-                        header.Cell().Background(PdfSharedComponents.NavyColor).Padding(5).AlignRight().Text("Total (AED)").Bold().FontColor(Colors.White);
+                        header.Cell().Background(PdfSharedComponents.NavyColor).Padding(4).Text("#").Bold().FontColor(Colors.White);
+                        header.Cell().Background(PdfSharedComponents.NavyColor).Padding(4).Text("Description / Scope of Work").Bold().FontColor(Colors.White);
+                        header.Cell().Background(PdfSharedComponents.NavyColor).Padding(4).AlignRight().Text("Qty").Bold().FontColor(Colors.White);
+                        header.Cell().Background(PdfSharedComponents.NavyColor).Padding(4).AlignRight().Text("Unit Price (AED)").Bold().FontColor(Colors.White);
+                        header.Cell().Background(PdfSharedComponents.NavyColor).Padding(4).AlignRight().Text("Total (AED)").Bold().FontColor(Colors.White);
                     });
 
                     // Rows
@@ -71,11 +94,11 @@ public class QuotationPdfDocument : IDocument
                     {
                         var bg = index % 2 == 0 ? PdfSharedComponents.LightBg : "#FFFFFF";
 
-                        table.Cell().Background(bg).Padding(5).Text(index.ToString());
-                        table.Cell().Background(bg).Padding(5).Text(item.ItemDescription);
-                        table.Cell().Background(bg).Padding(5).AlignRight().Text(item.Quantity.ToString());
-                        table.Cell().Background(bg).Padding(5).AlignRight().Text($"{item.UnitPrice:N2}");
-                        table.Cell().Background(bg).Padding(5).AlignRight().Text($"{item.TotalPrice:N2}");
+                        table.Cell().Background(bg).Padding(4).Text(index.ToString());
+                        table.Cell().Background(bg).Padding(4).Text(item.ItemDescription);
+                        table.Cell().Background(bg).Padding(4).AlignRight().Text(item.Quantity.ToString());
+                        table.Cell().Background(bg).Padding(4).AlignRight().Text($"{item.UnitPrice:N2}");
+                        table.Cell().Background(bg).Padding(4).AlignRight().Text($"{item.TotalPrice:N2}");
 
                         index++;
                     }
@@ -83,7 +106,7 @@ public class QuotationPdfDocument : IDocument
 
                 // Totals
                 var discountAmount = _quotation.Subtotal - _quotation.GrandTotal;
-                column.Item().PaddingTop(10).Element(c => PdfSharedComponents.ComposeTotals(c, _quotation.Subtotal, discountAmount > 0 ? discountAmount : 0, _quotation.GrandTotal));
+                column.Item().PaddingTop(8).Element(c => PdfSharedComponents.ComposeTotals(c, _quotation.Subtotal, discountAmount > 0 ? discountAmount : 0, _quotation.GrandTotal));
 
                 // Signature Area
                 column.Item().Element(c => PdfSharedComponents.ComposeSignatureArea(c, _primaryCompany.CompanyName));
@@ -94,3 +117,4 @@ public class QuotationPdfDocument : IDocument
         });
     }
 }
+

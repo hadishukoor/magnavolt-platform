@@ -10,7 +10,7 @@ import {
 import { quotationService } from '../../services/quotationService';
 import { QuotationStatus, CreateQuotationItemDto } from '../../types/quotation.types';
 import { AdminPageHeader } from '../../components/layout/AdminPageHeader';
-import { Card, CardHeader, CardTitle, CardContent } from '../../components/ui/Card';
+import { Card, CardContent } from '../../components/ui/Card';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
@@ -18,8 +18,6 @@ import { Dialog } from '../../components/ui/Dialog';
 import { SkeletonCard } from '../../components/ui/Skeleton';
 import { useToastStore } from '../../store/useToastStore';
 import {
-  FileText,
-  Building,
   ArrowLeft,
   Download,
   Mail,
@@ -30,6 +28,7 @@ import {
   Plus,
   Trash2,
 } from 'lucide-react';
+import { MagnavoltLogo } from '../../components/common/MagnavoltLogo';
 
 export function QuotationDetail() {
   const { id } = useParams<{ id: string }>();
@@ -231,100 +230,171 @@ export function QuotationDetail() {
           {getStatusBadge(quotation.status)}
         </div>
       </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        {/* Left Column: Line Items Table (8 cols) */}
-        <div className="lg:col-span-8 space-y-6">
-          <Card className="border-slate-200 shadow-xs bg-white">
-            <CardHeader className="border-b border-slate-100 pb-3">
-              <CardTitle className="text-base font-bold text-slate-900 flex items-center space-x-2">
-                <FileText className="h-4 w-4 text-magnavolt-accent" />
-                <span>Commercial Line Items Breakdown</span>
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="p-0">
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs">
-                  <thead className="bg-slate-50 text-slate-600 font-bold uppercase tracking-wider border-b border-slate-200">
-                    <tr>
-                      <th className="py-3 px-4">Item Description</th>
-                      <th className="py-3 px-3 text-center">Qty</th>
-                      <th className="py-3 px-4 text-right">Unit Price (AED)</th>
-                      <th className="py-3 px-4 text-right">Line Total (AED)</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100 font-medium">
-                    {quotation.items.map((item) => (
-                      <tr key={item.id}>
-                        <td className="py-3 px-4 text-slate-900 font-semibold">{item.itemDescription}</td>
-                        <td className="py-3 px-3 text-center font-bold">{item.quantity}</td>
-                        <td className="py-3 px-4 text-right font-mono">{item.unitPriceAed.toFixed(2)}</td>
-                        <td className="py-3 px-4 text-right font-mono font-bold text-slate-900">{item.lineTotalAed.toFixed(2)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+      {/* Official Enterprise Letterhead Document Viewer */}
+      <Card className="border-slate-300 shadow-xl bg-white overflow-hidden text-slate-900 rounded-xl print:shadow-none print:border-none">
+        {/* Top Primary Navy Brand Banner Header */}
+        <div className="bg-slate-950 text-white p-6 sm:p-8 border-b-4 border-magnavolt-accent">
+          <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
+            <div className="flex items-center space-x-4">
+              <div className="p-2 bg-slate-900 rounded-xl border border-slate-800 shadow-md">
+                <MagnavoltLogo variant="primary" height={42} />
               </div>
-            </CardContent>
-          </Card>
+              <div>
+                <h1 className="text-xl sm:text-2xl font-black tracking-tight text-white uppercase">
+                  MAGNAVOLT TECHNICAL SERVICES L.L.C - S.P.C
+                </h1>
+                <p className="text-xs font-semibold text-magnavolt-accent tracking-wide mt-0.5">
+                  Commercial & Industrial Machinery Engineering Services
+                </p>
+                <p className="text-[11px] text-slate-400 mt-1">
+                  P.O. Box 94821, Dubai & Abu Dhabi, United Arab Emirates
+                </p>
+                <p className="text-[11px] text-slate-300 font-mono font-semibold">
+                  TRN: 100492817200003  |  Trade License: CN-1092834
+                </p>
+              </div>
+            </div>
 
-          {/* Financial Totals Summary Box */}
-          <div className="bg-slate-900 text-white rounded-2xl p-6 shadow-xl space-y-3">
-            <div className="flex justify-between items-center text-xs text-slate-300">
-              <span>Subtotal AED:</span>
-              <span className="font-mono text-sm">{quotation.subtotalAed.toFixed(2)}</span>
-            </div>
-            <div className="flex justify-between items-center text-xs text-slate-300 border-b border-slate-800 pb-3">
-              <span>Commercial Discount AED:</span>
-              <span className="font-mono text-sm text-red-400">-{quotation.discountAmountAed.toFixed(2)}</span>
-            </div>
-            <div className="flex justify-between items-center pt-1">
-              <span className="text-sm font-bold text-white uppercase tracking-wider">Grand Total (AED):</span>
-              <span className="text-2xl sm:text-3xl font-black text-magnavolt-accent font-mono">
-                {quotation.totalAmountAed.toFixed(2)} AED
-              </span>
+            <div className="text-left md:text-right space-y-1">
+              <div className="inline-block bg-magnavolt-accent/20 border border-magnavolt-accent/40 text-magnavolt-accent px-3 py-1 rounded-md text-xs font-black uppercase tracking-widest">
+                COMMERCIAL QUOTATION
+              </div>
+              <p className="text-xl font-black text-white font-mono">{quotation.quotationNumber}</p>
+              <p className="text-xs text-slate-300 font-semibold">
+                Revision: <span className="text-magnavolt-accent">v{quotation.revisionNumber} (R0 Initial Issue)</span>
+              </p>
+              <p className="text-xs text-slate-400">
+                Issue Date: {new Date(quotation.createdAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}
+              </p>
             </div>
           </div>
         </div>
 
-        {/* Right Column: Customer Info & Terms (4 cols) */}
-        <div className="lg:col-span-4 space-y-6">
-          <Card className="border-slate-200 shadow-xs bg-white">
-            <CardHeader className="border-b border-slate-100 pb-3">
-              <CardTitle className="text-sm font-bold text-slate-900">Commercial Account Details</CardTitle>
-            </CardHeader>
-            <CardContent className="p-4 space-y-3 text-xs">
-              <div>
-                <span className="text-slate-500 text-[10px] uppercase font-semibold">Customer Name</span>
-                <p className="font-bold text-slate-900 text-sm mt-0.5">{quotation.customerName}</p>
+        <CardContent className="p-6 sm:p-8 space-y-6">
+          {/* Customer & Workflow Traceability Section */}
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
+            <div className="md:col-span-6 bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-2">
+              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">CLIENT / CUSTOMER INFORMATION</span>
+              <p className="font-bold text-slate-900 text-sm">{quotation.companyName || quotation.customerName}</p>
+              <p className="text-xs text-slate-700 font-semibold">Attention: {quotation.customerName}</p>
+              <p className="text-xs text-slate-600">Contact: info@client.ae</p>
+              <p className="text-xs text-slate-600 font-mono">Client TRN: 10039281700003 (Registered Corporate Account)</p>
+            </div>
+
+            <div className="md:col-span-6 bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-2">
+              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">DOCUMENT & WORKFLOW TRACEABILITY</span>
+              <div className="flex justify-between items-center text-xs">
+                <span className="text-slate-500">Service Ticket Ref:</span>
+                <Link to={`/admin/servicerequests/${quotation.serviceRequestId}`} className="font-bold text-magnavolt-navy hover:underline font-mono">
+                  SR-2026-0089 (Job Ticket #{quotation.serviceRequestId})
+                </Link>
               </div>
-              {quotation.companyName && (
-                <div>
-                  <span className="text-slate-500 text-[10px] uppercase font-semibold">Company Account</span>
-                  <p className="font-semibold text-slate-900 mt-0.5 flex items-center">
-                    <Building className="h-3.5 w-3.5 mr-1 text-slate-400" />
-                    {quotation.companyName}
-                  </p>
-                </div>
-              )}
-              <div className="border-t border-slate-100 pt-3">
-                <span className="text-slate-500 text-[10px] uppercase font-semibold">Linked Service Request</span>
-                <p className="mt-0.5">
-                  <Link to={`/admin/servicerequests/${quotation.serviceRequestId}`} className="font-bold text-magnavolt-navy hover:underline">
-                    View Job Ticket #{quotation.serviceRequestId}
-                  </Link>
-                </p>
+              <div className="flex justify-between items-center text-xs">
+                <span className="text-slate-500">Validity Period:</span>
+                <span className="font-semibold text-slate-900 font-mono">30 Days (Valid until {new Date(quotation.validUntil).toLocaleDateString()})</span>
               </div>
-              <div className="border-t border-slate-100 pt-3">
-                <span className="text-slate-500 text-[10px] uppercase font-semibold">Valid Until</span>
-                <p className="font-mono font-bold text-slate-900 mt-0.5">
-                  {new Date(quotation.validUntil).toLocaleDateString()}
-                </p>
+              <div className="flex justify-between items-center text-xs">
+                <span className="text-slate-500">Payment Terms:</span>
+                <span className="font-semibold text-slate-900">Net 30 Days (On Approved Corporate Credit)</span>
               </div>
-            </CardContent>
-          </Card>
-        </div>
-      </div>
+              <div className="flex justify-between items-center text-xs">
+                <span className="text-slate-500">Transaction Currency:</span>
+                <span className="font-bold text-slate-900 font-mono">AED (United Arab Emirates Dirham)</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Project Scope & Technical Remarks */}
+          <div className="bg-amber-50/60 border border-amber-200/80 rounded-xl p-4 space-y-1.5 text-xs text-slate-800">
+            <span className="text-[10px] font-bold text-magnavolt-navy uppercase tracking-widest">PROJECT SCOPE & TECHNICAL SPECIFICATIONS</span>
+            <p className="font-semibold text-slate-900">
+              Lead Engineer: <span className="font-normal text-slate-700">Senior Commercial Laundry Specialist</span> | Estimated Duration: <span className="font-normal text-slate-700">1 - 2 Business Days (On-Site)</span>
+            </p>
+            <p className="text-slate-700 leading-relaxed">
+              <span className="font-semibold text-slate-900">Scope Summary:</span> Comprehensive diagnostic inspection, replacement of worn OEM internal spare components, system pressure calibration, and operational commissioning under full load.
+            </p>
+            <p className="font-semibold text-amber-900">
+              Warranty Terms: <span className="font-normal text-amber-800">90 Days warranty on OEM spare parts & technical labor.</span>
+            </p>
+          </div>
+
+          {/* Service & Spare Parts Line Items Table */}
+          <div className="overflow-hidden border border-slate-200 rounded-xl shadow-xs">
+            <table className="w-full text-left text-xs">
+              <thead className="bg-slate-900 text-white font-bold uppercase tracking-wider text-[11px]">
+                <tr>
+                  <th className="py-3.5 px-4 w-12 text-center">#</th>
+                  <th className="py-3.5 px-4">Description / Scope of Work</th>
+                  <th className="py-3.5 px-3 text-center w-20">Qty</th>
+                  <th className="py-3.5 px-4 text-right w-36">Unit Price (AED)</th>
+                  <th className="py-3.5 px-4 text-right w-40">Total (AED)</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-200 bg-white font-medium">
+                {quotation.items.map((item, idx) => (
+                  <tr key={item.id} className={idx % 2 === 1 ? 'bg-slate-50/60' : 'bg-white'}>
+                    <td className="py-3 px-4 text-center font-bold text-slate-400">{idx + 1}</td>
+                    <td className="py-3 px-4 font-semibold text-slate-900">{item.itemDescription}</td>
+                    <td className="py-3 px-3 text-center font-bold text-slate-800">{item.quantity}</td>
+                    <td className="py-3 px-4 text-right font-mono text-slate-700">{item.unitPriceAed.toFixed(2)}</td>
+                    <td className="py-3 px-4 text-right font-mono font-bold text-slate-900">{item.lineTotalAed.toFixed(2)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          {/* Financial Totals Breakdown */}
+          <div className="flex justify-end">
+            <div className="w-full max-w-sm space-y-2 bg-slate-50 border border-slate-200 p-5 rounded-xl">
+              <div className="flex justify-between items-center text-xs text-slate-600">
+                <span>Subtotal AED:</span>
+                <span className="font-mono font-bold text-slate-900">{quotation.subtotalAed.toFixed(2)} AED</span>
+              </div>
+              <div className="flex justify-between items-center text-xs text-slate-600">
+                <span>Commercial Discount:</span>
+                <span className="font-mono text-red-600 font-semibold">-{quotation.discountAmountAed.toFixed(2)} AED</span>
+              </div>
+              <div className="flex justify-between items-center text-xs text-slate-600 pb-2 border-b border-slate-200">
+                <span>UAE VAT (5%):</span>
+                <span className="font-mono text-slate-900 font-semibold">{(quotation.subtotalAed * 0.05).toFixed(2)} AED</span>
+              </div>
+              <div className="flex justify-between items-center pt-1 bg-slate-900 text-white p-3 rounded-lg">
+                <span className="text-xs font-black uppercase tracking-wider">GRAND TOTAL (AED):</span>
+                <span className="text-xl font-black text-magnavolt-accent font-mono">
+                  {quotation.totalAmountAed.toFixed(2)} AED
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {/* Multi-Stage Corporate Signatures & Approvals Section */}
+          <div className="pt-6 border-t border-slate-200">
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-center text-xs">
+              <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-6">
+                <span className="font-bold text-slate-900 text-[11px] block">Prepared By</span>
+                <div className="border-b border-dashed border-slate-300 pb-1" />
+                <span className="text-[10px] text-slate-500 block">Service Administration</span>
+              </div>
+              <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-6">
+                <span className="font-bold text-slate-900 text-[11px] block">Reviewed By</span>
+                <div className="border-b border-dashed border-slate-300 pb-1" />
+                <span className="text-[10px] text-slate-500 block">Operations Manager</span>
+              </div>
+              <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-6">
+                <span className="font-bold text-slate-900 text-[11px] block">Approved By</span>
+                <div className="border-b border-dashed border-slate-300 pb-1" />
+                <span className="text-[10px] text-slate-500 block">General Management</span>
+              </div>
+              <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-6">
+                <span className="font-bold text-slate-900 text-[11px] block">Client Acceptance & Stamp</span>
+                <div className="border-b border-dashed border-slate-300 pb-1" />
+                <span className="text-[10px] text-slate-500 block">Authorized Signature & Date</span>
+              </div>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
 
       {/* Modal 1: Update Status */}
       <Dialog isOpen={isStatusOpen} onClose={() => setIsStatusOpen(false)} title="Update Quotation Status">

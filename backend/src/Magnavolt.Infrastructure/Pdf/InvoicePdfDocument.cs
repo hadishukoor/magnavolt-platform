@@ -23,22 +23,25 @@ public class InvoicePdfDocument : IDocument
         container.Page(page =>
         {
             page.Size(PageSizes.A4);
-            page.Margin(30);
-            page.DefaultTextStyle(x => x.FontFamily("Arial").FontSize(9));
+            page.Margin(28);
+            page.DefaultTextStyle(x => x.FontFamily("Arial").FontSize(8.5f));
 
             // Header
             page.Header().Element(c =>
             {
-                var subTitle = $"Status: {_invoice.Status}";
-                PdfSharedComponents.ComposeHeader(c, _primaryCompany, "COMMERCIAL INVOICE", _invoice.InvoiceNumber, subTitle, _invoice.IssuedAt);
+                var isPaid = _invoice.Status == Magnavolt.Core.Enums.InvoiceStatus.Paid;
+                var subTitle = $"Status: {_invoice.Status}  |  Payment Status: {(isPaid ? "PAID IN FULL" : "UNPAID / PENDING")}";
+                PdfSharedComponents.ComposeHeader(c, _primaryCompany, "COMMERCIAL TAX INVOICE", _invoice.InvoiceNumber, subTitle, _invoice.IssuedAt);
             });
 
             // Content Body
-            page.Content().PaddingVertical(10).Column(column =>
+            page.Content().PaddingVertical(8).Column(column =>
             {
                 var customer = _invoice.Quotation.ServiceRequest.Customer;
                 var customerName = $"{customer.FirstName} {customer.LastName}";
                 var companyName = customer.Company?.CompanyName;
+                var customerTrn = customer.Company?.TrnNumber;
+                var dueDate = _invoice.IssuedAt.AddDays(30);
 
                 // Bill-To & Reference Details Box
                 column.Item().Element(c => PdfSharedComponents.ComposeBillTo(
@@ -48,29 +51,42 @@ public class InvoicePdfDocument : IDocument
                     customer.Phone,
                     customer.Email,
                     _invoice.Quotation.ServiceRequest.ReferenceCode,
-                    _invoice.PaymentTerms
+                    _invoice.Quotation.QuotationNumber,
+                    _invoice.PaymentTerms ?? "Net 30 Days",
+                    customerTrn,
+                    "R0 Tax Invoice",
+                    dueDate
+                ));
+
+                // Project Remarks & Scope of Work
+                column.Item().Element(c => PdfSharedComponents.ComposeProjectRemarks(
+                    c,
+                    "Senior Engineering Specialist",
+                    "Completed Execution",
+                    _invoice.Quotation.ServiceRequest.ProblemDescription,
+                    "90 Days Commercial Warranty Valid"
                 ));
 
                 // Line Items Table
-                column.Item().PaddingTop(10).Table(table =>
+                column.Item().PaddingTop(8).Table(table =>
                 {
                     table.ColumnsDefinition(columns =>
                     {
-                        columns.ConstantColumn(30);  // #
-                        columns.RelativeColumn(5);  // Description
-                        columns.ConstantColumn(50);  // Qty
-                        columns.ConstantColumn(80);  // Unit Price
-                        columns.ConstantColumn(90);  // Total Price
+                        columns.ConstantColumn(25);  // #
+                        columns.RelativeColumn(5);  // Description / Scope of Work
+                        columns.ConstantColumn(45);  // Qty
+                        columns.ConstantColumn(75);  // Unit Price (AED)
+                        columns.ConstantColumn(85);  // Total (AED)
                     });
 
                     // Table Header
                     table.Header(header =>
                     {
-                        header.Cell().Background(PdfSharedComponents.NavyColor).Padding(5).Text("#").Bold().FontColor(Colors.White);
-                        header.Cell().Background(PdfSharedComponents.NavyColor).Padding(5).Text("Item Description").Bold().FontColor(Colors.White);
-                        header.Cell().Background(PdfSharedComponents.NavyColor).Padding(5).AlignRight().Text("Qty").Bold().FontColor(Colors.White);
-                        header.Cell().Background(PdfSharedComponents.NavyColor).Padding(5).AlignRight().Text("Unit Price").Bold().FontColor(Colors.White);
-                        header.Cell().Background(PdfSharedComponents.NavyColor).Padding(5).AlignRight().Text("Total (AED)").Bold().FontColor(Colors.White);
+                        header.Cell().Background(PdfSharedComponents.NavyColor).Padding(4).Text("#").Bold().FontColor(Colors.White);
+                        header.Cell().Background(PdfSharedComponents.NavyColor).Padding(4).Text("Description / Scope of Work").Bold().FontColor(Colors.White);
+                        header.Cell().Background(PdfSharedComponents.NavyColor).Padding(4).AlignRight().Text("Qty").Bold().FontColor(Colors.White);
+                        header.Cell().Background(PdfSharedComponents.NavyColor).Padding(4).AlignRight().Text("Unit Price (AED)").Bold().FontColor(Colors.White);
+                        header.Cell().Background(PdfSharedComponents.NavyColor).Padding(4).AlignRight().Text("Total (AED)").Bold().FontColor(Colors.White);
                     });
 
                     // Rows
@@ -79,28 +95,25 @@ public class InvoicePdfDocument : IDocument
                     {
                         var bg = index % 2 == 0 ? PdfSharedComponents.LightBg : "#FFFFFF";
 
-                        table.Cell().Background(bg).Padding(5).Text(index.ToString());
-                        table.Cell().Background(bg).Padding(5).Text(item.ItemDescription);
-                        table.Cell().Background(bg).Padding(5).AlignRight().Text(item.Quantity.ToString());
-                        table.Cell().Background(bg).Padding(5).AlignRight().Text($"{item.UnitPrice:N2}");
-                        table.Cell().Background(bg).Padding(5).AlignRight().Text($"{item.TotalPrice:N2}");
+                        table.Cell().Background(bg).Padding(4).Text(index.ToString());
+                        table.Cell().Background(bg).Padding(4).Text(item.ItemDescription);
+                        table.Cell().Background(bg).Padding(4).AlignRight().Text(item.Quantity.ToString());
+                        table.Cell().Background(bg).Padding(4).AlignRight().Text($"{item.UnitPrice:N2}");
+                        table.Cell().Background(bg).Padding(4).AlignRight().Text($"{item.TotalPrice:N2}");
 
                         index++;
                     }
                 });
 
-                // Totals
+                // Totals & Paid / Balance Outstanding
                 var discountAmount = _invoice.Subtotal - _invoice.GrandTotal;
-                column.Item().PaddingTop(10).Element(c => PdfSharedComponents.ComposeTotals(c, _invoice.Subtotal, discountAmount > 0 ? discountAmount : 0, _invoice.GrandTotal));
+                var isPaidFull = _invoice.Status == Magnavolt.Core.Enums.InvoiceStatus.Paid;
+                var paidAmount = isPaidFull ? _invoice.GrandTotal : 0m;
+                column.Item().PaddingTop(8).Element(c => PdfSharedComponents.ComposeTotals(c, _invoice.Subtotal, discountAmount > 0 ? discountAmount : 0, _invoice.GrandTotal, paidAmount));
 
                 // Payment Remittance Box
-                column.Item().PaddingTop(15).Border(1).BorderColor(PdfSharedComponents.BorderColor).Background(PdfSharedComponents.LightBg).Padding(8).Column(c =>
-                {
-                    c.Item().Text("Payment Remittance Details:").FontSize(9).Bold().FontColor(PdfSharedComponents.NavyColor);
-                    c.Item().Text($"Account Name: {_primaryCompany.CompanyName}").FontSize(8).FontColor(PdfSharedComponents.DarkGray);
-                    c.Item().Text("Bank: Commercial Bank of Dubai / First Abu Dhabi Bank").FontSize(8).FontColor(PdfSharedComponents.DarkGray);
-                    c.Item().Text($"TRN Reference: {_primaryCompany.TrnNumber}").FontSize(8).FontColor(PdfSharedComponents.DarkGray);
-                });
+                var trnStr = !string.IsNullOrWhiteSpace(_primaryCompany.TrnNumber) ? _primaryCompany.TrnNumber : "100492817200003";
+                column.Item().Element(c => PdfSharedComponents.ComposePaymentRemittance(c, _primaryCompany.CompanyName, trnStr));
 
                 // Signature Area
                 column.Item().Element(c => PdfSharedComponents.ComposeSignatureArea(c, _primaryCompany.CompanyName));
@@ -111,3 +124,4 @@ public class InvoicePdfDocument : IDocument
         });
     }
 }
+

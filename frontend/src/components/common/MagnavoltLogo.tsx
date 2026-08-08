@@ -66,8 +66,11 @@ export function MagnavoltLogo({
     <img
       src={logoSrc}
       alt={altText}
-      style={{ height: typeof computedHeight === 'number' ? `${computedHeight}px` : computedHeight }}
-      className={cn('object-contain select-none transition-opacity duration-200', className)}
+      style={{
+        height: typeof computedHeight === 'number' ? `${computedHeight}px` : computedHeight,
+        width: 'auto',
+      }}
+      className={cn('object-contain shrink-0 select-none transition-opacity duration-200', className)}
     />
   );
 }

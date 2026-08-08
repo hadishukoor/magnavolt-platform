@@ -26,10 +26,15 @@ export interface LowStockPartDto {
 
 export interface DashboardActivityDto {
   id: number;
-  action: string;
-  entityType: string;
-  entityId: string;
-  performedBy: string;
-  timestamp: string;
+  entityName?: string;
+  entityType?: string;
+  entityId: number | string;
+  actionText?: string;
+  action?: string;
+  performedByUsername?: string;
+  performedByRole?: string;
+  performedBy?: string;
+  createdAt?: string;
+  timestamp?: string;
   details?: string;
 }

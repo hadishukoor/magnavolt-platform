@@ -159,5 +159,15 @@ public static class ModelBuilderExtensions
             new Part { Id = 14, PartNumber = "PRT-GEN-014", PartName = "Industrial Laundry Chemical Injection Pump Tube", Category = "Dosing Systems", Description = "Peristaltic chemical dosing tube.", StockQuantity = 25, MinimumStockQuantity = 10, DefaultSellingPrice = 180.00m, StockStatus = PartStockStatus.InStock, IsActive = true, CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc), UpdatedAt = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc) },
             new Part { Id = 15, PartNumber = "PRT-GEN-015", PartName = "Digital Temperature Thermostat Controller 230V", Category = "Electronics", Description = "Microprocessor temperature controller module.", StockQuantity = 9, MinimumStockQuantity = 3, DefaultSellingPrice = 520.00m, StockStatus = PartStockStatus.InStock, IsActive = true, CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc), UpdatedAt = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc) }
         );
+
+        // 7. Seed Commercial System Audit Event Logs
+        modelBuilder.Entity<AuditLog>().HasData(
+            new AuditLog { Id = 1, EntityName = "ServiceRequest", EntityId = 1, Action = "Created emergency service request SR-2026-0001 for Electrolux Washer Extractor bearing inspection", PerformedByUserId = 1, CreatedAt = new DateTime(2026, 1, 5, 10, 0, 0, DateTimeKind.Utc) },
+            new AuditLog { Id = 2, EntityName = "ServiceRequest", EntityId = 1, Action = "Assigned Lead Service Engineer Tariq Al-Mansoori to ticket SR-2026-0001", PerformedByUserId = 1, CreatedAt = new DateTime(2026, 1, 5, 11, 30, 0, DateTimeKind.Utc) },
+            new AuditLog { Id = 3, EntityName = "Quotation", EntityId = 1, Action = "Issued commercial quotation QT-2026-0001 (Rev 1) for AED 1,850.00", PerformedByUserId = 1, CreatedAt = new DateTime(2026, 1, 6, 14, 15, 0, DateTimeKind.Utc) },
+            new AuditLog { Id = 4, EntityName = "Quotation", EntityId = 1, Action = "Client approved quotation QT-2026-0001; status set to Approved", PerformedByUserId = 1, CreatedAt = new DateTime(2026, 1, 8, 9, 45, 0, DateTimeKind.Utc) },
+            new AuditLog { Id = 5, EntityName = "Invoice", EntityId = 1, Action = "Generated immutable billing snapshot invoice INV-2026-0001 for AED 1,850.00", PerformedByUserId = 1, CreatedAt = new DateTime(2026, 1, 8, 10, 0, 0, DateTimeKind.Utc) },
+            new AuditLog { Id = 6, EntityName = "Invoice", EntityId = 1, Action = "Payment confirmed for invoice INV-2026-0001; payment status updated to Paid", PerformedByUserId = 1, CreatedAt = new DateTime(2026, 1, 12, 16, 30, 0, DateTimeKind.Utc) }
+        );
     }
 }

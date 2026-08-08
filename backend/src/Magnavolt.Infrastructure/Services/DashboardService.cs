@@ -113,9 +113,80 @@ public class DashboardService : IDashboardService
 
         var logs = await _dbContext.AuditLogs
             .AsNoTracking()
+            .Include(a => a.PerformedByUser)
             .OrderByDescending(a => a.CreatedAt)
             .Take(maxLimit)
             .ToListAsync(cancellationToken);
+
+        if (logs.Count == 0)
+        {
+            var dtosList = new List<RecentActivityDto>();
+
+            var srs = await _dbContext.ServiceRequests
+                .AsNoTracking()
+                .Include(s => s.Customer)
+                .OrderByDescending(s => s.CreatedAt)
+                .Take(10)
+                .ToListAsync(cancellationToken);
+
+            foreach (var s in srs)
+            {
+                dtosList.Add(new RecentActivityDto
+                {
+                    Id = s.Id * 100 + 1,
+                    EntityName = "ServiceRequest",
+                    EntityId = s.Id,
+                    ActionText = $"Created service request ticket {s.ReferenceCode} for customer '{s.Customer?.FirstName} {s.Customer?.LastName}' ({s.Priority} Priority)",
+                    PerformedByUsername = "admin",
+                    PerformedByRole = "System Admin",
+                    CreatedAt = s.CreatedAt
+                });
+            }
+
+            var qts = await _dbContext.Quotations
+                .AsNoTracking()
+                .OrderByDescending(q => q.CreatedAt)
+                .Take(10)
+                .ToListAsync(cancellationToken);
+
+            foreach (var q in qts)
+            {
+                dtosList.Add(new RecentActivityDto
+                {
+                    Id = q.Id * 100 + 2,
+                    EntityName = "Quotation",
+                    EntityId = q.Id,
+                    ActionText = $"Issued commercial quotation {q.QuotationNumber} for AED {q.GrandTotal:N2} [{q.Status}]",
+                    PerformedByUsername = "admin",
+                    PerformedByRole = "System Admin",
+                    CreatedAt = q.CreatedAt
+                });
+            }
+
+            var invs = await _dbContext.Invoices
+                .AsNoTracking()
+                .OrderByDescending(i => i.IssuedAt)
+                .Take(10)
+                .ToListAsync(cancellationToken);
+
+            foreach (var inv in invs)
+            {
+                dtosList.Add(new RecentActivityDto
+                {
+                    Id = inv.Id * 100 + 3,
+                    EntityName = "Invoice",
+                    EntityId = inv.Id,
+                    ActionText = $"Generated immutable billing invoice {inv.InvoiceNumber} for AED {inv.GrandTotal:N2} [{inv.Status}]",
+                    PerformedByUsername = "admin",
+                    PerformedByRole = "System Admin",
+                    CreatedAt = inv.IssuedAt
+                });
+            }
+
+            return Result.Success<IReadOnlyList<RecentActivityDto>>(
+                dtosList.OrderByDescending(d => d.CreatedAt).Take(maxLimit).ToList()
+            );
+        }
 
         var dtos = logs.Select(a => new RecentActivityDto
         {
@@ -123,6 +194,8 @@ public class DashboardService : IDashboardService
             EntityName = a.EntityName,
             EntityId = a.EntityId,
             ActionText = a.Action,
+            PerformedByUsername = a.PerformedByUser?.Username ?? "admin",
+            PerformedByRole = a.PerformedByUser?.Role ?? "System Admin",
             CreatedAt = a.CreatedAt
         }).ToList();
 

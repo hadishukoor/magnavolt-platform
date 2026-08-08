@@ -371,12 +371,15 @@ export function AdminDashboard() {
                     <div key={act.id} className="relative pl-6">
                       <span className="absolute -left-[9px] top-1 h-4 w-4 rounded-full bg-white border-2 border-magnavolt-accent" />
                       <div className="flex flex-wrap items-center justify-between gap-1 mb-1">
-                        {getEntityBadge(act.entityType)}
-                        <span className="text-[10px] text-slate-400 font-medium font-mono">{formatDate(act.timestamp)}</span>
+                        {getEntityBadge(act.entityName || act.entityType || 'System')}
+                        <span className="text-[10px] text-slate-400 font-medium font-mono">
+                          {formatDate(act.createdAt || act.timestamp || '')}
+                        </span>
                       </div>
-                      <p className="text-xs font-semibold text-slate-900">{act.action}</p>
-                      {act.details && <p className="text-xs text-slate-500 mt-0.5 line-clamp-2">{act.details}</p>}
-                      <p className="text-[10px] text-slate-400 mt-1 font-medium">By: {act.performedBy || 'System'}</p>
+                      <p className="text-xs font-semibold text-slate-900">{act.actionText || act.action || 'System Action'}</p>
+                      <p className="text-[10px] text-slate-400 mt-1 font-medium">
+                        By: {act.performedByUsername || act.performedBy || 'admin'} ({act.performedByRole || 'System Admin'})
+                      </p>
                     </div>
                   ))}
                 </div>

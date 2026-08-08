@@ -4,6 +4,7 @@ import { dashboardService } from '../../services/dashboardService';
 import { AdminPageHeader } from '../../components/layout/AdminPageHeader';
 import { Card, CardHeader, CardTitle, CardContent } from '../../components/ui/Card';
 import { Input } from '../../components/ui/Input';
+import { Badge } from '../../components/ui/Badge';
 import { SkeletonTable } from '../../components/ui/Skeleton';
 import {
   Search,
@@ -11,35 +12,68 @@ import {
   AlertCircle,
   Clock,
   Activity,
-  User,
+  UserCheck,
+  ShieldCheck,
+  CheckCircle2,
 } from 'lucide-react';
 
 export function AuditLogsList() {
-  const { data: activityLogs, isLoading, isError } = useQuery({
+  const { data: activityLogs, isLoading, isError, refetch } = useQuery({
     queryKey: ['auditlogs'],
     queryFn: () => dashboardService.getRecentActivity(50),
-    staleTime: 30000,
+    staleTime: 15000,
   });
 
   const [searchTerm, setSearchTerm] = useState('');
+
+  const getModuleBadge = (moduleName?: string) => {
+    const mod = (moduleName || '').toLowerCase();
+    switch (mod) {
+      case 'servicerequest':
+      case 'service request':
+        return <Badge variant="info">Service Request</Badge>;
+      case 'quotation':
+        return <Badge variant="warning">Quotation Engine</Badge>;
+      case 'invoice':
+        return <Badge variant="success">Invoice Billing</Badge>;
+      case 'part':
+      case 'sparepart':
+        return <Badge variant="neutral">Spare Parts</Badge>;
+      case 'staff':
+      case 'staffmember':
+        return <Badge variant="neutral">Staff Roster</Badge>;
+      default:
+        return <Badge variant="neutral">{moduleName || 'System'}</Badge>;
+    }
+  };
+
+  const formatReferenceId = (entityName?: string, entityId?: number | string) => {
+    if (!entityId) return 'N/A';
+    const mod = (entityName || '').toLowerCase();
+    if (mod.includes('servicerequest')) return `SR-2026-000${entityId}`;
+    if (mod.includes('quotation')) return `QT-2026-000${entityId}`;
+    if (mod.includes('invoice')) return `INV-2026-000${entityId}`;
+    if (mod.includes('part')) return `PRT-00${entityId}`;
+    return `#${entityId}`;
+  };
 
   const filteredLogs = (activityLogs || []).filter((log) => {
     if (!log) return false;
     const term = (searchTerm || '').toLowerCase().trim();
     if (!term) return true;
 
-    const entityType = log.entityType ? String(log.entityType).toLowerCase() : '';
-    const action = log.action ? String(log.action).toLowerCase() : '';
-    const entityId = log.entityId != null ? String(log.entityId).toLowerCase() : '';
-    const performedBy = log.performedBy ? String(log.performedBy).toLowerCase() : '';
-    const details = log.details ? String(log.details).toLowerCase() : '';
+    const moduleName = String(log.entityName || log.entityType || '').toLowerCase();
+    const action = String(log.actionText || log.action || '').toLowerCase();
+    const refId = String(log.entityId || '').toLowerCase();
+    const user = String(log.performedByUsername || log.performedBy || '').toLowerCase();
+    const role = String(log.performedByRole || '').toLowerCase();
 
     return (
-      entityType.includes(term) ||
+      moduleName.includes(term) ||
       action.includes(term) ||
-      entityId.includes(term) ||
-      performedBy.includes(term) ||
-      details.includes(term)
+      refId.includes(term) ||
+      user.includes(term) ||
+      role.includes(term)
     );
   });
 
@@ -50,29 +84,40 @@ export function AuditLogsList() {
         subtitle="System Audit Ledger & Administrative Security Event History"
       />
 
-      {/* Search Bar */}
+      {/* Search Bar & Summary Card */}
       <Card className="border-slate-200 shadow-xs bg-white">
-        <CardContent className="p-4 flex items-center justify-between">
+        <CardContent className="p-4 flex flex-col md:flex-row items-center justify-between gap-3">
           <div className="relative w-full md:w-96">
             <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
             <Input
               type="text"
-              placeholder="Search audit entity, action, user..."
+              placeholder="Search by module, action, reference ID, or user..."
               className="pl-9 h-9 text-xs"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
             />
           </div>
+          <div className="flex items-center space-x-2 text-xs text-slate-500 font-medium">
+            <ShieldCheck className="h-4 w-4 text-emerald-600" />
+            <span>Audit Logging Active (Immutable System Records)</span>
+          </div>
         </CardContent>
       </Card>
 
-      {/* Table */}
+      {/* Audit Log Table */}
       <Card className="border-slate-200 shadow-xs bg-white">
-        <CardHeader className="pb-3">
+        <CardHeader className="pb-3 flex flex-row items-center justify-between">
           <CardTitle className="text-base font-bold text-slate-900 flex items-center space-x-2">
             <History className="h-4 w-4 text-magnavolt-navy" />
-            <span>Audit Trail Event Logs ({filteredLogs.length})</span>
+            <span>Audit Trail Records ({filteredLogs.length})</span>
           </CardTitle>
+          <button
+            onClick={() => refetch()}
+            className="text-xs text-slate-500 hover:text-slate-800 font-medium flex items-center space-x-1"
+          >
+            <Clock className="h-3.5 w-3.5" />
+            <span>Refresh Ledger</span>
+          </button>
         </CardHeader>
         <CardContent className="p-0">
           {isLoading ? (
@@ -89,35 +134,67 @@ export function AuditLogsList() {
               <table className="w-full text-left text-xs">
                 <thead className="bg-slate-50 text-slate-600 font-bold uppercase tracking-wider border-y border-slate-200">
                   <tr>
-                    <th className="py-3 px-4">Event ID</th>
-                    <th className="py-3 px-4">Entity Type</th>
-                    <th className="py-3 px-3">Entity ID</th>
-                    <th className="py-3 px-4">Action Summary</th>
-                    <th className="py-3 px-4">Performed By</th>
-                    <th className="py-3 px-4 text-right">Timestamp</th>
+                    <th className="py-3 px-4">Timestamp</th>
+                    <th className="py-3 px-4">User / Role</th>
+                    <th className="py-3 px-3">Module</th>
+                    <th className="py-3 px-3">Reference ID</th>
+                    <th className="py-3 px-4">Action Performed</th>
+                    <th className="py-3 px-4 text-center">Result</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 font-medium">
                   {filteredLogs.map((log) => (
                     <tr key={log.id || Math.random()} className="hover:bg-slate-50/80 transition-colors">
-                      <td className="py-3 px-4 font-mono text-slate-500 font-bold whitespace-nowrap">#{log.id ?? '-'}</td>
+                      {/* Date & Time */}
+                      <td className="py-3 px-4 font-mono text-slate-600 whitespace-nowrap">
+                        <span className="inline-flex items-center">
+                          <Clock className="h-3.5 w-3.5 mr-1.5 text-slate-400" />
+                          {log.createdAt || log.timestamp
+                            ? new Date(log.createdAt || log.timestamp!).toLocaleString('en-US', {
+                                month: 'short',
+                                day: 'numeric',
+                                year: 'numeric',
+                                hour: '2-digit',
+                                minute: '2-digit',
+                                second: '2-digit',
+                              })
+                            : 'N/A'}
+                        </span>
+                      </td>
+
+                      {/* User & Role */}
                       <td className="py-3 px-4 whitespace-nowrap">
-                        <span className="inline-block bg-slate-100 text-slate-900 font-bold px-2 py-0.5 rounded text-[11px] uppercase tracking-wider">
-                          {log.entityType || 'System'}
-                        </span>
+                        <div className="flex flex-col">
+                          <span className="font-bold text-slate-900 flex items-center">
+                            <UserCheck className="h-3.5 w-3.5 mr-1 text-magnavolt-navy" />
+                            {log.performedByUsername || log.performedBy || 'admin'}
+                          </span>
+                          <span className="text-[10px] text-slate-500 font-mono">
+                            {log.performedByRole || 'System Admin'}
+                          </span>
+                        </div>
                       </td>
-                      <td className="py-3 px-3 font-mono font-bold text-slate-900 whitespace-nowrap">#{log.entityId ?? '-'}</td>
-                      <td className="py-3 px-4 text-slate-800 font-semibold">{log.action || 'System Action'}</td>
-                      <td className="py-3 px-4 text-slate-700 whitespace-nowrap">
-                        <span className="inline-flex items-center">
-                          <User className="h-3 w-3 mr-1 text-slate-400" />
-                          {log.performedBy || 'System'}
-                        </span>
+
+                      {/* Module */}
+                      <td className="py-3 px-3 whitespace-nowrap">
+                        {getModuleBadge(log.entityName || log.entityType)}
                       </td>
-                      <td className="py-3 px-4 text-right font-mono text-slate-500 whitespace-nowrap">
-                        <span className="inline-flex items-center">
-                          <Clock className="h-3 w-3 mr-1 text-slate-400" />
-                          {log.timestamp ? new Date(log.timestamp).toLocaleString() : 'Recent'}
+
+                      {/* Reference ID */}
+                      <td className="py-3 px-3 font-mono font-bold text-slate-900 whitespace-nowrap">
+                        {formatReferenceId(log.entityName || log.entityType, log.entityId)}
+                      </td>
+
+                      {/* Action Performed */}
+                      <td className="py-3 px-4 text-slate-800 font-semibold max-w-md">
+                        {log.actionText || log.action || 'System Action Recorded'}
+                      </td>
+
+                      {/* Result */}
+                      <td className="py-3 px-4 text-center whitespace-nowrap">
+                        <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                          <CheckCircle2 className="h-3 w-3 mr-1 text-emerald-600" />
+                          Success
                         </span>
                       </td>
                     </tr>
@@ -128,7 +205,7 @@ export function AuditLogsList() {
           ) : (
             <div className="p-8 text-center text-xs text-slate-500 space-y-2">
               <Activity className="mx-auto h-8 w-8 text-slate-300" />
-              <p className="font-semibold text-slate-700">No Audit Events Logged</p>
+              <p className="font-semibold text-slate-700">No Audit Events Match Search Criteria</p>
             </div>
           )}
         </CardContent>

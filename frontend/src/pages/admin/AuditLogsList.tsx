@@ -88,16 +88,16 @@ export function AuditLogsList() {
       <Card className="border-slate-200 shadow-xs bg-white">
         <CardContent className="p-4 flex flex-col md:flex-row items-center justify-between gap-3">
           <div className="relative w-full md:w-96">
-            <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+            <Search className="absolute left-3.5 top-3 h-4 w-4 text-slate-400" />
             <Input
               type="text"
               placeholder="Search by module, action, reference ID, or user..."
-              className="pl-9 h-9 text-xs"
+              className="pl-9 h-10 text-sm"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
             />
           </div>
-          <div className="flex items-center space-x-2 text-xs text-slate-500 font-medium">
+          <div className="flex items-center space-x-2 text-xs text-slate-500 font-semibold uppercase tracking-wider">
             <ShieldCheck className="h-4 w-4 text-emerald-600" />
             <span>Audit Logging Active (Immutable System Records)</span>
           </div>

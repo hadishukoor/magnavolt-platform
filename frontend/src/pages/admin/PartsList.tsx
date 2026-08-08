@@ -176,21 +176,21 @@ export function PartsList() {
         title="Spare Parts Inventory Catalog"
         subtitle="Commercial Laundry Machinery OEM Spare Parts & Stock Thresholds Ledger"
         action={
-          <Button onClick={() => setIsCreateOpen(true)} className="bg-magnavolt-accent hover:bg-amber-600 text-white">
+          <Button onClick={() => setIsCreateOpen(true)} variant="accent" size="sm">
             <Plus className="h-4 w-4 mr-1.5" /> Catalog New Part
           </Button>
         }
       />
 
       {/* Filter Bar */}
-      <Card className="border-slate-200 shadow-xs bg-white">
+      <Card className="border-slate-200/90 shadow-xs bg-white">
         <CardContent className="p-4 flex flex-col md:flex-row items-center justify-between gap-4">
           <div className="relative w-full md:w-80">
-            <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+            <Search className="absolute left-3.5 top-3 h-4 w-4 text-slate-400" />
             <Input
               type="text"
               placeholder="Search part #, name, description..."
-              className="pl-9 h-9 text-xs"
+              className="pl-9 h-10 text-sm"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
             />
@@ -198,11 +198,11 @@ export function PartsList() {
 
           <div className="flex items-center space-x-3 w-full md:w-auto">
             <Filter className="h-4 w-4 text-slate-400" />
-            <span className="text-xs font-semibold text-slate-600">Category Filter:</span>
+            <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">Category Filter:</span>
             <select
               value={categoryFilter}
               onChange={(e) => setCategoryFilter(e.target.value)}
-              className="h-9 px-3 rounded-lg border border-slate-200 bg-white text-xs text-slate-700 font-medium focus:ring-2 focus:ring-slate-900"
+              className="h-10 px-3 rounded-lg border border-slate-300 bg-white text-xs text-slate-700 font-semibold focus:ring-2 focus:ring-slate-900 focus:outline-none"
             >
               <option value="ALL">All Categories</option>
               {categories.map((c) => (

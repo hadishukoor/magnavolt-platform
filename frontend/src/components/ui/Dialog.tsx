@@ -13,18 +13,20 @@ export function Dialog({ isOpen, onClose, title, description, children }: Dialog
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 animate-in fade-in duration-200">
-      <div className="relative w-full max-w-lg rounded-lg bg-card p-6 shadow-lg border border-border">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4 animate-in fade-in duration-200">
+      <div className="relative w-full max-w-lg rounded-xl bg-white p-6 shadow-xl border border-slate-200/90">
         <button
           onClick={onClose}
-          className="absolute right-4 top-4 rounded-sm opacity-70 transition-opacity hover:opacity-100 focus:outline-none"
+          className="absolute right-4 top-4 rounded-lg p-1 text-slate-400 opacity-80 transition-all hover:bg-slate-100 hover:text-slate-700 hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-slate-900"
+          aria-label="Close dialog"
         >
           <X className="h-4 w-4" />
         </button>
-        <h2 className="text-lg font-semibold leading-none tracking-tight mb-2">{title}</h2>
-        {description && <p className="text-sm text-muted-foreground mb-4">{description}</p>}
+        <h2 className="text-lg font-bold text-slate-900 leading-tight tracking-tight mb-1">{title}</h2>
+        {description && <p className="text-sm text-slate-500 mb-4">{description}</p>}
         <div className="mt-4">{children}</div>
       </div>
     </div>
   );
 }
+

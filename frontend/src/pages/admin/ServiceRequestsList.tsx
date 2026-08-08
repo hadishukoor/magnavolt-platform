@@ -138,7 +138,6 @@ export function ServiceRequestsList() {
           <Button
             size="sm"
             onClick={() => setIsCreateOpen(true)}
-            className="text-xs bg-magnavolt-navy hover:bg-slate-800 text-white"
           >
             <Plus className="h-4 w-4 mr-1.5" /> Log Service Request
           </Button>
@@ -146,14 +145,14 @@ export function ServiceRequestsList() {
       />
 
       {/* Filters & Search Control Bar */}
-      <Card className="border-slate-200 shadow-xs bg-white">
+      <Card className="border-slate-200/90 shadow-xs bg-white">
         <CardContent className="p-4 flex flex-col md:flex-row items-center justify-between gap-4">
           <div className="relative w-full md:w-80">
-            <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+            <Search className="absolute left-3.5 top-3 h-4 w-4 text-slate-400" />
             <Input
               type="text"
               placeholder="Search ref code, customer, company..."
-              className="pl-9 h-9 text-xs"
+              className="pl-9 h-10 text-sm"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
             />
@@ -162,11 +161,11 @@ export function ServiceRequestsList() {
           <div className="flex flex-wrap items-center gap-3 w-full md:w-auto">
             <div className="flex items-center space-x-2">
               <Filter className="h-4 w-4 text-slate-400" />
-              <span className="text-xs font-semibold text-slate-600">Status:</span>
+              <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">Status:</span>
               <select
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value)}
-                className="h-9 px-3 rounded-lg border border-slate-200 bg-white text-xs text-slate-700 font-medium focus:outline-none focus:ring-2 focus:ring-slate-900"
+                className="h-10 px-3 rounded-lg border border-slate-300 bg-white text-xs text-slate-700 font-semibold focus:outline-none focus:ring-2 focus:ring-slate-900"
               >
                 <option value="ALL">All Statuses</option>
                 <option value="Pending">Pending</option>
@@ -181,11 +180,11 @@ export function ServiceRequestsList() {
             </div>
 
             <div className="flex items-center space-x-2">
-              <span className="text-xs font-semibold text-slate-600">Priority:</span>
+              <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">Priority:</span>
               <select
                 value={priorityFilter}
                 onChange={(e) => setPriorityFilter(e.target.value)}
-                className="h-9 px-3 rounded-lg border border-slate-200 bg-white text-xs text-slate-700 font-medium focus:outline-none focus:ring-2 focus:ring-slate-900"
+                className="h-10 px-3 rounded-lg border border-slate-300 bg-white text-xs text-slate-700 font-semibold focus:outline-none focus:ring-2 focus:ring-slate-900"
               >
                 <option value="ALL">All Priorities</option>
                 <option value="Low">Low</option>

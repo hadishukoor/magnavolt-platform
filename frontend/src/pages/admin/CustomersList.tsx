@@ -74,14 +74,14 @@ export function CustomersList() {
       />
 
       {/* Search Bar */}
-      <Card className="border-slate-200 shadow-xs bg-white">
+      <Card className="border-slate-200/90 shadow-xs bg-white">
         <CardContent className="p-4 flex items-center justify-between">
           <div className="relative w-full md:w-96">
-            <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+            <Search className="absolute left-3.5 top-3 h-4 w-4 text-slate-400" />
             <Input
               type="text"
               placeholder="Search customer name, phone, company..."
-              className="pl-9 h-9 text-xs"
+              className="pl-9 h-10 text-sm"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
             />

@@ -124,21 +124,21 @@ export function StaffList() {
         title="Engineering Staff Roster & Technician Directory"
         subtitle="On-Site Field Engineers, Workshop Specialists & Dispatch Roster"
         action={
-          <Button onClick={() => setIsCreateOpen(true)} className="bg-magnavolt-accent hover:bg-amber-600 text-white">
+          <Button onClick={() => setIsCreateOpen(true)} variant="accent" size="sm">
             <Plus className="h-4 w-4 mr-1.5" /> Register Staff Engineer
           </Button>
         }
       />
 
       {/* Search Bar */}
-      <Card className="border-slate-200 shadow-xs bg-white">
+      <Card className="border-slate-200/90 shadow-xs bg-white">
         <CardContent className="p-4 flex items-center justify-between">
           <div className="relative w-full md:w-96">
-            <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+            <Search className="absolute left-3.5 top-3 h-4 w-4 text-slate-400" />
             <Input
               type="text"
               placeholder="Search engineer name, phone, expertise..."
-              className="pl-9 h-9 text-xs"
+              className="pl-9 h-10 text-sm"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
             />

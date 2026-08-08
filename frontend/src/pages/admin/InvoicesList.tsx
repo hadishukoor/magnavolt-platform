@@ -129,14 +129,14 @@ export function InvoicesList() {
       />
 
       {/* Filter Bar */}
-      <Card className="border-slate-200 shadow-xs bg-white">
+      <Card className="border-slate-200/90 shadow-xs bg-white">
         <CardContent className="p-4 flex flex-col md:flex-row items-center justify-between gap-4">
           <div className="relative w-full md:w-80">
-            <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+            <Search className="absolute left-3.5 top-3 h-4 w-4 text-slate-400" />
             <Input
               type="text"
               placeholder="Search invoice #, quotation #, customer..."
-              className="pl-9 h-9 text-xs"
+              className="pl-9 h-10 text-sm"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
             />
@@ -144,15 +144,16 @@ export function InvoicesList() {
 
           <div className="flex items-center space-x-3 w-full md:w-auto">
             <Filter className="h-4 w-4 text-slate-400" />
-            <span className="text-xs font-semibold text-slate-600">Payment Status:</span>
+            <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">Status:</span>
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
-              className="h-9 px-3 rounded-lg border border-slate-200 bg-white text-xs text-slate-700 font-medium focus:ring-2 focus:ring-slate-900"
+              className="h-10 px-3 rounded-lg border border-slate-300 bg-white text-xs text-slate-700 font-semibold focus:ring-2 focus:ring-slate-900 focus:outline-none"
             >
               <option value="ALL">All Statuses</option>
-              <option value="Unpaid">Unpaid</option>
+              <option value="Issued">Issued</option>
               <option value="Paid">Paid</option>
+              <option value="PartiallyPaid">Partially Paid</option>
               <option value="Overdue">Overdue</option>
               <option value="Cancelled">Cancelled</option>
             </select>

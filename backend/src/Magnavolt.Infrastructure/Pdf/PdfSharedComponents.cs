@@ -223,10 +223,14 @@ public static class PdfSharedComponents
 
     public static void ComposePaymentRemittance(IContainer container, string companyName, string trn)
     {
+        var accountName = !string.IsNullOrWhiteSpace(companyName) && companyName.Contains("MAGNAVOLT")
+            ? companyName
+            : "MAGNAVOLT TECHNICAL SERVICES L.L.C - S.P.C";
+
         container.PaddingTop(8).Border(1).BorderColor(BorderColor).Background(LightBg).Padding(8).Column(c =>
         {
             c.Item().Text("BANK PAYMENT REMITTANCE DETAILS (UAE)").FontSize(8.5f).Bold().FontColor(NavyColor);
-            c.Item().Text($"Account Name: {companyName}").FontSize(8).SemiBold().FontColor(DarkGray);
+            c.Item().Text($"Account Name: {accountName}").FontSize(8).SemiBold().FontColor(DarkGray);
             c.Item().Text("Bank Name: Commercial Bank of Dubai (CBD) / First Abu Dhabi Bank (FAB)").FontSize(8).FontColor(DarkGray);
             c.Item().Text("IBAN: AE48 0260 0000 1234 5678 901  |  SWIFT / BIC Code: CBDUAE2X").FontSize(8).FontColor(DarkGray);
             c.Item().Text($"Currency: AED (Dirhams)  |  Corporate TRN: {trn}").FontSize(8).FontColor(MutedGray);

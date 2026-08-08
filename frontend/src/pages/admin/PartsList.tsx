@@ -217,11 +217,10 @@ export function PartsList() {
 
       {/* Table */}
       <Card className="border-slate-200 shadow-xs bg-white">
-        <CardHeader className="flex flex-row items-center justify-between pb-3">
+        <CardHeader className="pb-3">
           <CardTitle className="text-base font-bold text-slate-900">
             Inventory Parts Ledger ({filteredParts.length})
           </CardTitle>
-          <Badge variant="neutral">OEM Stock Ledger</Badge>
         </CardHeader>
         <CardContent className="p-0">
           {isLoading ? (
@@ -251,24 +250,24 @@ export function PartsList() {
                 <tbody className="divide-y divide-slate-100 font-medium">
                   {filteredParts.map((p) => (
                     <tr key={p.id} className="hover:bg-slate-50/80 transition-colors">
-                      <td className="py-3 px-4 font-mono font-bold text-slate-900">{p.partNumber}</td>
+                      <td className="py-3 px-4 font-mono font-bold text-slate-900 whitespace-nowrap">{p.partNumber}</td>
                       <td className="py-3 px-4">
                         <div className="flex flex-col">
                           <span className="font-semibold text-slate-900">{p.partName}</span>
                           {p.description && <span className="text-[11px] text-slate-500 truncate max-w-xs">{p.description}</span>}
                         </div>
                       </td>
-                      <td className="py-3 px-3">
+                      <td className="py-3 px-3 whitespace-nowrap">
                         <span className="inline-block bg-slate-100 text-slate-800 font-semibold px-2 py-0.5 rounded text-[11px]">
                           {p.category}
                         </span>
                       </td>
-                      <td className="py-3 px-3 text-center font-bold font-mono text-sm">{p.stockQuantity}</td>
-                      <td className="py-3 px-3 text-center font-mono text-slate-500">{p.minimumStockQuantity}</td>
-                      <td className="py-3 px-4 text-right font-mono font-bold text-slate-900">
+                      <td className="py-3 px-3 text-center font-bold font-mono text-sm whitespace-nowrap">{p.stockQuantity}</td>
+                      <td className="py-3 px-3 text-center font-mono text-slate-500 whitespace-nowrap">{p.minimumStockQuantity}</td>
+                      <td className="py-3 px-4 text-right font-mono font-bold text-slate-900 whitespace-nowrap">
                         {p.defaultSellingPriceAed.toFixed(2)} AED
                       </td>
-                      <td className="py-3 px-4 text-center">{getStockStatusBadge(p)}</td>
+                      <td className="py-3 px-4 text-center whitespace-nowrap">{getStockStatusBadge(p)}</td>
                       <td className="py-3 px-4 text-right space-x-1">
                         <Button
                           size="sm"

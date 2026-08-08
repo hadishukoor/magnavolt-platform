@@ -89,11 +89,10 @@ export function CustomersList() {
 
       {/* Table */}
       <Card className="border-slate-200 shadow-xs bg-white">
-        <CardHeader className="flex flex-row items-center justify-between pb-3">
+        <CardHeader className="pb-3">
           <CardTitle className="text-base font-bold text-slate-900">
             Customer Directory Ledger ({filteredCustomers.length})
           </CardTitle>
-          <Badge variant="neutral">Commercial Clients</Badge>
         </CardHeader>
         <CardContent className="p-0">
           {isLoading ? (
@@ -120,8 +119,8 @@ export function CustomersList() {
                 <tbody className="divide-y divide-slate-100 font-medium">
                   {filteredCustomers.map((c) => (
                     <tr key={c.id} className="hover:bg-slate-50/80 transition-colors">
-                      <td className="py-3 px-4 font-bold text-slate-900">{c.name}</td>
-                      <td className="py-3 px-4 font-mono text-slate-700">
+                      <td className="py-3 px-4 font-bold text-slate-900 whitespace-nowrap">{c.name}</td>
+                      <td className="py-3 px-4 font-mono text-slate-700 whitespace-nowrap">
                         <span className="inline-flex items-center">
                           <Phone className="h-3 w-3 mr-1 text-slate-400" />
                           {c.phone}

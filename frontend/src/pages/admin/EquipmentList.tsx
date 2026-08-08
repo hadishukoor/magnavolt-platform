@@ -96,11 +96,10 @@ export function EquipmentList() {
 
       {/* Table */}
       <Card className="border-slate-200 shadow-xs bg-white">
-        <CardHeader className="flex flex-row items-center justify-between pb-3">
+        <CardHeader className="pb-3">
           <CardTitle className="text-base font-bold text-slate-900">
             Machinery Fleet Ledger ({filteredEquipment.length})
           </CardTitle>
-          <Badge variant="neutral">Industrial Fleet</Badge>
         </CardHeader>
         <CardContent className="p-0">
           {isLoading ? (
@@ -128,13 +127,13 @@ export function EquipmentList() {
                 <tbody className="divide-y divide-slate-100 font-medium">
                   {filteredEquipment.map((eq) => (
                     <tr key={eq.id} className="hover:bg-slate-50/80 transition-colors">
-                      <td className="py-3 px-4 font-bold text-slate-900 flex items-center">
+                      <td className="py-3 px-4 font-bold text-slate-900 flex items-center whitespace-nowrap">
                         <Cog className="h-4 w-4 mr-2 text-magnavolt-accent" />
                         {eq.equipmentName}
                       </td>
-                      <td className="py-3 px-4 font-semibold text-slate-800">{eq.brand}</td>
-                      <td className="py-3 px-3 font-mono text-slate-600">{eq.modelNumber}</td>
-                      <td className="py-3 px-4 font-mono font-bold text-slate-900">{eq.serialNumber}</td>
+                      <td className="py-3 px-4 font-semibold text-slate-800 whitespace-nowrap">{eq.brand}</td>
+                      <td className="py-3 px-3 font-mono text-slate-600 whitespace-nowrap">{eq.modelNumber}</td>
+                      <td className="py-3 px-4 font-mono font-bold text-slate-900 whitespace-nowrap">{eq.serialNumber}</td>
                       <td className="py-3 px-4">
                         <div className="flex flex-col">
                           <span className="font-semibold text-slate-900">{eq.customerName}</span>

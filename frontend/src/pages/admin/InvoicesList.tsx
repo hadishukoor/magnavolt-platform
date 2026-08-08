@@ -162,11 +162,10 @@ export function InvoicesList() {
 
       {/* Table */}
       <Card className="border-slate-200 shadow-xs bg-white">
-        <CardHeader className="flex flex-row items-center justify-between pb-3">
+        <CardHeader className="pb-3">
           <CardTitle className="text-base font-bold text-slate-900">
             Invoices Ledger ({filteredInvoices.length})
           </CardTitle>
-          <Badge variant="neutral">Financial Snapshot</Badge>
         </CardHeader>
         <CardContent className="p-0">
           {isLoading ? (
@@ -195,8 +194,8 @@ export function InvoicesList() {
                 <tbody className="divide-y divide-slate-100 font-medium">
                   {filteredInvoices.map((inv) => (
                     <tr key={inv.id} className="hover:bg-slate-50/80 transition-colors">
-                      <td className="py-3 px-4 font-mono font-bold text-slate-900">{inv.invoiceNumber}</td>
-                      <td className="py-3 px-3 font-mono text-slate-500">{inv.quotationNumber}</td>
+                      <td className="py-3 px-4 font-mono font-bold text-slate-900 whitespace-nowrap">{inv.invoiceNumber}</td>
+                      <td className="py-3 px-3 font-mono text-slate-500 whitespace-nowrap">{inv.quotationNumber}</td>
                       <td className="py-3 px-4">
                         <div className="flex flex-col">
                           <span className="font-semibold text-slate-900">{inv.customerName}</span>
@@ -208,11 +207,11 @@ export function InvoicesList() {
                           )}
                         </div>
                       </td>
-                      <td className="py-3 px-4 text-right font-black text-slate-900 text-sm">
+                      <td className="py-3 px-4 text-right font-black text-slate-900 text-sm font-mono whitespace-nowrap">
                         {inv.totalAmountAed.toLocaleString('en-US', { minimumFractionDigits: 2 })} AED
                       </td>
-                      <td className="py-3 px-3 text-center">{getStatusBadge(inv.status)}</td>
-                      <td className="py-3 px-4 text-slate-600 font-mono">
+                      <td className="py-3 px-3 text-center whitespace-nowrap">{getStatusBadge(inv.status)}</td>
+                      <td className="py-3 px-4 text-slate-600 font-mono whitespace-nowrap">
                         {new Date(inv.issuedAt).toLocaleDateString()}
                       </td>
                       <td className="py-3 px-4 text-right space-x-1">

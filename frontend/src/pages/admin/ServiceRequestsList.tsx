@@ -240,7 +240,7 @@ export function ServiceRequestsList() {
                 <tbody className="divide-y divide-slate-100 font-medium">
                   {filteredRequests.map((req) => (
                     <tr key={req.id} className="hover:bg-slate-50/80 transition-colors">
-                      <td className="py-3 px-4 font-mono font-bold text-slate-900">{req.referenceCode}</td>
+                      <td className="py-3 px-4 font-mono font-bold text-slate-900 whitespace-nowrap">{req.referenceCode}</td>
                       <td className="py-3 px-4">
                         <div className="flex flex-col">
                           <span className="font-semibold text-slate-900">{req.customerName}</span>
@@ -253,19 +253,19 @@ export function ServiceRequestsList() {
                         </div>
                       </td>
                       <td className="py-3 px-4 text-slate-700 max-w-xs truncate">{req.problemDescription}</td>
-                      <td className="py-3 px-3 text-center">{getPriorityBadge(req.priority)}</td>
-                      <td className="py-3 px-3 text-center">{getStatusBadge(req.status)}</td>
+                      <td className="py-3 px-3 text-center whitespace-nowrap">{getPriorityBadge(req.priority)}</td>
+                      <td className="py-3 px-3 text-center whitespace-nowrap">{getStatusBadge(req.status)}</td>
                       <td className="py-3 px-4 text-slate-700">
                         {req.assignedStaffName ? (
-                          <div className="flex items-center space-x-1.5 text-slate-900 font-semibold">
+                          <div className="flex items-center space-x-1.5 text-slate-900 font-semibold whitespace-nowrap">
                             <User className="h-3.5 w-3.5 text-magnavolt-navy" />
                             <span>{req.assignedStaffName}</span>
                           </div>
                         ) : (
-                          <span className="text-slate-400 italic">Unassigned</span>
+                          <span className="text-slate-400 italic whitespace-nowrap">Unassigned</span>
                         )}
                       </td>
-                      <td className="py-3 px-4 text-right space-x-1">
+                      <td className="py-3 px-4 text-right space-x-1 whitespace-nowrap">
                         <Link to={`/admin/servicerequests/${req.id}`}>
                           <Button size="sm" variant="ghost" className="h-8 px-2 text-slate-600 hover:text-slate-900">
                             <Eye className="h-3.5 w-3.5 mr-1" /> View

@@ -91,17 +91,10 @@ export function AdminSidebar() {
           })}
         </div>
 
-        {/* Sidebar Footer System Status */}
+        {/* Sidebar Footer */}
         {sidebarOpen && (
-          <div className="p-4 border-t border-slate-800 text-[10px] text-slate-400 space-y-1 bg-slate-950/50">
-            <div className="flex justify-between items-center">
-              <span>Backend Status:</span>
-              <span className="text-emerald-400 font-semibold">Online (v1.0)</span>
-            </div>
-            <div className="flex justify-between items-center">
-              <span>Frontend Baseline:</span>
-              <span className="text-magnavolt-accent font-semibold">v1.5-commercial-erp</span>
-            </div>
+          <div className="p-3 border-t border-slate-800 text-[10px] text-slate-400 text-center bg-slate-950/50">
+            MAGNAVOLT Technical Services
           </div>
         )}
       </aside>

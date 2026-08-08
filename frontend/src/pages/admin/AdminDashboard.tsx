@@ -1,9 +1,10 @@
-import { useQueryClient } from '@tanstack/react-query';
+import { useQueryClient, useQuery } from '@tanstack/react-query';
 import {
   useDashboardSummary,
   useLowStockParts,
   useRecentActivity,
 } from '../../features/dashboard/hooks/useDashboardData';
+import { staffService } from '../../services/staffService';
 import { AdminPageHeader } from '../../components/layout/AdminPageHeader';
 import { Card, CardHeader, CardTitle, CardContent } from '../../components/ui/Card';
 import { Badge } from '../../components/ui/Badge';
@@ -29,11 +30,16 @@ export function AdminDashboard() {
   const summaryQuery = useDashboardSummary();
   const lowStockQuery = useLowStockParts();
   const activityQuery = useRecentActivity(10);
+  const staffQuery = useQuery({
+    queryKey: ['staff'],
+    queryFn: () => staffService.getAll(true),
+  });
 
   const isRefreshing = summaryQuery.isFetching || lowStockQuery.isFetching || activityQuery.isFetching;
 
   const handleRefresh = () => {
     queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+    queryClient.invalidateQueries({ queryKey: ['staff'] });
   };
 
   const getStockBadge = (status: string) => {
@@ -82,6 +88,10 @@ export function AdminDashboard() {
       return isoString;
     }
   };
+
+  const activeStaffCount = staffQuery.data
+    ? staffQuery.data.filter((s) => s.isActive).length
+    : (summaryQuery.data?.activeStaffCount ?? 0);
 
   return (
     <div className="space-y-6">
@@ -133,22 +143,22 @@ export function AdminDashboard() {
             {/* KPI 1: Revenue Paid */}
             <Card className="shadow-xs border-slate-200 bg-white">
               <CardHeader className="flex flex-row items-center justify-between pb-2">
-                <CardTitle className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                <CardTitle className="text-xs font-bold uppercase tracking-wider text-slate-500">
                   Total Revenue (Paid)
                 </CardTitle>
-                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600">
-                  <DollarSign className="h-4 w-4" />
+                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
+                  <DollarSign className="h-5 w-5" />
                 </div>
               </CardHeader>
               <CardContent>
-                <div className="text-2xl sm:text-3xl font-black text-slate-900">
+                <div className="text-3xl sm:text-4xl font-black text-slate-900 font-mono tracking-tight">
                   {(summaryQuery.data?.totalRevenuePaidAED ?? 0).toLocaleString('en-US', {
                     minimumFractionDigits: 2,
                     maximumFractionDigits: 2,
                   })}{' '}
-                  <span className="text-xs font-bold text-slate-500">AED</span>
+                  <span className="text-sm font-bold text-slate-500 font-sans">AED</span>
                 </div>
-                <div className="flex items-center space-x-1.5 text-xs text-slate-500 mt-1">
+                <div className="flex items-center space-x-1.5 text-xs font-semibold text-slate-500 mt-2">
                   <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" />
                   <span>{summaryQuery.data?.paidInvoices ?? 0} Paid Invoices</span>
                 </div>
@@ -158,22 +168,22 @@ export function AdminDashboard() {
             {/* KPI 2: Outstanding Balance */}
             <Card className="shadow-xs border-slate-200 bg-white">
               <CardHeader className="flex flex-row items-center justify-between pb-2">
-                <CardTitle className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                <CardTitle className="text-xs font-bold uppercase tracking-wider text-slate-500">
                   Outstanding Amount
                 </CardTitle>
-                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-amber-50 text-amber-600">
-                  <TrendingUp className="h-4 w-4" />
+                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
+                  <TrendingUp className="h-5 w-5" />
                 </div>
               </CardHeader>
               <CardContent>
-                <div className="text-2xl sm:text-3xl font-black text-slate-900">
+                <div className="text-3xl sm:text-4xl font-black text-slate-900 font-mono tracking-tight">
                   {(summaryQuery.data?.outstandingAmountAED ?? 0).toLocaleString('en-US', {
                     minimumFractionDigits: 2,
                     maximumFractionDigits: 2,
                   })}{' '}
-                  <span className="text-xs font-bold text-slate-500">AED</span>
+                  <span className="text-sm font-bold text-slate-500 font-sans">AED</span>
                 </div>
-                <div className="flex items-center space-x-1.5 text-xs text-slate-500 mt-1">
+                <div className="flex items-center space-x-1.5 text-xs font-semibold text-slate-500 mt-2">
                   <Clock className="h-3.5 w-3.5 text-amber-500" />
                   <span>{summaryQuery.data?.outstandingInvoices ?? 0} Pending Payments</span>
                 </div>
@@ -183,23 +193,23 @@ export function AdminDashboard() {
             {/* KPI 3: Service Requests */}
             <Card className="shadow-xs border-slate-200 bg-white">
               <CardHeader className="flex flex-row items-center justify-between pb-2">
-                <CardTitle className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                <CardTitle className="text-xs font-bold uppercase tracking-wider text-slate-500">
                   Service Requests
                 </CardTitle>
-                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-50 text-blue-600">
-                  <Wrench className="h-4 w-4" />
+                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
+                  <Wrench className="h-5 w-5" />
                 </div>
               </CardHeader>
               <CardContent>
-                <div className="text-2xl sm:text-3xl font-black text-slate-900">
+                <div className="text-3xl sm:text-4xl font-black text-slate-900 font-mono tracking-tight">
                   {summaryQuery.data?.openServiceRequests ?? 0}
-                  <span className="text-sm font-semibold text-slate-400">
+                  <span className="text-base font-semibold text-slate-400 font-sans">
                     {' '}/ {summaryQuery.data?.totalServiceRequests ?? 0} Total
                   </span>
                 </div>
-                <div className="flex items-center space-x-1.5 text-xs text-slate-500 mt-1">
+                <div className="flex items-center space-x-1.5 text-xs font-semibold text-slate-500 mt-2">
                   <span className="inline-block h-2 w-2 rounded-full bg-blue-500" />
-                  <span>Active Inspections & Repairs</span>
+                  <span>Active Maintenance Jobs</span>
                 </div>
               </CardContent>
             </Card>
@@ -207,23 +217,23 @@ export function AdminDashboard() {
             {/* KPI 4: Quotations */}
             <Card className="shadow-xs border-slate-200 bg-white">
               <CardHeader className="flex flex-row items-center justify-between pb-2">
-                <CardTitle className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                <CardTitle className="text-xs font-bold uppercase tracking-wider text-slate-500">
                   Pending Quotations
                 </CardTitle>
-                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-purple-50 text-purple-600">
-                  <FileText className="h-4 w-4" />
+                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-purple-50 text-purple-600">
+                  <FileText className="h-5 w-5" />
                 </div>
               </CardHeader>
               <CardContent>
-                <div className="text-2xl sm:text-3xl font-black text-slate-900">
+                <div className="text-3xl sm:text-4xl font-black text-slate-900 font-mono tracking-tight">
                   {summaryQuery.data?.pendingQuotations ?? 0}
-                  <span className="text-sm font-semibold text-slate-400">
+                  <span className="text-base font-semibold text-slate-400 font-sans">
                     {' '}/ {summaryQuery.data?.approvedQuotations ?? 0} Approved
                   </span>
                 </div>
-                <div className="flex items-center space-x-1.5 text-xs text-slate-500 mt-1">
+                <div className="flex items-center space-x-1.5 text-xs font-semibold text-slate-500 mt-2">
                   <span className="inline-block h-2 w-2 rounded-full bg-purple-500" />
-                  <span>Awaiting Customer Sign-Off</span>
+                  <span>Awaiting Client Review</span>
                 </div>
               </CardContent>
             </Card>
@@ -239,7 +249,7 @@ export function AdminDashboard() {
           </div>
           <div>
             <p className="text-[11px] text-slate-500 font-semibold uppercase">Total Invoices</p>
-            <p className="text-base font-bold text-slate-900">{summaryQuery.data?.totalInvoices ?? 0}</p>
+            <p className="text-base font-bold text-slate-900 font-mono">{summaryQuery.data?.totalInvoices ?? 0}</p>
           </div>
         </div>
 
@@ -249,7 +259,7 @@ export function AdminDashboard() {
           </div>
           <div>
             <p className="text-[11px] text-slate-500 font-semibold uppercase">Spare Parts Catalog</p>
-            <p className="text-base font-bold text-slate-900">{summaryQuery.data?.totalSpareParts ?? 0} SKUs</p>
+            <p className="text-base font-bold text-slate-900 font-mono">{summaryQuery.data?.totalSpareParts ?? 0} SKUs</p>
           </div>
         </div>
 
@@ -259,7 +269,7 @@ export function AdminDashboard() {
           </div>
           <div>
             <p className="text-[11px] text-slate-500 font-semibold uppercase">Active Staff Roster</p>
-            <p className="text-base font-bold text-slate-900">{summaryQuery.data?.activeStaffCount ?? 0} Personnel</p>
+            <p className="text-base font-bold text-slate-900 font-mono">{activeStaffCount} Engineers</p>
           </div>
         </div>
 
@@ -269,7 +279,7 @@ export function AdminDashboard() {
           </div>
           <div>
             <p className="text-[11px] text-slate-500 font-semibold uppercase">Low Stock Alerts</p>
-            <p className="text-base font-bold text-slate-900">{lowStockQuery.data?.length ?? 0} Items</p>
+            <p className="text-base font-bold text-slate-900 font-mono">{lowStockQuery.data?.length ?? 0} Items</p>
           </div>
         </div>
       </div>
@@ -313,11 +323,11 @@ export function AdminDashboard() {
                       {lowStockQuery.data.map((part) => (
                         <tr key={part.partId} className="hover:bg-slate-50/80 transition-colors">
                           <td className="py-3 px-4 text-slate-900 font-semibold">{part.partName}</td>
-                          <td className="py-3 px-3 text-slate-500 font-mono">{part.partNumber}</td>
-                          <td className="py-3 px-3 text-center font-bold text-red-600">{part.currentStockQuantity}</td>
-                          <td className="py-3 px-3 text-center text-slate-500">{part.minimumStockQuantity}</td>
-                          <td className="py-3 px-3 text-center">{getStockBadge(part.stockStatus)}</td>
-                          <td className="py-3 px-4 text-right font-bold text-slate-900">
+                          <td className="py-3 px-3 text-slate-500 font-mono whitespace-nowrap">{part.partNumber}</td>
+                          <td className="py-3 px-3 text-center font-bold text-red-600 font-mono whitespace-nowrap">{part.currentStockQuantity}</td>
+                          <td className="py-3 px-3 text-center text-slate-500 font-mono whitespace-nowrap">{part.minimumStockQuantity}</td>
+                          <td className="py-3 px-3 text-center whitespace-nowrap">{getStockBadge(part.stockStatus)}</td>
+                          <td className="py-3 px-4 text-right font-bold text-slate-900 font-mono whitespace-nowrap">
                             +{part.suggestedReorderQuantity} units
                           </td>
                         </tr>
@@ -341,15 +351,12 @@ export function AdminDashboard() {
         {/* Recent Activity Audit Feed Section */}
         <div className="lg:col-span-5 space-y-4">
           <Card className="border-slate-200 shadow-xs bg-white">
-            <CardHeader className="flex flex-row items-center justify-between pb-3">
-              <div>
-                <CardTitle className="text-base font-bold text-slate-900 flex items-center space-x-2">
-                  <Clock className="h-4 w-4 text-magnavolt-accent" />
-                  <span>Recent Audit Activity</span>
-                </CardTitle>
-                <p className="text-xs text-slate-500 mt-0.5">Chronological system action feed</p>
-              </div>
-              <Badge variant="neutral">Live Audit</Badge>
+            <CardHeader className="pb-3">
+              <CardTitle className="text-base font-bold text-slate-900 flex items-center space-x-2">
+                <Clock className="h-4 w-4 text-magnavolt-accent" />
+                <span>Recent Audit Activity</span>
+              </CardTitle>
+              <p className="text-xs text-slate-500 mt-0.5">Chronological system action feed</p>
             </CardHeader>
             <CardContent className="p-4 pt-2">
               {activityQuery.isLoading ? (
@@ -365,7 +372,7 @@ export function AdminDashboard() {
                       <span className="absolute -left-[9px] top-1 h-4 w-4 rounded-full bg-white border-2 border-magnavolt-accent" />
                       <div className="flex flex-wrap items-center justify-between gap-1 mb-1">
                         {getEntityBadge(act.entityType)}
-                        <span className="text-[10px] text-slate-400 font-medium">{formatDate(act.timestamp)}</span>
+                        <span className="text-[10px] text-slate-400 font-medium font-mono">{formatDate(act.timestamp)}</span>
                       </div>
                       <p className="text-xs font-semibold text-slate-900">{act.action}</p>
                       {act.details && <p className="text-xs text-slate-500 mt-0.5 line-clamp-2">{act.details}</p>}

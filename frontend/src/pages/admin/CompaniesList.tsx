@@ -90,11 +90,10 @@ export function CompaniesList() {
 
       {/* Table */}
       <Card className="border-slate-200 shadow-xs bg-white">
-        <CardHeader className="flex flex-row items-center justify-between pb-3">
+        <CardHeader className="pb-3">
           <CardTitle className="text-base font-bold text-slate-900">
             Commercial Accounts Ledger ({filteredCompanies.length})
           </CardTitle>
-          <Badge variant="neutral">Corporate Accounts</Badge>
         </CardHeader>
         <CardContent className="p-0">
           {isLoading ? (
@@ -122,12 +121,12 @@ export function CompaniesList() {
                 <tbody className="divide-y divide-slate-100 font-medium">
                   {filteredCompanies.map((comp) => (
                     <tr key={comp.id} className="hover:bg-slate-50/80 transition-colors">
-                      <td className="py-3 px-4 font-bold text-slate-900 flex items-center">
+                      <td className="py-3 px-4 font-bold text-slate-900 flex items-center whitespace-nowrap">
                         <Building className="h-4 w-4 mr-2 text-magnavolt-navy" />
                         {comp.companyName}
                       </td>
-                      <td className="py-3 px-4 font-mono text-slate-700 font-bold">{comp.trnNumber}</td>
-                      <td className="py-3 px-4 font-mono text-slate-600">{comp.tradeLicense}</td>
+                      <td className="py-3 px-4 font-mono text-slate-700 font-bold whitespace-nowrap">{comp.trnNumber}</td>
+                      <td className="py-3 px-4 font-mono text-slate-600 whitespace-nowrap">{comp.tradeLicense}</td>
                       <td className="py-3 px-4 text-slate-600">
                         <span className="inline-flex items-center">
                           <MapPin className="h-3 w-3 mr-1 text-slate-400" />

@@ -82,10 +82,10 @@ export function PublicParts() {
       </div>
       <Card>
         <CardHeader>
-          <CardTitle>Public Catalog Search</CardTitle>
+          <CardTitle>Public Spare Parts Search</CardTitle>
         </CardHeader>
         <CardContent className="text-sm text-slate-600">
-          Placeholder container consuming <code>GET /api/public/parts</code>.
+          Browse genuine OEM spare parts catalog for commercial laundry machinery. Contact our sales department to place instant orders.
         </CardContent>
       </Card>
     </div>
@@ -127,7 +127,7 @@ export function PublicBook() {
           <CardTitle>Commercial Inspection Booking Form</CardTitle>
         </CardHeader>
         <CardContent className="text-sm text-slate-600">
-          Placeholder form submitting to <code>POST /api/public/inquiry</code>.
+          Submit your machinery service requirements and site location details for prompt technician dispatch across the UAE.
         </CardContent>
       </Card>
     </div>

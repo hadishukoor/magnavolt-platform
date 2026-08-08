@@ -20,7 +20,7 @@ import { StaffList } from '../pages/admin/StaffList';
 import { CustomersList } from '../pages/admin/CustomersList';
 import { CompaniesList } from '../pages/admin/CompaniesList';
 import { EquipmentList } from '../pages/admin/EquipmentList';
-import { AuditLogs } from '../pages/admin/AdminPlaceholders';
+import { AuditLogsList } from '../pages/admin/AuditLogsList';
 
 // Public Pages
 import {
@@ -31,8 +31,7 @@ import {
   PublicContact,
 } from '../pages/public/PublicPlaceholders';
 
-// Dev & Errors
-import { DevPlayground } from '../pages/dev/DevPlayground';
+// Errors
 import { NotFound404, Forbidden403, ServerError500 } from '../pages/errors/ErrorPages';
 
 export const router = createBrowserRouter([
@@ -90,14 +89,8 @@ export const router = createBrowserRouter([
       { path: 'customers', element: <CustomersList /> },
       { path: 'companies', element: <CompaniesList /> },
       { path: 'equipment', element: <EquipmentList /> },
-      { path: 'auditlogs', element: <AuditLogs /> },
+      { path: 'auditlogs', element: <AuditLogsList /> },
     ],
-  },
-
-  // Internal Dev Playground
-  {
-    path: '/dev/components',
-    element: <DevPlayground />,
   },
 
   // Error Boundary Routes

@@ -231,11 +231,10 @@ export function QuotationsList() {
 
       {/* Table */}
       <Card className="border-slate-200 shadow-xs bg-white">
-        <CardHeader className="flex flex-row items-center justify-between pb-3">
+        <CardHeader className="pb-3">
           <CardTitle className="text-base font-bold text-slate-900">
             Quotations Ledger ({filteredQuotations.length})
           </CardTitle>
-          <Badge variant="neutral">Quotation Ledger</Badge>
         </CardHeader>
         <CardContent className="p-0">
           {isLoading ? (
@@ -253,9 +252,9 @@ export function QuotationsList() {
                 <thead className="bg-slate-50 text-slate-600 font-bold uppercase tracking-wider border-y border-slate-200">
                   <tr>
                     <th className="py-3 px-4">Quotation #</th>
-                    <th className="py-3 px-3 text-center">Rev</th>
+                    <th className="py-3 px-3">Revision</th>
                     <th className="py-3 px-4">Customer / Company</th>
-                    <th className="py-3 px-4 text-right">Grand Total</th>
+                    <th className="py-3 px-4 text-right">Total Amount (AED)</th>
                     <th className="py-3 px-3 text-center">Status</th>
                     <th className="py-3 px-4">Valid Until</th>
                     <th className="py-3 px-4 text-right">Actions</th>
@@ -264,8 +263,8 @@ export function QuotationsList() {
                 <tbody className="divide-y divide-slate-100 font-medium">
                   {filteredQuotations.map((q) => (
                     <tr key={q.id} className="hover:bg-slate-50/80 transition-colors">
-                      <td className="py-3 px-4 font-mono font-bold text-slate-900">{q.quotationNumber}</td>
-                      <td className="py-3 px-3 text-center font-bold text-slate-500">v{q.revisionNumber}</td>
+                      <td className="py-3 px-4 font-mono font-bold text-slate-900 whitespace-nowrap">{q.quotationNumber}</td>
+                      <td className="py-3 px-3 text-center font-mono font-bold whitespace-nowrap">v{q.revisionNumber}</td>
                       <td className="py-3 px-4">
                         <div className="flex flex-col">
                           <span className="font-semibold text-slate-900">{q.customerName}</span>
@@ -277,11 +276,11 @@ export function QuotationsList() {
                           )}
                         </div>
                       </td>
-                      <td className="py-3 px-4 text-right font-black text-slate-900 text-sm">
+                      <td className="py-3 px-4 text-right font-black text-slate-900 text-sm font-mono whitespace-nowrap">
                         {q.totalAmountAed.toLocaleString('en-US', { minimumFractionDigits: 2 })} AED
                       </td>
-                      <td className="py-3 px-3 text-center">{getStatusBadge(q.status)}</td>
-                      <td className="py-3 px-4 text-slate-600 font-mono">
+                      <td className="py-3 px-3 text-center whitespace-nowrap">{getStatusBadge(q.status)}</td>
+                      <td className="py-3 px-4 text-slate-600 font-mono whitespace-nowrap">
                         {new Date(q.validUntil).toLocaleDateString()}
                       </td>
                       <td className="py-3 px-4 text-right space-x-1">

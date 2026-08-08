@@ -8,6 +8,7 @@ import {
   useGenerateInvoice,
 } from '../../features/quotations/hooks/useQuotations';
 import { quotationService } from '../../services/quotationService';
+import { staffService } from '../../services/staffService';
 import { QuotationStatus, CreateQuotationItemDto } from '../../types/quotation.types';
 import { AdminPageHeader } from '../../components/layout/AdminPageHeader';
 import { Card, CardContent } from '../../components/ui/Card';
@@ -27,6 +28,7 @@ import {
   AlertCircle,
   Plus,
   Trash2,
+  FileEdit,
 } from 'lucide-react';
 import { MagnavoltLogo } from '../../components/common/MagnavoltLogo';
 
@@ -57,6 +59,67 @@ export function QuotationDetail() {
 
   const [isInvoiceOpen, setIsInvoiceOpen] = useState(false);
   const [paymentTermsDays, setPaymentTermsDays] = useState(30);
+
+  // Edit Commercial Details Modal State
+  const [isCommercialOpen, setIsCommercialOpen] = useState(false);
+  const [editPaymentTerms, setEditPaymentTerms] = useState('Net 30 Days');
+  const [editWarrantyDuration, setEditWarrantyDuration] = useState(90);
+  const [editWarrantyUnit, setEditWarrantyUnit] = useState('Days');
+  const [editWarrantyDescription, setEditWarrantyDescription] = useState('Commercial warranty on OEM spare parts & workmanship');
+  const [editScopeSummary, setEditScopeSummary] = useState('');
+  const [editNotes, setEditNotes] = useState('');
+  const [editPreparedBy, setEditPreparedBy] = useState<number | undefined>();
+  const [editReviewedBy, setEditReviewedBy] = useState<number | undefined>();
+  const [editApprovedBy, setEditApprovedBy] = useState<number | undefined>();
+  const [staffList, setStaffList] = useState<any[]>([]);
+  const [isSavingCommercial, setIsSavingCommercial] = useState(false);
+
+  const handleOpenCommercialModal = async () => {
+    if (!quotation) return;
+    setEditPaymentTerms(quotation.paymentTerms || 'Net 30 Days');
+    setEditWarrantyDuration(quotation.warrantyDuration || 90);
+    setEditWarrantyUnit(quotation.warrantyUnit || 'Days');
+    setEditWarrantyDescription(quotation.warrantyDescription || 'Commercial warranty on OEM spare parts & workmanship');
+    setEditScopeSummary(quotation.scopeSummary || '');
+    setEditNotes(quotation.notes || '');
+    setEditPreparedBy(quotation.preparedByStaffId);
+    setEditReviewedBy(quotation.reviewedByStaffId);
+    setEditApprovedBy(quotation.approvedByStaffId);
+
+    try {
+      const staff = await staffService.getAll();
+      setStaffList(staff);
+    } catch {
+      // fallback
+    }
+    setIsCommercialOpen(true);
+  };
+
+  const handleCommercialSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!quotation) return;
+    setIsSavingCommercial(true);
+    try {
+      await quotationService.updateCommercial(quotation.id, {
+        paymentTerms: editPaymentTerms,
+        warrantyDuration: editWarrantyDuration,
+        warrantyUnit: editWarrantyUnit,
+        warrantyDescription: editWarrantyDescription,
+        scopeSummary: editScopeSummary,
+        notes: editNotes,
+        preparedByStaffId: editPreparedBy,
+        reviewedByStaffId: editReviewedBy,
+        approvedByStaffId: editApprovedBy,
+      });
+      addToast({ type: 'success', title: 'Commercial Details Updated', description: 'Quotation parameters and signatory assignments updated successfully.' });
+      setIsCommercialOpen(false);
+      window.location.reload();
+    } catch {
+      addToast({ type: 'error', title: 'Update Failed', description: 'Failed to update commercial details.' });
+    } finally {
+      setIsSavingCommercial(false);
+    }
+  };
 
   const getStatusBadge = (status: QuotationStatus) => {
     const s = typeof status === 'string' ? status : String(status);
@@ -208,6 +271,9 @@ export function QuotationDetail() {
             </Button>
             <Button size="sm" variant="outline" onClick={handleWhatsApp} className="text-xs text-emerald-700 bg-emerald-50 border-emerald-200">
               <MessageSquare className="h-3.5 w-3.5 mr-1" /> WhatsApp
+            </Button>
+            <Button size="sm" variant="outline" onClick={handleOpenCommercialModal} className="text-xs border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100">
+              <FileEdit className="h-3.5 w-3.5 mr-1" /> Edit Commercial Details
             </Button>
             <Button size="sm" variant="outline" onClick={handleOpenReviseModal} className="text-xs border-slate-300 bg-white">
               <RotateCcw className="h-3.5 w-3.5 mr-1" /> Revise
@@ -537,6 +603,137 @@ export function QuotationDetail() {
             <Button type="button" variant="outline" size="sm" onClick={() => setIsInvoiceOpen(false)}>Cancel</Button>
             <Button type="submit" size="sm" className="bg-emerald-600 hover:bg-emerald-700 text-white" isLoading={generateInvoiceMutation.isPending}>
               Generate Immutable Invoice Snapshot
+            </Button>
+          </div>
+        </form>
+      </Dialog>
+
+      {/* Modal 5: Edit Commercial Details */}
+      <Dialog isOpen={isCommercialOpen} onClose={() => setIsCommercialOpen(false)} title={`Edit Commercial Parameters — ${quotation.quotationNumber}`}>
+        <form onSubmit={handleCommercialSubmit} className="space-y-4 pt-2 max-h-[75vh] overflow-y-auto pr-1">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">Payment Terms</label>
+              <select
+                value={editPaymentTerms}
+                onChange={(e) => setEditPaymentTerms(e.target.value)}
+                className="w-full h-9 rounded-md border border-slate-300 bg-white px-3 text-xs focus:ring-2 focus:ring-amber-500"
+              >
+                <option value="Immediate">Immediate</option>
+                <option value="Net 7 Days">Net 7 Days</option>
+                <option value="Net 15 Days">Net 15 Days</option>
+                <option value="Net 30 Days">Net 30 Days</option>
+                <option value="Net 45 Days">Net 45 Days</option>
+                <option value="Net 60 Days">Net 60 Days</option>
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">Warranty Duration (Number)</label>
+              <Input
+                type="number"
+                value={editWarrantyDuration}
+                onChange={(e) => setEditWarrantyDuration(Number(e.target.value))}
+                className="h-9 text-xs"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">Warranty Unit</label>
+              <select
+                value={editWarrantyUnit}
+                onChange={(e) => setEditWarrantyUnit(e.target.value)}
+                className="w-full h-9 rounded-md border border-slate-300 bg-white px-3 text-xs"
+              >
+                <option value="Days">Days</option>
+                <option value="Months">Months</option>
+                <option value="Years">Years</option>
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">Warranty Description</label>
+              <Input
+                type="text"
+                value={editWarrantyDescription}
+                onChange={(e) => setEditWarrantyDescription(e.target.value)}
+                className="h-9 text-xs"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 mb-1">Scope of Work Summary</label>
+            <textarea
+              rows={3}
+              value={editScopeSummary}
+              onChange={(e) => setEditScopeSummary(e.target.value)}
+              className="w-full rounded-md border border-slate-300 p-2 text-xs focus:ring-2 focus:ring-amber-500"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 mb-1">Commercial Notes / Terms</label>
+            <textarea
+              rows={2}
+              value={editNotes}
+              onChange={(e) => setEditNotes(e.target.value)}
+              className="w-full rounded-md border border-slate-300 p-2 text-xs focus:ring-2 focus:ring-amber-500"
+            />
+          </div>
+
+          <div className="border-t border-slate-200 pt-3 space-y-3">
+            <span className="text-xs font-bold text-slate-900 uppercase tracking-wider block">Staff Directory Signatories</span>
+            
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label className="block text-[11px] font-semibold text-slate-600 mb-1">Prepared By</label>
+                <select
+                  value={editPreparedBy || ''}
+                  onChange={(e) => setEditPreparedBy(e.target.value ? Number(e.target.value) : undefined)}
+                  className="w-full h-8 rounded border border-slate-300 text-xs px-2"
+                >
+                  <option value="">-- Select Staff --</option>
+                  {staffList.map((s) => (
+                    <option key={s.id} value={s.id}>{s.staffName} ({s.expertise || 'Staff'})</option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-semibold text-slate-600 mb-1">Reviewed By</label>
+                <select
+                  value={editReviewedBy || ''}
+                  onChange={(e) => setEditReviewedBy(e.target.value ? Number(e.target.value) : undefined)}
+                  className="w-full h-8 rounded border border-slate-300 text-xs px-2"
+                >
+                  <option value="">-- Select Staff --</option>
+                  {staffList.map((s) => (
+                    <option key={s.id} value={s.id}>{s.staffName} ({s.expertise || 'Staff'})</option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-semibold text-slate-600 mb-1">Approved By</label>
+                <select
+                  value={editApprovedBy || ''}
+                  onChange={(e) => setEditApprovedBy(e.target.value ? Number(e.target.value) : undefined)}
+                  className="w-full h-8 rounded border border-slate-300 text-xs px-2"
+                >
+                  <option value="">-- Select Staff --</option>
+                  {staffList.map((s) => (
+                    <option key={s.id} value={s.id}>{s.staffName} ({s.expertise || 'Staff'})</option>
+                  ))}
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div className="flex justify-end space-x-2 pt-3 border-t border-slate-200">
+            <Button type="button" variant="outline" size="sm" onClick={() => setIsCommercialOpen(false)}>Cancel</Button>
+            <Button type="submit" size="sm" className="bg-amber-600 hover:bg-amber-700 text-white" isLoading={isSavingCommercial}>
+              Save Commercial Details
             </Button>
           </div>
         </form>

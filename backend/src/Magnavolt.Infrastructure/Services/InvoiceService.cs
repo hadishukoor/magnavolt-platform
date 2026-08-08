@@ -74,6 +74,8 @@ public class InvoiceService : IInvoiceService
         }).ToList();
 
         var issuedAt = DateTime.UtcNow;
+        var dueDate = request.DueDate ?? issuedAt.AddDays(30);
+
         var invoice = new Invoice
         {
             InvoiceNumber = invoiceNumber,
@@ -84,15 +86,20 @@ public class InvoiceService : IInvoiceService
             Subtotal = quotation.Subtotal,
             GrandTotal = quotation.GrandTotal,
             IssuedAt = issuedAt,
-            DueDate = issuedAt.AddDays(30),
+            DueDate = dueDate,
             WarrantyDuration = quotation.WarrantyDuration > 0 ? quotation.WarrantyDuration : 90,
             WarrantyUnit = !string.IsNullOrWhiteSpace(quotation.WarrantyUnit) ? quotation.WarrantyUnit : "Days",
             WarrantyDescription = !string.IsNullOrWhiteSpace(quotation.WarrantyDescription) ? quotation.WarrantyDescription : "Commercial warranty on OEM spare parts & workmanship",
             ScopeSummary = quotation.ScopeSummary ?? quotation.ServiceRequest.ProblemDescription,
             Notes = quotation.Notes,
-            PreparedByStaffId = quotation.PreparedByStaffId,
-            ReviewedByStaffId = quotation.ReviewedByStaffId,
-            ApprovedByStaffId = quotation.ApprovedByStaffId,
+            PreparedByStaffId = request.PreparedByStaffId ?? quotation.PreparedByStaffId,
+            ReviewedByStaffId = request.ReviewedByStaffId ?? quotation.ReviewedByStaffId,
+            ApprovedByStaffId = request.ApprovedByStaffId ?? quotation.ApprovedByStaffId,
+            HasBankOverride = request.HasBankOverride ?? false,
+            OverrideBankName = request.OverrideBankName,
+            OverrideBankAccountName = request.OverrideBankAccountName,
+            OverrideIban = request.OverrideIban,
+            OverrideSwiftCode = request.OverrideSwiftCode,
             CreatedAt = issuedAt,
             Items = invoiceItems
         };
@@ -175,6 +182,54 @@ public class InvoiceService : IInvoiceService
         }
 
         invoice.Status = request.Status;
+        await _dbContext.SaveChangesAsync(cancellationToken);
+
+        var primaryCompany = await _dbContext.Companies.AsNoTracking().FirstOrDefaultAsync(c => c.Id == 1, cancellationToken);
+        return Result.Success(MapToDto(invoice, invoice.Quotation, invoice.Quotation.ServiceRequest, invoice.Quotation.ServiceRequest.Customer, invoice.Quotation.ServiceRequest.Customer.Company, primaryCompany));
+    }
+
+    public async Task<Result<InvoiceDto>> UpdateDetailsAsync(long id, UpdateInvoiceDetailsDto request, CancellationToken cancellationToken = default)
+    {
+        var invoice = await _dbContext.Invoices
+            .Include(i => i.Quotation)
+                .ThenInclude(q => q.ServiceRequest)
+                    .ThenInclude(sr => sr.Customer)
+                        .ThenInclude(c => c.Company)
+            .Include(i => i.Quotation)
+                .ThenInclude(q => q.ServiceRequest)
+                    .ThenInclude(sr => sr.AssignedStaffMember)
+            .Include(i => i.PreparedByStaff)
+            .Include(i => i.ReviewedByStaff)
+            .Include(i => i.ApprovedByStaff)
+            .Include(i => i.Items)
+            .FirstOrDefaultAsync(i => i.Id == id, cancellationToken);
+
+        if (invoice is null)
+        {
+            return Result.Failure<InvoiceDto>(new Error("Invoice.NotFound", $"Invoice with ID {id} was not found."));
+        }
+
+        if (request.DueDate.HasValue) invoice.DueDate = request.DueDate.Value;
+        if (!string.IsNullOrWhiteSpace(request.PaymentTerms)) invoice.PaymentTerms = request.PaymentTerms;
+        if (request.HasBankOverride.HasValue) invoice.HasBankOverride = request.HasBankOverride.Value;
+        if (request.OverrideBankName != null) invoice.OverrideBankName = request.OverrideBankName;
+        if (request.OverrideBankAccountName != null) invoice.OverrideBankAccountName = request.OverrideBankAccountName;
+        if (request.OverrideIban != null) invoice.OverrideIban = request.OverrideIban;
+        if (request.OverrideSwiftCode != null) invoice.OverrideSwiftCode = request.OverrideSwiftCode;
+        if (request.Notes != null) invoice.Notes = request.Notes;
+        if (request.PreparedByStaffId.HasValue) invoice.PreparedByStaffId = request.PreparedByStaffId.Value;
+        if (request.ReviewedByStaffId.HasValue) invoice.ReviewedByStaffId = request.ReviewedByStaffId.Value;
+        if (request.ApprovedByStaffId.HasValue) invoice.ApprovedByStaffId = request.ApprovedByStaffId.Value;
+
+        _dbContext.AuditLogs.Add(new Magnavolt.Core.Entities.AuditLog
+        {
+            EntityName = "Invoice",
+            EntityId = invoice.Id,
+            Action = $"Invoice details updated for {invoice.InvoiceNumber} by Administrator (Bank Override: {invoice.HasBankOverride}).",
+            PerformedByUserId = 1,
+            CreatedAt = DateTime.UtcNow
+        });
+
         await _dbContext.SaveChangesAsync(cancellationToken);
 
         var primaryCompany = await _dbContext.Companies.AsNoTracking().FirstOrDefaultAsync(c => c.Id == 1, cancellationToken);

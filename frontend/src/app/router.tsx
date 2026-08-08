@@ -20,6 +20,7 @@ import { StaffList } from '../pages/admin/StaffList';
 import { CustomersList } from '../pages/admin/CustomersList';
 import { CompaniesList } from '../pages/admin/CompaniesList';
 import { EquipmentList } from '../pages/admin/EquipmentList';
+import { CompanySettingsPage } from '../pages/admin/CompanySettings';
 import { AuditLogsList } from '../pages/admin/AuditLogsList';
 
 // Public Pages
@@ -89,6 +90,7 @@ export const router = createBrowserRouter([
       { path: 'customers', element: <CustomersList /> },
       { path: 'companies', element: <CompaniesList /> },
       { path: 'equipment', element: <EquipmentList /> },
+      { path: 'settings', element: <CompanySettingsPage /> },
       { path: 'auditlogs', element: <AuditLogsList /> },
     ],
   },

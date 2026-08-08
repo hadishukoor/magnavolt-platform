@@ -18,12 +18,18 @@ public class Company
     public string Iban { get; set; } = "AE48 0260 0000 1234 5678 901";
     public string SwiftCode { get; set; } = "CBDUAE2X";
 
+    // Branding & Media
+    public string LogoUrl { get; set; } = "assets/logo/primary/primary.png";
+
     // Master Default Terms
     public string DefaultPaymentTerms { get; set; } = "Net 30 Days";
     public int DefaultWarrantyDuration { get; set; } = 90;
     public string DefaultWarrantyUnit { get; set; } = "Days";
     public string DefaultWarrantyDescription { get; set; } = "Commercial warranty on OEM spare parts & workmanship";
+    public string DefaultCurrency { get; set; } = "AED";
     public string DefaultFooterText { get; set; } = "MAGNAVOLT Technical Services L.L.C - S.P.C  |  Official Commercial Document  |  P.O. Box 94821, Dubai, UAE";
+    public string QuotationFooterText { get; set; } = "MAGNAVOLT Technical Services L.L.C - S.P.C  |  Official Commercial Quotation  |  P.O. Box 94821, Dubai, UAE";
+    public string InvoiceFooterText { get; set; } = "MAGNAVOLT Technical Services L.L.C - S.P.C  |  Official Commercial Tax Invoice  |  P.O. Box 94821, Dubai, UAE";
 
     public bool IsArchived { get; set; } = false;
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;

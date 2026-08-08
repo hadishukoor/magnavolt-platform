@@ -114,4 +114,16 @@ public class InvoicesController : ControllerBase
 
         return Ok(result.Value);
     }
+
+    [HttpPut("{id:long}/details")]
+    public async Task<IActionResult> UpdateDetails(long id, [FromBody] UpdateInvoiceDetailsDto request, CancellationToken cancellationToken)
+    {
+        var result = await _invoiceService.UpdateDetailsAsync(id, request, cancellationToken);
+        if (result.IsFailure)
+        {
+            return BadRequest(new { error = result.Error.Code, message = result.Error.Message });
+        }
+
+        return Ok(result.Value);
+    }
 }

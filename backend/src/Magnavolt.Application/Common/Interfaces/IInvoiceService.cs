@@ -9,4 +9,5 @@ public interface IInvoiceService
     Task<Result<InvoiceDto>> GetByIdAsync(long id, CancellationToken cancellationToken = default);
     Task<Result<IReadOnlyList<InvoiceDto>>> GetAllAsync(CancellationToken cancellationToken = default);
     Task<Result<InvoiceDto>> UpdateStatusAsync(long id, UpdateInvoiceStatusDto request, CancellationToken cancellationToken = default);
+    Task<Result<InvoiceDto>> UpdateDetailsAsync(long id, UpdateInvoiceDetailsDto request, CancellationToken cancellationToken = default);
 }

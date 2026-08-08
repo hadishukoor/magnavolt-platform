@@ -57,6 +57,9 @@ public class QuotationService : IQuotationService
 
         var grandTotal = grossSubtotal - request.DiscountAmountAed;
 
+        var primaryCompany = await _dbContext.Companies.AsNoTracking().FirstOrDefaultAsync(c => c.Id == 1, cancellationToken)
+            ?? await _dbContext.Companies.AsNoTracking().FirstOrDefaultAsync(cancellationToken);
+
         var quotation = new Quotation
         {
             QuotationNumber = quotationNumber,
@@ -64,13 +67,17 @@ public class QuotationService : IQuotationService
             ServiceRequestId = serviceRequest.Id,
             Subtotal = grossSubtotal,
             GrandTotal = grandTotal,
-            CurrencyCode = "AED",
+            CurrencyCode = primaryCompany?.DefaultCurrency ?? "AED",
             Status = QuotationStatus.Draft,
-            PaymentTerms = "Net 30 Days",
-            WarrantyDuration = 90,
-            WarrantyUnit = "Days",
-            WarrantyDescription = "Commercial warranty on OEM spare parts & workmanship",
-            ScopeSummary = serviceRequest.ProblemDescription,
+            PaymentTerms = !string.IsNullOrWhiteSpace(request.PaymentTerms) ? request.PaymentTerms : (primaryCompany?.DefaultPaymentTerms ?? "Net 30 Days"),
+            WarrantyDuration = request.WarrantyDuration.HasValue && request.WarrantyDuration.Value > 0 ? request.WarrantyDuration.Value : (primaryCompany?.DefaultWarrantyDuration ?? 90),
+            WarrantyUnit = !string.IsNullOrWhiteSpace(request.WarrantyUnit) ? request.WarrantyUnit : (primaryCompany?.DefaultWarrantyUnit ?? "Days"),
+            WarrantyDescription = !string.IsNullOrWhiteSpace(request.WarrantyDescription) ? request.WarrantyDescription : (primaryCompany?.DefaultWarrantyDescription ?? "Commercial warranty on OEM spare parts & workmanship"),
+            ScopeSummary = !string.IsNullOrWhiteSpace(request.ScopeSummary) ? request.ScopeSummary : serviceRequest.ProblemDescription,
+            Notes = request.Notes,
+            PreparedByStaffId = request.PreparedByStaffId,
+            ReviewedByStaffId = request.ReviewedByStaffId,
+            ApprovedByStaffId = request.ApprovedByStaffId,
             Items = items,
             CreatedAt = DateTime.UtcNow,
             UpdatedAt = DateTime.UtcNow
@@ -261,6 +268,50 @@ public class QuotationService : IQuotationService
         return Result.Success(MapToDto(revisedQuotation, originalQuotation.ServiceRequest, originalQuotation.ServiceRequest.Customer, originalQuotation.ServiceRequest.Customer.Company, validityDays, request.DiscountAmountAed, request.Notes, nextRevisionNumber));
     }
 
+    public async Task<Result<QuotationDto>> UpdateCommercialAsync(long id, UpdateQuotationCommercialDto request, CancellationToken cancellationToken = default)
+    {
+        var quotation = await _dbContext.Quotations
+            .Include(q => q.ServiceRequest)
+                .ThenInclude(sr => sr.Customer)
+                    .ThenInclude(c => c.Company)
+            .Include(q => q.ServiceRequest)
+                .ThenInclude(sr => sr.AssignedStaffMember)
+            .Include(q => q.PreparedByStaff)
+            .Include(q => q.ReviewedByStaff)
+            .Include(q => q.ApprovedByStaff)
+            .Include(q => q.Items)
+            .FirstOrDefaultAsync(q => q.Id == id, cancellationToken);
+
+        if (quotation == null)
+        {
+            return Result.Failure<QuotationDto>(new Error("Quotation.NotFound", $"Quotation with ID {id} was not found."));
+        }
+
+        if (!string.IsNullOrWhiteSpace(request.PaymentTerms)) quotation.PaymentTerms = request.PaymentTerms;
+        if (request.WarrantyDuration.HasValue && request.WarrantyDuration.Value > 0) quotation.WarrantyDuration = request.WarrantyDuration.Value;
+        if (!string.IsNullOrWhiteSpace(request.WarrantyUnit)) quotation.WarrantyUnit = request.WarrantyUnit;
+        if (!string.IsNullOrWhiteSpace(request.WarrantyDescription)) quotation.WarrantyDescription = request.WarrantyDescription;
+        if (request.ScopeSummary != null) quotation.ScopeSummary = request.ScopeSummary;
+        if (request.Notes != null) quotation.Notes = request.Notes;
+        if (request.PreparedByStaffId.HasValue) quotation.PreparedByStaffId = request.PreparedByStaffId.Value;
+        if (request.ReviewedByStaffId.HasValue) quotation.ReviewedByStaffId = request.ReviewedByStaffId.Value;
+        if (request.ApprovedByStaffId.HasValue) quotation.ApprovedByStaffId = request.ApprovedByStaffId.Value;
+
+        quotation.UpdatedAt = DateTime.UtcNow;
+
+        _dbContext.AuditLogs.Add(new Magnavolt.Core.Entities.AuditLog
+        {
+            EntityName = "Quotation",
+            EntityId = quotation.Id,
+            Action = $"Commercial details updated for quotation {quotation.QuotationNumber} by Administrator.",
+            PerformedByUserId = 1,
+            CreatedAt = DateTime.UtcNow
+        });
+
+        await _dbContext.SaveChangesAsync(cancellationToken);
+        return Result.Success(MapToDto(quotation));
+    }
+
     private static Result ValidateCreateRequest(CreateQuotationDto request)
     {
         if (request.Items is null || request.Items.Count == 0)
@@ -330,6 +381,17 @@ public class QuotationService : IQuotationService
         var itemsSum = q.Items?.Sum(i => i.TotalPrice) ?? 0m;
         var discount = itemsSum - q.GrandTotal;
         return discount > 0 ? discount : 0m;
+    }
+
+    private static QuotationDto MapToDto(Quotation q)
+    {
+        var sr = q.ServiceRequest;
+        var customer = sr.Customer;
+        var company = customer.Company;
+        var validityDays = 30;
+        var discount = CalculateDiscount(q);
+        var revNum = CalculateRevisionNumber(q);
+        return MapToDto(q, sr, customer, company, validityDays, discount, q.Notes, revNum);
     }
 
     private static QuotationDto MapToDto(Quotation q, ServiceRequest sr, Customer customer, Company? company, int validityDays, decimal discountAmount, string? notes, int revisionNumber)

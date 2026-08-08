@@ -41,6 +41,10 @@ export interface InvoiceDto {
   bankAccountName?: string;
   iban?: string;
   swiftCode?: string;
+  overrideBankName?: string;
+  overrideBankAccountName?: string;
+  overrideIban?: string;
+  overrideSwiftCode?: string;
   notes?: string;
   subtotalAed: number;
   totalAmountAed: number;

@@ -118,6 +118,19 @@ public class QuotationsController : ControllerBase
         return Ok(result.Value);
     }
 
+    [HttpPut("{id:long}/commercial")]
+    public async Task<IActionResult> UpdateCommercial(long id, [FromBody] UpdateQuotationCommercialDto request, CancellationToken cancellationToken)
+    {
+        var result = await _quotationService.UpdateCommercialAsync(id, request, cancellationToken);
+
+        if (result.IsFailure)
+        {
+            return BadRequest(new { message = result.Error.Message });
+        }
+
+        return Ok(result.Value);
+    }
+
     [HttpPost("{id:long}/revise")]
     public async Task<IActionResult> Revise(long id, [FromBody] CreateQuotationDto request, CancellationToken cancellationToken)
     {

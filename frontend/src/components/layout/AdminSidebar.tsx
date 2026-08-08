@@ -11,6 +11,7 @@ import {
   Building,
   UserCheck,
   Cog,
+  Settings,
   History,
   ChevronLeft,
   X,
@@ -26,6 +27,7 @@ const navItems = [
   { label: 'Customer Directory', path: '/admin/customers', icon: UserCheck },
   { label: 'Commercial Accounts', path: '/admin/companies', icon: Building },
   { label: 'Equipment Fleet', path: '/admin/equipment', icon: Cog },
+  { label: 'Company Settings', path: '/admin/settings', icon: Settings },
   { label: 'Audit Activity Logs', path: '/admin/auditlogs', icon: History },
 ];
 

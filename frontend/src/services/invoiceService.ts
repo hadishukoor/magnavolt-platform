@@ -34,4 +34,9 @@ export const invoiceService = {
     const response = await apiClient.get<WhatsAppUrlResponseDto>(`/api/invoices/${id}/whatsapp-url`);
     return response.data;
   },
+
+  updateDetails: async (id: number, data: any): Promise<InvoiceDto> => {
+    const response = await apiClient.put<InvoiceDto>(`/api/invoices/${id}/details`, data);
+    return response.data;
+  },
 };

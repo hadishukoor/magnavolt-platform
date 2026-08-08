@@ -6,6 +6,7 @@ import {
   useSendInvoiceEmail,
 } from '../../features/invoices/hooks/useInvoices';
 import { invoiceService } from '../../services/invoiceService';
+import { staffService } from '../../services/staffService';
 import { InvoiceStatus } from '../../types/invoice.types';
 import { AdminPageHeader } from '../../components/layout/AdminPageHeader';
 import { Card, CardContent } from '../../components/ui/Card';
@@ -23,6 +24,7 @@ import {
   AlertCircle,
   CheckCircle2,
   Lock,
+  FileEdit,
 } from 'lucide-react';
 import { MagnavoltLogo } from '../../components/common/MagnavoltLogo';
 
@@ -41,6 +43,73 @@ export function InvoiceDetail() {
 
   const [isEmailOpen, setIsEmailOpen] = useState(false);
   const [overrideEmail, setOverrideEmail] = useState('');
+
+  // Edit Invoice Details Modal State
+  const [isDetailsOpen, setIsDetailsOpen] = useState(false);
+  const [editDueDate, setEditDueDate] = useState('');
+  const [editPaymentTerms, setEditPaymentTerms] = useState('Net 30 Days');
+  const [editHasBankOverride, setEditHasBankOverride] = useState(false);
+  const [editOverrideBankName, setEditOverrideBankName] = useState('');
+  const [editOverrideBankAccountName, setEditOverrideBankAccountName] = useState('');
+  const [editOverrideIban, setEditOverrideIban] = useState('');
+  const [editOverrideSwiftCode, setEditOverrideSwiftCode] = useState('');
+  const [editNotes, setEditNotes] = useState('');
+  const [editPreparedBy, setEditPreparedBy] = useState<number | undefined>();
+  const [editReviewedBy, setEditReviewedBy] = useState<number | undefined>();
+  const [editApprovedBy, setEditApprovedBy] = useState<number | undefined>();
+  const [staffList, setStaffList] = useState<any[]>([]);
+  const [isSavingDetails, setIsSavingDetails] = useState(false);
+
+  const handleOpenDetailsModal = async () => {
+    if (!invoice) return;
+    setEditDueDate(invoice.dueDate ? new Date(invoice.dueDate).toISOString().split('T')[0] : '');
+    setEditPaymentTerms(invoice.paymentTerms || 'Net 30 Days');
+    setEditHasBankOverride(invoice.hasBankOverride || false);
+    setEditOverrideBankName(invoice.overrideBankName || '');
+    setEditOverrideBankAccountName(invoice.overrideBankAccountName || '');
+    setEditOverrideIban(invoice.overrideIban || '');
+    setEditOverrideSwiftCode(invoice.overrideSwiftCode || '');
+    setEditNotes(invoice.notes || '');
+    setEditPreparedBy(invoice.preparedByStaffId);
+    setEditReviewedBy(invoice.reviewedByStaffId);
+    setEditApprovedBy(invoice.approvedByStaffId);
+
+    try {
+      const staff = await staffService.getAll();
+      setStaffList(staff);
+    } catch {
+      // fallback
+    }
+    setIsDetailsOpen(true);
+  };
+
+  const handleDetailsSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!invoice) return;
+    setIsSavingDetails(true);
+    try {
+      await invoiceService.updateDetails(invoice.id, {
+        dueDate: editDueDate ? new Date(editDueDate).toISOString() : undefined,
+        paymentTerms: editPaymentTerms,
+        hasBankOverride: editHasBankOverride,
+        overrideBankName: editHasBankOverride ? editOverrideBankName : null,
+        overrideBankAccountName: editHasBankOverride ? editOverrideBankAccountName : null,
+        overrideIban: editHasBankOverride ? editOverrideIban : null,
+        overrideSwiftCode: editHasBankOverride ? editOverrideSwiftCode : null,
+        notes: editNotes,
+        preparedByStaffId: editPreparedBy,
+        reviewedByStaffId: editReviewedBy,
+        approvedByStaffId: editApprovedBy,
+      });
+      addToast({ type: 'success', title: 'Invoice Details Updated', description: 'Invoice parameter snapshot and banking remittance details updated.' });
+      setIsDetailsOpen(false);
+      window.location.reload();
+    } catch {
+      addToast({ type: 'error', title: 'Update Failed', description: 'Failed to update invoice details.' });
+    } finally {
+      setIsSavingDetails(false);
+    }
+  };
 
   const getStatusBadge = (status: InvoiceStatus) => {
     const s = typeof status === 'string' ? status : String(status);
@@ -147,6 +216,9 @@ export function InvoiceDetail() {
             </Button>
             <Button size="sm" variant="outline" onClick={handleWhatsApp} className="text-xs text-emerald-700 bg-emerald-50 border-emerald-200">
               <MessageSquare className="h-3.5 w-3.5 mr-1" /> WhatsApp
+            </Button>
+            <Button size="sm" variant="outline" onClick={handleOpenDetailsModal} className="text-xs border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100">
+              <FileEdit className="h-3.5 w-3.5 mr-1" /> Edit Invoice Details
             </Button>
             <Button size="sm" onClick={() => setIsStatusOpen(true)} className="text-xs bg-magnavolt-navy hover:bg-slate-800 text-white">
               <CheckCircle2 className="h-3.5 w-3.5 mr-1" /> Update Payment Status
@@ -398,6 +470,166 @@ export function InvoiceDetail() {
             <Button type="button" variant="outline" size="sm" onClick={() => setIsEmailOpen(false)}>Cancel</Button>
             <Button type="submit" size="sm" className="bg-magnavolt-navy hover:bg-slate-800 text-white" isLoading={sendEmailMutation.isPending}>
               Dispatch Invoice Email
+            </Button>
+          </div>
+        </form>
+      </Dialog>
+
+      {/* Modal 3: Edit Invoice Details */}
+      <Dialog isOpen={isDetailsOpen} onClose={() => setIsDetailsOpen(false)} title={`Edit Invoice Parameters — ${invoice.invoiceNumber}`}>
+        <form onSubmit={handleDetailsSubmit} className="space-y-4 pt-2 max-h-[75vh] overflow-y-auto pr-1">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">Invoice Payment Due Date</label>
+              <Input
+                type="date"
+                value={editDueDate}
+                onChange={(e) => setEditDueDate(e.target.value)}
+                className="h-9 text-xs"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">Payment Terms</label>
+              <select
+                value={editPaymentTerms}
+                onChange={(e) => setEditPaymentTerms(e.target.value)}
+                className="w-full h-9 rounded-md border border-slate-300 bg-white px-3 text-xs focus:ring-2 focus:ring-amber-500"
+              >
+                <option value="Immediate">Immediate</option>
+                <option value="Net 7 Days">Net 7 Days</option>
+                <option value="Net 15 Days">Net 15 Days</option>
+                <option value="Net 30 Days">Net 30 Days</option>
+                <option value="Net 45 Days">Net 45 Days</option>
+                <option value="Net 60 Days">Net 60 Days</option>
+              </select>
+            </div>
+          </div>
+
+          {/* Bank Override Controls */}
+          <div className="border border-slate-200 rounded-xl p-4 bg-slate-50 space-y-3">
+            <div className="flex items-center justify-between">
+              <label className="flex items-center space-x-2 text-xs font-semibold text-slate-800 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={!editHasBankOverride}
+                  onChange={(e) => setEditHasBankOverride(!e.target.checked)}
+                  className="rounded text-magnavolt-navy focus:ring-magnavolt-accent h-4 w-4"
+                />
+                <span>Use Master Company Bank Remittance Details</span>
+              </label>
+              <Badge variant={editHasBankOverride ? 'warning' : 'neutral'} className="text-[10px]">
+                {editHasBankOverride ? 'Custom Override Active' : 'Standard Company Bank'}
+              </Badge>
+            </div>
+
+            {editHasBankOverride && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-slate-200">
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-600 mb-1">Override Bank Name</label>
+                  <Input
+                    type="text"
+                    value={editOverrideBankName}
+                    onChange={(e) => setEditOverrideBankName(e.target.value)}
+                    className="h-8 text-xs bg-white"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-600 mb-1">Override Account Beneficiary Name</label>
+                  <Input
+                    type="text"
+                    value={editOverrideBankAccountName}
+                    onChange={(e) => setEditOverrideBankAccountName(e.target.value)}
+                    className="h-8 text-xs bg-white"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-600 mb-1">Override IBAN Number</label>
+                  <Input
+                    type="text"
+                    value={editOverrideIban}
+                    onChange={(e) => setEditOverrideIban(e.target.value)}
+                    className="h-8 text-xs bg-white font-mono"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-600 mb-1">Override SWIFT / BIC Code</label>
+                  <Input
+                    type="text"
+                    value={editOverrideSwiftCode}
+                    onChange={(e) => setEditOverrideSwiftCode(e.target.value)}
+                    className="h-8 text-xs bg-white font-mono"
+                  />
+                </div>
+              </div>
+            )}
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 mb-1">Internal Notes / Payment Instructions</label>
+            <textarea
+              rows={2}
+              value={editNotes}
+              onChange={(e) => setEditNotes(e.target.value)}
+              className="w-full rounded-md border border-slate-300 p-2 text-xs focus:ring-2 focus:ring-amber-500"
+            />
+          </div>
+
+          <div className="border-t border-slate-200 pt-3 space-y-3">
+            <span className="text-xs font-bold text-slate-900 uppercase tracking-wider block">Staff Directory Signatories</span>
+            
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label className="block text-[11px] font-semibold text-slate-600 mb-1">Prepared By</label>
+                <select
+                  value={editPreparedBy || ''}
+                  onChange={(e) => setEditPreparedBy(e.target.value ? Number(e.target.value) : undefined)}
+                  className="w-full h-8 rounded border border-slate-300 text-xs px-2"
+                >
+                  <option value="">-- Select Staff --</option>
+                  {staffList.map((s) => (
+                    <option key={s.id} value={s.id}>{s.staffName} ({s.expertise || 'Staff'})</option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-semibold text-slate-600 mb-1">Reviewed By</label>
+                <select
+                  value={editReviewedBy || ''}
+                  onChange={(e) => setEditReviewedBy(e.target.value ? Number(e.target.value) : undefined)}
+                  className="w-full h-8 rounded border border-slate-300 text-xs px-2"
+                >
+                  <option value="">-- Select Staff --</option>
+                  {staffList.map((s) => (
+                    <option key={s.id} value={s.id}>{s.staffName} ({s.expertise || 'Staff'})</option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-semibold text-slate-600 mb-1">Approved By</label>
+                <select
+                  value={editApprovedBy || ''}
+                  onChange={(e) => setEditApprovedBy(e.target.value ? Number(e.target.value) : undefined)}
+                  className="w-full h-8 rounded border border-slate-300 text-xs px-2"
+                >
+                  <option value="">-- Select Staff --</option>
+                  {staffList.map((s) => (
+                    <option key={s.id} value={s.id}>{s.staffName} ({s.expertise || 'Staff'})</option>
+                  ))}
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div className="flex justify-end space-x-2 pt-3 border-t border-slate-200">
+            <Button type="button" variant="outline" size="sm" onClick={() => setIsDetailsOpen(false)}>Cancel</Button>
+            <Button type="submit" size="sm" className="bg-amber-600 hover:bg-amber-700 text-white" isLoading={isSavingDetails}>
+              Save Invoice Details
             </Button>
           </div>
         </form>

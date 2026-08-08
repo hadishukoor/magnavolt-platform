@@ -5,5 +5,13 @@ public record CreateQuotationDto(
     decimal DiscountAmountAed,
     int ValidityDays,
     string? Notes,
-    IReadOnlyList<CreateQuotationItemDto> Items
+    IReadOnlyList<CreateQuotationItemDto> Items,
+    string? PaymentTerms = null,
+    int? WarrantyDuration = null,
+    string? WarrantyUnit = null,
+    string? WarrantyDescription = null,
+    string? ScopeSummary = null,
+    long? PreparedByStaffId = null,
+    long? ReviewedByStaffId = null,
+    long? ApprovedByStaffId = null
 );

@@ -1,47 +1,74 @@
 import React from 'react';
 import { cn } from '../../lib/utils';
 
-export type LogoVariant = 'horizontal' | 'horizontal-reverse' | 'primary' | 'icon' | 'icon-reverse';
+export type LogoVariant = 'primary' | 'reverse' | 'icon' | 'reverseIcon' | 'stacked-primary' | 'stacked-reverse';
 
-interface MagnavoltLogoProps {
+export interface MagnavoltLogoProps {
   variant?: LogoVariant;
-  className?: string;
+  isStacked?: boolean;
+  format?: 'svg' | 'png';
   height?: number | string;
+  size?: 'sm' | 'md' | 'lg' | 'xl';
+  className?: string;
   altText?: string;
 }
 
 export function MagnavoltLogo({
-  variant = 'horizontal',
+  variant = 'primary',
+  isStacked = false,
+  format = 'svg',
+  height,
+  size,
   className,
-  height = 36,
-  altText = 'MAGNAVOLT TECHNICAL SERVICES L.L.C - S.P.C',
+  altText = 'MAGNAVOLT Technical Services L.L.C - S.P.C',
 }: MagnavoltLogoProps) {
-  let logoSrc = '/assets/logo/horizontal/magnavolt-horizontal.svg';
+  const ext = format === 'png' ? 'png' : 'svg';
+  let logoSrc = `/assets/logo/primary/primary.${ext}`;
 
-  switch (variant) {
-    case 'horizontal-reverse':
-      logoSrc = '/assets/logo/horizontal/magnavolt-horizontal-reverse.svg';
-      break;
-    case 'primary':
-      logoSrc = '/assets/logo/primary/magnavolt-primary.svg';
-      break;
-    case 'icon':
-      logoSrc = '/assets/logo/icon/magnavolt-icon.svg';
-      break;
-    case 'icon-reverse':
-      logoSrc = '/assets/logo/icon/magnavolt-icon-reverse.svg';
-      break;
-    default:
-      logoSrc = '/assets/logo/horizontal/magnavolt-horizontal.svg';
-      break;
+  if (variant === 'primary') {
+    logoSrc = isStacked ? `/assets/logo/primary/primaryStacked.${ext}` : `/assets/logo/primary/primary.${ext}`;
+  } else if (variant === 'reverse') {
+    logoSrc = isStacked ? `/assets/logo/primary/reverseStacked.${ext}` : `/assets/logo/primary/reverse.${ext}`;
+  } else if (variant === 'icon') {
+    logoSrc = `/assets/logo/icon/icon.${ext}`;
+  } else if (variant === 'reverseIcon') {
+    logoSrc = `/assets/logo/icon/reverseIcon.${ext}`;
+  } else if (variant === 'stacked-primary') {
+    logoSrc = `/assets/logo/stacked/newPrimaryStacked.${ext}`;
+  } else if (variant === 'stacked-reverse') {
+    logoSrc = `/assets/logo/stacked/newStackedReverse.${ext}`;
+  }
+
+  // Preset sizes if height is not explicitly passed
+  let computedHeight = height;
+  if (!computedHeight && size) {
+    switch (size) {
+      case 'sm':
+        computedHeight = (variant === 'icon' || variant === 'reverseIcon') ? 28 : isStacked ? 48 : 32;
+        break;
+      case 'md':
+        computedHeight = (variant === 'icon' || variant === 'reverseIcon') ? 36 : isStacked ? 64 : 44;
+        break;
+      case 'lg':
+        computedHeight = (variant === 'icon' || variant === 'reverseIcon') ? 44 : isStacked ? 80 : 56;
+        break;
+      case 'xl':
+        computedHeight = (variant === 'icon' || variant === 'reverseIcon') ? 60 : isStacked ? 100 : 72;
+        break;
+    }
+  }
+
+  if (!computedHeight) {
+    computedHeight = (variant === 'icon' || variant === 'reverseIcon') ? 36 : isStacked ? 64 : 44;
   }
 
   return (
     <img
       src={logoSrc}
       alt={altText}
-      style={{ height: typeof height === 'number' ? `${height}px` : height }}
+      style={{ height: typeof computedHeight === 'number' ? `${computedHeight}px` : computedHeight }}
       className={cn('object-contain select-none transition-opacity duration-200', className)}
     />
   );
 }
+

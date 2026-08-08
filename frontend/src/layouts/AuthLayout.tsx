@@ -8,7 +8,7 @@ export function AuthLayout() {
       {/* Corporate Top Header */}
       <header className="w-full border-b border-slate-800/80 bg-slate-950/70 backdrop-blur-md px-4 sm:px-8 py-3 flex items-center justify-between z-20">
         <Link to="/" className="flex items-center space-x-3 group">
-          <MagnavoltLogo variant="horizontal-reverse" height={36} />
+          <MagnavoltLogo variant="primary" height={36} />
         </Link>
 
         <div className="flex items-center space-x-4">

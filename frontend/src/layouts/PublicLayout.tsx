@@ -19,7 +19,7 @@ export function PublicLayout() {
       <header className="bg-magnavolt-navy text-white shadow-md">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
           <Link to="/" className="flex items-center space-x-3">
-            <MagnavoltLogo variant="horizontal-reverse" height={38} />
+            <MagnavoltLogo variant="primary" height={38} />
           </Link>
           <div className="hidden md:flex items-center space-x-6">
             {publicNavs.map((nav) => (
@@ -64,7 +64,7 @@ export function PublicLayout() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 md:grid-cols-3 gap-8">
           <div>
             <div className="mb-3">
-              <MagnavoltLogo variant="horizontal-reverse" height={32} />
+              <MagnavoltLogo variant="primary" height={32} />
             </div>
             <p className="text-xs leading-relaxed text-slate-400">
               Commercial & Industrial Laundry Equipment Services in UAE. Specialist technician repairs, preventive

@@ -1,10 +1,14 @@
 import { Link } from 'react-router-dom';
 import { Button } from '../../components/ui/Button';
+import { MagnavoltLogo } from '../../components/common/MagnavoltLogo';
 import { ShieldAlert, AlertOctagon, ServerCrash } from 'lucide-react';
 
 export function NotFound404() {
   return (
     <div className="min-h-screen bg-slate-900 text-white flex flex-col items-center justify-center p-6 text-center font-sans">
+      <div className="mb-6 p-3 rounded-2xl bg-slate-950/80 border border-slate-800 shadow-xl">
+        <MagnavoltLogo variant="primary" isStacked height={56} />
+      </div>
       <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-slate-800">
         <ShieldAlert className="h-10 w-10 text-amber-500" />
       </div>

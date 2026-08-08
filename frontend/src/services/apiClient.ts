@@ -27,19 +27,23 @@ apiClient.interceptors.response.use(
   (response) => response,
   (error: AxiosError) => {
     const status = error.response?.status;
+    const isLoginEndpoint = error.config?.url?.includes('/api/auth/login');
     const data = error.response?.data as { message?: string; error?: string } | undefined;
     const errorMessage = data?.message || data?.error || error.message || 'An unexpected error occurred.';
 
     if (status === 401) {
       const wasAuthenticated = useAuthStore.getState().isAuthenticated;
       useAuthStore.getState().logout();
-      if (wasAuthenticated) {
+
+      // Only show session expired toast if user was logged in previously
+      if (wasAuthenticated && !isLoginEndpoint) {
         useToastStore.getState().addToast({
           type: 'error',
           title: 'Session Expired',
           description: 'Your session has expired. Please sign in again.',
         });
       }
+
       if (!window.location.pathname.startsWith('/login')) {
         window.location.href = `/login?returnUrl=${encodeURIComponent(window.location.pathname)}`;
       }
@@ -59,7 +63,7 @@ apiClient.interceptors.response.use(
       useToastStore.getState().addToast({
         type: 'error',
         title: 'Network Error',
-        description: 'Unable to reach the MAGNAVOLT backend server.',
+        description: 'Cannot connect to backend service at http://localhost:5042.',
       });
     }
 

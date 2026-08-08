@@ -43,12 +43,20 @@ export function Login() {
       const returnUrl = searchParams.get('returnUrl') || '/admin/dashboard';
       navigate(returnUrl, { replace: true });
     } catch (error: any) {
-      const message = error.response?.data?.message || error.response?.data?.error || 'Invalid username or password.';
-      addToast({
-        type: 'error',
-        title: 'Authentication Failed',
-        description: message,
-      });
+      // If server responded with an HTTP status code
+      if (error.response) {
+        const message =
+          error.response.status === 401
+            ? 'Invalid username or password.'
+            : error.response.data?.message || error.response.data?.error || 'Authentication failed.';
+
+        addToast({
+          type: 'error',
+          title: 'Authentication Failed',
+          description: message,
+        });
+      }
+      // If !error.response (Network Error / Unreachable), apiClient response interceptor already handled displaying the Network Error toast.
     }
   };
 

@@ -1,110 +1,202 @@
+import React, { useState } from 'react';
 import { Outlet, Link, useLocation } from 'react-router-dom';
-import { Phone, Wrench } from 'lucide-react';
+import { Menu, X, Share2, Mail, MessageSquare } from 'lucide-react';
 import { MagnavoltLogo } from '../components/common/MagnavoltLogo';
 
 export function PublicLayout() {
   const location = useLocation();
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const publicNavs = [
-    { label: 'Home', path: '/' },
-    { label: 'About Us', path: '/about' },
+    { label: 'Capabilities', path: '/' },
     { label: 'Services', path: '/services' },
-    { label: 'Request Service', path: '/request-service' },
-    { label: 'Contact Us', path: '/contact' },
+    { label: 'About', path: '/about' },
+    { label: 'Contact', path: '/contact' },
   ];
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col font-sans">
-      {/* Corporate Public Header */}
-      <header className="bg-magnavolt-navy text-white shadow-md border-b border-slate-800">
+    <div className="min-h-screen bg-[#F8FAFC] flex flex-col font-sans text-slate-800 antialiased selection:bg-amber-500 selection:text-white">
+      {/* Corporate Public Header matching Figma */}
+      <header className="bg-[#0B1528] text-white sticky top-0 z-50 border-b border-slate-800/80 shadow-md">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
           <Link to="/" className="flex items-center space-x-3">
-            <MagnavoltLogo variant="primary" height={38} />
+            <MagnavoltLogo variant="primary" height={36} />
           </Link>
           
-          <div className="hidden md:flex items-center space-x-8">
+          {/* Desktop Navigation Links */}
+          <nav className="hidden md:flex items-center space-x-8">
+            {publicNavs.map((nav) => {
+              const isActive = location.pathname === nav.path;
+              return (
+                <Link
+                  key={nav.path}
+                  to={nav.path}
+                  className={`text-sm font-semibold tracking-wide uppercase transition-colors relative py-2 ${
+                    isActive ? 'text-[#E09C47]' : 'text-slate-300 hover:text-white'
+                  }`}
+                >
+                  {nav.label}
+                  {isActive && (
+                    <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-[#E09C47] rounded-full" />
+                  )}
+                </Link>
+              );
+            })}
+          </nav>
+
+          {/* Right Desktop CTA Button */}
+          <div className="hidden md:flex items-center space-x-4">
+            <Link
+              to="/request-service"
+              className="inline-flex items-center justify-center border-2 border-[#E09C47] text-[#E09C47] hover:bg-[#E09C47] hover:text-white px-5 py-2.5 rounded text-xs font-extrabold uppercase tracking-widest transition-all duration-200"
+            >
+              REQUEST SERVICE
+            </Link>
+
+            <Link
+              to="/login"
+              className="text-xs text-slate-400 hover:text-white border border-slate-700 hover:border-slate-500 px-3 py-2 rounded transition-colors"
+            >
+              Staff Sign In
+            </Link>
+          </div>
+
+          {/* Mobile Hamburger Button */}
+          <div className="flex md:hidden items-center space-x-2">
+            <Link
+              to="/request-service"
+              className="border border-[#E09C47] text-[#E09C47] px-3 py-1.5 rounded text-[11px] font-bold uppercase tracking-wider"
+            >
+              Request
+            </Link>
+
+            <button
+              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+              aria-label="Toggle navigation menu"
+              className="p-2 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800 transition-colors focus:outline-none"
+            >
+              {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
+            </button>
+          </div>
+        </div>
+
+        {/* Mobile Off-Canvas Drawer */}
+        {mobileMenuOpen && (
+          <div className="md:hidden bg-[#0B1528] border-b border-slate-800 px-4 pt-2 pb-6 space-y-3 animate-in slide-in-from-top duration-200">
             {publicNavs.map((nav) => (
               <Link
                 key={nav.path}
                 to={nav.path}
-                className={`text-sm font-semibold transition-colors ${
+                onClick={() => setMobileMenuOpen(false)}
+                className={`block px-3 py-2 rounded-md text-sm font-bold uppercase tracking-wider ${
                   location.pathname === nav.path
-                    ? 'text-magnavolt-accent border-b-2 border-magnavolt-accent pb-1'
-                    : 'text-slate-200 hover:text-white'
+                    ? 'bg-slate-800 text-[#E09C47]'
+                    : 'text-slate-200 hover:bg-slate-800/60'
                 }`}
               >
                 {nav.label}
               </Link>
             ))}
+
+            <div className="pt-2 border-t border-slate-800 flex flex-col gap-2">
+              <Link
+                to="/request-service"
+                onClick={() => setMobileMenuOpen(false)}
+                className="w-full text-center border-2 border-[#E09C47] text-[#E09C47] py-2.5 rounded font-extrabold text-xs uppercase tracking-widest"
+              >
+                REQUEST SERVICE
+              </Link>
+              <Link
+                to="/login"
+                onClick={() => setMobileMenuOpen(false)}
+                className="w-full text-center border border-slate-700 text-slate-300 py-2 rounded text-xs"
+              >
+                Staff Portal Sign In
+              </Link>
+            </div>
           </div>
-
-          <div className="flex items-center space-x-4">
-            <Link
-              to="/request-service"
-              className="hidden lg:flex items-center space-x-2 bg-magnavolt-accent hover:bg-amber-600 text-white text-xs font-bold px-4 py-2.5 rounded-lg shadow transition-colors"
-            >
-              <Wrench className="h-4 w-4" />
-              <span>Request Service</span>
-            </Link>
-
-            <a
-              href="tel:+97148889900"
-              className="flex items-center space-x-2 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white text-xs font-semibold px-3 py-2 rounded-lg transition-colors"
-            >
-              <Phone className="h-4 w-4 text-magnavolt-accent" />
-              <span>+971 4 888 9900</span>
-            </a>
-
-            <Link
-              to="/login"
-              className="text-xs text-slate-300 hover:text-white border border-slate-600 hover:border-slate-500 px-3 py-2 rounded-lg transition-colors"
-            >
-              Staff Portal
-            </Link>
-          </div>
-        </div>
+        )}
       </header>
 
-      {/* Main Public Outlet */}
+      {/* Main Public Route Content */}
       <main className="flex-1">
         <Outlet />
       </main>
 
-      {/* Corporate Footer */}
-      <footer className="bg-slate-900 text-slate-400 py-12 border-t border-slate-800">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 md:grid-cols-3 gap-8">
-          <div>
-            <div className="mb-4">
-              <MagnavoltLogo variant="primary" height={32} />
-            </div>
+      {/* Corporate Footer matching Figma */}
+      <footer className="bg-[#0A1424] text-slate-400 py-14 border-t border-slate-800/80 relative">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 md:grid-cols-4 gap-10">
+          {/* Column 1: Brand Wordmark */}
+          <div className="space-y-4">
+            <MagnavoltLogo variant="primary" height={32} />
             <p className="text-xs leading-relaxed text-slate-400">
-              Specialist commercial laundry equipment maintenance, technical diagnostics, technician repairs, and OEM spare parts support across the United Arab Emirates.
+              MAGNAVOLT Technical Services L.L.C - S.P.C. Providing high-precision engineering reliability to the hospitality, commercial, and industrial sectors of the UAE.
             </p>
+            <div className="flex items-center space-x-3 text-slate-400">
+              <button aria-label="Share" className="p-2 rounded bg-slate-800/80 hover:bg-slate-700 hover:text-white transition-colors">
+                <Share2 className="w-4 h-4" />
+              </button>
+              <a href="mailto:info@magnavolt.ae" aria-label="Email support" className="p-2 rounded bg-slate-800/80 hover:bg-slate-700 hover:text-white transition-colors">
+                <Mail className="w-4 h-4" />
+              </a>
+            </div>
           </div>
 
+          {/* Column 2: Services */}
           <div>
-            <h4 className="text-white font-semibold text-sm mb-3">Legal & Corporate Entity</h4>
-            <p className="text-xs text-slate-400 mb-1">MAGNAVOLT TECHNICAL SERVICES L.L.C - S.P.C</p>
-            <p className="text-xs text-slate-400 mb-1">TRN Tax Number: 100293847500003</p>
-            <p className="text-xs text-slate-400 mb-1">Trade License: CN-1092834</p>
-            <p className="text-xs text-slate-400">Dubai Operations & Service Center, UAE</p>
+            <h4 className="text-xs font-extrabold uppercase tracking-widest text-slate-300 mb-4">SERVICES</h4>
+            <ul className="space-y-2 text-xs">
+              <li><Link to="/services" className="hover:text-white transition-colors">Laundry Equipment Repair</Link></li>
+              <li><Link to="/services" className="hover:text-white transition-colors">Ironer & Finishing Overhauls</Link></li>
+              <li><Link to="/services" className="hover:text-white transition-colors">Preventive Maintenance SLAs</Link></li>
+              <li><Link to="/services" className="hover:text-white transition-colors">Emergency Field Dispatch</Link></li>
+            </ul>
           </div>
 
+          {/* Column 3: Company */}
           <div>
-            <h4 className="text-white font-semibold text-sm mb-3">Corporate Navigation</h4>
-            <div className="flex flex-col space-y-2 text-xs">
-              <Link to="/" className="hover:text-white transition-colors">Home Page</Link>
-              <Link to="/about" className="hover:text-white transition-colors">About Us</Link>
-              <Link to="/services" className="hover:text-white transition-colors">Specialist Engineering Services</Link>
-              <Link to="/request-service" className="hover:text-white transition-colors">Request Service Inspection</Link>
-              <Link to="/contact" className="hover:text-white transition-colors">Contact Corporate Office</Link>
+            <h4 className="text-xs font-extrabold uppercase tracking-widest text-slate-300 mb-4">COMPANY</h4>
+            <ul className="space-y-2 text-xs">
+              <li><Link to="/about" className="hover:text-white transition-colors">About Us</Link></li>
+              <li><Link to="/contact" className="hover:text-white transition-colors">Contact Engineering Team</Link></li>
+              <li><Link to="/request-service" className="hover:text-white transition-colors">Request Service Inspection</Link></li>
+              <li><Link to="/login" className="hover:text-white transition-colors">Staff Admin Portal</Link></li>
+            </ul>
+          </div>
+
+          {/* Column 4: HQ Location Container */}
+          <div className="space-y-3">
+            <h4 className="text-xs font-extrabold uppercase tracking-widest text-slate-300 mb-2">HQ LOCATION</h4>
+            <div className="bg-slate-900/90 border border-slate-800 p-4 rounded-lg space-y-2 text-xs text-slate-300">
+              <p className="font-bold text-white">Riyadh Street, Oud Metha, Dubai - UAE</p>
+              <p className="text-slate-400 text-[11px]">Operations & Technical Services Center</p>
+              <div className="w-full h-16 bg-slate-800/80 rounded border border-slate-700/60 flex items-center justify-center text-[10px] text-slate-500 font-mono">
+                [DUBAI OPERATIONS MAP LOCATION]
+              </div>
             </div>
           </div>
         </div>
 
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-10 pt-6 border-t border-slate-800 text-center text-xs text-slate-500">
-          © 2026 MAGNAVOLT TECHNICAL SERVICES L.L.C - S.P.C. All rights reserved.
+        {/* Bottom Bar */}
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-12 pt-6 border-t border-slate-800/80 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-500 gap-4">
+          <div>
+            © 2026 MAGNAVOLT Technical Services L.L.C - S.P.C. All Rights Reserved.
+          </div>
+          <div className="flex space-x-6 text-[11px]">
+            <span className="hover:text-slate-400 cursor-pointer">Terms of Service</span>
+            <span className="hover:text-slate-400 cursor-pointer">Privacy Policy</span>
+            <span className="hover:text-slate-400 cursor-pointer">HSE Protocols</span>
+          </div>
         </div>
+
+        {/* Floating Quick Action Message Button */}
+        <Link
+          to="/request-service"
+          aria-label="Request Service Widget"
+          className="fixed bottom-6 right-6 z-40 bg-[#E09C47] hover:bg-amber-600 text-white p-3.5 rounded-full shadow-2xl transition-all transform hover:scale-105 flex items-center justify-center"
+        >
+          <MessageSquare className="w-6 h-6" />
+        </Link>
       </footer>
     </div>
   );

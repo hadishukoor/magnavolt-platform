@@ -1,94 +1,232 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Wrench, ShieldCheck, Cog, Flame } from 'lucide-react';
+import { CheckCircle2, Wrench, Cog, ShieldCheck, Cpu } from 'lucide-react';
 
 export const PublicServices: React.FC = () => {
-  const verifiedServices = [
-    {
-      id: 'washer-repair',
-      icon: Wrench,
-      title: 'Commercial Washer-Extractor Servicing & Repair',
-      description: 'On-site technical diagnostics, bearing replacements, drum seal installation, motorized drain valve repairs, and VFD inverter drive troubleshooting for 28kg+ high-spin commercial washers.',
-      application: 'Hotel Laundries, Central Linen Plants, Laundromats',
-    },
-    {
-      id: 'ironer-maintenance',
-      icon: Flame,
-      title: 'Flatwork Ironer Overhauls & Roll Padding',
-      description: 'Nomex padding felt replacement, steam trap repair kits, heating element replacements (12kW+), and drive belt adjustment for industrial flatwork ironers.',
-      application: 'Commercial Laundry Finishing Lines, Linen Processors',
-    },
-    {
-      id: 'preventive-sla',
-      icon: ShieldCheck,
-      title: 'Scheduled Preventive Maintenance SLAs',
-      description: 'Structured monthly and quarterly preventive maintenance contracts to inspect mechanical seals, thermostatic sensors, and pneumatic solenoids.',
-      application: 'Corporate Facilities & Hotel Engineering Operations',
-    },
-    {
-      id: 'emergency-dispatch',
-      icon: Cog,
-      title: 'Emergency Breakdown Dispatch',
-      description: 'Rapid technician dispatch for critical machinery breakdowns tripping main power supplies or causing severe water/steam leaks.',
-      application: 'High-Priority Industrial Facilities across UAE',
-    },
-  ];
-
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 space-y-12">
-      {/* Header */}
-      <div className="text-center max-w-3xl mx-auto space-y-3">
-        <span className="text-xs font-bold text-magnavolt-accent uppercase tracking-wider">Engineering Capabilities</span>
-        <h1 className="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">Specialist Engineering Services</h1>
-        <p className="text-sm sm:text-base text-slate-600">Technical support and maintenance services for commercial laundry and industrial equipment</p>
-      </div>
+    <div className="space-y-20 pb-20">
+      {/* 1. HERO CATALOG HEADER (Matching Figma Design Exactly) */}
+      <section className="bg-white py-16 border-b border-slate-200">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-4">
+          <div className="inline-block bg-[#0B1528] text-white font-extrabold text-[11px] uppercase tracking-widest px-3 py-1 rounded-sm">
+            SERVICE CATALOG
+          </div>
+          <h1 className="text-3xl sm:text-5xl font-extrabold text-slate-900 uppercase tracking-tight font-display">
+            Specialized Technical Services
+          </h1>
+          <p className="text-sm sm:text-base text-slate-600 max-w-3xl leading-relaxed">
+            Magnavolt delivers high-precision engineering solutions for industrial and commercial infrastructure. Our specialized technicians ensure your mission-critical equipment operates at peak efficiency through rigorous maintenance and expert repair.
+          </p>
+        </div>
+      </section>
 
-      {/* Services List */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-        {verifiedServices.map((service) => {
-          const Icon = service.icon;
-          return (
-            <div key={service.id} className="bg-white p-8 rounded-3xl border border-slate-200 shadow-sm space-y-5 flex flex-col justify-between">
-              <div className="space-y-4">
-                <div className="p-3 w-fit rounded-xl bg-slate-900 text-magnavolt-accent">
-                  <Icon className="w-6 h-6" />
-                </div>
-                <h2 className="text-xl font-bold text-slate-900">{service.title}</h2>
-                <p className="text-sm text-slate-600 leading-relaxed">{service.description}</p>
-                <div className="pt-2 text-xs text-slate-500">
-                  <strong className="text-slate-800">Typical Application:</strong> {service.application}
-                </div>
-              </div>
+      {/* 2. FEATURED SERVICE 01 (Figma Split 2-Column Layout) */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="bg-white rounded-xl border border-slate-300 shadow-sm overflow-hidden grid grid-cols-1 lg:grid-cols-12 gap-0">
+          {/* Left Specs Column */}
+          <div className="lg:col-span-6 p-8 sm:p-12 space-y-6 flex flex-col justify-between">
+            <div className="space-y-4">
+              <span className="text-3xl font-extrabold text-[#E09C47] font-display">01</span>
+              <h2 className="text-2xl sm:text-3xl font-extrabold uppercase text-slate-900 font-display tracking-tight leading-tight">
+                Commercial Laundry Equipment Repair & Maintenance
+              </h2>
+              
+              <ul className="space-y-3 pt-2 text-xs sm:text-sm text-slate-700">
+                <li className="flex items-start space-x-3">
+                  <CheckCircle2 className="w-5 h-5 text-[#E09C47] shrink-0 mt-0.5" />
+                  <span>High-capacity industrial washers and extractors calibration.</span>
+                </li>
+                <li className="flex items-start space-x-3">
+                  <CheckCircle2 className="w-5 h-5 text-[#E09C47] shrink-0 mt-0.5" />
+                  <span>Professional dryer heating element and ventilation servicing.</span>
+                </li>
+                <li className="flex items-start space-x-3">
+                  <CheckCircle2 className="w-5 h-5 text-[#E09C47] shrink-0 mt-0.5" />
+                  <span>Flatwork finishers and ironers mechanical overhaul.</span>
+                </li>
+              </ul>
+            </div>
 
-              <div className="pt-4 border-t border-slate-100">
-                <Link
-                  to="/request-service"
-                  className="inline-flex items-center text-xs font-bold text-magnavolt-accent hover:text-amber-700 uppercase tracking-wider"
-                >
-                  <Wrench className="w-4 h-4 mr-1.5" />
-                  Request Service Inspection &rarr;
-                </Link>
+            <div className="pt-4">
+              <Link
+                to="/request-service"
+                className="inline-block border-2 border-slate-900 hover:bg-slate-900 hover:text-white text-slate-900 px-6 py-3 rounded font-extrabold text-xs uppercase tracking-widest transition-colors"
+              >
+                EXPLORE SPECIFICATIONS
+              </Link>
+            </div>
+          </div>
+
+          {/* Right Image Container Column */}
+          <div className="lg:col-span-6 bg-slate-900 relative min-h-[340px]">
+            <img
+              src="https://images.unsplash.com/photo-1581092335397-9583fe92d232?auto=format&fit=crop&w=1200&q=80"
+              alt="Technician servicing commercial washer"
+              className="w-full h-full object-cover"
+            />
+          </div>
+        </div>
+      </section>
+
+      {/* 3. SERVICES GRID ROW 02 & 03 (Figma Grid Layout) */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+          {/* Card 02 */}
+          <div className="bg-white rounded-xl border border-slate-300 shadow-sm overflow-hidden flex flex-col justify-between">
+            <div className="h-56 bg-slate-900 relative overflow-hidden">
+              <img
+                src="https://images.unsplash.com/photo-1581091226825-a6a2a5aee158?auto=format&fit=crop&w=800&q=80"
+                alt="Kitchen Technical Services"
+                className="w-full h-full object-cover"
+              />
+            </div>
+            <div className="p-8 space-y-4">
+              <span className="text-2xl font-extrabold text-[#E09C47] font-display">02</span>
+              <h3 className="text-xl font-extrabold uppercase text-slate-900 font-display">
+                Kitchen Equipment Technical Services
+              </h3>
+              <p className="text-xs text-slate-600 leading-relaxed">
+                Comprehensive support for industrial-scale culinary environments, ensuring safety and compliance through expert diagnostics and part replacement.
+              </p>
+
+              <div className="pt-4 border-t border-slate-100 grid grid-cols-2 gap-4 text-[11px] text-slate-500">
+                <div>
+                  <strong className="block text-slate-900 font-bold uppercase">OVENS & RANGES</strong>
+                  Thermal Calibration
+                </div>
+                <div>
+                  <strong className="block text-slate-900 font-bold uppercase">REFRIGERATION</strong>
+                  Compressor Service
+                </div>
               </div>
             </div>
-          );
-        })}
-      </div>
+          </div>
 
-      {/* Bottom CTA */}
-      <div className="bg-slate-900 text-white rounded-3xl p-8 sm:p-10 text-center space-y-4 border border-slate-800">
-        <h3 className="text-2xl font-bold">Require Customized Maintenance Support?</h3>
-        <p className="text-sm text-slate-300 max-w-xl mx-auto">
-          Contact our technical service department to discuss site inspection booking or facility maintenance requirements.
-        </p>
-        <div className="pt-2">
-          <Link
-            to="/request-service"
-            className="inline-flex items-center px-6 py-3 rounded-xl bg-magnavolt-accent hover:bg-amber-600 text-white font-bold text-sm shadow transition-all"
-          >
-            REQUEST SERVICE
-          </Link>
+          {/* Card 03 */}
+          <div className="bg-white rounded-xl border border-slate-300 shadow-sm overflow-hidden flex flex-col justify-between">
+            <div className="h-56 bg-slate-900 relative overflow-hidden">
+              <img
+                src="https://images.unsplash.com/photo-1581092580497-e0d23cbdf1dc?auto=format&fit=crop&w=800&q=80"
+                alt="Preventive Maintenance Programs"
+                className="w-full h-full object-cover"
+              />
+            </div>
+            <div className="p-8 space-y-4">
+              <span className="text-2xl font-extrabold text-[#E09C47] font-display">03</span>
+              <h3 className="text-xl font-extrabold uppercase text-slate-900 font-display">
+                Preventive Maintenance Programs
+              </h3>
+              <p className="text-xs text-slate-600 leading-relaxed">
+                Scheduled technical inspections designed to identify wear before failure. Our programs minimize operational downtime and extend equipment lifecycle.
+              </p>
+
+              <div className="pt-4 border-t border-slate-100 grid grid-cols-2 gap-4 text-[11px] text-slate-500">
+                <div>
+                  <strong className="block text-slate-900 font-bold uppercase">SCHEDULED OPS</strong>
+                  Quarterly Audits
+                </div>
+                <div>
+                  <strong className="block text-slate-900 font-bold uppercase">DOWNTIME REDUCTION</strong>
+                  99.9% Reliability
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
-      </div>
+      </section>
+
+      {/* 4. THE ENGINEERING WORKFLOW (Figma 4-Step Dark Navy Section) */}
+      <section className="bg-[#0B1528] text-white py-16 border-y border-slate-800">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
+          <div className="space-y-2">
+            <h2 className="text-2xl sm:text-3xl font-extrabold uppercase font-display tracking-tight">
+              The Engineering Workflow
+            </h2>
+            <p className="text-xs sm:text-sm text-slate-300">
+              Our systematic approach to technical services ensures every repair meets international safety standards.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
+            {/* Step 1 */}
+            <div className="space-y-3">
+              <div className="flex items-center space-x-3 pb-2 border-b-2 border-[#E09C47]">
+                <span className="text-xl font-extrabold text-[#E09C47] font-display">01</span>
+                <Wrench className="w-5 h-5 text-slate-300" />
+              </div>
+              <h3 className="text-sm font-extrabold uppercase font-display text-white">Diagnostics</h3>
+              <p className="text-xs text-slate-400 leading-relaxed">
+                In-depth technical analysis using advanced diagnostic tools to identify root causes.
+              </p>
+            </div>
+
+            {/* Step 2 */}
+            <div className="space-y-3">
+              <div className="flex items-center space-x-3 pb-2 border-b-2 border-[#E09C47]">
+                <span className="text-xl font-extrabold text-[#E09C47] font-display">02</span>
+                <Cog className="w-5 h-5 text-slate-300" />
+              </div>
+              <h3 className="text-sm font-extrabold uppercase font-display text-white">Genuine Parts</h3>
+              <p className="text-xs text-slate-400 leading-relaxed">
+                Sourcing of OEM components to guarantee compatibility and operational longevity.
+              </p>
+            </div>
+
+            {/* Step 3 */}
+            <div className="space-y-3">
+              <div className="flex items-center space-x-3 pb-2 border-b-2 border-[#E09C47]">
+                <span className="text-xl font-extrabold text-[#E09C47] font-display">03</span>
+                <Cpu className="w-5 h-5 text-slate-300" />
+              </div>
+              <h3 className="text-sm font-extrabold uppercase font-display text-white">Expert Repair</h3>
+              <p className="text-xs text-slate-400 leading-relaxed">
+                Certified mechanical and electrical intervention performed by senior engineers.
+              </p>
+            </div>
+
+            {/* Step 4 */}
+            <div className="space-y-3">
+              <div className="flex items-center space-x-3 pb-2 border-b-2 border-[#E09C47]">
+                <span className="text-xl font-extrabold text-[#E09C47] font-display">04</span>
+                <ShieldCheck className="w-5 h-5 text-slate-300" />
+              </div>
+              <h3 className="text-sm font-extrabold uppercase font-display text-white">Quality Testing</h3>
+              <p className="text-xs text-slate-400 leading-relaxed">
+                Rigorous stress testing and HSE verification before returning to service.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 5. READY TO OPTIMIZE CTA CARD */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="bg-white rounded-2xl p-10 sm:p-12 text-center space-y-6 border border-slate-300 shadow-md">
+          <div className="max-w-2xl mx-auto space-y-2">
+            <h2 className="text-2xl sm:text-3xl font-extrabold uppercase text-slate-900 font-display tracking-tight">
+              Ready to Optimize Your Infrastructure?
+            </h2>
+            <p className="text-xs sm:text-sm text-slate-600">
+              Connect with our technical advisory team to discuss a customized preventive maintenance program or immediate repair requirements.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-center gap-4 pt-2">
+            <Link
+              to="/request-service"
+              className="bg-[#0B1528] hover:bg-slate-800 text-white px-7 py-3.5 rounded font-extrabold text-xs uppercase tracking-widest shadow transition-all"
+            >
+              SCHEDULE MAINTENANCE
+            </Link>
+            <Link
+              to="/contact"
+              className="border-2 border-slate-900 hover:bg-slate-900 hover:text-white text-slate-900 px-7 py-3.5 rounded font-extrabold text-xs uppercase tracking-widest transition-all"
+            >
+              SPEAK WITH AN ENGINEER
+            </Link>
+          </div>
+        </div>
+      </section>
     </div>
   );
 };

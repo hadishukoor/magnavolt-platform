@@ -57,7 +57,7 @@ export const PublicHome: React.FC = () => {
           <div className="w-16 h-1 bg-[#E09C47] mx-auto rounded-full" />
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
           {/* Card 1: Commercial Laundry Machinery */}
           <div className="bg-white rounded-lg border border-slate-200 border-t-4 border-t-[#E09C47] shadow-sm hover:shadow-md transition-shadow overflow-hidden flex flex-col justify-between">
             <div className="h-44 bg-slate-900 relative overflow-hidden">
@@ -126,15 +126,45 @@ export const PublicHome: React.FC = () => {
                 <ShieldCheck className="w-5 h-5 text-[#E09C47]" />
               </div>
               <h3 className="text-lg font-extrabold text-slate-900 uppercase tracking-tight font-display">
-                OEM SPARE PARTS SUPPORT
+                SPARE PARTS SUPPLY
               </h3>
               <p className="text-xs text-slate-600 leading-relaxed">
-                Supply and installation of genuine OEM replacement parts, including door seals, solenoid valves, heating elements, Nomex felt padding, and VFD drive boards.
+                Replacement commercial spare parts including door seals, solenoid valves, heating elements, Nomex felt padding, and VFD drive boards.
               </p>
             </div>
             <div className="p-6 pt-0 border-t border-slate-100">
-              <Link to="/services" className="inline-flex items-center text-xs font-bold text-slate-900 hover:text-[#E09C47] uppercase tracking-wider group">
-                VIEW PARTS OVERVIEW <ArrowRight className="w-3.5 h-3.5 ml-1.5 group-hover:translate-x-1 transition-transform" />
+              <Link to="/parts" className="inline-flex items-center text-xs font-bold text-slate-900 hover:text-[#E09C47] uppercase tracking-wider group">
+                BROWSE PARTS CATALOG <ArrowRight className="w-3.5 h-3.5 ml-1.5 group-hover:translate-x-1 transition-transform" />
+              </Link>
+            </div>
+          </div>
+
+          {/* Card 4: Refurbished Machines — Coming Soon */}
+          <div className="bg-[#0B1528] rounded-lg border-2 border-[#E09C47] shadow-md hover:shadow-lg transition-shadow overflow-hidden flex flex-col justify-between text-white">
+            <div className="h-44 bg-slate-950 relative overflow-hidden">
+              <img
+                src="/images/website/services/magnavolt-services-ironer.png"
+                alt="Refurbished Commercial Machinery Program"
+                className="w-full h-full object-cover opacity-85"
+              />
+              <span className="absolute top-3 right-3 bg-[#E09C47] text-slate-950 text-[10px] font-extrabold uppercase px-2.5 py-1 rounded">
+                COMING SOON
+              </span>
+            </div>
+            <div className="p-6 space-y-4">
+              <div className="p-2.5 w-fit rounded bg-slate-800 text-[#E09C47] border border-slate-700">
+                <Cog className="w-5 h-5" />
+              </div>
+              <h3 className="text-lg font-extrabold text-white uppercase tracking-tight font-display">
+                REFURBISHED MACHINES
+              </h3>
+              <p className="text-xs text-slate-300 leading-relaxed">
+                Future availability of pre-owned commercial laundry machinery and industrial equipment. Details will be announced upon program release.
+              </p>
+            </div>
+            <div className="p-6 pt-0 border-t border-slate-800">
+              <Link to="/refurbished-machines" className="inline-flex items-center text-xs font-bold text-[#E09C47] hover:text-white uppercase tracking-wider group">
+                LEARN MORE <ArrowRight className="w-3.5 h-3.5 ml-1.5 group-hover:translate-x-1 transition-transform" />
               </Link>
             </div>
           </div>

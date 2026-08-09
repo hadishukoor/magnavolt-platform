@@ -199,45 +199,28 @@ export const PublicServices: React.FC = () => {
         </div>
       </section>
 
-      {/* 5. DEDICATED REFURBISHED MACHINES — COMING SOON SHOWCASE SECTION */}
+      {/* 5. REFURBISHED MACHINES TEASER SECTION */}
       <section id="refurbished-machines" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 scroll-mt-24">
-        <div className="bg-[#0B1528] text-white rounded-2xl p-8 sm:p-12 border-2 border-[#E09C47]/50 shadow-2xl grid grid-cols-1 lg:grid-cols-12 gap-8 items-center overflow-hidden">
-          {/* Left Column Content */}
-          <div className="lg:col-span-7 space-y-6">
-            <span className="inline-block bg-[#E09C47] text-slate-950 font-extrabold text-[11px] uppercase tracking-widest px-3.5 py-1.5 rounded-sm shadow-xs">
+        <div className="bg-[#0B1528] text-white rounded-2xl p-8 sm:p-10 border-2 border-[#E09C47]/50 shadow-xl flex flex-col md:flex-row items-start md:items-center justify-between gap-6 overflow-hidden">
+          <div className="space-y-2 max-w-2xl">
+            <span className="inline-block bg-[#E09C47] text-slate-950 font-extrabold text-[10px] uppercase tracking-widest px-3 py-1 rounded-sm">
               FUTURE EQUIPMENT PROGRAM
             </span>
-            <div className="space-y-2">
-              <h2 className="text-2xl sm:text-4xl font-extrabold uppercase font-display tracking-tight text-white leading-tight">
-                REFURBISHED MACHINES — COMING SOON
-              </h2>
-              <p className="text-xs sm:text-sm text-slate-300 leading-relaxed font-normal">
-                MAGNAVOLT is preparing a future offering of refurbished commercial equipment. Details and available machines will be announced here when the program launches.
-              </p>
-            </div>
-
-            <div className="pt-2">
-              <Link
-                to="/contact"
-                className="inline-flex items-center justify-center bg-[#E09C47] hover:bg-amber-600 text-slate-950 px-7 py-3.5 rounded font-extrabold text-xs uppercase tracking-widest transition-all shadow-md text-center"
-              >
-                ENQUIRE ABOUT FUTURE AVAILABILITY &rarr;
-              </Link>
-            </div>
+            <h2 className="text-xl sm:text-3xl font-extrabold uppercase font-display tracking-tight text-white leading-tight">
+              REFURBISHED MACHINES — COMING SOON
+            </h2>
+            <p className="text-xs sm:text-sm text-slate-300 leading-relaxed font-normal">
+              MAGNAVOLT is preparing a future offering of refurbished commercial equipment. Learn more about our future machinery scope or contact our engineering team regarding availability.
+            </p>
           </div>
 
-          {/* Right Column Dedicated Large Machinery Image Container */}
-          <div className="lg:col-span-5">
-            <div className="w-full aspect-[16/10] bg-slate-900 rounded-xl overflow-hidden border-2 border-slate-700 shadow-inner flex items-center justify-center p-2 relative group">
-              <img
-                src="/images/website/services/refurbished-machines-showcase.svg"
-                alt="MAGNAVOLT Refurbished Commercial Machinery Program"
-                className="w-full h-full object-contain transition-transform duration-500 group-hover:scale-105"
-              />
-              <span className="absolute bottom-3 right-3 bg-slate-950/80 text-slate-300 text-[10px] font-mono font-bold px-2.5 py-1 rounded backdrop-blur-xs border border-slate-800">
-                FUTURE ASSET CONTAINER
-              </span>
-            </div>
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 shrink-0 self-stretch md:self-auto">
+            <Link
+              to="/refurbished-machines"
+              className="inline-flex items-center justify-center bg-[#E09C47] hover:bg-amber-600 text-slate-950 px-6 py-3 rounded font-extrabold text-xs uppercase tracking-widest transition-all shadow-md text-center"
+            >
+              VISIT REFURBISHED PROGRAM &rarr;
+            </Link>
           </div>
         </div>
       </section>

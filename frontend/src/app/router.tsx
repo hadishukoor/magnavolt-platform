@@ -30,6 +30,7 @@ import { PublicHome } from '../pages/public/PublicHome';
 import { PublicAbout } from '../pages/public/PublicAbout';
 import { PublicServices } from '../pages/public/PublicServices';
 import { PublicPartsCatalog } from '../pages/public/PublicPartsCatalog';
+import { PublicRefurbishedMachines } from '../pages/public/PublicRefurbishedMachines';
 import { PublicRequestService } from '../pages/public/PublicRequestService';
 import { PublicContact } from '../pages/public/PublicContact';
 
@@ -46,6 +47,7 @@ export const router = createBrowserRouter([
       { path: 'about', element: <PublicAbout /> },
       { path: 'services', element: <PublicServices /> },
       { path: 'parts', element: <PublicPartsCatalog /> },
+      { path: 'refurbished-machines', element: <PublicRefurbishedMachines /> },
       { path: 'request-service', element: <PublicRequestService /> },
       { path: 'contact', element: <PublicContact /> },
       // Redirect legacy routes to request-service

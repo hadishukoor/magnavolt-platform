@@ -150,6 +150,7 @@ export function PublicLayout() {
               <li><Link to="/services" className="hover:text-white transition-colors">Laundry Equipment Repair</Link></li>
               <li><Link to="/services" className="hover:text-white transition-colors">Ironer & Finishing Overhauls</Link></li>
               <li><Link to="/services" className="hover:text-white transition-colors">Preventive Maintenance SLAs</Link></li>
+              <li><a href="/services#refurbished-machines" className="text-[#E09C47] font-bold hover:text-white transition-colors">Refurbished Machines (Coming Soon)</a></li>
               <li><Link to="/services" className="hover:text-white transition-colors">Emergency Field Dispatch</Link></li>
             </ul>
           </div>

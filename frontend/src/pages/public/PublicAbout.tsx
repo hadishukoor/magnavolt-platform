@@ -23,7 +23,7 @@ export const PublicAbout: React.FC = () => {
           {/* Full Width Industrial Facility Hero Image Container */}
           <div className="w-full aspect-[21/9] bg-slate-900 rounded-xl overflow-hidden relative border border-slate-800 shadow-xl">
             <img
-              src="https://images.unsplash.com/photo-1581091226825-a6a2a5aee158?auto=format&fit=crop&w=1600&q=80"
+              src="/images/website/about/magnavolt-about-hero.png"
               alt="MAGNAVOLT Commercial Operations Facility"
               className="w-full h-full object-cover opacity-80"
             />
@@ -69,7 +69,7 @@ export const PublicAbout: React.FC = () => {
             <div className="absolute -top-3 -right-3 w-full h-full border-2 border-[#E09C47] rounded-xl z-0 hidden sm:block" />
             <div className="relative z-10 bg-slate-900 rounded-xl overflow-hidden border border-slate-200 shadow-md aspect-[4/3]">
               <img
-                src="https://images.unsplash.com/photo-1621905251189-08b45d6a269e?auto=format&fit=crop&w=1000&q=80"
+                src="/images/website/about/magnavolt-about-mission.png"
                 alt="Male Electrician servicing electrical panel"
                 className="w-full h-full object-cover"
               />
@@ -109,7 +109,7 @@ export const PublicAbout: React.FC = () => {
             {/* Block 2: Male Engineer Photo Container */}
             <div className="bg-slate-900 rounded-xl overflow-hidden relative border border-slate-200 shadow-xs aspect-[4/3] md:aspect-auto">
               <img
-                src="https://images.unsplash.com/photo-1504307651254-35680f356dfd?auto=format&fit=crop&w=800&q=80"
+                src="/images/website/about/magnavolt-about-engineer.png"
                 alt="MAGNAVOLT Field Engineer Supervisor"
                 className="w-full h-full object-cover"
               />

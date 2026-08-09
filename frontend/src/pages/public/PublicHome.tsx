@@ -10,7 +10,7 @@ export const PublicHome: React.FC = () => {
         {/* Commercial Industrial Facility Overlay Background */}
         <div 
           className="absolute inset-0 z-0 opacity-25 bg-cover bg-center" 
-          style={{ backgroundImage: "url('https://images.unsplash.com/photo-1581092160607-ee22621dd758?auto=format&fit=crop&w=1600&q=80')" }}
+          style={{ backgroundImage: "url('/images/website/home/magnavolt-home-hero.png')" }}
         >
           <div className="absolute inset-0 bg-gradient-to-r from-[#0B1528] via-[#0B1528]/95 to-transparent" />
         </div>
@@ -59,10 +59,17 @@ export const PublicHome: React.FC = () => {
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
           {/* Card 1: Commercial Laundry Machinery */}
-          <div className="bg-white p-8 rounded-lg border border-slate-200 border-t-4 border-t-[#E09C47] shadow-sm hover:shadow-md transition-shadow space-y-5 flex flex-col justify-between">
-            <div className="space-y-4">
-              <div className="p-3 w-fit rounded bg-slate-50 text-slate-900 border border-slate-200">
-                <Wrench className="w-6 h-6 text-[#E09C47]" />
+          <div className="bg-white rounded-lg border border-slate-200 border-t-4 border-t-[#E09C47] shadow-sm hover:shadow-md transition-shadow overflow-hidden flex flex-col justify-between">
+            <div className="h-44 bg-slate-900 relative overflow-hidden">
+              <img
+                src="/images/website/home/magnavolt-home-laundry.png"
+                alt="Commercial Laundry Equipment Repair"
+                className="w-full h-full object-cover"
+              />
+            </div>
+            <div className="p-6 space-y-4">
+              <div className="p-2.5 w-fit rounded bg-slate-50 text-slate-900 border border-slate-200">
+                <Wrench className="w-5 h-5 text-[#E09C47]" />
               </div>
               <h3 className="text-lg font-extrabold text-slate-900 uppercase tracking-tight font-display">
                 LAUNDRY EQUIPMENT REPAIR
@@ -71,38 +78,52 @@ export const PublicHome: React.FC = () => {
                 Field technician diagnostic repairs for commercial washer-extractors, tumble dryers, and flatwork ironer finishing machinery. Minimizing downtime for laundry operators.
               </p>
             </div>
-            <div className="pt-2 border-t border-slate-100">
+            <div className="p-6 pt-0 border-t border-slate-100">
               <Link to="/services" className="inline-flex items-center text-xs font-bold text-slate-900 hover:text-[#E09C47] uppercase tracking-wider group">
                 VIEW SERVICE DETAILS <ArrowRight className="w-3.5 h-3.5 ml-1.5 group-hover:translate-x-1 transition-transform" />
               </Link>
             </div>
           </div>
 
-          {/* Card 2: Preventive Maintenance */}
-          <div className="bg-white p-8 rounded-lg border border-slate-200 border-t-4 border-t-[#E09C47] shadow-sm hover:shadow-md transition-shadow space-y-5 flex flex-col justify-between">
-            <div className="space-y-4">
-              <div className="p-3 w-fit rounded bg-slate-50 text-slate-900 border border-slate-200">
-                <Cog className="w-6 h-6 text-[#E09C47]" />
+          {/* Card 2: Kitchen Technical Services */}
+          <div className="bg-white rounded-lg border border-slate-200 border-t-4 border-t-[#E09C47] shadow-sm hover:shadow-md transition-shadow overflow-hidden flex flex-col justify-between">
+            <div className="h-44 bg-slate-900 relative overflow-hidden">
+              <img
+                src="/images/website/home/magnavolt-home-kitchen.png"
+                alt="Kitchen Technical Services"
+                className="w-full h-full object-cover"
+              />
+            </div>
+            <div className="p-6 space-y-4">
+              <div className="p-2.5 w-fit rounded bg-slate-50 text-slate-900 border border-slate-200">
+                <Cog className="w-5 h-5 text-[#E09C47]" />
               </div>
               <h3 className="text-lg font-extrabold text-slate-900 uppercase tracking-tight font-display">
-                PREVENTIVE MAINTENANCE SLAs
+                KITCHEN TECHNICAL SERVICES
               </h3>
               <p className="text-xs text-slate-600 leading-relaxed">
-                Scheduled monthly and quarterly SLA contracts to inspect mechanical seals, thermostatic sensors, drive belts, and electrical control panels before failures occur.
+                Scheduled technical maintenance and diagnostics for commercial dishwashers, industrial ovens, refrigeration units, and commercial kitchen machinery.
               </p>
             </div>
-            <div className="pt-2 border-t border-slate-100">
+            <div className="p-6 pt-0 border-t border-slate-100">
               <Link to="/services" className="inline-flex items-center text-xs font-bold text-slate-900 hover:text-[#E09C47] uppercase tracking-wider group">
-                EXPLORE MAINTENANCE CONTRACTS <ArrowRight className="w-3.5 h-3.5 ml-1.5 group-hover:translate-x-1 transition-transform" />
+                EXPLORE TECHNICAL SERVICES <ArrowRight className="w-3.5 h-3.5 ml-1.5 group-hover:translate-x-1 transition-transform" />
               </Link>
             </div>
           </div>
 
           {/* Card 3: Spare Parts */}
-          <div className="bg-white p-8 rounded-lg border border-slate-200 border-t-4 border-t-[#E09C47] shadow-sm hover:shadow-md transition-shadow space-y-5 flex flex-col justify-between">
-            <div className="space-y-4">
-              <div className="p-3 w-fit rounded bg-slate-50 text-slate-900 border border-slate-200">
-                <ShieldCheck className="w-6 h-6 text-[#E09C47]" />
+          <div className="bg-white rounded-lg border border-slate-200 border-t-4 border-t-[#E09C47] shadow-sm hover:shadow-md transition-shadow overflow-hidden flex flex-col justify-between">
+            <div className="h-44 bg-slate-900 relative overflow-hidden">
+              <img
+                src="/images/website/home/magnavolt-home-parts.png"
+                alt="OEM Spare Parts Support"
+                className="w-full h-full object-cover"
+              />
+            </div>
+            <div className="p-6 space-y-4">
+              <div className="p-2.5 w-fit rounded bg-slate-50 text-slate-900 border border-slate-200">
+                <ShieldCheck className="w-5 h-5 text-[#E09C47]" />
               </div>
               <h3 className="text-lg font-extrabold text-slate-900 uppercase tracking-tight font-display">
                 OEM SPARE PARTS SUPPORT
@@ -111,7 +132,7 @@ export const PublicHome: React.FC = () => {
                 Supply and installation of genuine OEM replacement parts, including door seals, solenoid valves, heating elements, Nomex felt padding, and VFD drive boards.
               </p>
             </div>
-            <div className="pt-2 border-t border-slate-100">
+            <div className="p-6 pt-0 border-t border-slate-100">
               <Link to="/services" className="inline-flex items-center text-xs font-bold text-slate-900 hover:text-[#E09C47] uppercase tracking-wider group">
                 VIEW PARTS OVERVIEW <ArrowRight className="w-3.5 h-3.5 ml-1.5 group-hover:translate-x-1 transition-transform" />
               </Link>
@@ -155,7 +176,7 @@ export const PublicHome: React.FC = () => {
           {/* Left Feature Photo: Male Technician Inspecting Machinery */}
           <div className="lg:col-span-6 bg-slate-900 rounded-xl overflow-hidden relative min-h-[380px] shadow-md border border-slate-800 flex flex-col justify-end group">
             <img
-              src="https://images.unsplash.com/photo-1581092335397-9583fe92d232?auto=format&fit=crop&w=1200&q=80"
+              src="/images/website/home/magnavolt-home-audit.png"
               alt="MAGNAVOLT Male Technician inspecting industrial equipment"
               className="absolute inset-0 w-full h-full object-cover opacity-75 group-hover:scale-105 transition-transform duration-500"
             />

@@ -256,7 +256,7 @@ export const PublicContact: React.FC = () => {
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="w-full h-80 bg-slate-900 rounded-xl overflow-hidden relative border border-slate-800 shadow-md flex items-end p-6">
           <img
-            src="https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&w=1600&q=80"
+            src="/images/website/contact/magnavolt-contact-skyline.png"
             alt="Dubai & Abu Dhabi Commercial Skyline Context"
             className="absolute inset-0 w-full h-full object-cover opacity-75"
           />

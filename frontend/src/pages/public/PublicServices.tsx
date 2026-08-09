@@ -60,7 +60,7 @@ export const PublicServices: React.FC = () => {
           {/* Right Image Container Column (Commercial Laundry Washers Facility) */}
           <div className="lg:col-span-6 bg-slate-900 relative min-h-[340px]">
             <img
-              src="https://images.unsplash.com/photo-1582735689369-4fe89db7114c?auto=format&fit=crop&w=1200&q=80"
+              src="/images/website/services/magnavolt-services-laundry.png"
               alt="Commercial laundry machinery installation"
               className="w-full h-full object-cover"
             />
@@ -75,7 +75,7 @@ export const PublicServices: React.FC = () => {
           <div className="bg-white rounded-xl border border-slate-300 shadow-sm overflow-hidden flex flex-col justify-between">
             <div className="h-56 bg-slate-900 relative overflow-hidden">
               <img
-                src="https://images.unsplash.com/photo-1581092580497-e0d23cbdf1dc?auto=format&fit=crop&w=800&q=80"
+                src="/images/website/services/magnavolt-services-ironer.png"
                 alt="Flatwork Ironer Mechanical Drive & Belt Assembly"
                 className="w-full h-full object-cover"
               />
@@ -106,7 +106,7 @@ export const PublicServices: React.FC = () => {
           <div className="bg-white rounded-xl border border-slate-300 shadow-sm overflow-hidden flex flex-col justify-between">
             <div className="h-56 bg-slate-900 relative overflow-hidden">
               <img
-                src="https://images.unsplash.com/photo-1581092289684-cd982d43f605?auto=format&fit=crop&w=800&q=80"
+                src="/images/website/services/magnavolt-services-sla.png"
                 alt="Male Technician performing preventive maintenance audit"
                 className="w-full h-full object-cover"
               />

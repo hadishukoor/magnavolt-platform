@@ -425,10 +425,12 @@ export const PublicRequestService: React.FC = () => {
 
           {/* Card 4: Location Map Container */}
           <div className="bg-slate-900 text-white rounded-xl overflow-hidden border border-slate-800 relative h-36 flex items-end p-4">
-            <div className="absolute inset-0 bg-slate-800/80 flex items-center justify-center text-xs text-slate-400 font-mono">
-              [HQ - ABU DHABI & DUBAI MAP]
-            </div>
-            <span className="relative z-10 inline-flex items-center text-[10px] font-extrabold bg-[#0B1528] px-3 py-1 rounded border border-slate-700 text-white uppercase tracking-wider">
+            <img
+              src="/images/website/request-service/magnavolt-request-location.png"
+              alt="MAGNAVOLT Dubai & Abu Dhabi Operations Location"
+              className="absolute inset-0 w-full h-full object-cover opacity-60"
+            />
+            <span className="relative z-10 inline-flex items-center text-[10px] font-extrabold bg-[#0B1528]/90 px-3 py-1 rounded border border-slate-700 text-white uppercase tracking-wider">
               <MapPin className="w-3 h-3 text-[#E09C47] mr-1" /> HQ - ABU DHABI / DUBAI, UAE
             </span>
           </div>

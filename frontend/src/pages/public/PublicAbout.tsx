@@ -5,7 +5,7 @@ import { ShieldCheck, Wrench, CheckCircle } from 'lucide-react';
 export const PublicAbout: React.FC = () => {
   return (
     <div className="space-y-20 pb-20">
-      {/* 1. HERO BANNER (Figma Layout with Compliant Industrial Facility Photography) */}
+      {/* 1. HERO BANNER (Figma Layout with Industrial Facility Photography) */}
       <section className="bg-[#0B1528] text-white py-20 border-b border-slate-800">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
           <div className="space-y-3 max-w-3xl">
@@ -20,7 +20,7 @@ export const PublicAbout: React.FC = () => {
             </p>
           </div>
 
-          {/* Full Width Industrial Facility Hero Image Container (No women) */}
+          {/* Full Width Industrial Facility Hero Image Container */}
           <div className="w-full aspect-[21/9] bg-slate-900 rounded-xl overflow-hidden relative border border-slate-800 shadow-xl">
             <img
               src="https://images.unsplash.com/photo-1581091226825-a6a2a5aee158?auto=format&fit=crop&w=1600&q=80"
@@ -32,7 +32,7 @@ export const PublicAbout: React.FC = () => {
         </div>
       </section>
 
-      {/* 2. OUR MISSION SECTION (Figma Two-Column Layout with Male Engineer Photo Container) */}
+      {/* 2. OUR MISSION SECTION (Figma Two-Column Layout with Male Electrician Image) */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
           <div className="lg:col-span-6 space-y-6">
@@ -64,13 +64,13 @@ export const PublicAbout: React.FC = () => {
             </div>
           </div>
 
-          {/* Right Column: Male Engineer Working on Control Panel (NO women) */}
+          {/* Right Column: Male Electrician Working on Control Box */}
           <div className="lg:col-span-6 relative">
             <div className="absolute -top-3 -right-3 w-full h-full border-2 border-[#E09C47] rounded-xl z-0 hidden sm:block" />
             <div className="relative z-10 bg-slate-900 rounded-xl overflow-hidden border border-slate-200 shadow-md aspect-[4/3]">
               <img
-                src="https://images.unsplash.com/photo-1581092160607-ee22621dd758?auto=format&fit=crop&w=1000&q=80"
-                alt="Male Engineer inspecting electrical control panel"
+                src="https://images.unsplash.com/photo-1621905251189-08b45d6a269e?auto=format&fit=crop&w=1000&q=80"
+                alt="Male Electrician servicing electrical panel"
                 className="w-full h-full object-cover"
               />
             </div>
@@ -78,7 +78,7 @@ export const PublicAbout: React.FC = () => {
         </div>
       </section>
 
-      {/* 3. ENGINEERING LEADERSHIP SECTION (Figma 3-Column Top Row + 3 Division Cards) */}
+      {/* 3. TECHNICAL FIELD SUPPORT SECTION (Figma 3-Column Layout with Male Engineer Photo) */}
       <section className="bg-slate-100/60 py-16 border-y border-slate-200">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
           <div className="space-y-2">
@@ -106,11 +106,11 @@ export const PublicAbout: React.FC = () => {
               </div>
             </div>
 
-            {/* Block 2: Male Engineer Image Container (NO women) */}
+            {/* Block 2: Male Engineer Photo Container */}
             <div className="bg-slate-900 rounded-xl overflow-hidden relative border border-slate-200 shadow-xs aspect-[4/3] md:aspect-auto">
               <img
                 src="https://images.unsplash.com/photo-1504307651254-35680f356dfd?auto=format&fit=crop&w=800&q=80"
-                alt="MAGNAVOLT Field Engineer"
+                alt="MAGNAVOLT Field Engineer Supervisor"
                 className="w-full h-full object-cover"
               />
             </div>

@@ -57,11 +57,11 @@ export const PublicServices: React.FC = () => {
             </div>
           </div>
 
-          {/* Right Image Container Column (Commercial Washer / Male Technician - NO women) */}
+          {/* Right Image Container Column (Commercial Laundry Washers Facility) */}
           <div className="lg:col-span-6 bg-slate-900 relative min-h-[340px]">
             <img
-              src="https://images.unsplash.com/photo-1581092335397-9583fe92d232?auto=format&fit=crop&w=1200&q=80"
-              alt="Male Technician servicing commercial washer-extractor"
+              src="https://images.unsplash.com/photo-1582735689369-4fe89db7114c?auto=format&fit=crop&w=1200&q=80"
+              alt="Commercial laundry machinery installation"
               className="w-full h-full object-cover"
             />
           </div>
@@ -71,12 +71,12 @@ export const PublicServices: React.FC = () => {
       {/* 3. SERVICES GRID ROW 02 & 03 (Flatwork Ironers & Preventive Maintenance) */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-          {/* Card 02 */}
+          {/* Card 02: Ironer & Drive Components */}
           <div className="bg-white rounded-xl border border-slate-300 shadow-sm overflow-hidden flex flex-col justify-between">
             <div className="h-56 bg-slate-900 relative overflow-hidden">
               <img
-                src="https://images.unsplash.com/photo-1581091226825-a6a2a5aee158?auto=format&fit=crop&w=800&q=80"
-                alt="Flatwork Ironer & Finishing Line Overhauls"
+                src="https://images.unsplash.com/photo-1581092580497-e0d23cbdf1dc?auto=format&fit=crop&w=800&q=80"
+                alt="Flatwork Ironer Mechanical Drive & Belt Assembly"
                 className="w-full h-full object-cover"
               />
             </div>
@@ -102,12 +102,12 @@ export const PublicServices: React.FC = () => {
             </div>
           </div>
 
-          {/* Card 03 */}
+          {/* Card 03: Preventive Maintenance Inspection */}
           <div className="bg-white rounded-xl border border-slate-300 shadow-sm overflow-hidden flex flex-col justify-between">
             <div className="h-56 bg-slate-900 relative overflow-hidden">
               <img
-                src="https://images.unsplash.com/photo-1581092580497-e0d23cbdf1dc?auto=format&fit=crop&w=800&q=80"
-                alt="Preventive Maintenance Inspection"
+                src="https://images.unsplash.com/photo-1581092289684-cd982d43f605?auto=format&fit=crop&w=800&q=80"
+                alt="Male Technician performing preventive maintenance audit"
                 className="w-full h-full object-cover"
               />
             </div>

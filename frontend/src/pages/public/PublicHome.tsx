@@ -5,10 +5,13 @@ import { Wrench, Cog, ShieldCheck, ArrowRight, CheckCircle2 } from 'lucide-react
 export const PublicHome: React.FC = () => {
   return (
     <div className="space-y-20 pb-20">
-      {/* 1. HERO BANNER SECTION (Figma Design with Verified Content) */}
+      {/* 1. HERO BANNER SECTION (Figma Design with Commercial Laundry Machinery Background) */}
       <section className="bg-[#0B1528] text-white relative overflow-hidden border-b border-slate-800">
-        {/* Commercial Laundry & Machinery Facility Overlay Background */}
-        <div className="absolute inset-0 z-0 opacity-25 bg-cover bg-center" style={{ backgroundImage: "url('https://images.unsplash.com/photo-1581092160607-ee22621dd758?auto=format&fit=crop&w=1600&q=80')" }}>
+        {/* Commercial Industrial Facility Overlay Background */}
+        <div 
+          className="absolute inset-0 z-0 opacity-25 bg-cover bg-center" 
+          style={{ backgroundImage: "url('https://images.unsplash.com/photo-1581092160607-ee22621dd758?auto=format&fit=crop&w=1600&q=80')" }}
+        >
           <div className="absolute inset-0 bg-gradient-to-r from-[#0B1528] via-[#0B1528]/95 to-transparent" />
         </div>
 
@@ -55,7 +58,7 @@ export const PublicHome: React.FC = () => {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-          {/* Card 1 */}
+          {/* Card 1: Commercial Laundry Machinery */}
           <div className="bg-white p-8 rounded-lg border border-slate-200 border-t-4 border-t-[#E09C47] shadow-sm hover:shadow-md transition-shadow space-y-5 flex flex-col justify-between">
             <div className="space-y-4">
               <div className="p-3 w-fit rounded bg-slate-50 text-slate-900 border border-slate-200">
@@ -75,7 +78,7 @@ export const PublicHome: React.FC = () => {
             </div>
           </div>
 
-          {/* Card 2 */}
+          {/* Card 2: Preventive Maintenance */}
           <div className="bg-white p-8 rounded-lg border border-slate-200 border-t-4 border-t-[#E09C47] shadow-sm hover:shadow-md transition-shadow space-y-5 flex flex-col justify-between">
             <div className="space-y-4">
               <div className="p-3 w-fit rounded bg-slate-50 text-slate-900 border border-slate-200">
@@ -95,7 +98,7 @@ export const PublicHome: React.FC = () => {
             </div>
           </div>
 
-          {/* Card 3 */}
+          {/* Card 3: Spare Parts */}
           <div className="bg-white p-8 rounded-lg border border-slate-200 border-t-4 border-t-[#E09C47] shadow-sm hover:shadow-md transition-shadow space-y-5 flex flex-col justify-between">
             <div className="space-y-4">
               <div className="p-3 w-fit rounded bg-slate-50 text-slate-900 border border-slate-200">
@@ -117,7 +120,7 @@ export const PublicHome: React.FC = () => {
         </div>
       </section>
 
-      {/* 3. COMMERCIAL REPUTATION & INTEGRITY */}
+      {/* 3. COMMERCIAL OPERATIONAL STANDARDS */}
       <section className="bg-slate-100/60 py-16 border-y border-slate-200">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
           <div className="lg:col-span-5 space-y-3">
@@ -146,21 +149,21 @@ export const PublicHome: React.FC = () => {
         </div>
       </section>
 
-      {/* 4. MACHINERY SHOWCASE GRID (Compliant Photography - Male Technician & Machinery) */}
+      {/* 4. MACHINERY SHOWCASE GRID (High Quality Male Technician & Equipment Photo) */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
-          {/* Left Large Machinery Photo Feature Container */}
+          {/* Left Feature Photo: Male Technician Inspecting Machinery */}
           <div className="lg:col-span-6 bg-slate-900 rounded-xl overflow-hidden relative min-h-[380px] shadow-md border border-slate-800 flex flex-col justify-end group">
             <img
               src="https://images.unsplash.com/photo-1581092335397-9583fe92d232?auto=format&fit=crop&w=1200&q=80"
-              alt="Male Engineer inspecting commercial equipment"
+              alt="MAGNAVOLT Male Technician inspecting industrial equipment"
               className="absolute inset-0 w-full h-full object-cover opacity-75 group-hover:scale-105 transition-transform duration-500"
             />
             <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/40 to-transparent" />
             
             <div className="relative z-10 p-8 space-y-3 bg-slate-900/90 backdrop-blur-xs border-t border-slate-800">
               <h3 className="text-lg font-extrabold uppercase text-white font-display tracking-tight">
-                PREVENTIVE MAINTENANCE
+                PREVENTIVE MAINTENANCE AUDITS
               </h3>
               <p className="text-xs text-slate-300 leading-relaxed max-w-md">
                 Extend equipment lifespan and reduce operational risk with our scheduled technical audits.

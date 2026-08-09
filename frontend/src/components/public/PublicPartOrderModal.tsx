@@ -159,15 +159,26 @@ export const PublicPartOrderModal: React.FC<Props> = ({ part, onClose }) => {
               </div>
             )}
 
-            {/* Part Summary Box */}
-            <div className="bg-slate-50 p-4 rounded-xl border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <div className="space-y-1">
-                <span className="text-[10px] font-mono text-slate-500 uppercase font-bold block">{part.partNumber}</span>
-                <h4 className="text-sm font-extrabold text-slate-900 uppercase font-display">{part.partName}</h4>
-                <span className="text-xs text-slate-500 font-medium">{part.category}</span>
+            {/* Part Summary Box with Image Preview */}
+            <div className="bg-slate-50 p-4 rounded-xl border border-slate-200 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+              <div className="flex items-center space-x-4">
+                {/* Product Image Area */}
+                <div className="w-20 h-20 bg-slate-900 rounded-lg overflow-hidden border border-slate-300 flex-shrink-0 flex items-center justify-center p-1">
+                  <img
+                    src={part.imageUrl || '/images/website/parts/generic-technical-part.svg'}
+                    alt={part.partName}
+                    className="w-full h-full object-contain"
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <span className="text-[10px] font-mono text-[#E09C47] uppercase font-extrabold block">{part.partNumber}</span>
+                  <h4 className="text-sm font-extrabold text-slate-900 uppercase font-display">{part.partName}</h4>
+                  <span className="text-[11px] text-slate-500 font-bold uppercase">{part.category}</span>
+                </div>
               </div>
 
-              <div className="flex items-center space-x-4 bg-white p-3 rounded border border-slate-200">
+              <div className="flex items-center space-x-4 bg-white p-3 rounded border border-slate-200 self-stretch sm:self-auto justify-between sm:justify-start">
                 <label className="text-xs font-extrabold uppercase text-slate-700">QTY:</label>
                 <div className="flex items-center space-x-2">
                   <button

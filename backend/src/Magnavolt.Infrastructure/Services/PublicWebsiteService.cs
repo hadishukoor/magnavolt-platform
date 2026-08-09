@@ -45,7 +45,9 @@ public class PublicWebsiteService : IPublicWebsiteService
             Category = p.Category,
             Description = p.Description,
             DefaultSellingPriceAed = p.DefaultSellingPrice,
-            StockStatus = p.StockQuantity > 0 ? "InStock" : "OutOfStock"
+            StockStatus = p.StockQuantity > 0 ? "InStock" : "OutOfStock",
+            ImageUrl = "/images/website/parts/generic-technical-part.svg",
+            IsFeatured = p.Id <= 4 || p.PartNumber.StartsWith("PRT-ELX") || p.PartNumber.StartsWith("PRT-GRB")
         }).ToList();
 
         return Result.Success<IReadOnlyList<PartPublicDto>>(dtos);
@@ -70,7 +72,9 @@ public class PublicWebsiteService : IPublicWebsiteService
             Category = part.Category,
             Description = part.Description,
             DefaultSellingPriceAed = part.DefaultSellingPrice,
-            StockStatus = part.StockQuantity > 0 ? "InStock" : "OutOfStock"
+            StockStatus = part.StockQuantity > 0 ? "InStock" : "OutOfStock",
+            ImageUrl = "/images/website/parts/generic-technical-part.svg",
+            IsFeatured = part.Id <= 4
         });
     }
 

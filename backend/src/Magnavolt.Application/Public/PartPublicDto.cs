@@ -9,4 +9,6 @@ public class PartPublicDto
     public string? Description { get; set; }
     public decimal DefaultSellingPriceAed { get; set; }
     public string StockStatus { get; set; } = string.Empty;
+    public string ImageUrl { get; set; } = "/images/website/parts/generic-technical-part.svg";
+    public bool IsFeatured { get; set; } = false;
 }

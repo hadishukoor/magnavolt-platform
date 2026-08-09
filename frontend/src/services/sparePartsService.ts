@@ -9,8 +9,11 @@ export interface PartPublicDto {
   stockQuantity: number;
   minimumStockQuantity: number;
   defaultSellingPrice: number;
+  defaultSellingPriceAed?: number;
   stockStatus: string;
-  isActive: boolean;
+  isActive?: boolean;
+  imageUrl?: string;
+  isFeatured?: boolean;
 }
 
 export interface CreatePublicSparePartsOrderPayload {

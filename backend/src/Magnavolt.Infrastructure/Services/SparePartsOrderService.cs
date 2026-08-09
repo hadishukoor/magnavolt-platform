@@ -1,0 +1,395 @@
+using Microsoft.EntityFrameworkCore;
+using Magnavolt.Application.Common.Interfaces;
+using Magnavolt.Application.Common.Models;
+using Magnavolt.Application.SparePartsOrders;
+using Magnavolt.Core.Entities;
+using Magnavolt.Core.Enums;
+using Magnavolt.Infrastructure.Data;
+using System.Web;
+
+namespace Magnavolt.Infrastructure.Services;
+
+public class SparePartsOrderService : ISparePartsOrderService
+{
+    private readonly MagnavoltDbContext _dbContext;
+
+    public SparePartsOrderService(MagnavoltDbContext dbContext)
+    {
+        _dbContext = dbContext;
+    }
+
+    public async Task<Result<PublicPartsOrderResultDto>> CreatePublicSparePartsOrderAsync(
+        CreatePublicSparePartsOrderDto request, 
+        CancellationToken cancellationToken = default)
+    {
+        // 1. Validate Part
+        var part = await _dbContext.Parts.FirstOrDefaultAsync(p => p.Id == request.PartId && p.IsActive, cancellationToken);
+        if (part == null)
+        {
+            return Result<PublicPartsOrderResultDto>.Failure<PublicPartsOrderResultDto>(
+                new Error("Part.NotFound", $"Spare part with ID {request.PartId} was not found or is inactive."));
+        }
+
+        // 2. Associate or Create Customer & Company
+        Customer? customer = await _dbContext.Customers
+            .Include(c => c.Company)
+            .FirstOrDefaultAsync(c => c.Email.ToLower() == request.Email.ToLower() || c.Phone == request.Phone, cancellationToken);
+
+        Company? company = null;
+        if (!string.IsNullOrWhiteSpace(request.CompanyName))
+        {
+            company = await _dbContext.Companies
+                .FirstOrDefaultAsync(c => c.CompanyName.ToLower() == request.CompanyName.ToLower(), cancellationToken);
+
+            if (company == null)
+            {
+                company = new Company
+                {
+                    CompanyName = request.CompanyName.Trim(),
+                    City = request.City,
+                    ContactPhone = request.Phone,
+                    ContactEmail = request.Email,
+                    CreatedAt = DateTime.UtcNow,
+                    UpdatedAt = DateTime.UtcNow
+                };
+                _dbContext.Companies.Add(company);
+                await _dbContext.SaveChangesAsync(cancellationToken);
+            }
+        }
+
+        if (customer == null)
+        {
+            customer = new Customer
+            {
+                FirstName = request.FirstName.Trim(),
+                LastName = request.LastName.Trim(),
+                Email = request.Email.Trim(),
+                Phone = request.Phone.Trim(),
+                CompanyId = company?.Id,
+                CreatedAt = DateTime.UtcNow,
+                UpdatedAt = DateTime.UtcNow
+            };
+            _dbContext.Customers.Add(customer);
+            await _dbContext.SaveChangesAsync(cancellationToken);
+        }
+
+        // 3. Generate Reference Code (e.g. PO-2026-0001)
+        var currentYear = DateTime.UtcNow.Year;
+        var existingCount = await _dbContext.SparePartsOrders
+            .CountAsync(o => o.CreatedAt.Year == currentYear, cancellationToken);
+        var referenceCode = $"PO-{currentYear}-{(existingCount + 1):D4}";
+
+        // 4. Commercial Price Snapshot & Calculations
+        decimal unitPrice = part.DefaultSellingPrice;
+        int qty = Math.Max(1, request.Quantity);
+        decimal subtotal = unitPrice * qty;
+        decimal totalAmount = subtotal; // No discount initially
+
+        var order = new SparePartsOrder
+        {
+            OrderReference = referenceCode,
+            CreatedAt = DateTime.UtcNow,
+            UpdatedAt = DateTime.UtcNow,
+            Source = "Public Website",
+            CustomerId = customer.Id,
+            CompanyId = company?.Id,
+            CustomerName = $"{request.FirstName.Trim()} {request.LastName.Trim()}",
+            CustomerEmail = request.Email.Trim(),
+            CustomerPhone = request.Phone.Trim(),
+            CompanyName = company?.CompanyName ?? request.CompanyName,
+            DeliveryAddress = request.DeliveryAddress.Trim(),
+            City = string.IsNullOrWhiteSpace(request.City) ? "Dubai" : request.City.Trim(),
+            DeliveryArea = request.DeliveryArea?.Trim(),
+            DeliveryNotes = request.DeliveryNotes?.Trim(),
+            Status = SparePartsOrderStatus.New,
+            PaymentStatus = SparePartsPaymentStatus.Pending,
+            Subtotal = subtotal,
+            DiscountAmount = 0.00m,
+            TotalAmount = totalAmount,
+            AmountReceived = 0.00m,
+            BalanceDue = totalAmount,
+            Items = new List<SparePartsOrderItem>
+            {
+                new SparePartsOrderItem
+                {
+                    PartId = part.Id,
+                    PartName = part.PartName,
+                    PartNumber = part.PartNumber,
+                    Quantity = qty,
+                    UnitPrice = unitPrice, // Price Snapshot
+                    LineTotal = subtotal,
+                    TechnicalSpecifications = request.TechnicalSpecifications
+                }
+            }
+        };
+
+        _dbContext.SparePartsOrders.Add(order);
+
+        // System Audit Log
+        _dbContext.AuditLogs.Add(new AuditLog
+        {
+            EntityName = "SparePartsOrder",
+            EntityId = 0,
+            Action = $"Public Spare Parts Order {referenceCode} created for part {part.PartNumber} ({part.PartName})",
+            PerformedByUserId = 1,
+            CreatedAt = DateTime.UtcNow
+        });
+
+        await _dbContext.SaveChangesAsync(cancellationToken);
+
+        var resultDto = new PublicPartsOrderResultDto
+        {
+            OrderReference = order.OrderReference,
+            CreatedAt = order.CreatedAt,
+            Status = order.Status.ToString(),
+            PaymentStatus = order.PaymentStatus.ToString(),
+            PartName = part.PartName,
+            PartNumber = part.PartNumber,
+            Quantity = qty,
+            UnitPrice = unitPrice,
+            TotalAmount = totalAmount,
+            CustomerName = order.CustomerName,
+            DeliveryAddress = order.DeliveryAddress,
+            City = order.City,
+            Message = "ORDER RECEIVED. Thank you. Your spare parts order has been received. Our team will review your request and contact you regarding confirmation, pricing, payment, and delivery."
+        };
+
+        return Result<PublicPartsOrderResultDto>.Success(resultDto);
+    }
+
+    public async Task<Result<IReadOnlyList<SparePartsOrderDto>>> GetAdminSparePartsOrdersAsync(
+        string? searchTerm, 
+        string? status, 
+        string? paymentStatus, 
+        CancellationToken cancellationToken = default)
+    {
+        var query = _dbContext.SparePartsOrders
+            .Include(o => o.Items)
+            .AsNoTracking()
+            .AsQueryable();
+
+        if (!string.IsNullOrWhiteSpace(searchTerm))
+        {
+            var term = searchTerm.Trim().ToLower();
+            query = query.Where(o =>
+                o.OrderReference.ToLower().Contains(term) ||
+                o.CustomerName.ToLower().Contains(term) ||
+                o.CustomerEmail.ToLower().Contains(term) ||
+                o.CustomerPhone.ToLower().Contains(term) ||
+                (o.CompanyName != null && o.CompanyName.ToLower().Contains(term)) ||
+                o.Items.Any(i => i.PartName.ToLower().Contains(term) || i.PartNumber.ToLower().Contains(term)));
+        }
+
+        if (!string.IsNullOrWhiteSpace(status) && Enum.TryParse<SparePartsOrderStatus>(status, true, out var parsedStatus))
+        {
+            query = query.Where(o => o.Status == parsedStatus);
+        }
+
+        if (!string.IsNullOrWhiteSpace(paymentStatus) && Enum.TryParse<SparePartsPaymentStatus>(paymentStatus, true, out var parsedPayStatus))
+        {
+            query = query.Where(o => o.PaymentStatus == parsedPayStatus);
+        }
+
+        var orders = await query
+            .OrderByDescending(o => o.CreatedAt)
+            .Select(o => new SparePartsOrderDto
+            {
+                Id = o.Id,
+                OrderReference = o.OrderReference,
+                CreatedAt = o.CreatedAt,
+                Source = o.Source,
+                CustomerName = o.CustomerName,
+                CompanyName = o.CompanyName,
+                CustomerPhone = o.CustomerPhone,
+                CustomerEmail = o.CustomerEmail,
+                DeliveryAddress = o.DeliveryAddress,
+                City = o.City,
+                Status = o.Status.ToString(),
+                PaymentStatus = o.PaymentStatus.ToString(),
+                TotalAmount = o.TotalAmount,
+                AmountReceived = o.AmountReceived,
+                BalanceDue = o.BalanceDue,
+                ItemCount = o.Items.Count
+            })
+            .ToListAsync(cancellationToken);
+
+        IReadOnlyList<SparePartsOrderDto> readonlyOrders = orders;
+        return Result<IReadOnlyList<SparePartsOrderDto>>.Success(readonlyOrders);
+    }
+
+    public async Task<Result<SparePartsOrderDetailDto>> GetAdminSparePartsOrderByIdAsync(
+        long id, 
+        CancellationToken cancellationToken = default)
+    {
+        var order = await _dbContext.SparePartsOrders
+            .Include(o => o.Items)
+            .Include(o => o.Payments)
+            .AsNoTracking()
+            .FirstOrDefaultAsync(o => o.Id == id, cancellationToken);
+
+        if (order == null)
+        {
+            return Result<SparePartsOrderDetailDto>.Failure<SparePartsOrderDetailDto>(
+                new Error("SparePartsOrder.NotFound", $"Order with ID {id} was not found."));
+        }
+
+        return Result<SparePartsOrderDetailDto>.Success(MapToDetailDto(order));
+    }
+
+    public async Task<Result<SparePartsOrderDetailDto>> UpdateSparePartsOrderStatusAsync(
+        long id, 
+        UpdateSparePartsOrderStatusDto request, 
+        CancellationToken cancellationToken = default)
+    {
+        var order = await _dbContext.SparePartsOrders
+            .Include(o => o.Items)
+            .Include(o => o.Payments)
+            .FirstOrDefaultAsync(o => o.Id == id, cancellationToken);
+
+        if (order == null)
+        {
+            return Result<SparePartsOrderDetailDto>.Failure<SparePartsOrderDetailDto>(
+                new Error("SparePartsOrder.NotFound", $"Order with ID {id} was not found."));
+        }
+
+        if (!Enum.TryParse<SparePartsOrderStatus>(request.Status, true, out var newStatus))
+        {
+            return Result<SparePartsOrderDetailDto>.Failure<SparePartsOrderDetailDto>(
+                new Error("SparePartsOrder.InvalidStatus", $"Invalid order status '{request.Status}'."));
+        }
+
+        order.Status = newStatus;
+        if (!string.IsNullOrWhiteSpace(request.AdminNotes))
+        {
+            order.AdminNotes = request.AdminNotes.Trim();
+        }
+        order.UpdatedAt = DateTime.UtcNow;
+
+        _dbContext.AuditLogs.Add(new AuditLog
+        {
+            EntityName = "SparePartsOrder",
+            EntityId = order.Id,
+            Action = $"Order {order.OrderReference} status updated to {newStatus}",
+            PerformedByUserId = 1,
+            CreatedAt = DateTime.UtcNow
+        });
+
+        await _dbContext.SaveChangesAsync(cancellationToken);
+        return Result<SparePartsOrderDetailDto>.Success(MapToDetailDto(order));
+    }
+
+    public async Task<Result<SparePartsOrderDetailDto>> RecordSparePartsPaymentAsync(
+        long id, 
+        RecordSparePartsPaymentDto request, 
+        CancellationToken cancellationToken = default)
+    {
+        var order = await _dbContext.SparePartsOrders
+            .Include(o => o.Items)
+            .Include(o => o.Payments)
+            .FirstOrDefaultAsync(o => o.Id == id, cancellationToken);
+
+        if (order == null)
+        {
+            return Result<SparePartsOrderDetailDto>.Failure<SparePartsOrderDetailDto>(
+                new Error("SparePartsOrder.NotFound", $"Order with ID {id} was not found."));
+        }
+
+        var payment = new SparePartsOrderPayment
+        {
+            SparePartsOrderId = order.Id,
+            Amount = Math.Round(request.Amount, 2),
+            PaymentDate = request.PaymentDate ?? DateTime.UtcNow,
+            PaymentMethod = request.PaymentMethod.Trim(),
+            PaymentReference = request.PaymentReference?.Trim(),
+            Notes = request.Notes?.Trim(),
+            CreatedAt = DateTime.UtcNow
+        };
+
+        _dbContext.SparePartsOrderPayments.Add(payment);
+
+        order.AmountReceived += payment.Amount;
+        order.BalanceDue = Math.Max(0.00m, order.TotalAmount - order.AmountReceived);
+
+        if (order.AmountReceived >= order.TotalAmount)
+        {
+            order.PaymentStatus = SparePartsPaymentStatus.Paid;
+        }
+        else if (order.AmountReceived > 0)
+        {
+            order.PaymentStatus = SparePartsPaymentStatus.PartiallyPaid;
+        }
+
+        order.UpdatedAt = DateTime.UtcNow;
+
+        _dbContext.AuditLogs.Add(new AuditLog
+        {
+            EntityName = "SparePartsOrder",
+            EntityId = order.Id,
+            Action = $"Recorded payment of AED {payment.Amount:N2} via {payment.PaymentMethod} for Order {order.OrderReference}. Payment status: {order.PaymentStatus}",
+            PerformedByUserId = 1,
+            CreatedAt = DateTime.UtcNow
+        });
+
+        await _dbContext.SaveChangesAsync(cancellationToken);
+        return Result<SparePartsOrderDetailDto>.Success(MapToDetailDto(order));
+    }
+
+    private static SparePartsOrderDetailDto MapToDetailDto(SparePartsOrder order)
+    {
+        var firstItem = order.Items.FirstOrDefault();
+        var partName = firstItem?.PartName ?? "Spare Part";
+        var qty = firstItem?.Quantity ?? 1;
+
+        var messageText = $"New MAGNAVOLT Spare Parts Order\n\nOrder: {order.OrderReference}\nCustomer: {order.CustomerName} ({order.CompanyName ?? "Commercial Client"})\nPhone: {order.CustomerPhone}\nPart: {partName} ({qty}x)\nDelivery: {order.DeliveryAddress}, {order.City}\nStatus: {order.Status}\n\nPlease check Admin ERP for full order details.";
+        var waUrl = $"https://wa.me/?text={HttpUtility.UrlEncode(messageText)}";
+
+        return new SparePartsOrderDetailDto
+        {
+            Id = order.Id,
+            OrderReference = order.OrderReference,
+            CreatedAt = order.CreatedAt,
+            UpdatedAt = order.UpdatedAt,
+            Source = order.Source,
+            CustomerId = order.CustomerId,
+            CompanyId = order.CompanyId,
+            CustomerName = order.CustomerName,
+            CustomerEmail = order.CustomerEmail,
+            CustomerPhone = order.CustomerPhone,
+            CompanyName = order.CompanyName,
+            DeliveryAddress = order.DeliveryAddress,
+            City = order.City,
+            DeliveryArea = order.DeliveryArea,
+            DeliveryNotes = order.DeliveryNotes,
+            Status = order.Status.ToString(),
+            PaymentStatus = order.PaymentStatus.ToString(),
+            Subtotal = order.Subtotal,
+            DiscountAmount = order.DiscountAmount,
+            TotalAmount = order.TotalAmount,
+            AmountReceived = order.AmountReceived,
+            BalanceDue = order.BalanceDue,
+            AdminNotes = order.AdminNotes,
+            AdminWhatsAppNotificationUrl = waUrl,
+            Items = order.Items.Select(i => new SparePartsOrderItemDto
+            {
+                Id = i.Id,
+                PartId = i.PartId,
+                PartName = i.PartName,
+                PartNumber = i.PartNumber,
+                Quantity = i.Quantity,
+                UnitPrice = i.UnitPrice,
+                LineTotal = i.LineTotal,
+                TechnicalSpecifications = i.TechnicalSpecifications
+            }).ToList(),
+            Payments = order.Payments.OrderByDescending(p => p.PaymentDate).Select(p => new SparePartsOrderPaymentDto
+            {
+                Id = p.Id,
+                Amount = p.Amount,
+                PaymentDate = p.PaymentDate,
+                PaymentMethod = p.PaymentMethod,
+                PaymentReference = p.PaymentReference,
+                Notes = p.Notes,
+                CreatedAt = p.CreatedAt
+            }).ToList()
+        };
+    }
+}

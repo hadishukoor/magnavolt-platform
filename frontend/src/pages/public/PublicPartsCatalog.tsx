@@ -1,0 +1,190 @@
+import React, { useState, useEffect, useCallback } from 'react';
+import { Search, Filter, Package, ArrowRight } from 'lucide-react';
+import { PartPublicDto, sparePartsService } from '../../services/sparePartsService';
+import { PublicPartOrderModal } from '../../components/public/PublicPartOrderModal';
+
+export const PublicPartsCatalog: React.FC = () => {
+  const [parts, setParts] = useState<PartPublicDto[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [selectedCategory, setSelectedCategory] = useState<string>('ALL');
+  const [searchTerm, setSearchTerm] = useState<string>('');
+  const [selectedPartForOrder, setSelectedPartForOrder] = useState<PartPublicDto | null>(null);
+
+  const categories = [
+    'ALL',
+    'Washer Parts',
+    'Valves & Piping',
+    'Electronics',
+    'Ironer Parts',
+    'Dryer Parts',
+    'Mechanical'
+  ];
+
+  const fetchCatalog = useCallback(async () => {
+    setLoading(true);
+    try {
+      const catParam = selectedCategory === 'ALL' ? undefined : selectedCategory;
+      const data = await sparePartsService.getPublicCatalog(catParam, searchTerm || undefined);
+      setParts(data);
+    } catch {
+      // Fallback sample catalog if backend offline
+      setParts([
+        { id: 1, partNumber: 'PRT-ELX-001', partName: 'Electrolux Washer Door Seal Gasket 28kg', category: 'Washer Parts', description: 'Heavy-duty rubber door seal gasket for Electrolux commercial washers.', stockQuantity: 15, minimumStockQuantity: 5, defaultSellingPrice: 350.00, stockStatus: 'InStock', isActive: true },
+        { id: 2, partNumber: 'PRT-ELX-002', partName: 'Electrolux Drain Valve Assembly 3 Inch', category: 'Washer Parts', description: '3-inch motorized drain valve assembly for industrial washing machines.', stockQuantity: 8, minimumStockQuantity: 3, defaultSellingPrice: 780.00, stockStatus: 'InStock', isActive: true },
+        { id: 3, partNumber: 'PRT-ELX-003', partName: 'Electrolux Inverter Motor Control Board 5.5kW', category: 'Electronics', description: '5.5kW variable frequency drive (VFD) motor inverter board.', stockQuantity: 4, minimumStockQuantity: 2, defaultSellingPrice: 2450.00, stockStatus: 'InStock', isActive: true },
+        { id: 4, partNumber: 'PRT-GRB-004', partName: 'Girbau HS-6028 Water Inlet Solenoid Valve', category: 'Valves & Piping', description: 'Dual inlet water solenoid valve for Girbau industrial washer-extractors.', stockQuantity: 20, minimumStockQuantity: 5, defaultSellingPrice: 420.00, stockStatus: 'InStock', isActive: true },
+        { id: 5, partNumber: 'PRT-GRB-005', partName: 'Girbau Industrial Ironer Heating Element 12kW', category: 'Ironer Parts', description: '12kW electric heating element bar for flatwork ironers.', stockQuantity: 0, minimumStockQuantity: 2, defaultSellingPrice: 1850.00, stockStatus: 'OnOrder', isActive: true },
+        { id: 6, partNumber: 'PRT-PRM-006', partName: 'Primus T24 Tumble Dryer Lint Screen Filter', category: 'Dryer Parts', description: 'Stainless steel mesh lint filter screen.', stockQuantity: 12, minimumStockQuantity: 4, defaultSellingPrice: 290.00, stockStatus: 'InStock', isActive: true },
+        { id: 7, partNumber: 'PRT-PRM-007', partName: 'Primus High-Temperature Dryer Drive Belt 1850mm', category: 'Belts & Drive', description: 'Heat-resistant v-belt for commercial tumble dryers.', stockQuantity: 10, minimumStockQuantity: 3, defaultSellingPrice: 195.00, stockStatus: 'InStock', isActive: true },
+        { id: 8, partNumber: 'PRT-LAP-008', partName: 'Lapauw Ironer Nomex Padding Felt Roller Wrap', category: 'Ironer Supplies', description: 'High-temperature Nomex felt wrap roll for commercial flatwork ironers.', stockQuantity: 3, minimumStockQuantity: 1, defaultSellingPrice: 3200.00, stockStatus: 'InStock', isActive: true },
+        { id: 9, partNumber: 'PRT-LAV-009', partName: 'Lavamac Heavy Duty Bearing Kit & Shaft Seal', category: 'Mechanical', description: 'Complete main drum shaft bearing housing and seal set.', stockQuantity: 5, minimumStockQuantity: 2, defaultSellingPrice: 1450.00, stockStatus: 'InStock', isActive: true }
+      ]);
+    } finally {
+      setLoading(false);
+    }
+  }, [selectedCategory, searchTerm]);
+
+  useEffect(() => {
+    fetchCatalog();
+  }, [fetchCatalog]);
+
+  return (
+    <div className="space-y-16 pb-20">
+      {/* 1. HERO HEADER */}
+      <section className="bg-[#0B1528] text-white py-16 border-b border-slate-800 relative overflow-hidden">
+        <div 
+          className="absolute inset-0 opacity-15 bg-cover bg-center"
+          style={{ backgroundImage: "url('/images/website/home/magnavolt-home-parts.png')" }}
+        />
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 space-y-4">
+          <div className="inline-block bg-[#E09C47] text-slate-950 font-extrabold text-[11px] uppercase tracking-widest px-3 py-1 rounded-sm">
+            GENUINE OEM PARTS
+          </div>
+          <h1 className="text-3xl sm:text-5xl font-extrabold uppercase tracking-tight font-display text-white">
+            Commercial Spare Parts Catalog
+          </h1>
+          <p className="text-sm sm:text-base text-slate-300 max-w-3xl leading-relaxed font-normal">
+            Browse genuine OEM replacement spare parts for commercial laundry equipment, flatwork ironers, and industrial machinery across the UAE. Submit your order directly to the MAGNAVOLT ERP system for technical review and dispatch.
+          </p>
+        </div>
+      </section>
+
+      {/* 2. SEARCH & CATEGORY FILTERING */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+        <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4 bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
+          {/* Search Input */}
+          <div className="relative flex-1">
+            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5" />
+            <input
+              type="text"
+              placeholder="Search by part name, part number, or equipment type..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="w-full pl-10 pr-4 py-2.5 rounded border border-slate-300 text-xs focus:ring-2 focus:ring-[#E09C47] focus:outline-none"
+            />
+          </div>
+
+          {/* Category Filter Pills */}
+          <div className="flex items-center space-x-1.5 overflow-x-auto pb-1 md:pb-0">
+            <Filter className="w-4 h-4 text-slate-400 shrink-0 mr-1 hidden sm:block" />
+            {categories.map((cat) => (
+              <button
+                key={cat}
+                onClick={() => setSelectedCategory(cat)}
+                className={`px-3.5 py-2 rounded text-xs font-bold uppercase tracking-wider whitespace-nowrap transition-colors ${
+                  selectedCategory === cat
+                    ? 'bg-[#0B1528] text-white shadow-xs'
+                    : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                }`}
+              >
+                {cat}
+              </button>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* 3. PARTS GRID DISPLAY */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        {loading ? (
+          <div className="py-20 text-center text-slate-500 font-medium text-xs">
+            Loading spare parts catalog...
+          </div>
+        ) : parts.length === 0 ? (
+          <div className="bg-white p-12 rounded-xl border border-slate-200 text-center space-y-3">
+            <Package className="w-10 h-10 text-slate-400 mx-auto" />
+            <h3 className="text-base font-bold text-slate-800 uppercase font-display">No Spare Parts Found</h3>
+            <p className="text-xs text-slate-500 max-w-sm mx-auto">
+              No parts matched your search filter. Try clearing your search term or select a different category.
+            </p>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {parts.map((part) => (
+              <div
+                key={part.id}
+                className="bg-white rounded-xl border border-slate-300 shadow-xs hover:shadow-md transition-shadow flex flex-col justify-between overflow-hidden group border-t-4 border-t-[#E09C47]"
+              >
+                <div className="p-6 space-y-4">
+                  {/* Category & Stock Status Header */}
+                  <div className="flex items-center justify-between">
+                    <span className="text-[10px] font-extrabold uppercase tracking-widest text-[#E09C47] font-mono bg-amber-50 border border-amber-200 px-2.5 py-1 rounded">
+                      {part.partNumber}
+                    </span>
+                    <span
+                      className={`text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded ${
+                        part.stockQuantity > 0
+                          ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                          : 'bg-amber-50 text-amber-800 border border-amber-200'
+                      }`}
+                    >
+                      {part.stockQuantity > 0 ? 'AVAILABLE' : 'AVAILABLE ON REQUEST'}
+                    </span>
+                  </div>
+
+                  {/* Title & Category */}
+                  <div className="space-y-1">
+                    <h3 className="text-base font-extrabold text-slate-900 uppercase tracking-tight font-display group-hover:text-[#E09C47] transition-colors leading-snug">
+                      {part.partName}
+                    </h3>
+                    <p className="text-[11px] font-bold text-slate-500 uppercase">{part.category}</p>
+                  </div>
+
+                  {/* Description */}
+                  <p className="text-xs text-slate-600 leading-relaxed line-clamp-3">
+                    {part.description || 'OEM commercial spare part certified for technical laundry equipment.'}
+                  </p>
+                </div>
+
+                {/* Footer Price & Order Action */}
+                <div className="p-6 pt-4 bg-slate-50 border-t border-slate-200 flex items-center justify-between gap-4">
+                  <div>
+                    <span className="text-[10px] text-slate-400 font-bold uppercase block">Unit Price</span>
+                    <span className="text-base font-extrabold text-slate-900 font-mono">
+                      {part.defaultSellingPrice > 0 ? `AED ${part.defaultSellingPrice.toLocaleString('en-US', { minimumFractionDigits: 2 })}` : 'Price on Request'}
+                    </span>
+                  </div>
+
+                  <button
+                    onClick={() => setSelectedPartForOrder(part)}
+                    className="bg-[#0B1528] hover:bg-slate-800 text-white px-4 py-2.5 rounded font-extrabold text-xs uppercase tracking-wider transition-all flex items-center shadow-xs"
+                  >
+                    ORDER PART <ArrowRight className="w-3.5 h-3.5 ml-1.5" />
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+
+      {/* ORDER MODAL */}
+      {selectedPartForOrder && (
+        <PublicPartOrderModal
+          part={selectedPartForOrder}
+          onClose={() => setSelectedPartForOrder(null)}
+        />
+      )}
+    </div>
+  );
+};

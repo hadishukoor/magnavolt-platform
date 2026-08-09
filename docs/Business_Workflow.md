@@ -161,5 +161,45 @@ Customer Contact / Issue Report
 | **Company Settings** | Single Source Master Profile, Banking, Commercial Defaults | ✅ Implemented |
 | **Audit Logging** | Commercial Lifecycle Audit Trail | ✅ Implemented |
 | **User Access Control** | Role-Based Access Control (Admin/User) | ✅ Implemented |
+| **Public Spare Parts Orders** | Public Catalog Intake (`/parts`) & ERP Order Management | ✅ Implemented |
+| **Refurbished Machines** | Static Marketing Showcase ("COMING SOON") | ✅ Implemented |
 | **Multi-currency / Multi-language** | Multi-lingual Arabic/English Quotations | ⏳ Future / Not Implemented |
 | **Automated Payment Gateway** | Online Credit Card Settlement | ⏳ Future / Not Implemented |
+
+---
+
+## 10. Public Spare Parts Order Lifecycle
+
+```
+Customer
+   │
+   ▼
+Public Spare Parts Catalog (/parts)
+   │
+   ▼
+Select Part & Click "ORDER PART"
+   │
+   ▼
+Customer Order Form (Details, Qty, Delivery Address, Specs)
+   │
+   ▼
+Submit Order (POST /api/public/parts-orders)
+   │
+   ▼
+ERP creates Spare Parts Order (PO-2026-XXXX) with Price Snapshot
+   │
+   ▼
+Customer Receives "ORDER RECEIVED" Screen
+   │
+   ▼
+Admin Review in ERP (/admin/parts-orders)
+   │
+   ├───────────────► Optional Admin WhatsApp Notification Deep-Link
+   │
+   ▼
+Order Status: Confirmed ➔ Processing ➔ Ready to Ship ➔ Shipped ➔ Delivered
+   │
+   ▼
+Payment Tracking (Administrative Recording): Pending ➔ Partially Paid ➔ Paid
+```
+

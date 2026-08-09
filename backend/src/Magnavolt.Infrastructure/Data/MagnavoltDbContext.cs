@@ -23,6 +23,9 @@ public class MagnavoltDbContext : DbContext
     public DbSet<Part> Parts => Set<Part>();
     public DbSet<StaffMember> StaffMembers => Set<StaffMember>();
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
+    public DbSet<SparePartsOrder> SparePartsOrders => Set<SparePartsOrder>();
+    public DbSet<SparePartsOrderItem> SparePartsOrderItems => Set<SparePartsOrderItem>();
+    public DbSet<SparePartsOrderPayment> SparePartsOrderPayments => Set<SparePartsOrderPayment>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

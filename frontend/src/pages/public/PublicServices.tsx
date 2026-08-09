@@ -199,7 +199,33 @@ export const PublicServices: React.FC = () => {
         </div>
       </section>
 
-      {/* 5. READY TO OPTIMIZE CTA CARD */}
+      {/* 5. REFURBISHED MACHINES — COMING SOON SECTION (Static Marketing Showcase Only) */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="bg-[#0B1528] text-white rounded-2xl p-10 sm:p-12 border border-slate-800 shadow-xl grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+          <div className="lg:col-span-8 space-y-4">
+            <span className="inline-block bg-[#E09C47] text-slate-950 font-extrabold text-[11px] uppercase tracking-widest px-3.5 py-1.5 rounded-sm">
+              FUTURE EQUIPMENT PROGRAM
+            </span>
+            <h2 className="text-2xl sm:text-4xl font-extrabold uppercase font-display tracking-tight text-white">
+              REFURBISHED MACHINES — COMING SOON
+            </h2>
+            <p className="text-xs sm:text-sm text-slate-300 max-w-2xl leading-relaxed">
+              Professionally inspected and refurbished commercial equipment will be introduced to MAGNAVOLT's future equipment offering. Our refurbished equipment program is currently being developed. Contact our technical team for future availability and enquiries.
+            </p>
+          </div>
+
+          <div className="lg:col-span-4 flex flex-col items-start lg:items-end justify-center">
+            <Link
+              to="/contact"
+              className="bg-[#E09C47] hover:bg-amber-600 text-slate-950 px-6 py-3.5 rounded font-extrabold text-xs uppercase tracking-widest transition-all shadow-md text-center"
+            >
+              ENQUIRE ABOUT FUTURE AVAILABILITY &rarr;
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      {/* 6. READY TO OPTIMIZE CTA CARD */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="bg-white rounded-2xl p-10 sm:p-12 text-center space-y-6 border border-slate-300 shadow-md">
           <div className="max-w-2xl mx-auto space-y-2">

@@ -16,6 +16,8 @@ import { InvoiceDetail } from '../pages/admin/InvoiceDetail';
 
 // Internal Management Pages
 import { PartsList } from '../pages/admin/PartsList';
+import { AdminPartsOrdersList } from '../pages/admin/AdminPartsOrdersList';
+import { AdminPartsOrderDetail } from '../pages/admin/AdminPartsOrderDetail';
 import { StaffList } from '../pages/admin/StaffList';
 import { CustomersList } from '../pages/admin/CustomersList';
 import { CompaniesList } from '../pages/admin/CompaniesList';
@@ -27,6 +29,7 @@ import { AuditLogsList } from '../pages/admin/AuditLogsList';
 import { PublicHome } from '../pages/public/PublicHome';
 import { PublicAbout } from '../pages/public/PublicAbout';
 import { PublicServices } from '../pages/public/PublicServices';
+import { PublicPartsCatalog } from '../pages/public/PublicPartsCatalog';
 import { PublicRequestService } from '../pages/public/PublicRequestService';
 import { PublicContact } from '../pages/public/PublicContact';
 
@@ -34,7 +37,7 @@ import { PublicContact } from '../pages/public/PublicContact';
 import { NotFound404, Forbidden403, ServerError500 } from '../pages/errors/ErrorPages';
 
 export const router = createBrowserRouter([
-  // Public Corporate Website Routes (Approved 5-Route Scope)
+  // Public Corporate Website Routes
   {
     path: '/',
     element: <PublicLayout />,
@@ -42,6 +45,7 @@ export const router = createBrowserRouter([
       { index: true, element: <PublicHome /> },
       { path: 'about', element: <PublicAbout /> },
       { path: 'services', element: <PublicServices /> },
+      { path: 'parts', element: <PublicPartsCatalog /> },
       { path: 'request-service', element: <PublicRequestService /> },
       { path: 'contact', element: <PublicContact /> },
       // Redirect legacy routes to request-service
@@ -82,8 +86,10 @@ export const router = createBrowserRouter([
       { path: 'invoices', element: <InvoicesList /> },
       { path: 'invoices/:id', element: <InvoiceDetail /> },
 
-      // Spare Parts Inventory
+      // Spare Parts Inventory & Order Management
       { path: 'parts', element: <PartsList /> },
+      { path: 'parts-orders', element: <AdminPartsOrdersList /> },
+      { path: 'parts-orders/:id', element: <AdminPartsOrderDetail /> },
 
       // Management Modules
       { path: 'staff', element: <StaffList /> },

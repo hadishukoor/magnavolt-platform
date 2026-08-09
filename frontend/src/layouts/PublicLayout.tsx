@@ -8,9 +8,10 @@ export function PublicLayout() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const publicNavs = [
-    { label: 'Capabilities', path: '/' },
+    { label: 'Home', path: '/' },
     { label: 'Services', path: '/services' },
     { label: 'Spare Parts', path: '/parts' },
+    { label: 'Refurbished', path: '/refurbished-machines' },
     { label: 'About', path: '/about' },
     { label: 'Contact', path: '/contact' },
   ];
@@ -25,14 +26,14 @@ export function PublicLayout() {
           </Link>
           
           {/* Desktop Navigation Links */}
-          <nav className="hidden md:flex items-center space-x-8">
+          <nav className="hidden lg:flex items-center space-x-6">
             {publicNavs.map((nav) => {
               const isActive = location.pathname === nav.path;
               return (
                 <Link
                   key={nav.path}
                   to={nav.path}
-                  className={`text-sm font-semibold tracking-wide uppercase transition-colors relative py-2 ${
+                  className={`text-xs font-bold tracking-wider uppercase transition-colors relative py-2 ${
                     isActive ? 'text-[#E09C47]' : 'text-slate-300 hover:text-white'
                   }`}
                 >
@@ -46,10 +47,10 @@ export function PublicLayout() {
           </nav>
 
           {/* Right Desktop CTA Button */}
-          <div className="hidden md:flex items-center space-x-4">
+          <div className="hidden lg:flex items-center space-x-4">
             <Link
               to="/request-service"
-              className="inline-flex items-center justify-center border-2 border-[#E09C47] text-[#E09C47] hover:bg-[#E09C47] hover:text-white px-5 py-2.5 rounded text-xs font-extrabold uppercase tracking-widest transition-all duration-200"
+              className="inline-flex items-center justify-center border-2 border-[#E09C47] text-[#E09C47] hover:bg-[#E09C47] hover:text-white px-4 py-2 rounded text-xs font-extrabold uppercase tracking-widest transition-all duration-200"
             >
               REQUEST SERVICE
             </Link>
@@ -63,7 +64,7 @@ export function PublicLayout() {
           </div>
 
           {/* Mobile Hamburger Button */}
-          <div className="flex md:hidden items-center space-x-2">
+          <div className="flex lg:hidden items-center space-x-2">
             <Link
               to="/request-service"
               className="border border-[#E09C47] text-[#E09C47] px-3 py-1.5 rounded text-[11px] font-bold uppercase tracking-wider"
@@ -83,7 +84,7 @@ export function PublicLayout() {
 
         {/* Mobile Off-Canvas Drawer */}
         {mobileMenuOpen && (
-          <div className="md:hidden bg-[#0B1528] border-b border-slate-800 px-4 pt-2 pb-6 space-y-3 animate-in slide-in-from-top duration-200">
+          <div className="lg:hidden bg-[#0B1528] border-b border-slate-800 px-4 pt-2 pb-6 space-y-3 animate-in slide-in-from-top duration-200">
             {publicNavs.map((nav) => (
               <Link
                 key={nav.path}

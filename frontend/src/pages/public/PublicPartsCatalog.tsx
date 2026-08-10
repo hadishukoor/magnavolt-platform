@@ -59,11 +59,11 @@ export const PublicPartsCatalog: React.FC = () => {
           style={{ backgroundImage: "url('/images/website/home/magnavolt-home-parts.png')" }}
         />
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 space-y-4">
-          <div className="inline-block bg-[#E09C47] text-slate-950 font-extrabold text-[11px] uppercase tracking-widest px-3 py-1 rounded-sm">
-            COMMERCIAL EQUIPMENT SPARE PARTS
+          <div className="inline-block bg-[#E09C47] text-slate-950 font-extrabold text-[11px] uppercase tracking-widest px-3 py-1 rounded-xs">
+            SPARE PARTS CATALOG //
           </div>
           <h1 className="text-3xl sm:text-5xl font-extrabold uppercase tracking-tight font-display text-white">
-            Spare Parts Catalog
+            Commercial Spare Parts Catalog
           </h1>
           <p className="text-sm sm:text-base text-slate-300 max-w-3xl leading-relaxed font-normal">
             Browse replacement spare parts for commercial laundry equipment, flatwork ironers, and industrial machinery across the UAE. Submit your order directly to the MAGNAVOLT ERP system for technical review and dispatch.
@@ -75,64 +75,66 @@ export const PublicPartsCatalog: React.FC = () => {
       {selectedCategory === 'ALL' && !searchTerm && featuredParts.length > 0 && (
         <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
           <div className="flex items-center space-x-2 border-b border-slate-200 pb-3">
-            <Star className="w-5 h-5 text-[#E09C47] fill-[#E09C47]" />
+            <Star className="w-4 h-4 text-[#E09C47] fill-[#E09C47]" />
             <h2 className="text-xl font-extrabold uppercase text-slate-900 font-display tracking-tight">
-              FEATURED SPARE PARTS
+              Featured Spare Parts
             </h2>
-            <span className="text-xs text-slate-500 font-medium ml-2">Essential commercial machinery components</span>
+            <span className="text-xs font-mono text-slate-500 font-bold ml-2">ESSENTIAL OEM COMPONENTS</span>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             {featuredParts.map((part) => (
               <div
                 key={`feat-${part.id}`}
-                className="bg-white rounded-xl border-2 border-[#E09C47] shadow-md flex flex-col justify-between overflow-hidden group"
+                className="bg-white rounded-xs border border-slate-300 hover:border-slate-400 shadow-xs flex flex-col justify-between overflow-hidden group transition-colors"
               >
                 {/* Visual Image Container 4:3 */}
-                <div className="w-full aspect-[4/3] bg-slate-900 overflow-hidden relative flex items-center justify-center p-2 border-b border-slate-200">
+                <div className="w-full aspect-[4/3] bg-[#0B1528] overflow-hidden relative flex items-center justify-center p-3 border-b border-slate-200">
                   <img
                     src={part.imageUrl || '/images/website/parts/generic-technical-part.svg'}
                     alt={part.partName}
-                    className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-300"
+                    className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-500 opacity-90"
                   />
-                  <span className="absolute top-3 left-3 bg-[#E09C47] text-slate-950 text-[10px] font-extrabold uppercase px-2.5 py-1 rounded">
-                    FEATURED ITEM
+                  <span className="absolute top-3 left-3 bg-[#E09C47] text-slate-950 text-[10px] font-mono font-extrabold uppercase px-2 py-0.5 rounded-xs">
+                    FEATURED
                   </span>
                 </div>
 
-                <div className="p-5 space-y-3">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[10px] font-extrabold uppercase font-mono text-[#E09C47] bg-amber-50 px-2 py-0.5 rounded border border-amber-200">
-                      {part.partNumber}
-                    </span>
-                    <span className="text-[10px] font-bold uppercase text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
-                      {part.stockQuantity > 0 ? 'AVAILABLE' : 'AVAILABLE ON REQUEST'}
-                    </span>
+                <div className="p-5 space-y-3 flex-1 flex flex-col justify-between">
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[10px] font-extrabold uppercase font-mono text-[#E09C47] bg-amber-50 px-2 py-0.5 rounded-xs border border-amber-200">
+                        {part.partNumber}
+                      </span>
+                      <span className="text-[10px] font-bold uppercase text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-xs border border-emerald-200">
+                        {part.stockQuantity > 0 ? 'AVAILABLE' : 'AVAILABLE ON REQUEST'}
+                      </span>
+                    </div>
+
+                    <h3 className="text-sm font-extrabold text-slate-900 uppercase font-display leading-snug group-hover:text-[#E09C47] transition-colors">
+                      {part.partName}
+                    </h3>
+
+                    <p className="text-xs text-slate-600 line-clamp-2">
+                      {part.description || 'Commercial technical spare part.'}
+                    </p>
                   </div>
 
-                  <h3 className="text-sm font-extrabold text-slate-900 uppercase font-display leading-snug">
-                    {part.partName}
-                  </h3>
+                  <div className="pt-4 border-t border-slate-100 flex items-center justify-between">
+                    <div>
+                      <span className="text-[10px] text-slate-400 font-bold font-mono uppercase block">Catalog Price</span>
+                      <span className="text-sm font-extrabold text-slate-900 font-mono">
+                        {part.defaultSellingPrice > 0 ? `AED ${part.defaultSellingPrice.toLocaleString('en-US', { minimumFractionDigits: 2 })}` : 'Price on Request'}
+                      </span>
+                    </div>
 
-                  <p className="text-xs text-slate-600 line-clamp-2">
-                    {part.description || 'Commercial technical spare part.'}
-                  </p>
-                </div>
-
-                <div className="p-5 pt-3 bg-slate-50 border-t border-slate-200 flex items-center justify-between">
-                  <div>
-                    <span className="text-[10px] text-slate-400 font-bold uppercase block">Catalog Price</span>
-                    <span className="text-sm font-extrabold text-slate-900 font-mono">
-                      {part.defaultSellingPrice > 0 ? `AED ${part.defaultSellingPrice.toLocaleString('en-US', { minimumFractionDigits: 2 })}` : 'Price on Request'}
-                    </span>
+                    <button
+                      onClick={() => setSelectedPartForOrder(part)}
+                      className="bg-[#0B1528] hover:bg-slate-800 text-white px-3.5 py-2 rounded-xs font-extrabold text-xs uppercase tracking-wider transition-all flex items-center shadow-xs"
+                    >
+                      ORDER PART <ArrowRight className="w-3.5 h-3.5 ml-1 text-[#E09C47]" />
+                    </button>
                   </div>
-
-                  <button
-                    onClick={() => setSelectedPartForOrder(part)}
-                    className="bg-[#0B1528] hover:bg-slate-800 text-white px-3.5 py-2 rounded font-extrabold text-xs uppercase tracking-wider transition-all flex items-center shadow-xs"
-                  >
-                    ORDER PART <ArrowRight className="w-3.5 h-3.5 ml-1" />
-                  </button>
                 </div>
               </div>
             ))}
@@ -140,9 +142,9 @@ export const PublicPartsCatalog: React.FC = () => {
         </section>
       )}
 
-      {/* 3. SEARCH & CATEGORY FILTERING */}
+      {/* 3. RESTRAINED SEARCH & RECTANGULAR CATEGORY FILTERING */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
-        <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4 bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
+        <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4 bg-white p-4 rounded-xs border border-slate-200 shadow-xs">
           {/* Search Input */}
           <div className="relative flex-1">
             <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5" />
@@ -151,21 +153,21 @@ export const PublicPartsCatalog: React.FC = () => {
               placeholder="Search by part name, part number, or equipment category..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full pl-10 pr-4 py-2.5 rounded border border-slate-300 text-xs focus:ring-2 focus:ring-[#E09C47] focus:outline-none"
+              className="w-full pl-10 pr-4 py-2.5 rounded-xs border border-slate-300 text-xs font-mono focus:ring-1 focus:ring-[#E09C47] focus:border-[#E09C47] focus:outline-none"
             />
           </div>
 
-          {/* Category Filter Pills */}
+          {/* Restrained Rectangular Category Filters */}
           <div className="flex items-center space-x-1.5 overflow-x-auto pb-1 md:pb-0">
             <Filter className="w-4 h-4 text-slate-400 shrink-0 mr-1 hidden sm:block" />
             {categories.map((cat) => (
               <button
                 key={cat}
                 onClick={() => setSelectedCategory(cat)}
-                className={`px-3.5 py-2 rounded text-xs font-bold uppercase tracking-wider whitespace-nowrap transition-colors ${
+                className={`px-3.5 py-2 rounded-xs text-xs font-mono font-bold uppercase tracking-wider whitespace-nowrap transition-colors border ${
                   selectedCategory === cat
-                    ? 'bg-[#0B1528] text-white shadow-xs'
-                    : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                    ? 'bg-[#0B1528] text-white border-[#E09C47]'
+                    : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100 hover:text-slate-900'
                 }`}
               >
                 {cat}
@@ -175,14 +177,14 @@ export const PublicPartsCatalog: React.FC = () => {
         </div>
       </section>
 
-      {/* 4. MAIN SPARE PARTS GRID */}
+      {/* 4. REFINED MAIN SPARE PARTS GRID */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {loading ? (
-          <div className="py-20 text-center text-slate-500 font-medium text-xs">
+          <div className="py-20 text-center text-slate-500 font-medium text-xs font-mono">
             Loading spare parts catalog...
           </div>
         ) : parts.length === 0 ? (
-          <div className="bg-white p-12 rounded-xl border border-slate-200 text-center space-y-3">
+          <div className="bg-white p-12 rounded-xs border border-slate-200 text-center space-y-3">
             <Package className="w-10 h-10 text-slate-400 mx-auto" />
             <h3 className="text-base font-bold text-slate-800 uppercase font-display">No Spare Parts Found</h3>
             <p className="text-xs text-slate-500 max-w-sm mx-auto">
@@ -194,61 +196,63 @@ export const PublicPartsCatalog: React.FC = () => {
             {parts.map((part) => (
               <div
                 key={part.id}
-                className="bg-white rounded-xl border border-slate-300 shadow-xs hover:shadow-md transition-shadow flex flex-col justify-between overflow-hidden group border-t-4 border-t-[#E09C47]"
+                className="bg-white rounded-xs border border-slate-200 hover:border-slate-400 shadow-xs flex flex-col justify-between overflow-hidden group transition-colors"
               >
-                {/* Product Image Area (Aspect 4:3) */}
-                <div className="w-full aspect-[4/3] bg-slate-900 overflow-hidden relative flex items-center justify-center p-3 border-b border-slate-200">
+                {/* Dedicated Image Area (Aspect 4:3) */}
+                <div className="w-full aspect-[4/3] bg-[#0B1528] overflow-hidden relative flex items-center justify-center p-3 border-b border-slate-200">
                   <img
                     src={part.imageUrl || '/images/website/parts/generic-technical-part.svg'}
                     alt={part.partName}
-                    className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-300"
+                    className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-500 opacity-90"
                   />
                   <span
-                    className={`absolute top-3 right-3 text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded ${
+                    className={`absolute top-3 right-3 text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-xs border ${
                       part.stockQuantity > 0
-                        ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                        : 'bg-amber-50 text-amber-800 border border-amber-200'
+                        ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                        : 'bg-amber-50 text-amber-800 border-amber-200'
                     }`}
                   >
                     {part.stockQuantity > 0 ? 'AVAILABLE' : 'AVAILABLE ON REQUEST'}
                   </span>
                 </div>
 
-                <div className="p-6 space-y-4">
-                  {/* Category & Part Number Header */}
-                  <div className="flex items-center justify-between">
-                    <span className="text-[10px] font-extrabold uppercase tracking-widest text-[#E09C47] font-mono bg-amber-50 border border-amber-200 px-2.5 py-1 rounded">
-                      {part.partNumber}
-                    </span>
-                    <span className="text-[11px] font-bold text-slate-500 uppercase">{part.category}</span>
+                <div className="p-6 space-y-4 flex-1 flex flex-col justify-between">
+                  <div className="space-y-3">
+                    {/* Category & Part Number Header */}
+                    <div className="flex items-center justify-between">
+                      <span className="text-[10px] font-extrabold uppercase tracking-widest text-[#E09C47] font-mono bg-amber-50 border border-amber-200 px-2.5 py-0.5 rounded-xs">
+                        {part.partNumber}
+                      </span>
+                      <span className="text-[11px] font-bold text-slate-500 uppercase">{part.category}</span>
+                    </div>
+
+                    {/* Title */}
+                    <h3 className="text-base font-extrabold text-slate-900 uppercase tracking-tight font-display group-hover:text-[#E09C47] transition-colors leading-snug">
+                      {part.partName}
+                    </h3>
+
+                    {/* Description */}
+                    <p className="text-xs text-slate-600 leading-relaxed line-clamp-3">
+                      {part.description || 'Commercial technical spare part for laundry & industrial equipment.'}
+                    </p>
                   </div>
 
-                  {/* Title */}
-                  <h3 className="text-base font-extrabold text-slate-900 uppercase tracking-tight font-display group-hover:text-[#E09C47] transition-colors leading-snug">
-                    {part.partName}
-                  </h3>
+                  {/* Footer Price & Order Action */}
+                  <div className="pt-4 border-t border-slate-100 flex items-center justify-between gap-4">
+                    <div>
+                      <span className="text-[10px] text-slate-400 font-bold font-mono uppercase block">Unit Price</span>
+                      <span className="text-base font-extrabold text-slate-900 font-mono">
+                        {part.defaultSellingPrice > 0 ? `AED ${part.defaultSellingPrice.toLocaleString('en-US', { minimumFractionDigits: 2 })}` : 'Price on Request'}
+                      </span>
+                    </div>
 
-                  {/* Description */}
-                  <p className="text-xs text-slate-600 leading-relaxed line-clamp-3">
-                    {part.description || 'Commercial technical spare part for laundry & industrial equipment.'}
-                  </p>
-                </div>
-
-                {/* Footer Price & Order Action */}
-                <div className="p-6 pt-4 bg-slate-50 border-t border-slate-200 flex items-center justify-between gap-4">
-                  <div>
-                    <span className="text-[10px] text-slate-400 font-bold uppercase block">Unit Price</span>
-                    <span className="text-base font-extrabold text-slate-900 font-mono">
-                      {part.defaultSellingPrice > 0 ? `AED ${part.defaultSellingPrice.toLocaleString('en-US', { minimumFractionDigits: 2 })}` : 'Price on Request'}
-                    </span>
+                    <button
+                      onClick={() => setSelectedPartForOrder(part)}
+                      className="bg-[#0B1528] hover:bg-slate-800 text-white px-4 py-2.5 rounded-xs font-extrabold text-xs uppercase tracking-wider transition-all flex items-center shadow-xs"
+                    >
+                      ORDER PART <ArrowRight className="w-3.5 h-3.5 ml-1.5 text-[#E09C47]" />
+                    </button>
                   </div>
-
-                  <button
-                    onClick={() => setSelectedPartForOrder(part)}
-                    className="bg-[#0B1528] hover:bg-slate-800 text-white px-4 py-2.5 rounded font-extrabold text-xs uppercase tracking-wider transition-all flex items-center shadow-xs"
-                  >
-                    ORDER PART <ArrowRight className="w-3.5 h-3.5 ml-1.5" />
-                  </button>
                 </div>
               </div>
             ))}

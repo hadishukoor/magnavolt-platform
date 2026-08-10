@@ -93,13 +93,26 @@
   animation-play-state: paused;
 }
 
-/* ENTERPRISE ROUTE TRANSITION & ACCESSIBILITY UTILITIES */
-@keyframes routeOpacityEnter {
+/* ENTERPRISE PAGE TRANSITIONS & SCROLL REVEAL UTILITIES */
+@keyframes softBoot {
   0% {
     opacity: 0;
+    transform: translateY(8px);
   }
   100% {
     opacity: 1;
+    transform: translateY(0px);
+  }
+}
+
+@keyframes pageFadeIn {
+  0% {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0px);
   }
 }
 
@@ -114,23 +127,16 @@
   }
 }
 
-.animate-route-enter {
-  animation: routeOpacityEnter 200ms ease-out forwards;
+.animate-soft-boot {
+  animation: softBoot 350ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-page-enter {
+  animation: pageFadeIn 300ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
 .reveal-visible {
   animation: scrollReveal 400ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
-
-@media (prefers-reduced-motion: reduce) {
-  .animate-route-enter,
-  .animate-marquee,
-  .reveal-visible {
-    animation: none !important;
-    opacity: 1 !important;
-    transform: none !important;
-  }
-}
-
 
 

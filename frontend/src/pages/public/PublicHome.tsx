@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, CheckCircle2 } from 'lucide-react';
+import { IndustrialMarquee } from '../../components/public/IndustrialMarquee';
 
 export const PublicHome: React.FC = () => {
   return (
@@ -46,6 +47,9 @@ export const PublicHome: React.FC = () => {
           </div>
         </div>
       </section>
+
+      {/* INFINITE SCROLLING INDUSTRIAL TICKER MARQUEE */}
+      <IndustrialMarquee />
 
       {/* 2. REFINED TRUST & BRAND STRIP */}
       <section className="bg-white border-y border-slate-200 py-6">

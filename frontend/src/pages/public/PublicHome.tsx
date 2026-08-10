@@ -1,13 +1,12 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Wrench, Cog, ShieldCheck, ArrowRight, CheckCircle2 } from 'lucide-react';
+import { ArrowRight, CheckCircle2 } from 'lucide-react';
 
 export const PublicHome: React.FC = () => {
   return (
     <div className="space-y-20 pb-20">
-      {/* 1. HERO BANNER SECTION (Figma Design with Commercial Laundry Machinery Background) */}
+      {/* 1. HERO BANNER SECTION (Preserved Visual Benchmark) */}
       <section className="bg-[#0B1528] text-white relative overflow-hidden border-b border-slate-800">
-        {/* Commercial Industrial Facility Overlay Background */}
         <div 
           className="absolute inset-0 z-0 opacity-25 bg-cover bg-center" 
           style={{ backgroundImage: "url('/images/website/home/magnavolt-home-hero.png')" }}
@@ -16,7 +15,7 @@ export const PublicHome: React.FC = () => {
         </div>
 
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-24 sm:py-28 relative z-10 space-y-8">
-          <div className="inline-block bg-[#E09C47] text-slate-950 font-extrabold text-[11px] uppercase tracking-widest px-3.5 py-1.5 rounded-sm">
+          <div className="inline-block bg-[#E09C47] text-slate-950 font-extrabold text-[11px] uppercase tracking-widest px-3.5 py-1.5 rounded-xs">
             TECHNICAL SERVICES & MAINTENANCE
           </div>
 
@@ -33,14 +32,14 @@ export const PublicHome: React.FC = () => {
           <div className="flex flex-wrap items-center gap-4 pt-4">
             <Link
               to="/request-service"
-              className="bg-[#E09C47] hover:bg-amber-600 text-slate-950 px-7 py-4 rounded font-extrabold text-xs uppercase tracking-widest shadow-lg transition-all transform hover:-translate-y-0.5"
+              className="bg-[#E09C47] hover:bg-amber-600 text-slate-950 px-7 py-4 rounded-xs font-extrabold text-xs uppercase tracking-widest shadow-md transition-all"
             >
               REQUEST SERVICE INSPECTION
             </Link>
 
             <Link
               to="/services"
-              className="border-2 border-slate-400 hover:border-white text-white hover:bg-slate-800/50 px-7 py-4 rounded font-extrabold text-xs uppercase tracking-widest transition-all"
+              className="border border-slate-400 hover:border-white text-white hover:bg-slate-800/50 px-7 py-4 rounded-xs font-extrabold text-xs uppercase tracking-widest transition-all"
             >
               OUR CAPABILITIES
             </Link>
@@ -48,225 +47,290 @@ export const PublicHome: React.FC = () => {
         </div>
       </section>
 
-      {/* 2. CORE CAPABILITIES SECTION (Figma 3-Card Layout with Top Gold Borders) */}
+      {/* 2. REFINED TRUST & BRAND STRIP */}
+      <section className="bg-white border-y border-slate-200 py-6">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row items-center justify-between gap-6">
+          <span className="text-[11px] font-mono font-bold text-slate-400 uppercase tracking-widest shrink-0">
+            TECHNICAL EQUIPMENT SUPPORTED
+          </span>
+          <div className="flex flex-wrap items-center justify-center md:justify-end gap-x-8 gap-y-2 text-xs font-bold text-slate-600 uppercase tracking-wider font-mono">
+            <span>ELECTROLUX</span>
+            <span className="text-slate-300">•</span>
+            <span>GIRBAU</span>
+            <span className="text-slate-300">•</span>
+            <span>PRIMUS</span>
+            <span className="text-slate-300">•</span>
+            <span>LAPAUW</span>
+            <span className="text-slate-300">•</span>
+            <span>CHICAGO</span>
+            <span className="text-slate-300">•</span>
+            <span>KANNEGIESSER</span>
+          </div>
+        </div>
+      </section>
+
+      {/* 3. EDITORIAL CORE CAPABILITIES SYSTEM */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
-        <div className="text-center space-y-2">
-          <h2 className="text-2xl sm:text-3xl font-extrabold uppercase tracking-wide text-slate-900 font-display">
-            CORE CAPABILITIES
-          </h2>
-          <div className="w-16 h-1 bg-[#E09C47] mx-auto rounded-full" />
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-slate-200 pb-4">
+          <div className="space-y-1">
+            <span className="text-xs font-mono font-bold text-[#E09C47] uppercase tracking-widest">
+              CORE DIVISIONS
+            </span>
+            <h2 className="text-2xl sm:text-3xl font-extrabold uppercase tracking-tight text-slate-900 font-display">
+              Technical Capabilities
+            </h2>
+          </div>
+          <p className="text-xs text-slate-500 max-w-md font-medium">
+            Specialized engineering maintenance, OEM spare parts dispatch, and industrial equipment support for UAE commercial operations.
+          </p>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-          {/* Card 1: Commercial Laundry Machinery */}
-          <div className="bg-white rounded-lg border border-slate-200 border-t-4 border-t-[#E09C47] shadow-sm hover:shadow-md transition-shadow overflow-hidden flex flex-col justify-between">
-            <div className="h-44 bg-slate-900 relative overflow-hidden">
+          {/* Capability 01: Laundry Equipment Repair */}
+          <div className="bg-white rounded-xs border border-slate-200 hover:border-slate-400 transition-colors flex flex-col justify-between overflow-hidden group">
+            <div className="aspect-[16/10] bg-slate-950 relative overflow-hidden border-b border-slate-200">
               <img
                 src="/images/website/home/magnavolt-home-laundry.png"
                 alt="Commercial Laundry Equipment Repair"
-                className="w-full h-full object-cover"
+                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 opacity-90"
               />
+              <span className="absolute top-3 left-3 bg-[#0B1528] text-white text-[10px] font-mono font-bold px-2 py-0.5 rounded-xs border border-slate-700">
+                CAPABILITY // 01
+              </span>
             </div>
-            <div className="p-6 space-y-4">
-              <div className="p-2.5 w-fit rounded bg-slate-50 text-slate-900 border border-slate-200">
-                <Wrench className="w-5 h-5 text-[#E09C47]" />
+
+            <div className="p-6 space-y-3 flex-1 flex flex-col justify-between">
+              <div className="space-y-2">
+                <h3 className="text-base font-extrabold text-slate-900 uppercase font-display tracking-tight group-hover:text-[#E09C47] transition-colors">
+                  LAUNDRY EQUIPMENT REPAIR
+                </h3>
+                <p className="text-xs text-slate-600 leading-relaxed">
+                  Field technician diagnostic repairs for commercial washer-extractors, tumble dryers, and flatwork ironer finishing machinery.
+                </p>
               </div>
-              <h3 className="text-lg font-extrabold text-slate-900 uppercase tracking-tight font-display">
-                LAUNDRY EQUIPMENT REPAIR
-              </h3>
-              <p className="text-xs text-slate-600 leading-relaxed">
-                Field technician diagnostic repairs for commercial washer-extractors, tumble dryers, and flatwork ironer finishing machinery. Minimizing downtime for laundry operators.
-              </p>
-            </div>
-            <div className="p-6 pt-0 border-t border-slate-100">
-              <Link to="/services" className="inline-flex items-center text-xs font-bold text-slate-900 hover:text-[#E09C47] uppercase tracking-wider group">
-                VIEW SERVICE DETAILS <ArrowRight className="w-3.5 h-3.5 ml-1.5 group-hover:translate-x-1 transition-transform" />
-              </Link>
+
+              <div className="pt-4 border-t border-slate-100">
+                <Link to="/services" className="inline-flex items-center text-xs font-bold text-slate-900 hover:text-[#E09C47] uppercase tracking-wider group/link">
+                  VIEW SERVICES <ArrowRight className="w-3.5 h-3.5 ml-1.5 group-hover/link:translate-x-1 transition-transform text-[#E09C47]" />
+                </Link>
+              </div>
             </div>
           </div>
 
-          {/* Card 2: Kitchen Technical Services */}
-          <div className="bg-white rounded-lg border border-slate-200 border-t-4 border-t-[#E09C47] shadow-sm hover:shadow-md transition-shadow overflow-hidden flex flex-col justify-between">
-            <div className="h-44 bg-slate-900 relative overflow-hidden">
+          {/* Capability 02: Kitchen Technical Services */}
+          <div className="bg-white rounded-xs border border-slate-200 hover:border-slate-400 transition-colors flex flex-col justify-between overflow-hidden group">
+            <div className="aspect-[16/10] bg-slate-950 relative overflow-hidden border-b border-slate-200">
               <img
                 src="/images/website/home/magnavolt-home-kitchen.png"
                 alt="Kitchen Technical Services"
-                className="w-full h-full object-cover"
+                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 opacity-90"
               />
+              <span className="absolute top-3 left-3 bg-[#0B1528] text-white text-[10px] font-mono font-bold px-2 py-0.5 rounded-xs border border-slate-700">
+                CAPABILITY // 02
+              </span>
             </div>
-            <div className="p-6 space-y-4">
-              <div className="p-2.5 w-fit rounded bg-slate-50 text-slate-900 border border-slate-200">
-                <Cog className="w-5 h-5 text-[#E09C47]" />
+
+            <div className="p-6 space-y-3 flex-1 flex flex-col justify-between">
+              <div className="space-y-2">
+                <h3 className="text-base font-extrabold text-slate-900 uppercase font-display tracking-tight group-hover:text-[#E09C47] transition-colors">
+                  KITCHEN TECHNICAL SERVICES
+                </h3>
+                <p className="text-xs text-slate-600 leading-relaxed">
+                  Scheduled technical maintenance and diagnostics for commercial dishwashers, industrial ovens, and commercial kitchen machinery.
+                </p>
               </div>
-              <h3 className="text-lg font-extrabold text-slate-900 uppercase tracking-tight font-display">
-                KITCHEN TECHNICAL SERVICES
-              </h3>
-              <p className="text-xs text-slate-600 leading-relaxed">
-                Scheduled technical maintenance and diagnostics for commercial dishwashers, industrial ovens, refrigeration units, and commercial kitchen machinery.
-              </p>
-            </div>
-            <div className="p-6 pt-0 border-t border-slate-100">
-              <Link to="/services" className="inline-flex items-center text-xs font-bold text-slate-900 hover:text-[#E09C47] uppercase tracking-wider group">
-                EXPLORE TECHNICAL SERVICES <ArrowRight className="w-3.5 h-3.5 ml-1.5 group-hover:translate-x-1 transition-transform" />
-              </Link>
+
+              <div className="pt-4 border-t border-slate-100">
+                <Link to="/services" className="inline-flex items-center text-xs font-bold text-slate-900 hover:text-[#E09C47] uppercase tracking-wider group/link">
+                  VIEW SERVICES <ArrowRight className="w-3.5 h-3.5 ml-1.5 group-hover/link:translate-x-1 transition-transform text-[#E09C47]" />
+                </Link>
+              </div>
             </div>
           </div>
 
-          {/* Card 3: Spare Parts */}
-          <div className="bg-white rounded-lg border border-slate-200 border-t-4 border-t-[#E09C47] shadow-sm hover:shadow-md transition-shadow overflow-hidden flex flex-col justify-between">
-            <div className="h-44 bg-slate-900 relative overflow-hidden">
+          {/* Capability 03: Spare Parts Supply */}
+          <div className="bg-white rounded-xs border border-slate-200 hover:border-slate-400 transition-colors flex flex-col justify-between overflow-hidden group">
+            <div className="aspect-[16/10] bg-slate-950 relative overflow-hidden border-b border-slate-200">
               <img
                 src="/images/website/home/magnavolt-home-parts.png"
                 alt="OEM Spare Parts Support"
-                className="w-full h-full object-cover"
+                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 opacity-90"
               />
+              <span className="absolute top-3 left-3 bg-[#0B1528] text-white text-[10px] font-mono font-bold px-2 py-0.5 rounded-xs border border-slate-700">
+                CAPABILITY // 03
+              </span>
             </div>
-            <div className="p-6 space-y-4">
-              <div className="p-2.5 w-fit rounded bg-slate-50 text-slate-900 border border-slate-200">
-                <ShieldCheck className="w-5 h-5 text-[#E09C47]" />
+
+            <div className="p-6 space-y-3 flex-1 flex flex-col justify-between">
+              <div className="space-y-2">
+                <h3 className="text-base font-extrabold text-slate-900 uppercase font-display tracking-tight group-hover:text-[#E09C47] transition-colors">
+                  SPARE PARTS SUPPLY
+                </h3>
+                <p className="text-xs text-slate-600 leading-relaxed">
+                  Replacement spare parts including door seals, solenoid valves, heating elements, Nomex felt padding, and VFD drive boards.
+                </p>
               </div>
-              <h3 className="text-lg font-extrabold text-slate-900 uppercase tracking-tight font-display">
-                SPARE PARTS SUPPLY
-              </h3>
-              <p className="text-xs text-slate-600 leading-relaxed">
-                Replacement commercial spare parts including door seals, solenoid valves, heating elements, Nomex felt padding, and VFD drive boards.
-              </p>
-            </div>
-            <div className="p-6 pt-0 border-t border-slate-100">
-              <Link to="/parts" className="inline-flex items-center text-xs font-bold text-slate-900 hover:text-[#E09C47] uppercase tracking-wider group">
-                BROWSE PARTS CATALOG <ArrowRight className="w-3.5 h-3.5 ml-1.5 group-hover:translate-x-1 transition-transform" />
-              </Link>
+
+              <div className="pt-4 border-t border-slate-100">
+                <Link to="/parts" className="inline-flex items-center text-xs font-bold text-slate-900 hover:text-[#E09C47] uppercase tracking-wider group/link">
+                  BROWSE CATALOG <ArrowRight className="w-3.5 h-3.5 ml-1.5 group-hover/link:translate-x-1 transition-transform text-[#E09C47]" />
+                </Link>
+              </div>
             </div>
           </div>
 
-          {/* Card 4: Refurbished Machines — Coming Soon */}
-          <div className="bg-[#0B1528] rounded-lg border-2 border-[#E09C47] shadow-md hover:shadow-lg transition-shadow overflow-hidden flex flex-col justify-between text-white">
-            <div className="h-44 bg-slate-950 relative overflow-hidden">
+          {/* Capability 04: Refurbished Machines */}
+          <div className="bg-[#0B1528] text-white rounded-xs border border-slate-800 hover:border-slate-700 transition-colors flex flex-col justify-between overflow-hidden group">
+            <div className="aspect-[16/10] bg-slate-950 relative overflow-hidden border-b border-slate-800">
               <img
                 src="/images/website/services/magnavolt-services-ironer.png"
                 alt="Refurbished Commercial Machinery Program"
-                className="w-full h-full object-cover opacity-85"
+                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 opacity-75"
               />
-              <span className="absolute top-3 right-3 bg-[#E09C47] text-slate-950 text-[10px] font-extrabold uppercase px-2.5 py-1 rounded">
+              <span className="absolute top-3 left-3 bg-[#E09C47] text-slate-950 text-[10px] font-mono font-extrabold px-2 py-0.5 rounded-xs">
+                CAPABILITY // 04
+              </span>
+              <span className="absolute top-3 right-3 bg-slate-950/80 text-white text-[10px] font-mono font-bold px-2 py-0.5 rounded-xs border border-slate-700">
                 COMING SOON
               </span>
             </div>
-            <div className="p-6 space-y-4">
-              <div className="p-2.5 w-fit rounded bg-slate-800 text-[#E09C47] border border-slate-700">
-                <Cog className="w-5 h-5" />
+
+            <div className="p-6 space-y-3 flex-1 flex flex-col justify-between">
+              <div className="space-y-2">
+                <h3 className="text-base font-extrabold text-white uppercase font-display tracking-tight group-hover:text-[#E09C47] transition-colors">
+                  REFURBISHED MACHINES
+                </h3>
+                <p className="text-xs text-slate-300 leading-relaxed">
+                  Future offering of refurbished commercial laundry machinery and industrial equipment for UAE operators.
+                </p>
               </div>
-              <h3 className="text-lg font-extrabold text-white uppercase tracking-tight font-display">
-                REFURBISHED MACHINES
-              </h3>
-              <p className="text-xs text-slate-300 leading-relaxed">
-                Future availability of pre-owned commercial laundry machinery and industrial equipment. Details will be announced upon program release.
-              </p>
-            </div>
-            <div className="p-6 pt-0 border-t border-slate-800">
-              <Link to="/refurbished-machines" className="inline-flex items-center text-xs font-bold text-[#E09C47] hover:text-white uppercase tracking-wider group">
-                LEARN MORE <ArrowRight className="w-3.5 h-3.5 ml-1.5 group-hover:translate-x-1 transition-transform" />
-              </Link>
+
+              <div className="pt-4 border-t border-slate-800">
+                <Link to="/refurbished-machines" className="inline-flex items-center text-xs font-bold text-[#E09C47] hover:text-white uppercase tracking-wider group/link">
+                  LEARN MORE <ArrowRight className="w-3.5 h-3.5 ml-1.5 group-hover/link:translate-x-1 transition-transform" />
+                </Link>
+              </div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* 3. COMMERCIAL OPERATIONAL STANDARDS */}
-      <section className="bg-slate-100/60 py-16 border-y border-slate-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-          <div className="lg:col-span-5 space-y-3">
-            <h3 className="text-xl sm:text-2xl font-extrabold uppercase text-slate-900 font-display tracking-tight">
-              COMMERCIAL OPERATIONAL STANDARDS
-            </h3>
-            <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-              MAGNAVOLT TECHNICAL SERVICES provides structured service dispatch and certified technical maintenance for hotel laundries, commercial linen plants, and facility managers across the UAE.
-            </p>
-          </div>
+      {/* 4. STRUCTURED OPERATIONAL STANDARDS INFORMATION BAND */}
+      <section className="bg-[#0B1528] text-white py-12 border-y border-slate-800">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
+            <div className="space-y-1.5 border-l-2 border-[#E09C47] pl-4">
+              <span className="text-[10px] font-mono text-slate-400 font-bold uppercase tracking-wider block">CORPORATE ENTITY</span>
+              <h4 className="text-xs font-extrabold text-white uppercase font-display tracking-tight">UAE REGISTERED L.L.C - S.P.C</h4>
+              <p className="text-[11px] text-slate-400">Commercial License Dubai, UAE</p>
+            </div>
 
-          <div className="lg:col-span-7 grid grid-cols-2 sm:grid-cols-4 gap-4">
-            <div className="bg-white p-6 rounded border border-slate-300 text-center font-extrabold text-slate-800 text-xs uppercase shadow-xs">
-              SAFETY COMPLIANT
+            <div className="space-y-1.5 border-l-2 border-[#E09C47] pl-4">
+              <span className="text-[10px] font-mono text-slate-400 font-bold uppercase tracking-wider block">SPECIALIZATION</span>
+              <h4 className="text-xs font-extrabold text-white uppercase font-display tracking-tight">COMMERCIAL LAUNDRY & KITCHEN</h4>
+              <p className="text-[11px] text-slate-400">Industrial Machinery Diagnostics</p>
             </div>
-            <div className="bg-white p-6 rounded border border-slate-300 text-center font-extrabold text-slate-800 text-xs uppercase shadow-xs">
-              OEM PARTS
+
+            <div className="space-y-1.5 border-l-2 border-[#E09C47] pl-4">
+              <span className="text-[10px] font-mono text-slate-400 font-bold uppercase tracking-wider block">PARTS INVENTORY</span>
+              <h4 className="text-xs font-extrabold text-white uppercase font-display tracking-tight">GENUINE OEM SPARE PARTS</h4>
+              <p className="text-[11px] text-slate-400">Direct ERP Order Processing</p>
             </div>
-            <div className="bg-white p-6 rounded border border-slate-300 text-center font-extrabold text-slate-800 text-xs uppercase shadow-xs">
-              ON-SITE DISPATCH
-            </div>
-            <div className="bg-white p-6 rounded border border-slate-300 text-center font-extrabold text-slate-800 text-xs uppercase shadow-xs">
-              UAE REGISTRATION
+
+            <div className="space-y-1.5 border-l-2 border-[#E09C47] pl-4">
+              <span className="text-[10px] font-mono text-slate-400 font-bold uppercase tracking-wider block">FIELD DISPATCH</span>
+              <h4 className="text-xs font-extrabold text-white uppercase font-display tracking-tight">ON-SITE TECHNICIAN UNITS</h4>
+              <p className="text-[11px] text-slate-400">Dubai & Abu Dhabi Coverage</p>
             </div>
           </div>
         </div>
       </section>
 
-      {/* 4. MACHINERY SHOWCASE GRID (High Quality Male Technician & Equipment Photo) */}
+      {/* 5. EDITORIAL TWO-COLUMN PREVENTIVE MAINTENANCE SECTION */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
-          {/* Left Feature Photo: Male Technician Inspecting Machinery */}
-          <div className="lg:col-span-6 bg-slate-900 rounded-xl overflow-hidden relative min-h-[380px] shadow-md border border-slate-800 flex flex-col justify-end group">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-stretch bg-white border border-slate-200 rounded-xs p-6 sm:p-10 shadow-xs">
+          {/* Left Column: Technical Inspection Image Frame */}
+          <div className="lg:col-span-6 bg-slate-950 rounded-xs overflow-hidden relative min-h-[340px] border border-slate-300 flex flex-col justify-end group">
             <img
               src="/images/website/home/magnavolt-home-audit.png"
-              alt="MAGNAVOLT Male Technician inspecting industrial equipment"
-              className="absolute inset-0 w-full h-full object-cover opacity-75 group-hover:scale-105 transition-transform duration-500"
+              alt="MAGNAVOLT Technical Inspection"
+              className="absolute inset-0 w-full h-full object-cover opacity-85 group-hover:scale-105 transition-transform duration-500"
             />
-            <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/40 to-transparent" />
+            <div className="absolute inset-0 bg-gradient-to-t from-[#0B1528] via-[#0B1528]/30 to-transparent" />
             
-            <div className="relative z-10 p-8 space-y-3 bg-slate-900/90 backdrop-blur-xs border-t border-slate-800">
-              <h3 className="text-lg font-extrabold uppercase text-white font-display tracking-tight">
-                PREVENTIVE MAINTENANCE AUDITS
+            <div className="relative z-10 p-6 space-y-2 bg-[#0B1528]/95 border-t border-slate-800">
+              <span className="text-[10px] font-mono font-bold text-[#E09C47] uppercase tracking-widest block">
+                FIELD TECHNICAL DIAGNOSTICS
+              </span>
+              <h3 className="text-base font-extrabold uppercase text-white font-display tracking-tight">
+                ON-SITE MACHINERY INSPECTION
               </h3>
               <p className="text-xs text-slate-300 leading-relaxed max-w-md">
-                Extend equipment lifespan and reduce operational risk with our scheduled technical audits.
+                Certified technicians evaluate electrical, mechanical, and heating sub-systems to maintain operational safety.
               </p>
+            </div>
+          </div>
+
+          {/* Right Column: Structured Technical Audit Information */}
+          <div className="lg:col-span-6 flex flex-col justify-between space-y-6">
+            <div className="space-y-4">
+              <div className="space-y-1">
+                <span className="text-xs font-mono font-bold text-[#E09C47] uppercase tracking-widest">
+                  SERVICE PROTOCOL
+                </span>
+                <h3 className="text-xl sm:text-2xl font-extrabold uppercase text-slate-900 font-display tracking-tight">
+                  Preventive Maintenance Audits
+                </h3>
+              </div>
+              <p className="text-xs text-slate-600 leading-relaxed">
+                Extend commercial equipment lifespan and minimize unexpected breakdowns with MAGNAVOLT's structured technical audit plans for commercial laundries, hotels, and textile processors.
+              </p>
+
+              <div className="space-y-3 pt-2">
+                <div className="flex items-start space-x-3 p-3 rounded-xs bg-slate-50 border border-slate-200">
+                  <div className="w-5 h-5 rounded-xs bg-[#0B1528] text-[#E09C47] flex items-center justify-center font-mono text-[10px] font-bold shrink-0 mt-0.5">
+                    01
+                  </div>
+                  <div>
+                    <h4 className="text-xs font-extrabold text-slate-900 uppercase font-display">Scheduled Diagnostic Inspections</h4>
+                    <p className="text-[11px] text-slate-600">Comprehensive electrical wiring, bearing play, and steam valve integrity checks.</p>
+                  </div>
+                </div>
+
+                <div className="flex items-start space-x-3 p-3 rounded-xs bg-slate-50 border border-slate-200">
+                  <div className="w-5 h-5 rounded-xs bg-[#0B1528] text-[#E09C47] flex items-center justify-center font-mono text-[10px] font-bold shrink-0 mt-0.5">
+                    02
+                  </div>
+                  <div>
+                    <h4 className="text-xs font-extrabold text-slate-900 uppercase font-display">OEM Component Testing & Calibration</h4>
+                    <p className="text-[11px] text-slate-600">VFD inverter tuning, temperature sensor calibration, and safety interlock verification.</p>
+                  </div>
+                </div>
+
+                <div className="flex items-start space-x-3 p-3 rounded-xs bg-slate-50 border border-slate-200">
+                  <div className="w-5 h-5 rounded-xs bg-[#0B1528] text-[#E09C47] flex items-center justify-center font-mono text-[10px] font-bold shrink-0 mt-0.5">
+                    03
+                  </div>
+                  <div>
+                    <h4 className="text-xs font-extrabold text-slate-900 uppercase font-display">Asset Lifespan Optimization</h4>
+                    <p className="text-[11px] text-slate-600">Detailed technical reports documenting component wear and recommended maintenance timelines.</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="pt-4 border-t border-slate-200 flex flex-wrap items-center justify-between gap-4">
+              <div className="flex items-center space-x-2 text-xs font-bold text-slate-700">
+                <CheckCircle2 className="w-4 h-4 text-[#E09C47]" />
+                <span>COMMERCIAL SLA CONTRACTS AVAILABLE</span>
+              </div>
+
               <Link
                 to="/request-service"
-                className="inline-flex items-center text-xs font-extrabold text-[#E09C47] uppercase tracking-widest pt-1"
+                className="bg-[#0B1528] hover:bg-slate-800 text-white px-6 py-3 rounded-xs font-extrabold text-xs uppercase tracking-widest transition-all shadow-xs"
               >
                 BOOK INSPECTION &rarr;
               </Link>
-            </div>
-          </div>
-
-          {/* Right Metrics & Global Banner Column */}
-          <div className="lg:col-span-6 flex flex-col justify-between space-y-6">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 flex-1">
-              {/* Dark Navy Metric Card */}
-              <div className="bg-[#0B1528] text-white p-8 rounded-xl border border-slate-800 shadow-sm flex flex-col justify-between space-y-4">
-                <span className="text-4xl font-extrabold text-[#E09C47] font-display">24/7</span>
-                <div className="space-y-1">
-                  <h4 className="text-sm font-extrabold uppercase font-display tracking-wider">ON-CALL DISPATCH</h4>
-                  <p className="text-xs text-slate-400 leading-relaxed">
-                    Rapid deployment for critical equipment failures across Dubai and Abu Dhabi.
-                  </p>
-                </div>
-              </div>
-
-              {/* Light White Metric Card */}
-              <div className="bg-white text-slate-900 p-8 rounded-xl border border-slate-200 shadow-sm flex flex-col justify-between space-y-4">
-                <span className="text-4xl font-extrabold text-slate-900 font-display">SLA</span>
-                <div className="space-y-1">
-                  <h4 className="text-sm font-extrabold uppercase font-display tracking-wider">MAINTENANCE CONTRACTS</h4>
-                  <p className="text-xs text-slate-600 leading-relaxed">
-                    Structured maintenance agreements for commercial laundry facilities.
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            {/* Bottom Solid Gold Banner */}
-            <div className="bg-[#E09C47] text-slate-950 p-8 rounded-xl shadow-md flex items-center justify-between gap-4">
-              <div className="space-y-1">
-                <h4 className="text-base font-extrabold uppercase font-display tracking-tight">
-                  CERTIFIED FIELD TECHNICIANS
-                </h4>
-                <p className="text-xs font-medium text-slate-900">
-                  Technical Maintenance & OEM Spare Parts Support for Commercial Operators.
-                </p>
-              </div>
-              <div className="p-3 bg-slate-950 text-[#E09C47] rounded-full shrink-0">
-                <CheckCircle2 className="w-6 h-6" />
-              </div>
             </div>
           </div>
         </div>

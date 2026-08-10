@@ -231,123 +231,129 @@ export const PublicHome: React.FC = () => {
       </section>
 
       {/* 4. STRUCTURED OPERATIONAL STANDARDS INFORMATION BAND */}
-      <section className="bg-[#0B1528] text-white py-12 border-y border-slate-800">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
-            <div className="space-y-1.5 border-l-2 border-[#E09C47] pl-4">
-              <span className="text-[10px] font-mono text-slate-400 font-bold uppercase tracking-wider block">CORPORATE ENTITY</span>
-              <h4 className="text-xs font-extrabold text-white uppercase font-display tracking-tight">UAE REGISTERED L.L.C - S.P.C</h4>
-              <p className="text-[11px] text-slate-400">Commercial License Dubai, UAE</p>
-            </div>
+      <ScrollReveal>
+        <section className="bg-[#0B1528] text-white py-12 border-y border-slate-800">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
+              <div className="space-y-1.5 border-l-2 border-[#E09C47] pl-4">
+                <span className="text-[10px] font-mono text-slate-400 font-bold uppercase tracking-wider block">CORPORATE ENTITY</span>
+                <h4 className="text-xs font-extrabold text-white uppercase font-display tracking-tight">UAE REGISTERED L.L.C - S.P.C</h4>
+                <p className="text-[11px] text-slate-400">Commercial License Dubai, UAE</p>
+              </div>
 
-            <div className="space-y-1.5 border-l-2 border-[#E09C47] pl-4">
-              <span className="text-[10px] font-mono text-slate-400 font-bold uppercase tracking-wider block">SPECIALIZATION</span>
-              <h4 className="text-xs font-extrabold text-white uppercase font-display tracking-tight">COMMERCIAL LAUNDRY & KITCHEN</h4>
-              <p className="text-[11px] text-slate-400">Industrial Machinery Diagnostics</p>
-            </div>
+              <div className="space-y-1.5 border-l-2 border-[#E09C47] pl-4">
+                <span className="text-[10px] font-mono text-slate-400 font-bold uppercase tracking-wider block">SPECIALIZATION</span>
+                <h4 className="text-xs font-extrabold text-white uppercase font-display tracking-tight">COMMERCIAL LAUNDRY & KITCHEN</h4>
+                <p className="text-[11px] text-slate-400">Industrial Machinery Diagnostics</p>
+              </div>
 
-            <div className="space-y-1.5 border-l-2 border-[#E09C47] pl-4">
-              <span className="text-[10px] font-mono text-slate-400 font-bold uppercase tracking-wider block">PARTS INVENTORY</span>
-              <h4 className="text-xs font-extrabold text-white uppercase font-display tracking-tight">GENUINE OEM SPARE PARTS</h4>
-              <p className="text-[11px] text-slate-400">Direct ERP Order Processing</p>
-            </div>
+              <div className="space-y-1.5 border-l-2 border-[#E09C47] pl-4">
+                <span className="text-[10px] font-mono text-slate-400 font-bold uppercase tracking-wider block">PARTS INVENTORY</span>
+                <h4 className="text-xs font-extrabold text-white uppercase font-display tracking-tight">GENUINE OEM SPARE PARTS</h4>
+                <p className="text-[11px] text-slate-400">Direct ERP Order Processing</p>
+              </div>
 
-            <div className="space-y-1.5 border-l-2 border-[#E09C47] pl-4">
-              <span className="text-[10px] font-mono text-slate-400 font-bold uppercase tracking-wider block">FIELD DISPATCH</span>
-              <h4 className="text-xs font-extrabold text-white uppercase font-display tracking-tight">ON-SITE TECHNICIAN UNITS</h4>
-              <p className="text-[11px] text-slate-400">Dubai & Abu Dhabi Coverage</p>
+              <div className="space-y-1.5 border-l-2 border-[#E09C47] pl-4">
+                <span className="text-[10px] font-mono text-slate-400 font-bold uppercase tracking-wider block">FIELD DISPATCH</span>
+                <h4 className="text-xs font-extrabold text-white uppercase font-display tracking-tight">ON-SITE TECHNICIAN UNITS</h4>
+                <p className="text-[11px] text-slate-400">Dubai & Abu Dhabi Coverage</p>
+              </div>
             </div>
           </div>
-        </div>
-      </section>
+        </section>
+      </ScrollReveal>
 
       {/* 5. EDITORIAL TWO-COLUMN PREVENTIVE MAINTENANCE SECTION */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-stretch bg-white border border-slate-200 rounded-xs p-6 sm:p-10 shadow-xs">
           {/* Left Column: Technical Inspection Image Frame */}
-          <div className="lg:col-span-6 bg-slate-950 rounded-xs overflow-hidden relative min-h-[340px] border border-slate-300 flex flex-col justify-end group">
-            <img
-              src="/images/website/home/magnavolt-home-audit.png"
-              alt="MAGNAVOLT Technical Inspection"
-              className="absolute inset-0 w-full h-full object-cover opacity-85 group-hover:scale-105 transition-transform duration-500"
-            />
-            <div className="absolute inset-0 bg-gradient-to-t from-[#0B1528] via-[#0B1528]/30 to-transparent" />
-            
-            <div className="relative z-10 p-6 space-y-2 bg-[#0B1528]/95 border-t border-slate-800">
-              <span className="text-[10px] font-mono font-bold text-[#E09C47] uppercase tracking-widest block">
-                FIELD TECHNICAL DIAGNOSTICS
-              </span>
-              <h3 className="text-base font-extrabold uppercase text-white font-display tracking-tight">
-                ON-SITE MACHINERY INSPECTION
-              </h3>
-              <p className="text-xs text-slate-300 leading-relaxed max-w-md">
-                Certified technicians evaluate electrical, mechanical, and heating sub-systems to maintain operational safety.
-              </p>
+          <ScrollReveal delayMs={0} className="lg:col-span-6 flex">
+            <div className="w-full bg-slate-950 rounded-xs overflow-hidden relative min-h-[340px] border border-slate-300 flex flex-col justify-end group">
+              <img
+                src="/images/website/home/magnavolt-home-audit.png"
+                alt="MAGNAVOLT Technical Inspection"
+                className="absolute inset-0 w-full h-full object-cover opacity-85 group-hover:scale-105 transition-transform duration-500"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-[#0B1528] via-[#0B1528]/30 to-transparent" />
+              
+              <div className="relative z-10 p-6 space-y-2 bg-[#0B1528]/95 border-t border-slate-800">
+                <span className="text-[10px] font-mono font-bold text-[#E09C47] uppercase tracking-widest block">
+                  FIELD TECHNICAL DIAGNOSTICS
+                </span>
+                <h3 className="text-base font-extrabold uppercase text-white font-display tracking-tight">
+                  ON-SITE MACHINERY INSPECTION
+                </h3>
+                <p className="text-xs text-slate-300 leading-relaxed max-w-md">
+                  Certified technicians evaluate electrical, mechanical, and heating sub-systems to maintain operational safety.
+                </p>
+              </div>
             </div>
-          </div>
+          </ScrollReveal>
 
           {/* Right Column: Structured Technical Audit Information */}
-          <div className="lg:col-span-6 flex flex-col justify-between space-y-6">
-            <div className="space-y-4">
-              <div className="space-y-1">
-                <span className="text-xs font-mono font-bold text-[#E09C47] uppercase tracking-widest">
-                  SERVICE PROTOCOL
-                </span>
-                <h3 className="text-xl sm:text-2xl font-extrabold uppercase text-slate-900 font-display tracking-tight">
-                  Preventive Maintenance Audits
-                </h3>
+          <ScrollReveal delayMs={80} className="lg:col-span-6 flex">
+            <div className="w-full flex flex-col justify-between space-y-6">
+              <div className="space-y-4">
+                <div className="space-y-1">
+                  <span className="text-xs font-mono font-bold text-[#E09C47] uppercase tracking-widest">
+                    SERVICE PROTOCOL
+                  </span>
+                  <h3 className="text-xl sm:text-2xl font-extrabold uppercase text-slate-900 font-display tracking-tight">
+                    Preventive Maintenance Audits
+                  </h3>
+                </div>
+                <p className="text-xs text-slate-600 leading-relaxed">
+                  Extend commercial equipment lifespan and minimize unexpected breakdowns with MAGNAVOLT's structured technical audit plans for commercial laundries, hotels, and textile processors.
+                </p>
+
+                <div className="space-y-3 pt-2">
+                  <div className="flex items-start space-x-3 p-3 rounded-xs bg-slate-50 border border-slate-200">
+                    <div className="w-5 h-5 rounded-xs bg-[#0B1528] text-[#E09C47] flex items-center justify-center font-mono text-[10px] font-bold shrink-0 mt-0.5">
+                      01
+                    </div>
+                    <div>
+                      <h4 className="text-xs font-extrabold text-slate-900 uppercase font-display">Scheduled Diagnostic Inspections</h4>
+                      <p className="text-[11px] text-slate-600">Comprehensive electrical wiring, bearing play, and steam valve integrity checks.</p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-start space-x-3 p-3 rounded-xs bg-slate-50 border border-slate-200">
+                    <div className="w-5 h-5 rounded-xs bg-[#0B1528] text-[#E09C47] flex items-center justify-center font-mono text-[10px] font-bold shrink-0 mt-0.5">
+                      02
+                    </div>
+                    <div>
+                      <h4 className="text-xs font-extrabold text-slate-900 uppercase font-display">OEM Component Testing & Calibration</h4>
+                      <p className="text-[11px] text-slate-600">VFD inverter tuning, temperature sensor calibration, and safety interlock verification.</p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-start space-x-3 p-3 rounded-xs bg-slate-50 border border-slate-200">
+                    <div className="w-5 h-5 rounded-xs bg-[#0B1528] text-[#E09C47] flex items-center justify-center font-mono text-[10px] font-bold shrink-0 mt-0.5">
+                      03
+                    </div>
+                    <div>
+                      <h4 className="text-xs font-extrabold text-slate-900 uppercase font-display">Asset Lifespan Optimization</h4>
+                      <p className="text-[11px] text-slate-600">Detailed technical reports documenting component wear and recommended maintenance timelines.</p>
+                    </div>
+                  </div>
+                </div>
               </div>
-              <p className="text-xs text-slate-600 leading-relaxed">
-                Extend commercial equipment lifespan and minimize unexpected breakdowns with MAGNAVOLT's structured technical audit plans for commercial laundries, hotels, and textile processors.
-              </p>
 
-              <div className="space-y-3 pt-2">
-                <div className="flex items-start space-x-3 p-3 rounded-xs bg-slate-50 border border-slate-200">
-                  <div className="w-5 h-5 rounded-xs bg-[#0B1528] text-[#E09C47] flex items-center justify-center font-mono text-[10px] font-bold shrink-0 mt-0.5">
-                    01
-                  </div>
-                  <div>
-                    <h4 className="text-xs font-extrabold text-slate-900 uppercase font-display">Scheduled Diagnostic Inspections</h4>
-                    <p className="text-[11px] text-slate-600">Comprehensive electrical wiring, bearing play, and steam valve integrity checks.</p>
-                  </div>
+              <div className="pt-4 border-t border-slate-200 flex flex-wrap items-center justify-between gap-4">
+                <div className="flex items-center space-x-2 text-xs font-bold text-slate-700">
+                  <CheckCircle2 className="w-4 h-4 text-[#E09C47]" />
+                  <span>COMMERCIAL SLA CONTRACTS AVAILABLE</span>
                 </div>
 
-                <div className="flex items-start space-x-3 p-3 rounded-xs bg-slate-50 border border-slate-200">
-                  <div className="w-5 h-5 rounded-xs bg-[#0B1528] text-[#E09C47] flex items-center justify-center font-mono text-[10px] font-bold shrink-0 mt-0.5">
-                    02
-                  </div>
-                  <div>
-                    <h4 className="text-xs font-extrabold text-slate-900 uppercase font-display">OEM Component Testing & Calibration</h4>
-                    <p className="text-[11px] text-slate-600">VFD inverter tuning, temperature sensor calibration, and safety interlock verification.</p>
-                  </div>
-                </div>
-
-                <div className="flex items-start space-x-3 p-3 rounded-xs bg-slate-50 border border-slate-200">
-                  <div className="w-5 h-5 rounded-xs bg-[#0B1528] text-[#E09C47] flex items-center justify-center font-mono text-[10px] font-bold shrink-0 mt-0.5">
-                    03
-                  </div>
-                  <div>
-                    <h4 className="text-xs font-extrabold text-slate-900 uppercase font-display">Asset Lifespan Optimization</h4>
-                    <p className="text-[11px] text-slate-600">Detailed technical reports documenting component wear and recommended maintenance timelines.</p>
-                  </div>
-                </div>
+                <Link
+                  to="/request-service"
+                  className="bg-[#0B1528] hover:bg-slate-800 text-white px-6 py-3 rounded-xs font-extrabold text-xs uppercase tracking-widest transition-all shadow-xs"
+                >
+                  BOOK INSPECTION &rarr;
+                </Link>
               </div>
             </div>
-
-            <div className="pt-4 border-t border-slate-200 flex flex-wrap items-center justify-between gap-4">
-              <div className="flex items-center space-x-2 text-xs font-bold text-slate-700">
-                <CheckCircle2 className="w-4 h-4 text-[#E09C47]" />
-                <span>COMMERCIAL SLA CONTRACTS AVAILABLE</span>
-              </div>
-
-              <Link
-                to="/request-service"
-                className="bg-[#0B1528] hover:bg-slate-800 text-white px-6 py-3 rounded-xs font-extrabold text-xs uppercase tracking-widest transition-all shadow-xs"
-              >
-                BOOK INSPECTION &rarr;
-              </Link>
-            </div>
-          </div>
+          </ScrollReveal>
         </div>
       </section>
     </div>

@@ -139,4 +139,23 @@
   animation: scrollReveal 400ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
+/* MANDATORY ACCESSIBILITY: PREFERS-REDUCED-MOTION */
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .animate-soft-boot,
+  .animate-page-enter,
+  .animate-marquee,
+  .reveal-visible {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}
+
+
 

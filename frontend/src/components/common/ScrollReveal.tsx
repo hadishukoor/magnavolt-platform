@@ -15,17 +15,6 @@ export const ScrollReveal: React.FC<ScrollRevealProps> = ({
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    // Graceful fallback for reduced motion or environments without IntersectionObserver
-    if (typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      setIsVisible(true);
-      return;
-    }
-
-    if (typeof IntersectionObserver === 'undefined') {
-      setIsVisible(true);
-      return;
-    }
-
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (entry.isIntersecting) {
@@ -36,8 +25,8 @@ export const ScrollReveal: React.FC<ScrollRevealProps> = ({
         }
       },
       {
-        threshold: 0.05,
-        rootMargin: '0px 0px -20px 0px',
+        threshold: 0.1,
+        rootMargin: '0px 0px -40px 0px',
       }
     );
 
@@ -60,7 +49,7 @@ export const ScrollReveal: React.FC<ScrollRevealProps> = ({
         animationDelay: `${delayMs}ms`,
       }}
       className={`${className} ${
-        isVisible ? 'reveal-visible opacity-100' : 'opacity-0 translate-y-3'
+        isVisible ? 'reveal-visible' : 'opacity-0 translate-y-3'
       }`}
     >
       {children}

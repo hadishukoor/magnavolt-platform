@@ -9,7 +9,7 @@ export const PageTransition: React.FC<PageTransitionProps> = ({ children }) => {
   const location = useLocation();
 
   return (
-    <div key={location.pathname} className="animate-page-enter">
+    <div key={location.pathname} className="animate-route-enter w-full">
       {children}
     </div>
   );

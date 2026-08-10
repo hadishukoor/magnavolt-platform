@@ -2,6 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, CheckCircle2 } from 'lucide-react';
 import { IndustrialMarquee } from '../../components/public/IndustrialMarquee';
+import { ScrollReveal } from '../../components/common/ScrollReveal';
 
 export const PublicHome: React.FC = () => {
   return (
@@ -75,147 +76,157 @@ export const PublicHome: React.FC = () => {
 
       {/* 3. EDITORIAL CORE CAPABILITIES SYSTEM */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-slate-200 pb-4">
-          <div className="space-y-1">
-            <span className="text-xs font-mono font-bold text-[#E09C47] uppercase tracking-widest">
-              CORE DIVISIONS
-            </span>
-            <h2 className="text-2xl sm:text-3xl font-extrabold uppercase tracking-tight text-slate-900 font-display">
-              Technical Capabilities
-            </h2>
+        <ScrollReveal>
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-slate-200 pb-4">
+            <div className="space-y-1">
+              <span className="text-xs font-mono font-bold text-[#E09C47] uppercase tracking-widest">
+                CORE DIVISIONS
+              </span>
+              <h2 className="text-2xl sm:text-3xl font-extrabold uppercase tracking-tight text-slate-900 font-display">
+                Technical Capabilities
+              </h2>
+            </div>
+            <p className="text-xs text-slate-500 max-w-md font-medium">
+              Specialized engineering maintenance, OEM spare parts dispatch, and industrial equipment support for UAE commercial operations.
+            </p>
           </div>
-          <p className="text-xs text-slate-500 max-w-md font-medium">
-            Specialized engineering maintenance, OEM spare parts dispatch, and industrial equipment support for UAE commercial operations.
-          </p>
-        </div>
+        </ScrollReveal>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
           {/* Capability 01: Laundry Equipment Repair */}
-          <div className="bg-white rounded-xs border border-slate-200 hover:border-slate-400 transition-colors flex flex-col justify-between overflow-hidden group">
-            <div className="aspect-[16/10] bg-slate-950 relative overflow-hidden border-b border-slate-200">
-              <img
-                src="/images/website/home/magnavolt-home-laundry.png"
-                alt="Commercial Laundry Equipment Repair"
-                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 opacity-90"
-              />
-              <span className="absolute top-3 left-3 bg-[#0B1528] text-white text-[10px] font-mono font-bold px-2 py-0.5 rounded-xs border border-slate-700">
-                CAPABILITY // 01
-              </span>
-            </div>
-
-            <div className="p-6 space-y-3 flex-1 flex flex-col justify-between">
-              <div className="space-y-2">
-                <h3 className="text-base font-extrabold text-slate-900 uppercase font-display tracking-tight group-hover:text-[#E09C47] transition-colors">
-                  LAUNDRY EQUIPMENT REPAIR
-                </h3>
-                <p className="text-xs text-slate-600 leading-relaxed">
-                  Field technician diagnostic repairs for commercial washer-extractors, tumble dryers, and flatwork ironer finishing machinery.
-                </p>
+          <ScrollReveal delayMs={0} className="flex">
+            <div className="bg-white rounded-xs border border-slate-200 hover:border-slate-400 transition-colors flex flex-col justify-between overflow-hidden group w-full">
+              <div className="aspect-[16/10] bg-slate-950 relative overflow-hidden border-b border-slate-200">
+                <img
+                  src="/images/website/home/magnavolt-home-laundry.png"
+                  alt="Commercial Laundry Equipment Repair"
+                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 opacity-90"
+                />
+                <span className="absolute top-3 left-3 bg-[#0B1528] text-white text-[10px] font-mono font-bold px-2 py-0.5 rounded-xs border border-slate-700">
+                  CAPABILITY // 01
+                </span>
               </div>
 
-              <div className="pt-4 border-t border-slate-100">
-                <Link to="/services" className="inline-flex items-center text-xs font-bold text-slate-900 hover:text-[#E09C47] uppercase tracking-wider group/link">
-                  VIEW SERVICES <ArrowRight className="w-3.5 h-3.5 ml-1.5 group-hover/link:translate-x-1 transition-transform text-[#E09C47]" />
-                </Link>
+              <div className="p-6 space-y-3 flex-1 flex flex-col justify-between">
+                <div className="space-y-2">
+                  <h3 className="text-base font-extrabold text-slate-900 uppercase font-display tracking-tight group-hover:text-[#E09C47] transition-colors">
+                    LAUNDRY EQUIPMENT REPAIR
+                  </h3>
+                  <p className="text-xs text-slate-600 leading-relaxed">
+                    Field technician diagnostic repairs for commercial washer-extractors, tumble dryers, and flatwork ironer finishing machinery.
+                  </p>
+                </div>
+
+                <div className="pt-4 border-t border-slate-100">
+                  <Link to="/services" className="inline-flex items-center text-xs font-bold text-slate-900 hover:text-[#E09C47] uppercase tracking-wider group/link">
+                    VIEW SERVICES <ArrowRight className="w-3.5 h-3.5 ml-1.5 group-hover/link:translate-x-1 transition-transform text-[#E09C47]" />
+                  </Link>
+                </div>
               </div>
             </div>
-          </div>
+          </ScrollReveal>
 
           {/* Capability 02: Kitchen Technical Services */}
-          <div className="bg-white rounded-xs border border-slate-200 hover:border-slate-400 transition-colors flex flex-col justify-between overflow-hidden group">
-            <div className="aspect-[16/10] bg-slate-950 relative overflow-hidden border-b border-slate-200">
-              <img
-                src="/images/website/home/magnavolt-home-kitchen.png"
-                alt="Kitchen Technical Services"
-                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 opacity-90"
-              />
-              <span className="absolute top-3 left-3 bg-[#0B1528] text-white text-[10px] font-mono font-bold px-2 py-0.5 rounded-xs border border-slate-700">
-                CAPABILITY // 02
-              </span>
-            </div>
-
-            <div className="p-6 space-y-3 flex-1 flex flex-col justify-between">
-              <div className="space-y-2">
-                <h3 className="text-base font-extrabold text-slate-900 uppercase font-display tracking-tight group-hover:text-[#E09C47] transition-colors">
-                  KITCHEN TECHNICAL SERVICES
-                </h3>
-                <p className="text-xs text-slate-600 leading-relaxed">
-                  Scheduled technical maintenance and diagnostics for commercial dishwashers, industrial ovens, and commercial kitchen machinery.
-                </p>
+          <ScrollReveal delayMs={60} className="flex">
+            <div className="bg-white rounded-xs border border-slate-200 hover:border-slate-400 transition-colors flex flex-col justify-between overflow-hidden group w-full">
+              <div className="aspect-[16/10] bg-slate-950 relative overflow-hidden border-b border-slate-200">
+                <img
+                  src="/images/website/home/magnavolt-home-kitchen.png"
+                  alt="Kitchen Technical Services"
+                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 opacity-90"
+                />
+                <span className="absolute top-3 left-3 bg-[#0B1528] text-white text-[10px] font-mono font-bold px-2 py-0.5 rounded-xs border border-slate-700">
+                  CAPABILITY // 02
+                </span>
               </div>
 
-              <div className="pt-4 border-t border-slate-100">
-                <Link to="/services" className="inline-flex items-center text-xs font-bold text-slate-900 hover:text-[#E09C47] uppercase tracking-wider group/link">
-                  VIEW SERVICES <ArrowRight className="w-3.5 h-3.5 ml-1.5 group-hover/link:translate-x-1 transition-transform text-[#E09C47]" />
-                </Link>
+              <div className="p-6 space-y-3 flex-1 flex flex-col justify-between">
+                <div className="space-y-2">
+                  <h3 className="text-base font-extrabold text-slate-900 uppercase font-display tracking-tight group-hover:text-[#E09C47] transition-colors">
+                    KITCHEN TECHNICAL SERVICES
+                  </h3>
+                  <p className="text-xs text-slate-600 leading-relaxed">
+                    Scheduled technical maintenance and diagnostics for commercial dishwashers, industrial ovens, and commercial kitchen machinery.
+                  </p>
+                </div>
+
+                <div className="pt-4 border-t border-slate-100">
+                  <Link to="/services" className="inline-flex items-center text-xs font-bold text-slate-900 hover:text-[#E09C47] uppercase tracking-wider group/link">
+                    VIEW SERVICES <ArrowRight className="w-3.5 h-3.5 ml-1.5 group-hover/link:translate-x-1 transition-transform text-[#E09C47]" />
+                  </Link>
+                </div>
               </div>
             </div>
-          </div>
+          </ScrollReveal>
 
           {/* Capability 03: Spare Parts Supply */}
-          <div className="bg-white rounded-xs border border-slate-200 hover:border-slate-400 transition-colors flex flex-col justify-between overflow-hidden group">
-            <div className="aspect-[16/10] bg-slate-950 relative overflow-hidden border-b border-slate-200">
-              <img
-                src="/images/website/home/magnavolt-home-parts.png"
-                alt="OEM Spare Parts Support"
-                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 opacity-90"
-              />
-              <span className="absolute top-3 left-3 bg-[#0B1528] text-white text-[10px] font-mono font-bold px-2 py-0.5 rounded-xs border border-slate-700">
-                CAPABILITY // 03
-              </span>
-            </div>
-
-            <div className="p-6 space-y-3 flex-1 flex flex-col justify-between">
-              <div className="space-y-2">
-                <h3 className="text-base font-extrabold text-slate-900 uppercase font-display tracking-tight group-hover:text-[#E09C47] transition-colors">
-                  SPARE PARTS SUPPLY
-                </h3>
-                <p className="text-xs text-slate-600 leading-relaxed">
-                  Replacement spare parts including door seals, solenoid valves, heating elements, Nomex felt padding, and VFD drive boards.
-                </p>
+          <ScrollReveal delayMs={120} className="flex">
+            <div className="bg-white rounded-xs border border-slate-200 hover:border-slate-400 transition-colors flex flex-col justify-between overflow-hidden group w-full">
+              <div className="aspect-[16/10] bg-slate-950 relative overflow-hidden border-b border-slate-200">
+                <img
+                  src="/images/website/home/magnavolt-home-parts.png"
+                  alt="OEM Spare Parts Support"
+                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 opacity-90"
+                />
+                <span className="absolute top-3 left-3 bg-[#0B1528] text-white text-[10px] font-mono font-bold px-2 py-0.5 rounded-xs border border-slate-700">
+                  CAPABILITY // 03
+                </span>
               </div>
 
-              <div className="pt-4 border-t border-slate-100">
-                <Link to="/parts" className="inline-flex items-center text-xs font-bold text-slate-900 hover:text-[#E09C47] uppercase tracking-wider group/link">
-                  BROWSE CATALOG <ArrowRight className="w-3.5 h-3.5 ml-1.5 group-hover/link:translate-x-1 transition-transform text-[#E09C47]" />
-                </Link>
+              <div className="p-6 space-y-3 flex-1 flex flex-col justify-between">
+                <div className="space-y-2">
+                  <h3 className="text-base font-extrabold text-slate-900 uppercase font-display tracking-tight group-hover:text-[#E09C47] transition-colors">
+                    SPARE PARTS SUPPLY
+                  </h3>
+                  <p className="text-xs text-slate-600 leading-relaxed">
+                    Replacement spare parts including door seals, solenoid valves, heating elements, Nomex felt padding, and VFD drive boards.
+                  </p>
+                </div>
+
+                <div className="pt-4 border-t border-slate-100">
+                  <Link to="/parts" className="inline-flex items-center text-xs font-bold text-slate-900 hover:text-[#E09C47] uppercase tracking-wider group/link">
+                    BROWSE CATALOG <ArrowRight className="w-3.5 h-3.5 ml-1.5 group-hover/link:translate-x-1 transition-transform text-[#E09C47]" />
+                  </Link>
+                </div>
               </div>
             </div>
-          </div>
+          </ScrollReveal>
 
           {/* Capability 04: Refurbished Machines */}
-          <div className="bg-[#0B1528] text-white rounded-xs border border-slate-800 hover:border-slate-700 transition-colors flex flex-col justify-between overflow-hidden group">
-            <div className="aspect-[16/10] bg-slate-950 relative overflow-hidden border-b border-slate-800">
-              <img
-                src="/images/website/services/magnavolt-services-ironer.png"
-                alt="Refurbished Commercial Machinery Program"
-                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 opacity-75"
-              />
-              <span className="absolute top-3 left-3 bg-[#E09C47] text-slate-950 text-[10px] font-mono font-extrabold px-2 py-0.5 rounded-xs">
-                CAPABILITY // 04
-              </span>
-              <span className="absolute top-3 right-3 bg-slate-950/80 text-white text-[10px] font-mono font-bold px-2 py-0.5 rounded-xs border border-slate-700">
-                COMING SOON
-              </span>
-            </div>
-
-            <div className="p-6 space-y-3 flex-1 flex flex-col justify-between">
-              <div className="space-y-2">
-                <h3 className="text-base font-extrabold text-white uppercase font-display tracking-tight group-hover:text-[#E09C47] transition-colors">
-                  REFURBISHED MACHINES
-                </h3>
-                <p className="text-xs text-slate-300 leading-relaxed">
-                  Future offering of refurbished commercial laundry machinery and industrial equipment for UAE operators.
-                </p>
+          <ScrollReveal delayMs={180} className="flex">
+            <div className="bg-[#0B1528] text-white rounded-xs border border-slate-800 hover:border-slate-700 transition-colors flex flex-col justify-between overflow-hidden group w-full">
+              <div className="aspect-[16/10] bg-slate-950 relative overflow-hidden border-b border-slate-800">
+                <img
+                  src="/images/website/services/magnavolt-services-ironer.png"
+                  alt="Refurbished Commercial Machinery Program"
+                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 opacity-75"
+                />
+                <span className="absolute top-3 left-3 bg-[#E09C47] text-slate-950 text-[10px] font-mono font-extrabold px-2 py-0.5 rounded-xs">
+                  CAPABILITY // 04
+                </span>
+                <span className="absolute top-3 right-3 bg-slate-950/80 text-white text-[10px] font-mono font-bold px-2 py-0.5 rounded-xs border border-slate-700">
+                  COMING SOON
+                </span>
               </div>
 
-              <div className="pt-4 border-t border-slate-800">
-                <Link to="/refurbished-machines" className="inline-flex items-center text-xs font-bold text-[#E09C47] hover:text-white uppercase tracking-wider group/link">
-                  LEARN MORE <ArrowRight className="w-3.5 h-3.5 ml-1.5 group-hover/link:translate-x-1 transition-transform" />
-                </Link>
+              <div className="p-6 space-y-3 flex-1 flex flex-col justify-between">
+                <div className="space-y-2">
+                  <h3 className="text-base font-extrabold text-white uppercase font-display tracking-tight group-hover:text-[#E09C47] transition-colors">
+                    REFURBISHED MACHINES
+                  </h3>
+                  <p className="text-xs text-slate-300 leading-relaxed">
+                    Future offering of refurbished commercial laundry machinery and industrial equipment for UAE operators.
+                  </p>
+                </div>
+
+                <div className="pt-4 border-t border-slate-800">
+                  <Link to="/refurbished-machines" className="inline-flex items-center text-xs font-bold text-[#E09C47] hover:text-white uppercase tracking-wider group/link">
+                    LEARN MORE <ArrowRight className="w-3.5 h-3.5 ml-1.5 group-hover/link:translate-x-1 transition-transform" />
+                  </Link>
+                </div>
               </div>
             </div>
-          </div>
+          </ScrollReveal>
         </div>
       </section>
 

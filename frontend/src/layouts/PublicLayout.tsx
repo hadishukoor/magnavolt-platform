@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import { Outlet, Link, useLocation } from 'react-router-dom';
 import { Menu, X, Share2, Mail, MessageSquare } from 'lucide-react';
 import { MagnavoltLogo } from '../components/common/MagnavoltLogo';
+import { ScrollToTop } from '../components/common/ScrollToTop';
+import { PageTransition } from '../components/common/PageTransition';
 
 export function PublicLayout() {
   const location = useLocation();
@@ -17,7 +19,9 @@ export function PublicLayout() {
   ];
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] flex flex-col font-sans text-slate-800 antialiased selection:bg-amber-500 selection:text-white">
+    <div className="min-h-screen bg-[#F8FAFC] flex flex-col font-sans text-slate-800 antialiased selection:bg-amber-500 selection:text-white animate-soft-boot">
+      <ScrollToTop />
+      {/* Corporate Public Header matching Figma */}
       {/* Corporate Public Header matching Figma */}
       <header className="bg-[#0B1528] text-white sticky top-0 z-50 border-b border-slate-800/80 shadow-md">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
@@ -122,7 +126,9 @@ export function PublicLayout() {
 
       {/* Main Public Route Content */}
       <main className="flex-1">
-        <Outlet />
+        <PageTransition>
+          <Outlet />
+        </PageTransition>
       </main>
 
       {/* Corporate Footer matching Figma */}

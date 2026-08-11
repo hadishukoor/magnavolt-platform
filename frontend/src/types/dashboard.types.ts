@@ -46,6 +46,8 @@ export interface LowStockPartDto {
   partNumber: string;
   minimumStockQuantity: number;
   currentStockQuantity: number;
+  currentStock?: number;
+  minimumStock?: number;
   stockStatus: string;
   suggestedReorderQuantity: number;
   defaultSellingPrice?: number;

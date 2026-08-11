@@ -488,8 +488,8 @@ export function AdminDashboard() {
                         <tr key={part.partId} className="hover:bg-slate-50/80 transition-colors">
                           <td className="py-3 px-4 text-slate-900 font-semibold">{part.partName}</td>
                           <td className="py-3 px-3 text-slate-500 font-mono whitespace-nowrap">{part.partNumber}</td>
-                          <td className="py-3 px-3 text-center font-bold text-red-600 font-mono whitespace-nowrap">{part.currentStockQuantity}</td>
-                          <td className="py-3 px-3 text-center text-slate-500 font-mono whitespace-nowrap">{part.minimumStockQuantity}</td>
+                          <td className="py-3 px-3 text-center font-bold text-red-600 font-mono whitespace-nowrap">{part.currentStockQuantity ?? part.currentStock ?? 0}</td>
+                          <td className="py-3 px-3 text-center text-slate-500 font-mono whitespace-nowrap">{part.minimumStockQuantity ?? part.minimumStock ?? 0}</td>
                           <td className="py-3 px-3 text-center whitespace-nowrap">{getStockBadge(part.stockStatus)}</td>
                           <td className="py-3 px-4 text-right font-bold text-slate-900 font-mono whitespace-nowrap">
                             +{part.suggestedReorderQuantity} units

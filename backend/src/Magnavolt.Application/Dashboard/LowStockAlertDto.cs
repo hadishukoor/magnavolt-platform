@@ -10,4 +10,8 @@ public class LowStockAlertDto
     public int MinimumStock { get; set; }
     public string StockStatus { get; set; } = string.Empty;
     public int SuggestedReorderQuantity { get; set; }
+
+    // Alias properties for frontend compatibility
+    public int CurrentStockQuantity => CurrentStock;
+    public int MinimumStockQuantity => MinimumStock;
 }

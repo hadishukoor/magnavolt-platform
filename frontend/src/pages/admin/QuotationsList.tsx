@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
   useQuotations,
@@ -46,6 +46,13 @@ export function QuotationsList() {
 
   // Modals State
   const [isCreateOpen, setIsCreateOpen] = useState(false);
+
+  useEffect(() => {
+    if (initialReqId && !isNaN(Number(initialReqId))) {
+      setIsCreateOpen(true);
+      setCreateForm((prev) => ({ ...prev, serviceRequestId: Number(initialReqId) }));
+    }
+  }, [initialReqId]);
   const [emailTarget, setEmailTarget] = useState<QuotationDto | null>(null);
   const [overrideEmail, setOverrideEmail] = useState('');
 

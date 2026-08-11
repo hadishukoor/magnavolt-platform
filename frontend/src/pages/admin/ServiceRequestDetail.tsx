@@ -248,26 +248,48 @@ export function ServiceRequestDetail() {
             )}
 
             {(String(request.status).toLowerCase() === 'inspectionassigned' || String(request.status) === '2') && (
-              <Button
-                size="sm"
-                onClick={() => setIsDiagnosisOpen(true)}
-                className="bg-[#0B1528] hover:bg-slate-800 text-white font-extrabold text-xs uppercase tracking-wider rounded-xs px-4"
-              >
-                <Stethoscope className="w-4 h-4 mr-1 text-[#E09C47]" />
-                RECORD DIAGNOSTIC FINDINGS ➔
-              </Button>
+              <div className="flex items-center space-x-2">
+                <Button
+                  size="sm"
+                  onClick={() => setIsDiagnosisOpen(true)}
+                  className="bg-[#0B1528] hover:bg-slate-800 text-white font-extrabold text-xs uppercase tracking-wider rounded-xs px-4"
+                >
+                  <Stethoscope className="w-4 h-4 mr-1 text-[#E09C47]" />
+                  RECORD DIAGNOSTIC FINDINGS
+                </Button>
+                {request.diagnosticFindings && (
+                  <Button
+                    size="sm"
+                    onClick={() => navigate(`/admin/quotations?serviceRequestId=${request.id}`)}
+                    className="bg-[#E09C47] hover:bg-amber-600 text-slate-950 font-black text-xs uppercase tracking-wider rounded-xs px-4"
+                  >
+                    <FileText className="w-4 h-4 mr-1" />
+                    GENERATE COMMERCIAL QUOTATION ➔
+                  </Button>
+                )}
+              </div>
             )}
 
-            {(String(request.status).toLowerCase() === 'indiagnosis' || String(request.status) === '3') && (
-              <Button
-                size="sm"
-                onClick={() => setIsDiagnosisOpen(true)}
-                variant="outline"
-                className="border-slate-300 bg-white hover:bg-slate-50 text-slate-800 font-bold text-xs uppercase rounded-xs"
-              >
-                <Stethoscope className="w-4 h-4 mr-1 text-slate-600" />
-                UPDATE DIAGNOSIS
-              </Button>
+            {(String(request.status).toLowerCase() === 'indiagnosis' || String(request.status) === 'quoted' || String(request.status) === '3') && (
+              <div className="flex items-center space-x-2">
+                <Button
+                  size="sm"
+                  onClick={() => setIsDiagnosisOpen(true)}
+                  variant="outline"
+                  className="border-slate-300 bg-white hover:bg-slate-50 text-slate-800 font-bold text-xs uppercase rounded-xs"
+                >
+                  <Stethoscope className="w-4 h-4 mr-1 text-slate-600" />
+                  UPDATE DIAGNOSIS
+                </Button>
+                <Button
+                  size="sm"
+                  onClick={() => navigate(`/admin/quotations?serviceRequestId=${request.id}`)}
+                  className="bg-[#0B1528] hover:bg-slate-800 text-white font-extrabold text-xs uppercase tracking-wider rounded-xs px-4"
+                >
+                  <FileText className="w-4 h-4 mr-1 text-[#E09C47]" />
+                  GENERATE COMMERCIAL QUOTATION ➔
+                </Button>
+              </div>
             )}
           </div>
         </CardContent>

@@ -60,6 +60,12 @@ public class QuotationService : IQuotationService
         var primaryCompany = await _dbContext.Companies.AsNoTracking().FirstOrDefaultAsync(c => c.Id == 1, cancellationToken)
             ?? await _dbContext.Companies.AsNoTracking().FirstOrDefaultAsync(cancellationToken);
 
+        var scopeSummary = !string.IsNullOrWhiteSpace(request.ScopeSummary)
+            ? request.ScopeSummary
+            : (!string.IsNullOrWhiteSpace(serviceRequest.RecommendedScope) || !string.IsNullOrWhiteSpace(serviceRequest.DiagnosticFindings)
+                ? $"Recommended Scope: {serviceRequest.RecommendedScope ?? "N/A"}\nDiagnostic Findings: {serviceRequest.DiagnosticFindings ?? "N/A"}"
+                : serviceRequest.ProblemDescription);
+
         var quotation = new Quotation
         {
             QuotationNumber = quotationNumber,
@@ -73,7 +79,7 @@ public class QuotationService : IQuotationService
             WarrantyDuration = request.WarrantyDuration.HasValue && request.WarrantyDuration.Value > 0 ? request.WarrantyDuration.Value : (primaryCompany?.DefaultWarrantyDuration ?? 90),
             WarrantyUnit = !string.IsNullOrWhiteSpace(request.WarrantyUnit) ? request.WarrantyUnit : (primaryCompany?.DefaultWarrantyUnit ?? "Days"),
             WarrantyDescription = !string.IsNullOrWhiteSpace(request.WarrantyDescription) ? request.WarrantyDescription : (primaryCompany?.DefaultWarrantyDescription ?? "Commercial warranty on OEM spare parts & workmanship"),
-            ScopeSummary = !string.IsNullOrWhiteSpace(request.ScopeSummary) ? request.ScopeSummary : serviceRequest.ProblemDescription,
+            ScopeSummary = scopeSummary,
             Notes = request.Notes,
             PreparedByStaffId = request.PreparedByStaffId,
             ReviewedByStaffId = request.ReviewedByStaffId,
@@ -175,6 +181,23 @@ public class QuotationService : IQuotationService
 
         quotation.Status = request.Status;
         quotation.UpdatedAt = DateTime.UtcNow;
+
+        // Step 3 Cascade: When Quotation is Approved, transition parent ServiceRequest to InProgress
+        if (request.Status == QuotationStatus.Approved && quotation.ServiceRequest != null)
+        {
+            quotation.ServiceRequest.Status = ServiceRequestStatus.InProgress;
+            quotation.ServiceRequest.UpdatedAt = DateTime.UtcNow;
+
+            var auditLog = new AuditLog
+            {
+                EntityName = "ServiceRequest",
+                EntityId = quotation.ServiceRequest.Id,
+                Action = $"Quotation {quotation.QuotationNumber} was approved. Parent Service Request {quotation.ServiceRequest.ReferenceCode} status transitioned to InProgress.",
+                PerformedByUserId = 1,
+                CreatedAt = DateTime.UtcNow
+            };
+            _dbContext.AuditLogs.Add(auditLog);
+        }
 
         await _dbContext.SaveChangesAsync(cancellationToken);
 

@@ -18,32 +18,7 @@ import {
   Smartphone,
   CheckCircle2,
 } from 'lucide-react';
-
-function parseUtcDate(dateStr: string): Date {
-  if (!dateStr) return new Date();
-  let normalized = dateStr.trim();
-  if (!normalized.endsWith('Z') && !/[+-]\d{2}:\d{2}$/.test(normalized)) {
-    normalized += 'Z';
-  }
-  return new Date(normalized);
-}
-
-function getTimeAgo(dateStr: string): string {
-  try {
-    const date = parseUtcDate(dateStr);
-    const now = new Date();
-    const diffSeconds = Math.max(0, Math.floor((now.getTime() - date.getTime()) / 1000));
-    if (diffSeconds < 60) return 'Just now';
-    const diffMinutes = Math.floor(diffSeconds / 60);
-    if (diffMinutes < 60) return `${diffMinutes}m ago`;
-    const diffHours = Math.floor(diffMinutes / 60);
-    if (diffHours < 24) return `${diffHours}h ago`;
-    const diffDays = Math.floor(diffHours / 24);
-    return `${diffDays}d ago`;
-  } catch {
-    return 'recently';
-  }
-}
+import { getRelativeTimeAgo } from '../../utils/dateUtils';
 
 export function AdminTopNav() {
   const { user, logout } = useAuthStore();
@@ -179,7 +154,7 @@ export function AdminTopNav() {
                             {item.type === 'NewSparePartsOrder' ? 'NEW SPARE PARTS ORDER' : 'NEW SERVICE REQUEST'}
                           </span>
                           <span className="text-[10px] font-semibold text-slate-400">
-                            {getTimeAgo(item.createdAt)}
+                            {getRelativeTimeAgo(item.createdAt)}
                           </span>
                         </div>
                         <p className="text-xs font-bold text-slate-900 truncate">{item.message}</p>

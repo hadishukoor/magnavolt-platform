@@ -39,7 +39,7 @@ function PublicLayoutContent() {
                 <Link
                   key={nav.path}
                   to={nav.path}
-                  className={`text-xs font-bold tracking-wider uppercase transition-colors relative py-2 focus:outline-none focus:ring-1 focus:ring-[#E09C47] rounded px-1 ${
+                  className={`text-xs font-bold tracking-wider uppercase transition-colors relative py-2 outline-none focus:outline-none focus-visible:outline-none ${
                     isActive ? 'text-[#E09C47]' : 'text-slate-300 hover:text-white'
                   }`}
                 >
@@ -52,7 +52,7 @@ function PublicLayoutContent() {
             })}
           </nav>
 
-          {/* Right Desktop CTAs: [CALL NOW] & [REQUEST SERVICE] (WhatsApp removed per prompt specs) */}
+          {/* Right Desktop CTAs: [CALL NOW] & [REQUEST SERVICE] */}
           <div className="hidden lg:flex items-center space-x-3">
             {telPhone && displayPhone && (
               <a
@@ -111,10 +111,10 @@ function PublicLayoutContent() {
                 key={nav.path}
                 to={nav.path}
                 onClick={() => setMobileMenuOpen(false)}
-                className={`block px-3 py-2 rounded-md text-sm font-bold uppercase tracking-wider ${
+                className={`block px-3 py-2 text-sm font-bold uppercase tracking-wider ${
                   location.pathname === nav.path
-                    ? 'bg-slate-800 text-[#E09C47]'
-                    : 'text-slate-200 hover:bg-slate-800/60'
+                    ? 'text-[#E09C47]'
+                    : 'text-slate-200 hover:text-white'
                 }`}
               >
                 {nav.label}
@@ -263,22 +263,38 @@ function PublicLayoutContent() {
           </div>
         </div>
 
-        {/* Primary Persistent Floating WhatsApp Contact Action (Bottom-Right) */}
-        {whatsAppUrl && (
-          <a
-            href={whatsAppUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label="Chat with MAGNAVOLT Technical Support on WhatsApp"
-            title="Chat with MAGNAVOLT Technical Support on WhatsApp"
-            className="fixed bottom-6 right-6 z-40 bg-emerald-600 hover:bg-emerald-500 text-white border border-emerald-400/50 px-4 py-3 rounded-full shadow-2xl transition-all transform hover:scale-105 flex items-center space-x-2 focus:outline-none focus:ring-2 focus:ring-emerald-400"
-          >
-            <MessageCircle className="w-5 h-5 text-white" />
-            <span className="hidden sm:inline text-xs font-extrabold font-mono tracking-wider uppercase pr-1">
-              WHATSAPP
-            </span>
-          </a>
-        )}
+        {/* Persistent Floating Contact Actions (Bottom-Right: WHATSAPP + CALL NOW) */}
+        <div className="fixed bottom-6 right-6 z-40 flex flex-col space-y-3 items-end">
+          {whatsAppUrl && (
+            <a
+              href={whatsAppUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Chat with MAGNAVOLT Technical Support on WhatsApp"
+              title="Chat with MAGNAVOLT Technical Support on WhatsApp"
+              className="bg-emerald-600 hover:bg-emerald-500 text-white border border-emerald-400/50 px-4 py-3 rounded-full shadow-2xl transition-all transform hover:scale-105 flex items-center space-x-2 focus:outline-none focus:ring-2 focus:ring-emerald-400"
+            >
+              <MessageCircle className="w-4 h-4 text-white" />
+              <span className="hidden sm:inline text-xs font-extrabold font-mono tracking-wider uppercase pr-1">
+                WHATSAPP
+              </span>
+            </a>
+          )}
+
+          {telPhone && displayPhone && (
+            <a
+              href={`tel:${telPhone}`}
+              aria-label={`Call MAGNAVOLT Technical Services (${displayPhone})`}
+              title={`Call MAGNAVOLT Technical Services (${displayPhone})`}
+              className="bg-[#0B1528] hover:bg-slate-800 text-white border-2 border-[#E09C47] px-4 py-3 rounded-full shadow-2xl transition-all transform hover:scale-105 flex items-center space-x-2 focus:outline-none focus:ring-2 focus:ring-amber-400"
+            >
+              <Phone className="w-4 h-4 text-[#E09C47]" />
+              <span className="hidden sm:inline text-xs font-extrabold font-mono tracking-wider text-white uppercase pr-1">
+                CALL NOW
+              </span>
+            </a>
+          )}
+        </div>
       </footer>
     </div>
   );

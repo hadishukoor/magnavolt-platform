@@ -4,6 +4,7 @@ import {
   CreateServiceRequestDto,
   UpdateServiceRequestStatusDto,
   AssignStaffDto,
+  RecordDiagnosisDto,
 } from '../types/serviceRequest.types';
 
 export const serviceRequestService = {
@@ -29,6 +30,11 @@ export const serviceRequestService = {
 
   assignStaff: async (id: number, data: AssignStaffDto): Promise<ServiceRequestDto> => {
     const response = await apiClient.patch<ServiceRequestDto>(`/api/servicerequests/${id}/assign-staff`, data);
+    return response.data;
+  },
+
+  recordDiagnosis: async (id: number, data: RecordDiagnosisDto): Promise<ServiceRequestDto> => {
+    const response = await apiClient.post<ServiceRequestDto>(`/api/servicerequests/${id}/diagnosis`, data);
     return response.data;
   },
 };

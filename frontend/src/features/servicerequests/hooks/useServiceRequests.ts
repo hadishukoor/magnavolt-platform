@@ -102,3 +102,30 @@ export function useAssignStaff() {
     },
   });
 }
+
+export function useRecordDiagnosis() {
+  const queryClient = useQueryClient();
+  const { addToast } = useToastStore();
+
+  return useMutation({
+    mutationFn: ({ id, data }: { id: number; data: import('../../../types/serviceRequest.types').RecordDiagnosisDto }) =>
+      serviceRequestService.recordDiagnosis(id, data),
+    onSuccess: (_, { id }) => {
+      queryClient.invalidateQueries({ queryKey: ['serviceRequests'] });
+      queryClient.invalidateQueries({ queryKey: ['serviceRequests', id] });
+      addToast({
+        type: 'success',
+        title: 'Diagnosis Recorded',
+        description: 'Diagnostic findings saved and status updated to InDiagnosis.',
+      });
+    },
+    onError: (error: any) => {
+      const msg = error.response?.data?.message || 'Failed to record diagnosis.';
+      addToast({
+        type: 'error',
+        title: 'Diagnosis Failed',
+        description: msg,
+      });
+    },
+  });
+}

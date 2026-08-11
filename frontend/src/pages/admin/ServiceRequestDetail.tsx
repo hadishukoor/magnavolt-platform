@@ -4,6 +4,7 @@ import {
   useServiceRequestDetail,
   useUpdateServiceRequestStatus,
   useAssignStaff,
+  useRecordDiagnosis,
 } from '../../features/servicerequests/hooks/useServiceRequests';
 import { useQuery } from '@tanstack/react-query';
 import { staffService } from '../../services/staffService';
@@ -23,6 +24,10 @@ import {
   UserCheck,
   AlertCircle,
   Cog,
+  CheckCircle2,
+  Stethoscope,
+  Clock,
+  XCircle,
 } from 'lucide-react';
 
 export function ServiceRequestDetail() {
@@ -34,12 +39,45 @@ export function ServiceRequestDetail() {
   const { data: staffList } = useQuery({ queryKey: ['staff'], queryFn: () => staffService.getAll(true) });
   const statusMutation = useUpdateServiceRequestStatus();
   const assignMutation = useAssignStaff();
+  const diagnosisMutation = useRecordDiagnosis();
 
   const [isStatusOpen, setIsStatusOpen] = useState(false);
   const [selectedStatus, setSelectedStatus] = useState<number>(0);
 
   const [isAssignOpen, setIsAssignOpen] = useState(false);
   const [selectedStaffId, setSelectedStaffId] = useState<number>(0);
+
+  // Diagnosis Modal State
+  const [isDiagnosisOpen, setIsDiagnosisOpen] = useState(false);
+  const [diagnosticFindings, setDiagnosticFindings] = useState('');
+  const [recommendedScope, setRecommendedScope] = useState('');
+  const [estimatedLaborHours, setEstimatedLaborHours] = useState('2.5');
+
+  const handleDiagnosisSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!request || !diagnosticFindings.trim() || !recommendedScope.trim()) return;
+
+    await diagnosisMutation.mutateAsync({
+      id: request.id,
+      data: {
+        diagnosticFindings: diagnosticFindings.trim(),
+        recommendedScope: recommendedScope.trim(),
+        estimatedLaborHours: Number(estimatedLaborHours) || 1.0,
+      },
+    });
+
+    setIsDiagnosisOpen(false);
+  };
+
+  const handleRejectTicket = async () => {
+    if (!request) return;
+    if (window.confirm(`Are you sure you want to reject and cancel ticket ${request.referenceCode}?`)) {
+      await statusMutation.mutateAsync({
+        id: request.id,
+        data: { status: 7 }, // 7 = Cancelled
+      });
+    }
+  };
 
   const getPriorityBadge = (priority: ServicePriority) => {
     const val = typeof priority === 'string' ? priority.toLowerCase() : priority;
@@ -163,10 +201,130 @@ export function ServiceRequestDetail() {
         </div>
       </div>
 
+      {/* NEXT OPERATIONAL ACTION BAR */}
+      <Card className="border-amber-200 bg-amber-50/50 shadow-xs">
+        <CardContent className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-center space-x-3">
+            <div className="w-9 h-9 bg-amber-100 border border-amber-300 rounded-xs flex items-center justify-center text-amber-800 shrink-0 font-extrabold text-xs">
+              <Stethoscope className="w-5 h-5" />
+            </div>
+            <div>
+              <span className="text-[10px] font-extrabold uppercase tracking-widest text-amber-800 block font-mono">
+                CURRENT OPERATIONAL STAGE
+              </span>
+              <h4 className="text-sm font-bold text-slate-900">
+                {String(request.status).toLowerCase() === 'pending' || String(request.status) === '0' || String(request.status) === '1'
+                  ? 'Stage 1: Incoming Request — Pending Initial Admin Review & Technician Assignment'
+                  : String(request.status).toLowerCase() === 'inspectionassigned' || String(request.status) === '2'
+                  ? 'Stage 2: Technician Assigned — On-Site Inspection & Diagnostic Findings Pending'
+                  : String(request.status).toLowerCase() === 'indiagnosis' || String(request.status) === '3'
+                  ? 'Stage 3: Diagnostic Findings Recorded — Ready for Commercial Quotation Generation'
+                  : `Stage: ${request.status}`}
+              </h4>
+            </div>
+          </div>
+
+          <div className="flex items-center space-x-2 shrink-0">
+            {(String(request.status).toLowerCase() === 'pending' || String(request.status) === '0' || String(request.status) === '1') && (
+              <>
+                <Button
+                  size="sm"
+                  onClick={() => setIsAssignOpen(true)}
+                  className="bg-[#0B1528] hover:bg-slate-800 text-white font-extrabold text-xs uppercase tracking-wider rounded-xs px-4"
+                >
+                  <UserCheck className="w-4 h-4 mr-1 text-[#E09C47]" />
+                  ACCEPT TICKET & ASSIGN STAFF
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={handleRejectTicket}
+                  className="border-rose-300 text-rose-700 hover:bg-rose-50 font-bold text-xs uppercase rounded-xs"
+                >
+                  <XCircle className="w-4 h-4 mr-1" />
+                  REJECT TICKET
+                </Button>
+              </>
+            )}
+
+            {(String(request.status).toLowerCase() === 'inspectionassigned' || String(request.status) === '2') && (
+              <Button
+                size="sm"
+                onClick={() => setIsDiagnosisOpen(true)}
+                className="bg-[#0B1528] hover:bg-slate-800 text-white font-extrabold text-xs uppercase tracking-wider rounded-xs px-4"
+              >
+                <Stethoscope className="w-4 h-4 mr-1 text-[#E09C47]" />
+                RECORD DIAGNOSTIC FINDINGS ➔
+              </Button>
+            )}
+
+            {(String(request.status).toLowerCase() === 'indiagnosis' || String(request.status) === '3') && (
+              <Button
+                size="sm"
+                onClick={() => setIsDiagnosisOpen(true)}
+                variant="outline"
+                className="border-slate-300 bg-white hover:bg-slate-50 text-slate-800 font-bold text-xs uppercase rounded-xs"
+              >
+                <Stethoscope className="w-4 h-4 mr-1 text-slate-600" />
+                UPDATE DIAGNOSIS
+              </Button>
+            )}
+          </div>
+        </CardContent>
+      </Card>
+
       {/* Main Grid: Details */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Left Column: Customer & Problem Summary (8 cols) */}
         <div className="lg:col-span-8 space-y-6">
+          {/* DIAGNOSTIC FINDINGS CARD (If Diagnosis Exists) */}
+          {request.diagnosticFindings && (
+            <Card className="border-emerald-200 bg-emerald-50/40 shadow-xs">
+              <CardHeader className="border-b border-emerald-100 pb-3">
+                <CardTitle className="text-sm font-extrabold text-slate-900 uppercase font-display tracking-wider flex items-center justify-between">
+                  <div className="flex items-center space-x-2">
+                    <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                    <span>On-Site Technical Diagnostic Findings</span>
+                  </div>
+                  {request.diagnosedAt && (
+                    <span className="text-[10px] font-mono text-emerald-800 font-normal">
+                      Recorded: {new Date(request.diagnosedAt).toLocaleString()}
+                    </span>
+                  )}
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="p-6 space-y-4 text-xs text-slate-800">
+                <div>
+                  <span className="text-[10px] font-extrabold uppercase text-slate-500 font-mono block mb-1">
+                    ROOT CAUSE & DIAGNOSTIC FINDINGS:
+                  </span>
+                  <p className="p-3 bg-white border border-emerald-200 rounded-xs font-mono text-slate-900 font-semibold leading-relaxed">
+                    {request.diagnosticFindings}
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
+                  <div>
+                    <span className="text-[10px] font-extrabold uppercase text-slate-500 font-mono block mb-1">
+                      RECOMMENDED WORK SCOPE & PARTS:
+                    </span>
+                    <p className="p-3 bg-white border border-emerald-200 rounded-xs font-mono text-slate-900 font-semibold">
+                      {request.recommendedScope || 'N/A'}
+                    </p>
+                  </div>
+                  <div>
+                    <span className="text-[10px] font-extrabold uppercase text-slate-500 font-mono block mb-1">
+                      ESTIMATED TECHNICIAN LABOR HOURS:
+                    </span>
+                    <div className="p-3 bg-white border border-emerald-200 rounded-xs font-mono text-slate-900 font-extrabold text-sm flex items-center">
+                      <Clock className="w-4 h-4 mr-2 text-emerald-600" />
+                      {request.estimatedLaborHours ? `${request.estimatedLaborHours} Hours` : 'TBD'}
+                    </div>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          )}
           <Card className="border-slate-200 shadow-xs bg-white">
             <CardHeader className="border-b border-slate-100 pb-3">
               <CardTitle className="text-base font-bold text-slate-900 flex items-center space-x-2">
@@ -382,6 +540,69 @@ export function ServiceRequestDetail() {
               isLoading={assignMutation.isPending}
             >
               Confirm Staff Assignment
+            </Button>
+          </div>
+        </form>
+      </Dialog>
+
+      {/* Modal 3: Record Diagnostic Findings Dialog */}
+      <Dialog isOpen={isDiagnosisOpen} onClose={() => setIsDiagnosisOpen(false)} title="Record Technical Diagnostic Findings">
+        <form onSubmit={handleDiagnosisSubmit} className="space-y-4 pt-2">
+          <div>
+            <label className="block text-xs font-extrabold uppercase text-slate-700 mb-1">
+              Diagnostic Findings & Root Cause <span className="text-rose-600">*</span>
+            </label>
+            <textarea
+              required
+              rows={3}
+              placeholder="e.g. Main drive motor bearing seized causing high current draw and circuit breaker trip..."
+              value={diagnosticFindings}
+              onChange={(e) => setDiagnosticFindings(e.target.value)}
+              className="w-full p-3 border border-slate-300 rounded-xs text-xs font-mono font-medium focus:ring-2 focus:ring-slate-900 focus:outline-none"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-extrabold uppercase text-slate-700 mb-1">
+              Recommended Scope of Work & Parts Needed <span className="text-rose-600">*</span>
+            </label>
+            <textarea
+              required
+              rows={3}
+              placeholder="e.g. Replace main drive motor assembly (PRT-ELX-003), recalibrate inverter board, test under full load..."
+              value={recommendedScope}
+              onChange={(e) => setRecommendedScope(e.target.value)}
+              className="w-full p-3 border border-slate-300 rounded-xs text-xs font-mono font-medium focus:ring-2 focus:ring-slate-900 focus:outline-none"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-extrabold uppercase text-slate-700 mb-1">
+              Estimated Technician Labor Hours <span className="text-rose-600">*</span>
+            </label>
+            <input
+              type="number"
+              step="0.5"
+              min="0.5"
+              max="100"
+              required
+              value={estimatedLaborHours}
+              onChange={(e) => setEstimatedLaborHours(e.target.value)}
+              className="w-full h-10 px-3 border border-slate-300 rounded-xs text-xs font-mono font-bold focus:ring-2 focus:ring-slate-900 focus:outline-none"
+            />
+          </div>
+
+          <div className="flex justify-end space-x-2 pt-3 border-t border-slate-200">
+            <Button type="button" variant="outline" size="sm" onClick={() => setIsDiagnosisOpen(false)}>
+              Cancel
+            </Button>
+            <Button
+              type="submit"
+              size="sm"
+              className="bg-[#0B1528] hover:bg-slate-800 text-white font-extrabold text-xs uppercase"
+              isLoading={diagnosisMutation.isPending}
+            >
+              Save Diagnostic Findings ➔
             </Button>
           </div>
         </form>

@@ -170,11 +170,65 @@ public class ServiceRequestService : IServiceRequestService
 
         sr.AssignedStaffMemberId = staff.Id;
         sr.AssignedStaffMember = staff;
+        
+        // Server-side Workflow Transition: Auto-transition to InspectionRequired upon staff assignment if currently PendingReview
+        if (sr.Status == ServiceRequestStatus.PendingReview)
+        {
+            sr.Status = ServiceRequestStatus.InspectionRequired;
+        }
+
         sr.UpdatedAt = DateTime.UtcNow;
 
         await _dbContext.SaveChangesAsync(cancellationToken);
 
         return Result.Success(MapToDto(sr, sr.Customer, sr.Equipment, staff));
+    }
+
+    public async Task<Result<ServiceRequestDto>> RecordDiagnosisAsync(long id, RecordDiagnosisDto request, CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(request.DiagnosticFindings))
+        {
+            return Result.Failure<ServiceRequestDto>(new Error("ServiceRequest.InvalidDiagnosis", "Diagnostic findings are required."));
+        }
+
+        if (string.IsNullOrWhiteSpace(request.RecommendedScope))
+        {
+            return Result.Failure<ServiceRequestDto>(new Error("ServiceRequest.InvalidScope", "Recommended scope of work is required."));
+        }
+
+        var sr = await _dbContext.ServiceRequests
+            .Include(s => s.Customer)
+                .ThenInclude(c => c.Company)
+            .Include(s => s.Equipment)
+            .Include(s => s.AssignedStaffMember)
+            .Include(s => s.Attachments)
+            .FirstOrDefaultAsync(s => s.Id == id, cancellationToken);
+
+        if (sr is null)
+        {
+            return Result.Failure<ServiceRequestDto>(new Error("ServiceRequest.NotFound", $"Service Request with ID {id} was not found."));
+        }
+
+        sr.DiagnosticFindings = request.DiagnosticFindings.Trim();
+        sr.RecommendedScope = request.RecommendedScope.Trim();
+        sr.EstimatedLaborHours = request.EstimatedLaborHours;
+        sr.DiagnosedAt = DateTime.UtcNow;
+        sr.Status = ServiceRequestStatus.InspectionRequired;
+        sr.UpdatedAt = DateTime.UtcNow;
+
+        var auditLog = new AuditLog
+        {
+            EntityName = "ServiceRequest",
+            EntityId = sr.Id,
+            Action = $"Diagnostic findings recorded for {sr.ReferenceCode}. Status updated to InDiagnosis.",
+            PerformedByUserId = 1,
+            CreatedAt = DateTime.UtcNow
+        };
+        _dbContext.AuditLogs.Add(auditLog);
+
+        await _dbContext.SaveChangesAsync(cancellationToken);
+
+        return Result.Success(MapToDto(sr, sr.Customer, sr.Equipment, sr.AssignedStaffMember));
     }
 
     private static ServiceRequestDto MapToDto(ServiceRequest sr, Customer customer, Equipment? equipment, StaffMember? assignedStaff)

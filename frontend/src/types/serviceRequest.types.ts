@@ -60,3 +60,9 @@ export interface UpdateServiceRequestStatusDto {
 export interface AssignStaffDto {
   staffMemberId: number;
 }
+
+export interface RecordDiagnosisDto {
+  diagnosticFindings: string;
+  recommendedScope: string;
+  estimatedLaborHours: number;
+}

@@ -32,7 +32,7 @@ export const PublicAbout: React.FC = () => {
         </div>
       </section>
 
-      {/* 2. OUR MISSION SECTION (Clean Image Container, No Artificial Offset Frame) */}
+      {/* 2. OUR MISSION SECTION */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
           <div className="lg:col-span-6 space-y-6">
@@ -67,7 +67,7 @@ export const PublicAbout: React.FC = () => {
             </div>
           </div>
 
-          {/* Right Column: Mission Image Container with Clean 1px Border (No Offset Frame) */}
+          {/* Right Column: Mission Image Container */}
           <div className="lg:col-span-6">
             <div className="bg-slate-950 rounded-xs overflow-hidden border border-slate-300 shadow-xs aspect-[4/3] relative group">
               <img
@@ -111,7 +111,7 @@ export const PublicAbout: React.FC = () => {
                   Technicians trained in diagnosing commercial washer VFD inverters, burner assemblies, steam traps, and pneumatic control valves.
                 </p>
               </div>
-              <div className="inline-block bg-[#0B1528] text-white px-3 py-1.5 rounded-xs text-[10px] font-extrabold uppercase tracking-widest w-fit font-mono border border-slate-800">
+              <div className="inline-flex items-center text-[10px] font-mono font-bold text-slate-600 uppercase tracking-widest border-l-2 border-slate-400 pl-2.5 py-0.5">
                 FIELD TECHNICIAN DISPATCH
               </div>
             </div>
@@ -219,9 +219,10 @@ export const PublicAbout: React.FC = () => {
           <div>
             <Link
               to="/request-service"
-              className="inline-flex items-center bg-[#E09C47] hover:bg-amber-600 text-slate-950 px-8 py-4 rounded-xs font-extrabold text-xs uppercase tracking-widest transition-all shadow-xs"
+              className="inline-flex items-center justify-center bg-[#E09C47] hover:bg-amber-500 active:scale-[0.98] text-slate-950 px-8 py-4 rounded-md font-extrabold text-xs uppercase tracking-widest transition-all shadow-md focus:outline-none focus:ring-2 focus:ring-amber-400 focus:ring-offset-2 focus:ring-offset-[#0B1528]"
             >
-              BOOK SERVICE INSPECTION <ArrowRight className="w-4 h-4 ml-2 text-slate-950" />
+              <span>BOOK SERVICE INSPECTION</span>
+              <ArrowRight className="w-4 h-4 ml-2 text-slate-950" />
             </Link>
           </div>
         </div>

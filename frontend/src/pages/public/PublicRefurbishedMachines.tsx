@@ -13,9 +13,9 @@ export const PublicRefurbishedMachines: React.FC = () => {
         />
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
           <div className="lg:col-span-7 space-y-6">
-            <span className="inline-block bg-[#E09C47] text-slate-950 font-extrabold text-[11px] uppercase tracking-widest px-3.5 py-1.5 rounded-xs font-mono">
-              FUTURE EQUIPMENT PROGRAM //
-            </span>
+            <div className="inline-flex items-center space-x-2.5 text-xs font-mono font-bold uppercase tracking-widest text-[#E09C47] border-l-2 border-[#E09C47] pl-3 py-0.5">
+              <span>FUTURE EQUIPMENT PROGRAM //</span>
+            </div>
             <div className="space-y-3">
               <h1 className="text-3xl sm:text-5xl font-extrabold uppercase tracking-tight font-display text-white leading-tight">
                 Refurbished Machines — Coming Soon
@@ -28,9 +28,10 @@ export const PublicRefurbishedMachines: React.FC = () => {
             <div className="pt-2">
               <Link
                 to="/contact"
-                className="inline-flex items-center justify-center bg-[#E09C47] hover:bg-amber-600 text-slate-950 px-8 py-4 rounded-xs font-extrabold text-xs uppercase tracking-widest transition-all shadow-xs"
+                className="inline-flex items-center justify-center bg-[#E09C47] hover:bg-amber-500 active:scale-[0.98] text-slate-950 px-8 py-4 rounded-md font-extrabold text-xs uppercase tracking-widest transition-all shadow-md focus:outline-none focus:ring-2 focus:ring-amber-400 focus:ring-offset-2 focus:ring-offset-[#0B1528]"
               >
-                ENQUIRE ABOUT FUTURE AVAILABILITY <ArrowRight className="w-4 h-4 ml-2 text-slate-950" />
+                <span>ENQUIRE ABOUT FUTURE AVAILABILITY</span>
+                <ArrowRight className="w-4 h-4 ml-2 text-slate-950" />
               </Link>
             </div>
           </div>
@@ -81,7 +82,7 @@ export const PublicRefurbishedMachines: React.FC = () => {
                 Industrial rigid and flexible mount commercial washing machinery for hospitality and healthcare operations.
               </p>
             </div>
-            <span className="inline-block text-[10px] font-mono font-bold text-[#E09C47] uppercase tracking-wider bg-amber-50 px-2.5 py-1 rounded-xs border border-amber-200">
+            <span className="inline-block text-[10px] font-mono font-bold text-slate-600 uppercase tracking-wider bg-slate-100 px-2.5 py-1 rounded-xs border border-slate-200">
               PROGRAM SCOPE
             </span>
           </div>
@@ -99,7 +100,7 @@ export const PublicRefurbishedMachines: React.FC = () => {
                 Steam, gas, and electric chest ironers and roll finishing machinery for high-volume linen processing.
               </p>
             </div>
-            <span className="inline-block text-[10px] font-mono font-bold text-[#E09C47] uppercase tracking-wider bg-amber-50 px-2.5 py-1 rounded-xs border border-amber-200">
+            <span className="inline-block text-[10px] font-mono font-bold text-slate-600 uppercase tracking-wider bg-slate-100 px-2.5 py-1 rounded-xs border border-slate-200">
               PROGRAM SCOPE
             </span>
           </div>
@@ -117,7 +118,7 @@ export const PublicRefurbishedMachines: React.FC = () => {
                 Heavy-duty industrial drying tumblers with heat recovery and moisture sensing capabilities.
               </p>
             </div>
-            <span className="inline-block text-[10px] font-mono font-bold text-[#E09C47] uppercase tracking-wider bg-amber-50 px-2.5 py-1 rounded-xs border border-amber-200">
+            <span className="inline-block text-[10px] font-mono font-bold text-slate-600 uppercase tracking-wider bg-slate-100 px-2.5 py-1 rounded-xs border border-slate-200">
               PROGRAM SCOPE
             </span>
           </div>
@@ -151,7 +152,7 @@ export const PublicRefurbishedMachines: React.FC = () => {
             <div className="pt-2">
               <Link
                 to="/contact"
-                className="inline-flex items-center text-xs font-extrabold font-mono uppercase tracking-widest text-[#E09C47] hover:text-white transition-colors"
+                className="inline-flex items-center text-xs font-extrabold font-mono uppercase tracking-widest text-[#E09C47] hover:text-white transition-colors focus:outline-none focus:underline"
               >
                 CONTACT TECHNICAL DISPATCH TEAM &rarr;
               </Link>
@@ -175,13 +176,13 @@ export const PublicRefurbishedMachines: React.FC = () => {
           <div className="flex flex-wrap items-center justify-center gap-4 pt-2">
             <Link
               to="/contact"
-              className="bg-[#0B1528] hover:bg-slate-800 text-white px-8 py-3.5 rounded-xs font-extrabold text-xs uppercase tracking-widest shadow-xs transition-all"
+              className="inline-flex items-center justify-center bg-[#0B1528] hover:bg-slate-800 active:scale-[0.98] text-white px-8 py-3.5 rounded-md font-extrabold text-xs uppercase tracking-widest shadow-sm transition-all focus:outline-none focus:ring-2 focus:ring-slate-700"
             >
               ENQUIRE ABOUT REFURBISHED MACHINES
             </Link>
             <Link
               to="/services"
-              className="border border-slate-900 hover:bg-slate-900 hover:text-white text-slate-900 px-8 py-3.5 rounded-xs font-extrabold text-xs uppercase tracking-widest transition-all"
+              className="inline-flex items-center justify-center bg-white hover:bg-slate-100 active:scale-[0.98] text-slate-900 border border-slate-300 hover:border-slate-400 px-8 py-3.5 rounded-md font-extrabold text-xs uppercase tracking-widest transition-all focus:outline-none focus:ring-2 focus:ring-slate-400"
             >
               VIEW TECHNICAL SERVICES
             </Link>

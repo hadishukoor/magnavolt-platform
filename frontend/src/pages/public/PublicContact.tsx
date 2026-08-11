@@ -43,8 +43,8 @@ export const PublicContact: React.FC = () => {
       <section className="bg-white py-14 border-b border-slate-200">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
           <div className="lg:col-span-8 space-y-4">
-            <div className="inline-block bg-[#0B1528] text-white font-extrabold text-[11px] uppercase tracking-widest px-3 py-1 rounded-xs font-mono">
-              UAE COMMERCIAL OPERATIONS //
+            <div className="inline-flex items-center space-x-2.5 text-xs font-mono font-bold uppercase tracking-widest text-slate-700 border-l-2 border-[#E09C47] pl-3 py-0.5">
+              <span>UAE COMMERCIAL OPERATIONS //</span>
             </div>
             <h1 className="text-3xl sm:text-5xl font-extrabold uppercase text-slate-900 font-display tracking-tight leading-tight">
               Engineering Support At Your Service
@@ -175,7 +175,7 @@ export const PublicContact: React.FC = () => {
                       placeholder="e.g. Sultan Al-Maktoum"
                       value={fullName}
                       onChange={(e) => setFullName(e.target.value)}
-                      className="w-full px-3.5 py-2.5 rounded-xs border border-slate-300 text-xs font-mono focus:ring-1 focus:ring-[#E09C47] focus:border-[#E09C47] focus:outline-none"
+                      className="w-full px-3.5 py-2.5 rounded-md border border-slate-300 text-xs font-mono focus:ring-2 focus:ring-[#E09C47] focus:border-[#E09C47] focus:outline-none"
                     />
                   </div>
 
@@ -189,7 +189,7 @@ export const PublicContact: React.FC = () => {
                       placeholder="corporate@company.ae"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
-                      className="w-full px-3.5 py-2.5 rounded-xs border border-slate-300 text-xs font-mono focus:ring-1 focus:ring-[#E09C47] focus:border-[#E09C47] focus:outline-none"
+                      className="w-full px-3.5 py-2.5 rounded-md border border-slate-300 text-xs font-mono focus:ring-2 focus:ring-[#E09C47] focus:border-[#E09C47] focus:outline-none"
                     />
                   </div>
 
@@ -202,7 +202,7 @@ export const PublicContact: React.FC = () => {
                       placeholder="+971 -- --- ----"
                       value={phone}
                       onChange={(e) => setPhone(e.target.value)}
-                      className="w-full px-3.5 py-2.5 rounded-xs border border-slate-300 text-xs font-mono focus:ring-1 focus:ring-[#E09C47] focus:border-[#E09C47] focus:outline-none"
+                      className="w-full px-3.5 py-2.5 rounded-md border border-slate-300 text-xs font-mono focus:ring-2 focus:ring-[#E09C47] focus:border-[#E09C47] focus:outline-none"
                     />
                   </div>
 
@@ -213,7 +213,7 @@ export const PublicContact: React.FC = () => {
                     <select
                       value={sector}
                       onChange={(e) => setSector(e.target.value)}
-                      className="w-full px-3.5 py-2.5 rounded-xs border border-slate-300 text-xs font-mono focus:ring-1 focus:ring-[#E09C47] focus:border-[#E09C47] focus:outline-none"
+                      className="w-full px-3.5 py-2.5 rounded-md border border-slate-300 text-xs font-mono focus:ring-2 focus:ring-[#E09C47] focus:border-[#E09C47] focus:outline-none"
                     >
                       <option value="Hospitality & Commercial Laundry">Hospitality & Commercial Laundry</option>
                       <option value="Central Linen Plants">Central Linen Plants</option>
@@ -232,7 +232,7 @@ export const PublicContact: React.FC = () => {
                       placeholder="Briefly describe your equipment service requirements..."
                       value={projectDetails}
                       onChange={(e) => setProjectDetails(e.target.value)}
-                      className="w-full px-3.5 py-2.5 rounded-xs border border-slate-300 text-xs font-mono focus:ring-1 focus:ring-[#E09C47] focus:border-[#E09C47] focus:outline-none"
+                      className="w-full px-3.5 py-2.5 rounded-md border border-slate-300 text-xs font-mono focus:ring-2 focus:ring-[#E09C47] focus:border-[#E09C47] focus:outline-none"
                     />
                   </div>
                 </div>
@@ -240,9 +240,10 @@ export const PublicContact: React.FC = () => {
                 <div className="pt-2">
                   <button
                     type="submit"
-                    className="bg-[#0B1528] hover:bg-slate-800 text-white px-7 py-3.5 rounded-xs font-extrabold text-xs uppercase tracking-widest shadow-xs transition-all flex items-center"
+                    className="inline-flex items-center justify-center bg-[#0B1528] hover:bg-slate-800 active:scale-[0.98] text-white px-7 py-3.5 rounded-md font-extrabold text-xs uppercase tracking-widest shadow-sm transition-all cursor-pointer focus:outline-none focus:ring-2 focus:ring-slate-700"
                   >
-                    SUBMIT INQUIRY <ArrowRight className="w-3.5 h-3.5 ml-2 text-[#E09C47]" />
+                    <span>SUBMIT INQUIRY</span>
+                    <ArrowRight className="w-3.5 h-3.5 ml-2 text-[#E09C47]" />
                   </button>
                 </div>
               </form>
@@ -269,7 +270,7 @@ export const PublicContact: React.FC = () => {
             <div>
               <a
                 href="tel:+97148889900"
-                className="inline-flex items-center bg-[#E09C47] hover:bg-amber-600 text-slate-950 px-6 py-3.5 rounded-xs font-extrabold text-xs uppercase tracking-widest transition-all shadow-xs"
+                className="inline-flex items-center justify-center bg-[#E09C47] hover:bg-amber-500 active:scale-[0.98] text-slate-950 px-6 py-3.5 rounded-md font-extrabold text-xs uppercase tracking-widest transition-all shadow-sm focus:outline-none focus:ring-2 focus:ring-amber-400"
               >
                 <PhoneCall className="w-4 h-4 mr-2 text-slate-950" /> CALL SERVICE DESK
               </a>
@@ -278,7 +279,7 @@ export const PublicContact: React.FC = () => {
         </div>
       </section>
 
-      {/* 4. LOCATION AERIAL SHOWCASE BANNER (Dubai & Abu Dhabi Commercial Skyline Context) */}
+      {/* 4. LOCATION AERIAL SHOWCASE BANNER */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="w-full h-72 bg-slate-950 rounded-xs overflow-hidden relative border border-slate-800 shadow-xs flex items-end p-6">
           <img

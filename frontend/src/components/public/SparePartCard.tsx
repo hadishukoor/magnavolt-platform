@@ -44,7 +44,7 @@ export const SparePartCard: React.FC<SparePartCardProps> = ({
         <div className="space-y-3">
           {/* Metadata Row: Part Number (Left) & Category (Right) */}
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[10px] font-extrabold uppercase tracking-widest text-[#E09C47] font-mono bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-xs">
+            <span className="text-[10px] font-extrabold uppercase tracking-widest text-slate-700 font-mono bg-slate-100 border border-slate-200 px-2 py-0.5 rounded-xs">
               {part.partNumber}
             </span>
             <span className="text-[10px] font-bold text-slate-500 uppercase font-mono truncate">
@@ -76,9 +76,10 @@ export const SparePartCard: React.FC<SparePartCardProps> = ({
 
           <button
             onClick={() => onOrderClick(part)}
-            className="bg-[#0B1528] hover:bg-slate-800 text-white px-3.5 py-2.5 rounded-xs font-extrabold text-xs uppercase tracking-wider transition-all flex items-center shadow-xs shrink-0"
+            className="bg-[#0B1528] hover:bg-slate-800 active:scale-[0.98] text-white px-4 py-2.5 rounded-md font-extrabold text-xs uppercase tracking-wider transition-all flex items-center shadow-xs shrink-0 cursor-pointer focus:outline-none focus:ring-2 focus:ring-slate-700"
           >
-            ORDER PART <ArrowRight className="w-3.5 h-3.5 ml-1.5 text-[#E09C47]" />
+            <span>ORDER PART</span>
+            <ArrowRight className="w-3.5 h-3.5 ml-1.5 text-[#E09C47]" />
           </button>
         </div>
       </div>

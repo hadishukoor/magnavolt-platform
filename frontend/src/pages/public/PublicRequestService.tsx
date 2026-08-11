@@ -167,8 +167,8 @@ export const PublicRequestService: React.FC = () => {
       <section className="bg-white py-4 border-b border-slate-200">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="space-y-1">
-            <div className="inline-block bg-[#0B1528] text-white font-extrabold text-[10px] uppercase tracking-widest px-2.5 py-0.5 rounded-xs">
-              TECHNICAL SUPPORT
+            <div className="inline-flex items-center space-x-2.5 text-xs font-mono font-bold uppercase tracking-widest text-[#E09C47] border-l-2 border-[#E09C47] pl-3 py-0.5">
+              <span>TECHNICAL SUPPORT //</span>
             </div>
             <h1 className="text-2xl sm:text-3xl font-extrabold uppercase text-slate-900 font-display tracking-tight leading-tight">
               Service Request
@@ -518,7 +518,7 @@ export const PublicRequestService: React.FC = () => {
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="bg-[#0B1528] hover:bg-slate-800 text-white px-8 py-3.5 rounded-xs font-extrabold text-xs uppercase tracking-widest shadow-xs transition-all disabled:opacity-50 flex items-center justify-center"
+                  className="bg-[#0B1528] hover:bg-slate-800 active:scale-[0.98] text-white px-8 py-3.5 rounded-md font-extrabold text-xs uppercase tracking-widest shadow-sm transition-all disabled:opacity-50 flex items-center justify-center cursor-pointer focus:outline-none focus:ring-2 focus:ring-slate-700"
                 >
                   {submitting ? (
                     <span className="flex items-center">

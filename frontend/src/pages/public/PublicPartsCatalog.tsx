@@ -60,8 +60,8 @@ export const PublicPartsCatalog: React.FC = () => {
           style={{ backgroundImage: "url('/images/website/home/magnavolt-home-parts.png')" }}
         />
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 space-y-4">
-          <div className="inline-block bg-[#E09C47] text-slate-950 font-extrabold text-[11px] uppercase tracking-widest px-3 py-1 rounded-xs">
-            SPARE PARTS CATALOG //
+          <div className="inline-flex items-center space-x-2.5 text-xs font-mono font-bold uppercase tracking-widest text-[#E09C47] border-l-2 border-[#E09C47] pl-3 py-0.5">
+            <span>SPARE PARTS CATALOG //</span>
           </div>
           <h1 className="text-3xl sm:text-5xl font-extrabold uppercase tracking-tight font-display text-white">
             Commercial Spare Parts Catalog
@@ -107,7 +107,7 @@ export const PublicPartsCatalog: React.FC = () => {
               placeholder="Search by part name, part number, or equipment category..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full pl-10 pr-4 py-2.5 rounded-xs border border-slate-300 text-xs font-mono focus:ring-1 focus:ring-[#E09C47] focus:border-[#E09C47] focus:outline-none"
+              className="w-full pl-10 pr-4 py-2.5 rounded-md border border-slate-300 text-xs font-mono focus:ring-2 focus:ring-[#E09C47] focus:border-[#E09C47] focus:outline-none"
             />
           </div>
 
@@ -118,9 +118,9 @@ export const PublicPartsCatalog: React.FC = () => {
               <button
                 key={cat}
                 onClick={() => setSelectedCategory(cat)}
-                className={`px-3.5 py-2 rounded-xs text-xs font-mono font-bold uppercase tracking-wider whitespace-nowrap transition-colors border ${
+                className={`px-3.5 py-2 rounded-md text-xs font-mono font-bold uppercase tracking-wider whitespace-nowrap transition-all cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#E09C47] border ${
                   selectedCategory === cat
-                    ? 'bg-[#0B1528] text-white border-[#E09C47]'
+                    ? 'bg-[#0B1528] text-[#E09C47] border-[#E09C47] shadow-xs'
                     : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100 hover:text-slate-900'
                 }`}
               >

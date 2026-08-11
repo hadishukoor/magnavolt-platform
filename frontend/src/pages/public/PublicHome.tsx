@@ -7,7 +7,7 @@ import { ScrollReveal } from '../../components/common/ScrollReveal';
 export const PublicHome: React.FC = () => {
   return (
     <div className="space-y-20 pb-20">
-      {/* 1. HERO BANNER SECTION (Preserved Visual Benchmark) */}
+      {/* 1. HERO BANNER SECTION */}
       <section className="bg-[#0B1528] text-white relative overflow-hidden border-b border-slate-800">
         <div 
           className="absolute inset-0 z-0 opacity-25 bg-cover bg-center" 
@@ -17,8 +17,9 @@ export const PublicHome: React.FC = () => {
         </div>
 
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-24 sm:py-28 relative z-10 space-y-8">
-          <div className="inline-block bg-[#E09C47] text-slate-950 font-extrabold text-[11px] uppercase tracking-widest px-3.5 py-1.5 rounded-xs">
-            TECHNICAL SERVICES & MAINTENANCE
+          {/* Eyebrow / Category Section Label (Non-Interactive Editorial Label) */}
+          <div className="inline-flex items-center space-x-2.5 text-xs font-mono font-bold uppercase tracking-widest text-[#E09C47] border-l-2 border-[#E09C47] pl-3 py-0.5">
+            <span>TECHNICAL SERVICES & MAINTENANCE</span>
           </div>
 
           <div className="max-w-4xl space-y-4">
@@ -31,17 +32,19 @@ export const PublicHome: React.FC = () => {
             </p>
           </div>
 
+          {/* Primary & Secondary Hero CTAs */}
           <div className="flex flex-wrap items-center gap-4 pt-4">
             <Link
               to="/request-service"
-              className="bg-[#E09C47] hover:bg-amber-600 text-slate-950 px-7 py-4 rounded-xs font-extrabold text-xs uppercase tracking-widest shadow-md transition-all"
+              className="inline-flex items-center justify-center bg-[#E09C47] hover:bg-amber-500 active:scale-[0.98] text-slate-950 px-7 py-3.5 rounded-md font-extrabold text-xs uppercase tracking-widest shadow-md transition-all focus:outline-none focus:ring-2 focus:ring-amber-400 focus:ring-offset-2 focus:ring-offset-[#0B1528]"
             >
-              REQUEST SERVICE INSPECTION
+              <span>REQUEST SERVICE INSPECTION</span>
+              <ArrowRight className="w-4 h-4 ml-2 text-slate-950" />
             </Link>
 
             <Link
               to="/services"
-              className="border border-slate-400 hover:border-white text-white hover:bg-slate-800/50 px-7 py-4 rounded-xs font-extrabold text-xs uppercase tracking-widest transition-all"
+              className="inline-flex items-center justify-center bg-slate-900/60 hover:bg-slate-800 active:scale-[0.98] text-slate-200 hover:text-white border border-slate-700 hover:border-slate-500 px-7 py-3.5 rounded-md font-extrabold text-xs uppercase tracking-widest transition-all focus:outline-none focus:ring-2 focus:ring-slate-500 focus:ring-offset-2 focus:ring-offset-[#0B1528]"
             >
               OUR CAPABILITIES
             </Link>
@@ -118,7 +121,7 @@ export const PublicHome: React.FC = () => {
                 </div>
 
                 <div className="pt-4 border-t border-slate-100">
-                  <Link to="/services" className="inline-flex items-center text-xs font-bold text-slate-900 hover:text-[#E09C47] uppercase tracking-wider group/link">
+                  <Link to="/services" className="inline-flex items-center text-xs font-bold text-slate-900 hover:text-[#E09C47] uppercase tracking-wider group/link focus:outline-none focus:underline">
                     VIEW SERVICES <ArrowRight className="w-3.5 h-3.5 ml-1.5 group-hover/link:translate-x-1 transition-transform text-[#E09C47]" />
                   </Link>
                 </div>
@@ -151,7 +154,7 @@ export const PublicHome: React.FC = () => {
                 </div>
 
                 <div className="pt-4 border-t border-slate-100">
-                  <Link to="/services" className="inline-flex items-center text-xs font-bold text-slate-900 hover:text-[#E09C47] uppercase tracking-wider group/link">
+                  <Link to="/services" className="inline-flex items-center text-xs font-bold text-slate-900 hover:text-[#E09C47] uppercase tracking-wider group/link focus:outline-none focus:underline">
                     VIEW SERVICES <ArrowRight className="w-3.5 h-3.5 ml-1.5 group-hover/link:translate-x-1 transition-transform text-[#E09C47]" />
                   </Link>
                 </div>
@@ -184,7 +187,7 @@ export const PublicHome: React.FC = () => {
                 </div>
 
                 <div className="pt-4 border-t border-slate-100">
-                  <Link to="/parts" className="inline-flex items-center text-xs font-bold text-slate-900 hover:text-[#E09C47] uppercase tracking-wider group/link">
+                  <Link to="/parts" className="inline-flex items-center text-xs font-bold text-slate-900 hover:text-[#E09C47] uppercase tracking-wider group/link focus:outline-none focus:underline">
                     BROWSE CATALOG <ArrowRight className="w-3.5 h-3.5 ml-1.5 group-hover/link:translate-x-1 transition-transform text-[#E09C47]" />
                   </Link>
                 </div>
@@ -220,7 +223,7 @@ export const PublicHome: React.FC = () => {
                 </div>
 
                 <div className="pt-4 border-t border-slate-800">
-                  <Link to="/refurbished-machines" className="inline-flex items-center text-xs font-bold text-[#E09C47] hover:text-white uppercase tracking-wider group/link">
+                  <Link to="/refurbished-machines" className="inline-flex items-center text-xs font-bold text-[#E09C47] hover:text-white uppercase tracking-wider group/link focus:outline-none focus:underline">
                     LEARN MORE <ArrowRight className="w-3.5 h-3.5 ml-1.5 group-hover/link:translate-x-1 transition-transform" />
                   </Link>
                 </div>
@@ -342,9 +345,10 @@ export const PublicHome: React.FC = () => {
 
               <Link
                 to="/request-service"
-                className="bg-[#0B1528] hover:bg-slate-800 text-white px-6 py-3 rounded-xs font-extrabold text-xs uppercase tracking-widest transition-all shadow-xs"
+                className="inline-flex items-center justify-center bg-[#0B1528] hover:bg-slate-800 active:scale-[0.98] text-white px-6 py-3 rounded-md font-extrabold text-xs uppercase tracking-widest transition-all shadow-xs focus:outline-none focus:ring-2 focus:ring-slate-700"
               >
-                BOOK INSPECTION &rarr;
+                <span>BOOK INSPECTION</span>
+                <ArrowRight className="w-3.5 h-3.5 ml-2 text-[#E09C47]" />
               </Link>
             </div>
           </div>

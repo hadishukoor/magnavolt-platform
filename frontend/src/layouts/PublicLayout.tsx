@@ -21,11 +21,10 @@ export function PublicLayout() {
   return (
     <div className="min-h-screen bg-[#F8FAFC] flex flex-col font-sans text-slate-800 antialiased selection:bg-amber-500 selection:text-white animate-soft-boot">
       <ScrollToTop />
-      {/* Corporate Public Header matching Figma */}
-      {/* Corporate Public Header matching Figma */}
+      {/* Corporate Public Header */}
       <header className="bg-[#0B1528] text-white sticky top-0 z-50 border-b border-slate-800/80 shadow-md">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
-          <Link to="/" className="flex items-center space-x-3">
+          <Link to="/" className="flex items-center space-x-3 focus:outline-none focus:ring-2 focus:ring-[#E09C47] focus:ring-offset-2 focus:ring-offset-[#0B1528] rounded">
             <MagnavoltLogo variant="primary" height={36} />
           </Link>
           
@@ -37,7 +36,7 @@ export function PublicLayout() {
                 <Link
                   key={nav.path}
                   to={nav.path}
-                  className={`text-xs font-bold tracking-wider uppercase transition-colors relative py-2 ${
+                  className={`text-xs font-bold tracking-wider uppercase transition-colors relative py-2 focus:outline-none focus:ring-1 focus:ring-[#E09C47] rounded px-1 ${
                     isActive ? 'text-[#E09C47]' : 'text-slate-300 hover:text-white'
                   }`}
                 >
@@ -54,14 +53,14 @@ export function PublicLayout() {
           <div className="hidden lg:flex items-center space-x-4">
             <Link
               to="/request-service"
-              className="inline-flex items-center justify-center border-2 border-[#E09C47] text-[#E09C47] hover:bg-[#E09C47] hover:text-white px-4 py-2 rounded text-xs font-extrabold uppercase tracking-widest transition-all duration-200"
+              className="inline-flex items-center justify-center bg-[#E09C47] hover:bg-amber-500 active:scale-[0.98] text-slate-950 px-4 py-2 rounded-md text-xs font-extrabold uppercase tracking-widest shadow-sm transition-all focus:outline-none focus:ring-2 focus:ring-amber-400 focus:ring-offset-2 focus:ring-offset-[#0B1528]"
             >
               REQUEST SERVICE
             </Link>
 
             <Link
               to="/login"
-              className="text-xs text-slate-400 hover:text-white border border-slate-700 hover:border-slate-500 px-3 py-2 rounded transition-colors"
+              className="text-xs text-slate-300 hover:text-white border border-slate-700 hover:border-slate-500 px-3 py-1.5 rounded-md transition-colors focus:outline-none focus:ring-1 focus:ring-slate-400"
             >
               Staff Sign In
             </Link>
@@ -71,7 +70,7 @@ export function PublicLayout() {
           <div className="flex lg:hidden items-center space-x-2">
             <Link
               to="/request-service"
-              className="border border-[#E09C47] text-[#E09C47] px-3 py-1.5 rounded text-[11px] font-bold uppercase tracking-wider"
+              className="bg-[#E09C47] hover:bg-amber-500 text-slate-950 px-3 py-1.5 rounded-md text-[11px] font-extrabold uppercase tracking-wider shadow-xs transition-colors"
             >
               Request
             </Link>
@@ -79,7 +78,7 @@ export function PublicLayout() {
             <button
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
               aria-label="Toggle navigation menu"
-              className="p-2 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800 transition-colors focus:outline-none"
+              className="p-2 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800 transition-colors focus:outline-none focus:ring-2 focus:ring-slate-500"
             >
               {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
             </button>
@@ -108,14 +107,14 @@ export function PublicLayout() {
               <Link
                 to="/request-service"
                 onClick={() => setMobileMenuOpen(false)}
-                className="w-full text-center border-2 border-[#E09C47] text-[#E09C47] py-2.5 rounded font-extrabold text-xs uppercase tracking-widest"
+                className="w-full text-center bg-[#E09C47] hover:bg-amber-500 text-slate-950 py-2.5 rounded-md font-extrabold text-xs uppercase tracking-widest shadow-sm transition-colors"
               >
                 REQUEST SERVICE
               </Link>
               <Link
                 to="/login"
                 onClick={() => setMobileMenuOpen(false)}
-                className="w-full text-center border border-slate-700 text-slate-300 py-2 rounded text-xs"
+                className="w-full text-center border border-slate-700 text-slate-300 py-2 rounded-md text-xs hover:border-slate-500 transition-colors"
               >
                 Staff Portal Sign In
               </Link>
@@ -131,7 +130,7 @@ export function PublicLayout() {
         </PageTransition>
       </main>
 
-      {/* Corporate Footer matching Figma */}
+      {/* Corporate Footer */}
       <footer className="bg-[#0A1424] text-slate-400 py-14 border-t border-slate-800/80 relative">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 md:grid-cols-4 gap-10">
           {/* Column 1: Brand Wordmark */}
@@ -141,10 +140,10 @@ export function PublicLayout() {
               MAGNAVOLT Technical Services L.L.C - S.P.C. Providing high-precision engineering reliability to the hospitality, commercial, and industrial sectors of the UAE.
             </p>
             <div className="flex items-center space-x-3 text-slate-400">
-              <button aria-label="Share" className="p-2 rounded bg-slate-800/80 hover:bg-slate-700 hover:text-white transition-colors">
+              <button aria-label="Share page" className="p-2 rounded bg-slate-800/80 hover:bg-slate-700 hover:text-white transition-colors focus:outline-none focus:ring-1 focus:ring-slate-400">
                 <Share2 className="w-4 h-4" />
               </button>
-              <a href="mailto:info@magnavolt.ae" aria-label="Email support" className="p-2 rounded bg-slate-800/80 hover:bg-slate-700 hover:text-white transition-colors">
+              <a href="mailto:info@magnavolt.ae" aria-label="Email support" className="p-2 rounded bg-slate-800/80 hover:bg-slate-700 hover:text-white transition-colors focus:outline-none focus:ring-1 focus:ring-slate-400">
                 <Mail className="w-4 h-4" />
               </a>
             </div>
@@ -152,7 +151,7 @@ export function PublicLayout() {
 
           {/* Column 2: Services */}
           <div>
-            <h4 className="text-xs font-extrabold uppercase tracking-widest text-slate-300 mb-4">SERVICES</h4>
+            <h4 className="text-xs font-extrabold uppercase tracking-widest text-slate-300 mb-4 font-mono">SERVICES</h4>
             <ul className="space-y-2 text-xs">
               <li><Link to="/services" className="hover:text-white transition-colors">Laundry Equipment Repair</Link></li>
               <li><Link to="/services" className="hover:text-white transition-colors">Ironer & Finishing Overhauls</Link></li>
@@ -164,7 +163,7 @@ export function PublicLayout() {
 
           {/* Column 3: Company */}
           <div>
-            <h4 className="text-xs font-extrabold uppercase tracking-widest text-slate-300 mb-4">COMPANY</h4>
+            <h4 className="text-xs font-extrabold uppercase tracking-widest text-slate-300 mb-4 font-mono">COMPANY</h4>
             <ul className="space-y-2 text-xs">
               <li><Link to="/about" className="hover:text-white transition-colors">About Us</Link></li>
               <li><Link to="/contact" className="hover:text-white transition-colors">Contact Engineering Team</Link></li>
@@ -175,7 +174,7 @@ export function PublicLayout() {
 
           {/* Column 4: HQ Location Container */}
           <div className="space-y-3">
-            <h4 className="text-xs font-extrabold uppercase tracking-widest text-slate-300 mb-2">HQ LOCATION</h4>
+            <h4 className="text-xs font-extrabold uppercase tracking-widest text-slate-300 mb-2 font-mono">HQ LOCATION</h4>
             <div className="bg-slate-900/90 border border-slate-800 p-4 rounded-lg space-y-2 text-xs text-slate-300">
               <p className="font-bold text-white">Riyadh Street, Oud Metha, Dubai - UAE</p>
               <p className="text-slate-400 text-[11px]">Operations & Technical Services Center</p>
@@ -202,9 +201,9 @@ export function PublicLayout() {
         <Link
           to="/request-service"
           aria-label="Request Service Widget"
-          className="fixed bottom-6 right-6 z-40 bg-[#E09C47] hover:bg-amber-600 text-white p-3.5 rounded-full shadow-2xl transition-all transform hover:scale-105 flex items-center justify-center"
+          className="fixed bottom-6 right-6 z-40 bg-[#E09C47] hover:bg-amber-500 text-slate-950 p-3.5 rounded-full shadow-2xl transition-all transform hover:scale-105 flex items-center justify-center focus:outline-none focus:ring-2 focus:ring-amber-400 focus:ring-offset-2 focus:ring-offset-slate-950"
         >
-          <MessageSquare className="w-6 h-6" />
+          <MessageSquare className="w-6 h-6 text-slate-950" />
         </Link>
       </footer>
     </div>

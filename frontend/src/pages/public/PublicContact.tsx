@@ -1,35 +1,15 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { MapPin, Phone, Mail, ArrowRight, CheckCircle2, PhoneCall } from 'lucide-react';
-import { companyService, CompanyPublicInfo } from '../../services/company.service';
+import { useCompany } from '../../hooks/useCompany';
 
 export const PublicContact: React.FC = () => {
-  const [companyInfo, setCompanyInfo] = useState<CompanyPublicInfo | null>(null);
+  const { companyInfo, displayPhone, telPhone } = useCompany();
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
   const [sector, setSector] = useState('Hospitality & Commercial Laundry');
   const [projectDetails, setProjectDetails] = useState('');
   const [submitted, setSubmitted] = useState(false);
-
-  useEffect(() => {
-    fetchCompanyInfo();
-  }, []);
-
-  const fetchCompanyInfo = async () => {
-    try {
-      const data = await companyService.getPublicInfo();
-      setCompanyInfo(data);
-    } catch {
-      setCompanyInfo({
-        companyName: 'MAGNAVOLT TECHNICAL SERVICES L.L.C - S.P.C',
-        address: 'Riyadh Street, Oud Metha, Dubai, UAE',
-        city: 'Dubai',
-        contactPhone: '+971 4 888 9900',
-        contactEmail: 'info@magnavolt.ae',
-        website: 'www.magnavolt.ae',
-      });
-    }
-  };
 
   const handleInquirySubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -110,7 +90,14 @@ export const PublicContact: React.FC = () => {
               </div>
               <h3 className="text-sm font-extrabold uppercase text-slate-900 font-display">Telephone Support</h3>
               <div className="text-xs text-slate-600 space-y-1 font-mono">
-                <p>Main: <strong className="text-slate-900">{companyInfo?.contactPhone || '+971 4 888 9900'}</strong></p>
+                {displayPhone && (
+                  <p>
+                    Main:{' '}
+                    <a href={`tel:${telPhone}`} className="font-bold text-slate-900 hover:text-[#E09C47] underline">
+                      {displayPhone}
+                    </a>
+                  </p>
+                )}
                 <p>Direct: <strong className="text-slate-900">+971 4 888 9901</strong></p>
               </div>
             </div>
@@ -262,19 +249,24 @@ export const PublicContact: React.FC = () => {
               <p className="text-xs text-slate-300 leading-relaxed font-normal">
                 For commercial machinery repair requests or maintenance inquiries, contact our service administration desk directly.
               </p>
-              <div className="pt-4 text-3xl sm:text-4xl font-extrabold font-mono tracking-wider text-[#E09C47]">
-                +971 4 888 9900
-              </div>
+              {displayPhone && (
+                <div className="pt-4 text-3xl sm:text-4xl font-extrabold font-mono tracking-wider text-[#E09C47]">
+                  {displayPhone}
+                </div>
+              )}
             </div>
 
-            <div>
-              <a
-                href="tel:+97148889900"
-                className="inline-flex items-center justify-center bg-[#E09C47] hover:bg-amber-500 active:scale-[0.98] text-slate-950 px-6 py-3.5 rounded-md font-extrabold text-xs uppercase tracking-widest transition-all shadow-sm focus:outline-none focus:ring-2 focus:ring-amber-400"
-              >
-                <PhoneCall className="w-4 h-4 mr-2 text-slate-950" /> CALL SERVICE DESK
-              </a>
-            </div>
+            {telPhone && displayPhone && (
+              <div>
+                <a
+                  href={`tel:${telPhone}`}
+                  aria-label={`Call Service Desk directly at ${displayPhone}`}
+                  className="inline-flex items-center justify-center bg-[#E09C47] hover:bg-amber-500 active:scale-[0.98] text-slate-950 px-6 py-3.5 rounded-md font-extrabold text-xs uppercase tracking-widest transition-all shadow-sm focus:outline-none focus:ring-2 focus:ring-amber-400"
+                >
+                  <PhoneCall className="w-4 h-4 mr-2 text-slate-950" /> CALL SERVICE DESK
+                </a>
+              </div>
+            )}
           </div>
         </div>
       </section>

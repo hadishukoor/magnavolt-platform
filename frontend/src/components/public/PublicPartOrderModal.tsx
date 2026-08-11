@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { X, CheckCircle2, ShoppingBag, Loader2, Truck } from 'lucide-react';
 import { PartPublicDto, sparePartsService, PublicPartsOrderResultDto } from '../../services/sparePartsService';
+import { useCompany } from '../../hooks/useCompany';
 
 interface Props {
   part: PartPublicDto;
@@ -9,6 +10,7 @@ interface Props {
 }
 
 export const PublicPartOrderModal: React.FC<Props> = ({ part, onClose }) => {
+  const { displayPhone, telPhone } = useCompany();
   const [quantity, setQuantity] = useState(1);
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
@@ -415,30 +417,45 @@ export const PublicPartOrderModal: React.FC<Props> = ({ part, onClose }) => {
                 </div>
               </div>
 
-              {/* Action Buttons */}
-              <div className="pt-2 flex items-center justify-end space-x-3">
-                <button
-                  type="button"
-                  onClick={onClose}
-                  className="px-5 py-3 rounded border border-slate-300 text-xs font-bold text-slate-700 hover:bg-slate-100 transition-colors"
-                >
-                  CANCEL
-                </button>
-
-                <button
-                  type="submit"
-                  disabled={submitting}
-                  className="bg-[#0B1528] hover:bg-slate-800 text-white px-7 py-3 rounded font-extrabold text-xs uppercase tracking-widest shadow transition-all disabled:opacity-50"
-                >
-                  {submitting ? (
-                    <span className="flex items-center">
-                      <Loader2 className="w-4 h-4 mr-2 animate-spin text-[#E09C47]" />
-                      SUBMITTING ORDER...
+              {/* Action Buttons & Phone Alternative */}
+              <div className="pt-2 space-y-3">
+                <div className="flex items-center justify-between gap-3">
+                  {displayPhone && telPhone ? (
+                    <span className="text-[11px] text-slate-500 font-mono">
+                      Need urgent phone order?{' '}
+                      <a href={`tel:${telPhone}`} className="font-bold text-[#E09C47] hover:underline">
+                        Call {displayPhone}
+                      </a>
                     </span>
                   ) : (
-                    'SUBMIT ORDER'
+                    <span />
                   )}
-                </button>
+
+                  <div className="flex items-center space-x-3">
+                    <button
+                      type="button"
+                      onClick={onClose}
+                      className="px-5 py-3 rounded border border-slate-300 text-xs font-bold text-slate-700 hover:bg-slate-100 transition-colors"
+                    >
+                      CANCEL
+                    </button>
+
+                    <button
+                      type="submit"
+                      disabled={submitting}
+                      className="bg-[#0B1528] hover:bg-slate-800 text-white px-7 py-3 rounded font-extrabold text-xs uppercase tracking-widest shadow transition-all disabled:opacity-50"
+                    >
+                      {submitting ? (
+                        <span className="flex items-center">
+                          <Loader2 className="w-4 h-4 mr-2 animate-spin text-[#E09C47]" />
+                          SUBMITTING ORDER...
+                        </span>
+                      ) : (
+                        'SUBMIT ORDER'
+                      )}
+                    </button>
+                  </div>
+                </div>
               </div>
             </form>
           )}

@@ -1,8 +1,10 @@
 import React, { useState } from 'react';
 import { CheckCircle2, AlertCircle, Loader2, Phone, Mail, Upload, MapPin, ArrowRight } from 'lucide-react';
 import { publicService, PublicInquiryResult } from '../../services/publicService';
+import { useCompany } from '../../hooks/useCompany';
 
 export const PublicRequestService: React.FC = () => {
+  const { displayPhone, telPhone } = useCompany();
   const [fullName, setFullName] = useState('');
   const [companyName, setCompanyName] = useState('');
   const [phone, setPhone] = useState('');
@@ -185,6 +187,22 @@ export const PublicRequestService: React.FC = () => {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           {/* Left Customer Form (8 Cols) */}
           <div className="lg:col-span-8 order-1 lg:order-1 bg-white p-6 sm:p-8 rounded-xs border border-slate-200 shadow-xs space-y-6">
+            {displayPhone && telPhone && (
+              <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-md flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+                <div className="flex items-center space-x-2 text-slate-700">
+                  <Phone className="w-4 h-4 text-[#E09C47] shrink-0" />
+                  <span>Prefer to speak with our engineering team directly?</span>
+                </div>
+                <a
+                  href={`tel:${telPhone}`}
+                  aria-label={`Call MAGNAVOLT directly at ${displayPhone}`}
+                  className="inline-flex items-center justify-center bg-[#0B1528] hover:bg-slate-800 text-white font-extrabold font-mono text-[11px] uppercase tracking-wider px-3.5 py-1.5 rounded-md shrink-0 border border-slate-700 transition-colors"
+                >
+                  <span>CALL NOW ({displayPhone})</span>
+                </a>
+              </div>
+            )}
+
             {error && (
               <div className="p-4 rounded-xs bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold flex items-center gap-3">
                 <AlertCircle className="w-5 h-5 shrink-0" />
@@ -551,9 +569,13 @@ export const PublicRequestService: React.FC = () => {
                   <Phone className="w-4 h-4 text-[#E09C47] shrink-0 mt-0.5" />
                   <div>
                     <span className="text-[10px] font-mono text-slate-400 uppercase block font-bold">OPERATIONS TELEPHONE</span>
-                    <a href="tel:+97148889900" className="font-extrabold text-slate-900 text-sm hover:text-[#E09C47] font-mono">
-                      +971 4 888 9900
-                    </a>
+                    {displayPhone && telPhone ? (
+                      <a href={`tel:${telPhone}`} className="font-extrabold text-slate-900 text-sm hover:text-[#E09C47] font-mono">
+                        {displayPhone}
+                      </a>
+                    ) : (
+                      <span className="font-extrabold text-slate-900 text-sm font-mono">+971 4 888 9900</span>
+                    )}
                   </div>
                 </div>
 

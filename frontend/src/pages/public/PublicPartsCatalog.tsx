@@ -1,10 +1,12 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { Search, Filter, Package, Star } from 'lucide-react';
+import { Search, Filter, Package, Star, Phone } from 'lucide-react';
 import { PartPublicDto, sparePartsService } from '../../services/sparePartsService';
 import { PublicPartOrderModal } from '../../components/public/PublicPartOrderModal';
 import { SparePartCard } from '../../components/public/SparePartCard';
+import { useCompany } from '../../hooks/useCompany';
 
 export const PublicPartsCatalog: React.FC = () => {
+  const { displayPhone, telPhone } = useCompany();
   const [parts, setParts] = useState<PartPublicDto[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedCategory, setSelectedCategory] = useState<string>('ALL');
@@ -98,6 +100,22 @@ export const PublicPartsCatalog: React.FC = () => {
 
       {/* 3. RESTRAINED SEARCH & RECTANGULAR CATEGORY FILTERING */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+        {displayPhone && telPhone && (
+          <div className="bg-[#0B1528] text-white p-4 rounded-md border border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs shadow-xs">
+            <div className="flex items-center space-x-2 text-slate-300">
+              <Phone className="w-4 h-4 text-[#E09C47] shrink-0" />
+              <span>Need assistance identifying a spare part number or checking urgent availability?</span>
+            </div>
+            <a
+              href={`tel:${telPhone}`}
+              aria-label={`Call MAGNAVOLT Parts Desk directly at ${displayPhone}`}
+              className="inline-flex items-center justify-center bg-[#E09C47] hover:bg-amber-500 text-slate-950 font-extrabold font-mono text-[11px] uppercase tracking-wider px-3.5 py-1.5 rounded-md shrink-0 transition-colors"
+            >
+              <span>CALL PARTS DESK ({displayPhone})</span>
+            </a>
+          </div>
+        )}
+
         <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4 bg-white p-4 rounded-xs border border-slate-200 shadow-xs">
           {/* Search Input */}
           <div className="relative flex-1">

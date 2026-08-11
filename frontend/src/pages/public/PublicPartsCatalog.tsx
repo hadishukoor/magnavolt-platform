@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { Search, Filter, Package, ArrowRight, Star } from 'lucide-react';
+import { Search, Filter, Package, Star } from 'lucide-react';
 import { PartPublicDto, sparePartsService } from '../../services/sparePartsService';
 import { PublicPartOrderModal } from '../../components/public/PublicPartOrderModal';
+import { SparePartCard } from '../../components/public/SparePartCard';
 
 export const PublicPartsCatalog: React.FC = () => {
   const [parts, setParts] = useState<PartPublicDto[]>([]);
@@ -84,59 +85,12 @@ export const PublicPartsCatalog: React.FC = () => {
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             {featuredParts.map((part) => (
-              <div
+              <SparePartCard
                 key={`feat-${part.id}`}
-                className="bg-white rounded-xs border border-slate-300 hover:border-slate-400 shadow-xs flex flex-col justify-between overflow-hidden group transition-colors"
-              >
-                {/* Visual Image Container 4:3 */}
-                <div className="w-full aspect-[4/3] bg-[#0B1528] overflow-hidden relative flex items-center justify-center p-3 border-b border-slate-200">
-                  <img
-                    src={part.imageUrl || '/images/website/parts/generic-technical-part.svg'}
-                    alt={part.partName}
-                    className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-500 opacity-90"
-                  />
-                  <span className="absolute top-3 left-3 bg-[#E09C47] text-slate-950 text-[10px] font-mono font-extrabold uppercase px-2 py-0.5 rounded-xs">
-                    FEATURED
-                  </span>
-                </div>
-
-                <div className="p-5 space-y-3 flex-1 flex flex-col justify-between">
-                  <div className="space-y-2">
-                    <div className="flex items-center justify-between">
-                      <span className="text-[10px] font-extrabold uppercase font-mono text-[#E09C47] bg-amber-50 px-2 py-0.5 rounded-xs border border-amber-200">
-                        {part.partNumber}
-                      </span>
-                      <span className="text-[10px] font-bold uppercase text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-xs border border-emerald-200">
-                        {part.stockQuantity > 0 ? 'AVAILABLE' : 'AVAILABLE ON REQUEST'}
-                      </span>
-                    </div>
-
-                    <h3 className="text-sm font-extrabold text-slate-900 uppercase font-display leading-snug group-hover:text-[#E09C47] transition-colors">
-                      {part.partName}
-                    </h3>
-
-                    <p className="text-xs text-slate-600 line-clamp-2">
-                      {part.description || 'Commercial technical spare part.'}
-                    </p>
-                  </div>
-
-                  <div className="pt-4 border-t border-slate-100 flex items-center justify-between">
-                    <div>
-                      <span className="text-[10px] text-slate-400 font-bold font-mono uppercase block">Catalog Price</span>
-                      <span className="text-sm font-extrabold text-slate-900 font-mono">
-                        {part.defaultSellingPrice > 0 ? `AED ${part.defaultSellingPrice.toLocaleString('en-US', { minimumFractionDigits: 2 })}` : 'Price on Request'}
-                      </span>
-                    </div>
-
-                    <button
-                      onClick={() => setSelectedPartForOrder(part)}
-                      className="bg-[#0B1528] hover:bg-slate-800 text-white px-3.5 py-2 rounded-xs font-extrabold text-xs uppercase tracking-wider transition-all flex items-center shadow-xs"
-                    >
-                      ORDER PART <ArrowRight className="w-3.5 h-3.5 ml-1 text-[#E09C47]" />
-                    </button>
-                  </div>
-                </div>
-              </div>
+                part={part}
+                isFeaturedCard={true}
+                onOrderClick={setSelectedPartForOrder}
+              />
             ))}
           </div>
         </section>
@@ -194,67 +148,11 @@ export const PublicPartsCatalog: React.FC = () => {
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {parts.map((part) => (
-              <div
+              <SparePartCard
                 key={part.id}
-                className="bg-white rounded-xs border border-slate-200 hover:border-slate-400 shadow-xs flex flex-col justify-between overflow-hidden group transition-colors"
-              >
-                {/* Dedicated Image Area (Aspect 4:3) */}
-                <div className="w-full aspect-[4/3] bg-[#0B1528] overflow-hidden relative flex items-center justify-center p-3 border-b border-slate-200">
-                  <img
-                    src={part.imageUrl || '/images/website/parts/generic-technical-part.svg'}
-                    alt={part.partName}
-                    className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-500 opacity-90"
-                  />
-                  <span
-                    className={`absolute top-3 right-3 text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-xs border ${
-                      part.stockQuantity > 0
-                        ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                        : 'bg-amber-50 text-amber-800 border-amber-200'
-                    }`}
-                  >
-                    {part.stockQuantity > 0 ? 'AVAILABLE' : 'AVAILABLE ON REQUEST'}
-                  </span>
-                </div>
-
-                <div className="p-6 space-y-4 flex-1 flex flex-col justify-between">
-                  <div className="space-y-3">
-                    {/* Category & Part Number Header */}
-                    <div className="flex items-center justify-between">
-                      <span className="text-[10px] font-extrabold uppercase tracking-widest text-[#E09C47] font-mono bg-amber-50 border border-amber-200 px-2.5 py-0.5 rounded-xs">
-                        {part.partNumber}
-                      </span>
-                      <span className="text-[11px] font-bold text-slate-500 uppercase">{part.category}</span>
-                    </div>
-
-                    {/* Title */}
-                    <h3 className="text-base font-extrabold text-slate-900 uppercase tracking-tight font-display group-hover:text-[#E09C47] transition-colors leading-snug">
-                      {part.partName}
-                    </h3>
-
-                    {/* Description */}
-                    <p className="text-xs text-slate-600 leading-relaxed line-clamp-3">
-                      {part.description || 'Commercial technical spare part for laundry & industrial equipment.'}
-                    </p>
-                  </div>
-
-                  {/* Footer Price & Order Action */}
-                  <div className="pt-4 border-t border-slate-100 flex items-center justify-between gap-4">
-                    <div>
-                      <span className="text-[10px] text-slate-400 font-bold font-mono uppercase block">Unit Price</span>
-                      <span className="text-base font-extrabold text-slate-900 font-mono">
-                        {part.defaultSellingPrice > 0 ? `AED ${part.defaultSellingPrice.toLocaleString('en-US', { minimumFractionDigits: 2 })}` : 'Price on Request'}
-                      </span>
-                    </div>
-
-                    <button
-                      onClick={() => setSelectedPartForOrder(part)}
-                      className="bg-[#0B1528] hover:bg-slate-800 text-white px-4 py-2.5 rounded-xs font-extrabold text-xs uppercase tracking-wider transition-all flex items-center shadow-xs"
-                    >
-                      ORDER PART <ArrowRight className="w-3.5 h-3.5 ml-1.5 text-[#E09C47]" />
-                    </button>
-                  </div>
-                </div>
-              </div>
+                part={part}
+                onOrderClick={setSelectedPartForOrder}
+              />
             ))}
           </div>
         )}

@@ -84,13 +84,6 @@ function PublicLayoutContent() {
             >
               REQUEST SERVICE
             </Link>
-
-            <Link
-              to="/login"
-              className="text-xs text-slate-300 hover:text-white border border-slate-700 hover:border-slate-500 px-2.5 py-1.5 rounded-md transition-colors focus:outline-none focus:ring-1 focus:ring-slate-400"
-            >
-              Staff
-            </Link>
           </div>
 
           {/* Mobile Header Buttons */}
@@ -186,14 +179,6 @@ function PublicLayoutContent() {
               >
                 REQUEST SERVICE
               </Link>
-
-              <Link
-                to="/login"
-                onClick={() => setMobileMenuOpen(false)}
-                className="w-full text-center border border-slate-700 text-slate-300 py-2 rounded-md text-xs hover:border-slate-500 transition-colors"
-              >
-                Staff Portal Sign In
-              </Link>
             </div>
           </div>
         )}
@@ -264,7 +249,6 @@ function PublicLayoutContent() {
               <li><Link to="/about" className="hover:text-white transition-colors">About Us</Link></li>
               <li><Link to="/contact" className="hover:text-white transition-colors">Contact Engineering Team</Link></li>
               <li><Link to="/request-service" className="hover:text-white transition-colors">Request Service Inspection</Link></li>
-              <li><Link to="/login" className="hover:text-white transition-colors">Staff Admin Portal</Link></li>
             </ul>
           </div>
 

@@ -122,12 +122,12 @@ export const PublicServices: React.FC = () => {
           </div>
         </div>
 
-        {/* Service 03: Preventive SLAs (IMAGE | CONTENT) */}
+        {/* Service 03: Preventive Maintenance & Overhauls (IMAGE | CONTENT) */}
         <div className="bg-white rounded-xs border border-slate-200 shadow-xs overflow-hidden grid grid-cols-1 lg:grid-cols-12 gap-0">
           <div className="lg:col-span-6 bg-slate-950 relative min-h-[340px] border-b lg:border-b-0 lg:border-r border-slate-200 overflow-hidden group">
             <img
               src="/images/website/services/magnavolt-services-ironer.png"
-              alt="Flatwork ironer overhaul and padding"
+              alt="Commercial machinery preventive maintenance"
               className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 opacity-90"
             />
             <span className="absolute top-4 left-4 bg-[#0B1528] text-white text-[10px] font-mono font-bold px-2.5 py-1 rounded-xs border border-slate-700">
@@ -141,20 +141,20 @@ export const PublicServices: React.FC = () => {
                 MAINTENANCE CONTRACTS
               </span>
               <h2 className="text-2xl sm:text-3xl font-extrabold uppercase text-slate-900 font-display tracking-tight leading-tight">
-                Preventive Maintenance SLAs & Overhauls
+                Preventive Maintenance & Overhauls
               </h2>
               <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-                Structured monthly and quarterly maintenance agreements for hotel laundries and commercial linen plants, extending machinery lifespan and minimizing breakdowns.
+                Structured preventive maintenance and equipment servicing designed to support reliable operation, reduce unexpected downtime, and maintain the performance of commercial machinery.
               </p>
 
               <div className="grid grid-cols-2 gap-4 pt-2 text-xs">
                 <div className="p-3 bg-slate-50 border border-slate-200 rounded-xs space-y-1">
-                  <span className="font-extrabold text-slate-900 uppercase block font-display">NOMEX ROLL PADDING</span>
-                  <p className="text-[11px] text-slate-600">High-temp felt padding replacement for chest ironers.</p>
+                  <span className="font-extrabold text-slate-900 uppercase block font-display">PREVENTIVE INSPECTION</span>
+                  <p className="text-[11px] text-slate-600">Routine inspection and assessment of equipment condition to identify potential issues before they affect operations.</p>
                 </div>
                 <div className="p-3 bg-slate-50 border border-slate-200 rounded-xs space-y-1">
-                  <span className="font-extrabold text-slate-900 uppercase block font-display">STEAM SYSTEM OVERHAULS</span>
-                  <p className="text-[11px] text-slate-600">Steam trap repair kits and pressure valve testing.</p>
+                  <span className="font-extrabold text-slate-900 uppercase block font-display">EQUIPMENT SERVICING</span>
+                  <p className="text-[11px] text-slate-600">Planned servicing and maintenance based on equipment condition and operational requirements.</p>
                 </div>
               </div>
             </div>

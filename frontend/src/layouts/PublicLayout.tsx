@@ -53,7 +53,7 @@ function PublicLayoutContent() {
           </nav>
 
           {/* Right Desktop CTAs: [CALL NOW] & [REQUEST SERVICE] */}
-          <div className="hidden lg:flex items-center space-x-3">
+          <div className="hidden lg:flex items-center space-x-3 no-print">
             {telPhone && displayPhone && (
               <a
                 href={`tel:${telPhone}`}
@@ -74,7 +74,7 @@ function PublicLayoutContent() {
           </div>
 
           {/* Mobile Header Buttons */}
-          <div className="flex lg:hidden items-center space-x-1.5">
+          <div className="flex lg:hidden items-center space-x-1.5 no-print">
             {telPhone && displayPhone && (
               <a
                 href={`tel:${telPhone}`}
@@ -105,7 +105,7 @@ function PublicLayoutContent() {
 
         {/* Mobile Off-Canvas Drawer */}
         {mobileMenuOpen && (
-          <div className="lg:hidden bg-[#0B1528] border-b border-slate-800 px-4 pt-2 pb-6 space-y-3 animate-in slide-in-from-top duration-200">
+          <div className="lg:hidden bg-[#0B1528] border-b border-slate-800 px-4 pt-2 pb-6 space-y-3 animate-in slide-in-from-top duration-200 no-print">
             {publicNavs.map((nav) => (
               <Link
                 key={nav.path}
@@ -174,7 +174,7 @@ function PublicLayoutContent() {
             <p className="text-xs leading-relaxed text-slate-400">
               MAGNAVOLT Technical Services L.L.C - S.P.C. Providing high-precision engineering reliability to the hospitality, commercial, and industrial sectors of the UAE.
             </p>
-            <div className="flex items-center space-x-3 text-slate-400">
+            <div className="flex items-center space-x-3 text-slate-400 no-print">
               {telPhone && displayPhone && (
                 <a
                   href={`tel:${telPhone}`}
@@ -244,7 +244,7 @@ function PublicLayoutContent() {
                   )}
                 </div>
               )}
-              <div className="w-full h-14 bg-slate-800/80 rounded border border-slate-700/60 flex items-center justify-center text-[10px] text-slate-500 font-mono">
+              <div className="w-full h-14 bg-slate-800/80 rounded border border-slate-700/60 flex items-center justify-center text-[10px] text-slate-500 font-mono no-print">
                 [DUBAI OPERATIONS MAP LOCATION]
               </div>
             </div>
@@ -256,7 +256,7 @@ function PublicLayoutContent() {
           <div>
             © 2026 MAGNAVOLT Technical Services L.L.C - S.P.C. All Rights Reserved.
           </div>
-          <div className="flex space-x-6 text-[11px]">
+          <div className="flex space-x-6 text-[11px] no-print">
             <span className="hover:text-slate-400 cursor-pointer">Terms of Service</span>
             <span className="hover:text-slate-400 cursor-pointer">Privacy Policy</span>
             <span className="hover:text-slate-400 cursor-pointer">HSE Protocols</span>
@@ -264,7 +264,7 @@ function PublicLayoutContent() {
         </div>
 
         {/* Persistent Floating Contact Actions (Bottom-Right: WHATSAPP + CALL NOW) */}
-        <div className="fixed bottom-6 right-6 z-40 flex flex-col space-y-3 items-end">
+        <div className="fixed bottom-6 right-6 z-40 flex flex-col space-y-3 items-end no-print">
           {whatsAppUrl && (
             <a
               href={whatsAppUrl}

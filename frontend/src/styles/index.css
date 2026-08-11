@@ -95,17 +95,62 @@
 
 /* ENTERPRISE PAGE & ACCESSIBILITY PRINT UTILITIES */
 @media print {
+  @page {
+    margin: 1.5cm 1cm;
+    size: auto;
+  }
+
   body {
     background: white !important;
-    color: black !important;
+    color: #0f172a !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
   }
-  .no-print, header, footer, button, .fixed {
+
+  /* Hide interactive screen widgets and floating CTAs */
+  .no-print, .fixed {
     display: none !important;
   }
+
+  /* Keep header and footer visible in normal static document flow */
+  header {
+    display: block !important;
+    position: static !important;
+    width: 100% !important;
+    background: #0B1528 !important;
+    color: white !important;
+    box-shadow: none !important;
+    border-bottom: 2px solid #0B1528 !important;
+    page-break-inside: avoid;
+    break-inside: avoid;
+  }
+
+  footer {
+    display: block !important;
+    position: static !important;
+    width: 100% !important;
+    background: #0A1424 !important;
+    color: #94a3b8 !important;
+    page-break-inside: avoid;
+    break-inside: avoid;
+  }
+
+  main {
+    display: block !important;
+    position: static !important;
+  }
+
+  /* Ensure all content cards and images print with 100% visibility */
   * {
     opacity: 1 !important;
     transform: none !important;
     animation: none !important;
     transition: none !important;
+  }
+
+  /* Prevent awkward page splits inside key cards */
+  .grid > div, section, article {
+    page-break-inside: avoid;
+    break-inside: avoid;
   }
 }

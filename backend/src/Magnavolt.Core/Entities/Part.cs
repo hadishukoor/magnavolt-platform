@@ -13,6 +13,7 @@ public class Part
     public int MinimumStockQuantity { get; set; } = 5;
     public decimal DefaultSellingPrice { get; set; } = 0.00m;
     public PartStockStatus StockStatus { get; set; } = PartStockStatus.InStock;
+    public string? ImageUrl { get; set; }
     public bool IsActive { get; set; } = true;
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;

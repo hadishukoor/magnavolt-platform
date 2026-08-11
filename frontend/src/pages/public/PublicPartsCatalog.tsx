@@ -67,7 +67,7 @@ export const PublicPartsCatalog: React.FC = () => {
             Commercial Spare Parts Catalog
           </h1>
           <p className="text-sm sm:text-base text-slate-300 max-w-3xl leading-relaxed font-normal">
-            Browse replacement spare parts for commercial laundry equipment, flatwork ironers, and industrial machinery across the UAE. Submit your order directly to the MAGNAVOLT ERP system for technical review and dispatch.
+            Browse replacement spare parts for commercial laundry equipment, flatwork ironers, and industrial machinery across the UAE. Submit your request for the components you need for technical review and dispatch.
           </p>
         </div>
       </section>
@@ -80,7 +80,7 @@ export const PublicPartsCatalog: React.FC = () => {
             <h2 className="text-xl font-extrabold uppercase text-slate-900 font-display tracking-tight">
               Featured Spare Parts
             </h2>
-            <span className="text-xs font-mono text-slate-500 font-bold ml-2">ESSENTIAL OEM COMPONENTS</span>
+            <span className="text-xs font-mono text-slate-500 font-bold ml-2">ESSENTIAL SPARE PARTS</span>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">

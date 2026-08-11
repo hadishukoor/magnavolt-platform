@@ -7,5 +7,6 @@ public record UpdatePartDto(
     int StockQuantity,
     int MinimumStockQuantity = 5,
     decimal DefaultSellingPriceAed = 0.00m,
+    string? ImageUrl = null,
     bool IsActive = true
 );

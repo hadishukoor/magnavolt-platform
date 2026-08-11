@@ -59,6 +59,7 @@ public class PartService : IPartService
             MinimumStockQuantity = request.MinimumStockQuantity > 0 ? request.MinimumStockQuantity : 5,
             DefaultSellingPrice = request.DefaultSellingPriceAed,
             StockStatus = stockStatus,
+            ImageUrl = request.ImageUrl?.Trim(),
             IsActive = request.IsActive,
             CreatedAt = DateTime.UtcNow,
             UpdatedAt = DateTime.UtcNow
@@ -100,6 +101,7 @@ public class PartService : IPartService
         part.MinimumStockQuantity = request.MinimumStockQuantity > 0 ? request.MinimumStockQuantity : part.MinimumStockQuantity;
         part.DefaultSellingPrice = request.DefaultSellingPriceAed;
         part.StockStatus = DeriveStockStatus(request.StockQuantity);
+        part.ImageUrl = request.ImageUrl?.Trim();
         part.IsActive = request.IsActive;
         part.UpdatedAt = DateTime.UtcNow;
 
@@ -209,6 +211,7 @@ public class PartService : IPartService
             p.MinimumStockQuantity,
             p.DefaultSellingPrice,
             p.StockStatus,
+            p.ImageUrl,
             p.IsActive,
             p.CreatedAt,
             p.UpdatedAt

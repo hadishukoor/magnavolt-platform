@@ -51,6 +51,7 @@ export function PartsList() {
     stockQuantity: 10,
     minimumStockQuantity: 5,
     defaultSellingPriceAed: 150,
+    imageUrl: '',
     isActive: true,
   });
 
@@ -61,6 +62,7 @@ export function PartsList() {
     description: '',
     minimumStockQuantity: 5,
     defaultSellingPriceAed: 150,
+    imageUrl: '',
     isActive: true,
   });
 
@@ -108,6 +110,7 @@ export function PartsList() {
       stockQuantity: Number(createForm.stockQuantity),
       minimumStockQuantity: Number(createForm.minimumStockQuantity),
       defaultSellingPriceAed: Number(createForm.defaultSellingPriceAed),
+      imageUrl: createForm.imageUrl.trim() || undefined,
       isActive: createForm.isActive,
     });
     setIsCreateOpen(false);
@@ -119,6 +122,7 @@ export function PartsList() {
       stockQuantity: 10,
       minimumStockQuantity: 5,
       defaultSellingPriceAed: 150,
+      imageUrl: '',
       isActive: true,
     });
   };
@@ -132,6 +136,7 @@ export function PartsList() {
       description: p.description || '',
       minimumStockQuantity: p.minimumStockQuantity,
       defaultSellingPriceAed: p.defaultSellingPriceAed,
+      imageUrl: p.imageUrl || '',
       isActive: p.isActive,
     });
   };
@@ -148,6 +153,7 @@ export function PartsList() {
         description: editForm.description || undefined,
         minimumStockQuantity: Number(editForm.minimumStockQuantity),
         defaultSellingPriceAed: Number(editForm.defaultSellingPriceAed),
+        imageUrl: editForm.imageUrl.trim() || undefined,
         isActive: editForm.isActive,
       },
     });
@@ -401,6 +407,57 @@ export function PartsList() {
             />
           </div>
 
+          {/* Product Image Upload / URL & Live Preview */}
+          <div className="space-y-2 pt-2 border-t border-slate-100">
+            <label className="block text-xs font-extrabold uppercase text-slate-700 font-mono">PRODUCT IMAGE MANAGEMENT</label>
+            <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
+              <div className="sm:col-span-3 w-full aspect-square bg-[#0B1528] rounded border border-slate-200 overflow-hidden flex items-center justify-center p-2">
+                <img
+                  src={createForm.imageUrl || '/images/website/parts/generic-technical-part.svg'}
+                  alt="Product Preview"
+                  className="w-full h-full object-contain"
+                />
+              </div>
+              <div className="sm:col-span-9 space-y-2">
+                <Input
+                  type="text"
+                  placeholder="Image URL / Path (e.g. /images/website/parts/valve.png)"
+                  value={createForm.imageUrl}
+                  onChange={(e) => setCreateForm({ ...createForm, imageUrl: e.target.value })}
+                  className="h-9 text-xs font-mono"
+                />
+                <div className="flex gap-2">
+                  <Input
+                    type="file"
+                    accept="image/*"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (file) {
+                        const reader = new FileReader();
+                        reader.onloadend = () => {
+                          setCreateForm({ ...createForm, imageUrl: reader.result as string });
+                        };
+                        reader.readAsDataURL(file);
+                      }
+                    }}
+                    className="h-8 text-[11px] text-slate-500 cursor-pointer"
+                  />
+                  {createForm.imageUrl && (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setCreateForm({ ...createForm, imageUrl: '' })}
+                      className="h-8 text-[11px] text-rose-600 hover:bg-rose-50"
+                    >
+                      Clear
+                    </Button>
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
+
           <div className="flex justify-end space-x-2 pt-2">
             <Button type="button" variant="outline" size="sm" onClick={() => setIsCreateOpen(false)}>
               Cancel
@@ -481,6 +538,57 @@ export function PartsList() {
               onChange={(e) => setEditForm({ ...editForm, description: e.target.value })}
               className="h-9 text-xs"
             />
+          </div>
+
+          {/* Product Image Upload / URL & Live Preview */}
+          <div className="space-y-2 pt-2 border-t border-slate-100">
+            <label className="block text-xs font-extrabold uppercase text-slate-700 font-mono">PRODUCT IMAGE MANAGEMENT</label>
+            <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
+              <div className="sm:col-span-3 w-full aspect-square bg-[#0B1528] rounded border border-slate-200 overflow-hidden flex items-center justify-center p-2">
+                <img
+                  src={editForm.imageUrl || '/images/website/parts/generic-technical-part.svg'}
+                  alt="Product Preview"
+                  className="w-full h-full object-contain"
+                />
+              </div>
+              <div className="sm:col-span-9 space-y-2">
+                <Input
+                  type="text"
+                  placeholder="Image URL / Path (e.g. /images/website/parts/valve.png)"
+                  value={editForm.imageUrl}
+                  onChange={(e) => setEditForm({ ...editForm, imageUrl: e.target.value })}
+                  className="h-9 text-xs font-mono"
+                />
+                <div className="flex gap-2">
+                  <Input
+                    type="file"
+                    accept="image/*"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (file) {
+                        const reader = new FileReader();
+                        reader.onloadend = () => {
+                          setEditForm({ ...editForm, imageUrl: reader.result as string });
+                        };
+                        reader.readAsDataURL(file);
+                      }
+                    }}
+                    className="h-8 text-[11px] text-slate-500 cursor-pointer"
+                  />
+                  {editForm.imageUrl && (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setEditForm({ ...editForm, imageUrl: '' })}
+                      className="h-8 text-[11px] text-rose-600 hover:bg-rose-50"
+                    >
+                      Clear
+                    </Button>
+                  )}
+                </div>
+              </div>
+            </div>
           </div>
 
           <div className="flex justify-end space-x-2 pt-2">

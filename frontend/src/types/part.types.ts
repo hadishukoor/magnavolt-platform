@@ -10,6 +10,7 @@ export interface PartDto {
   minimumStockQuantity: number;
   defaultSellingPriceAed: number;
   stockStatus: PartStockStatus;
+  imageUrl?: string;
   isActive: boolean;
   createdAt: string;
   updatedAt: string;
@@ -23,6 +24,7 @@ export interface CreatePartDto {
   stockQuantity: number;
   minimumStockQuantity: number;
   defaultSellingPriceAed: number;
+  imageUrl?: string;
   isActive: boolean;
 }
 
@@ -33,6 +35,7 @@ export interface UpdatePartDto {
   description?: string;
   minimumStockQuantity: number;
   defaultSellingPriceAed: number;
+  imageUrl?: string;
   isActive: boolean;
 }
 

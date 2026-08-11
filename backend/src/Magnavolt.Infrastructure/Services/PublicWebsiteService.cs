@@ -46,7 +46,7 @@ public class PublicWebsiteService : IPublicWebsiteService
             Description = p.Description,
             DefaultSellingPriceAed = p.DefaultSellingPrice,
             StockStatus = p.StockQuantity > 0 ? "InStock" : "OutOfStock",
-            ImageUrl = "/images/website/parts/generic-technical-part.svg",
+            ImageUrl = !string.IsNullOrWhiteSpace(p.ImageUrl) ? p.ImageUrl : "/images/website/parts/generic-technical-part.svg",
             IsFeatured = p.Id <= 4 || p.PartNumber.StartsWith("PRT-ELX") || p.PartNumber.StartsWith("PRT-GRB")
         }).ToList();
 
@@ -73,7 +73,7 @@ public class PublicWebsiteService : IPublicWebsiteService
             Description = part.Description,
             DefaultSellingPriceAed = part.DefaultSellingPrice,
             StockStatus = part.StockQuantity > 0 ? "InStock" : "OutOfStock",
-            ImageUrl = "/images/website/parts/generic-technical-part.svg",
+            ImageUrl = !string.IsNullOrWhiteSpace(part.ImageUrl) ? part.ImageUrl : "/images/website/parts/generic-technical-part.svg",
             IsFeatured = part.Id <= 4
         });
     }

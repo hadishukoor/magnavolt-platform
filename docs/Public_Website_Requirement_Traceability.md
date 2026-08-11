@@ -9,8 +9,9 @@
 
 | Requirement | Location | Status | Implementation Details |
 | :--- | :--- | :--- | :--- |
-| **Public Spare Parts Catalog** | `/parts` | Implemented | Master catalog grid with category filters, search input, visual 4:3 part image container (`generic-technical-part.svg` placeholder). |
-| **Spare Parts Ordering** | `/parts` (Order Modal) | Implemented | Direct customer order form (`POST /api/public/parts-orders`) creating real ERP order `PO-2026-XXXX`. |
+| **Public Spare Parts Catalog** | `/parts` | Implemented | Master catalog grid with category filters, search input, visual 4:3 part image container driven by ERP database `Part.ImageUrl` with fallback placeholder. |
+| **Spare Parts Product Image Admin** | `/admin/parts` | Implemented | Admin catalog management screen with dedicated Product Image section (upload, URL input, live preview, clear image, and save to ERP `Part` entity). |
+| **Spare Parts Ordering** | `/parts` (Order Modal) | Implemented | Direct customer order form (`POST /api/public/parts-orders`) creating real ERP order `SO-2026-XXXX` with historical price/item snapshot. |
 | **Spare Parts Order Management** | `/admin/parts-orders` | Implemented | ERP admin list, detail view, price snapshot, status lifecycle, payment recording, and admin WhatsApp deep-link. |
 | **Refurbished Machines Capability on Home** | `/` | Implemented | 4th Core Capability card (`REFURBISHED MACHINES — COMING SOON`) alongside Technical Services and Spare Parts, with image and CTA linking to `/refurbished-machines`. |
 | **Refurbished Machines Teaser** | `/services` | Implemented | Concise promotional teaser card with CTA `VISIT REFURBISHED PROGRAM →` linking to `/refurbished-machines`. |

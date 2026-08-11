@@ -12,6 +12,7 @@ public record PartDto(
     int MinimumStockQuantity,
     decimal DefaultSellingPriceAed,
     PartStockStatus StockStatus,
+    string? ImageUrl,
     bool IsActive,
     DateTime CreatedAt,
     DateTime UpdatedAt

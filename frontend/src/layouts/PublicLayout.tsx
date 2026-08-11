@@ -165,6 +165,35 @@ function PublicLayoutContent() {
         </PageTransition>
       </main>
 
+      {/* Static Print-Only Contact Section (Appears only during browser printing) */}
+      <div className="hidden print:block bg-[#0B1528] text-white p-6 border-y-2 border-[#E09C47] my-6">
+        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+          <div className="space-y-1">
+            <span className="text-[10px] font-mono font-bold text-[#E09C47] uppercase tracking-widest block">
+              DIRECT CONTACT & TECHNICAL DISPATCH //
+            </span>
+            <h3 className="text-sm font-extrabold uppercase font-display text-white">
+              MAGNAVOLT Technical Services L.L.C - S.P.C
+            </h3>
+            <p className="text-xs text-slate-300">
+              Commercial Laundry & Industrial Machinery Services — Dubai, UAE
+            </p>
+          </div>
+          <div className="text-xs font-mono space-y-1.5 text-slate-200 shrink-0 border-l border-slate-700 pl-4">
+            {displayPhone && (
+              <p className="font-bold">
+                <span className="text-[#E09C47]">CALL NOW:</span> {displayPhone}
+              </p>
+            )}
+            {whatsAppUrl && (
+              <p className="font-bold">
+                <span className="text-emerald-400">WHATSAPP:</span> {displayPhone}
+              </p>
+            )}
+          </div>
+        </div>
+      </div>
+
       {/* Corporate Footer */}
       <footer className="bg-[#0A1424] text-slate-400 py-14 border-t border-slate-800/80 relative">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 md:grid-cols-4 gap-10">

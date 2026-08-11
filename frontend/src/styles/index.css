@@ -107,9 +107,14 @@
     print-color-adjust: exact !important;
   }
 
-  /* Hide interactive screen widgets and floating CTAs */
+  /* Hide screen-only interactive widgets and floating CTAs */
   .no-print, .fixed {
     display: none !important;
+  }
+
+  /* Ensure print-only utility classes display */
+  .print\:block {
+    display: block !important;
   }
 
   /* Keep header and footer visible in normal static document flow */

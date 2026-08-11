@@ -299,6 +299,7 @@ public class ServiceRequestService : IServiceRequestService
     {
         var customerName = $"{customer.FirstName} {customer.LastName}";
         var companyName = customer.Company?.CompanyName;
+        var serviceLocation = !string.IsNullOrWhiteSpace(customer.Company?.City) ? customer.Company.City : (customer.Company?.Address ?? "Dubai, UAE");
         var equipmentSummary = equipment != null ? $"{equipment.Brand} {equipment.Model} ({equipment.SerialNumber})" : null;
 
         var attachments = sr.Attachments?.Select(a => new ServiceRequestAttachmentDto(
@@ -315,6 +316,7 @@ public class ServiceRequestService : IServiceRequestService
             sr.CustomerId,
             customerName,
             companyName,
+            serviceLocation,
             sr.EquipmentId,
             equipmentSummary,
             assignedStaff?.Id ?? sr.AssignedStaffMemberId,

@@ -8,6 +8,7 @@ public record ServiceRequestDto(
     long CustomerId,
     string CustomerName,
     string? CompanyName,
+    string? ServiceLocation,
     long? EquipmentId,
     string? EquipmentSummary,
     long? AssignedStaffMemberId,

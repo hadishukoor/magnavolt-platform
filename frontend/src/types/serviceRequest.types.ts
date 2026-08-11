@@ -25,6 +25,7 @@ export interface ServiceRequestDto {
   customerId: number;
   customerName: string;
   companyName?: string;
+  serviceLocation?: string;
   equipmentId?: number;
   equipmentSummary?: string;
   assignedStaffMemberId?: number;

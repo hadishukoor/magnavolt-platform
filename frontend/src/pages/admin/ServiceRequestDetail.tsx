@@ -27,10 +27,87 @@ import {
   Cog,
   CheckCircle2,
   Stethoscope,
-  Clock,
+  Phone,
+  MessageSquare,
   XCircle,
   CheckSquare,
+  Clock,
 } from 'lucide-react';
+import { ServiceRequestDto } from '../../types/serviceRequest.types';
+
+function buildTechnicianWhatsAppUrl(sr: ServiceRequestDto): string | null {
+  if (!sr.assignedStaffPhone) return null;
+
+  const phone = sr.assignedStaffPhone.replace(/[^\d]/g, '');
+  if (!phone) return null;
+
+  const lines: string[] = [];
+  lines.push('MAGNAVOLT SERVICE ASSIGNMENT');
+  lines.push('');
+  lines.push(`Service Request: ${sr.referenceCode}`);
+  lines.push('');
+  lines.push(`Dear ${sr.assignedStaffName || 'Technician'},`);
+  lines.push('');
+  lines.push('You have been assigned a service request.');
+  lines.push('');
+
+  const customerOrSite = sr.companyName ? `${sr.companyName} (${sr.customerName})` : sr.customerName;
+  if (customerOrSite) {
+    lines.push('Customer / Site:');
+    lines.push(customerOrSite);
+    lines.push('');
+  }
+
+  if (sr.serviceLocation) {
+    lines.push('Location:');
+    lines.push(sr.serviceLocation);
+    lines.push('');
+  }
+
+  if (sr.problemDescription) {
+    lines.push('Issue:');
+    lines.push(sr.problemDescription.trim());
+    lines.push('');
+  }
+
+  const priorityLabel = typeof sr.priority === 'number'
+    ? (['Low', 'Medium', 'High', 'Emergency'][sr.priority] || 'Routine')
+    : String(sr.priority);
+
+  lines.push('Priority:');
+  lines.push(priorityLabel);
+  lines.push('');
+
+  if (sr.preferredVisitDate) {
+    try {
+      const visitDateFormatted = new Date(sr.preferredVisitDate).toLocaleString('en-AE', {
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+      });
+      lines.push('Preferred Visit:');
+      lines.push(visitDateFormatted);
+      lines.push('');
+    } catch {
+      // Omit if invalid date
+    }
+  }
+
+  if (sr.equipmentSummary) {
+    lines.push('Equipment:');
+    lines.push(sr.equipmentSummary);
+    lines.push('');
+  }
+
+  lines.push('Please review the service request and proceed with the required inspection.');
+  lines.push('');
+  lines.push('MAGNAVOLT Technical Services L.L.C - S.P.C');
+
+  const text = encodeURIComponent(lines.join('\n'));
+  return `https://wa.me/${phone}?text=${text}`;
+}
 
 export function ServiceRequestDetail() {
   const { id } = useParams<{ id: string }>();
@@ -501,18 +578,55 @@ export function ServiceRequestDetail() {
                 <User className="h-4 w-4 text-magnavolt-accent" />
                 <span>Assigned Technician</span>
               </CardTitle>
-              <Button size="xs" variant="ghost" onClick={() => setIsAssignOpen(true)} className="text-xs text-amber-700">
+              <Button size="xs" variant="ghost" onClick={() => setIsAssignOpen(true)} className="text-xs font-bold text-amber-700 uppercase">
                 Change
               </Button>
             </CardHeader>
-            <CardContent className="p-4 space-y-2 text-xs">
+            <CardContent className="p-4 text-xs">
               {request.assignedStaffName ? (
-                <>
-                  <p className="font-bold text-slate-900 text-sm">{request.assignedStaffName}</p>
-                  {request.assignedStaffPhone && (
-                    <p className="text-slate-500 font-mono">📞 {request.assignedStaffPhone}</p>
-                  )}
-                </>
+                <div className="space-y-3">
+                  <div>
+                    <span className="text-slate-500 text-[10px] uppercase font-bold tracking-wider block">
+                      TECHNICIAN ASSIGNED
+                    </span>
+                    <p className="font-black text-slate-900 text-sm mt-0.5">{request.assignedStaffName}</p>
+                    {request.assignedStaffPhone ? (
+                      <p className="text-slate-600 font-mono text-xs mt-0.5">📞 {request.assignedStaffPhone}</p>
+                    ) : (
+                      <p className="text-amber-800 text-[11px] font-semibold mt-1.5 bg-amber-50 border border-amber-200 p-2 rounded-xs">
+                        Technician contact number unavailable.
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 pt-3 border-t border-slate-100">
+                    {request.assignedStaffPhone ? (
+                      <>
+                        <a
+                          href={`tel:${request.assignedStaffPhone.replace(/[^\d+]/g, '')}`}
+                          className="flex-1 inline-flex items-center justify-center px-3 py-2 bg-slate-900 hover:bg-slate-800 text-white font-extrabold text-[11px] uppercase tracking-wider rounded-xs transition-colors"
+                        >
+                          <Phone className="w-3.5 h-3.5 mr-1.5 text-emerald-400" />
+                          CALL TECHNICIAN
+                        </a>
+
+                        <a
+                          href={buildTechnicianWhatsAppUrl(request) || '#'}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="flex-1 inline-flex items-center justify-center px-3 py-2 bg-[#25D366] hover:bg-emerald-600 text-slate-950 font-black text-[11px] uppercase tracking-wider rounded-xs transition-colors"
+                        >
+                          <MessageSquare className="w-3.5 h-3.5 mr-1.5 text-slate-950" />
+                          SEND WORK DETAILS
+                        </a>
+                      </>
+                    ) : (
+                      <div className="w-full text-center p-2 bg-slate-100 border border-slate-200 rounded-xs text-slate-400 text-xs font-semibold">
+                        Communication actions disabled
+                      </div>
+                    )}
+                  </div>
+                </div>
               ) : (
                 <div className="text-center py-4 space-y-2">
                   <p className="text-slate-400 italic">No technician member assigned yet.</p>
@@ -520,9 +634,9 @@ export function ServiceRequestDetail() {
                     size="sm"
                     variant="outline"
                     onClick={() => setIsAssignOpen(true)}
-                    className="w-full text-xs"
+                    className="w-full text-xs font-bold uppercase"
                   >
-                    Assign Staff Member
+                    Assign Technician Member
                   </Button>
                 </div>
               )}

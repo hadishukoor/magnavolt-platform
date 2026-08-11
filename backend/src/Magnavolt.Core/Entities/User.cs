@@ -14,4 +14,6 @@ public class User
     // Navigation Properties
     public ICollection<EquipmentServiceHistory> ServiceHistoriesPerformed { get; set; } = new List<EquipmentServiceHistory>();
     public ICollection<AuditLog> AuditLogs { get; set; } = new List<AuditLog>();
+    public ICollection<Notification> Notifications { get; set; } = new List<Notification>();
+    public ICollection<PushSubscriptionEntity> PushSubscriptions { get; set; } = new List<PushSubscriptionEntity>();
 }

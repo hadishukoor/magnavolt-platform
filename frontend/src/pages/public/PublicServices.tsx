@@ -198,7 +198,7 @@ export const PublicServices: React.FC = () => {
               <span className="text-xl font-extrabold text-[#E09C47] font-mono block">02 //</span>
               <h3 className="text-sm font-extrabold uppercase font-display text-white">Parts Identification</h3>
               <p className="text-xs text-slate-400 leading-relaxed">
-                OEM component verification and immediate allocation through MAGNAVOLT ERP.
+                OEM component verification and immediate allocation through MAGNAVOLT Technical Services.
               </p>
             </div>
 

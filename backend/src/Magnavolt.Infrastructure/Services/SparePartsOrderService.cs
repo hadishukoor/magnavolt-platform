@@ -12,10 +12,14 @@ namespace Magnavolt.Infrastructure.Services;
 public class SparePartsOrderService : ISparePartsOrderService
 {
     private readonly MagnavoltDbContext _dbContext;
+    private readonly INotificationService _notificationService;
 
-    public SparePartsOrderService(MagnavoltDbContext dbContext)
+    public SparePartsOrderService(
+        MagnavoltDbContext dbContext,
+        INotificationService notificationService)
     {
         _dbContext = dbContext;
+        _notificationService = notificationService;
     }
 
     public async Task<Result<PublicPartsOrderResultDto>> CreatePublicSparePartsOrderAsync(
@@ -136,6 +140,24 @@ public class SparePartsOrderService : ISparePartsOrderService
         });
 
         await _dbContext.SaveChangesAsync(cancellationToken);
+
+        // Emit Persistent Admin Notification (Non-blocking transaction isolation)
+        try
+        {
+            var siteName = company != null ? company.CompanyName : order.CustomerName;
+            var notifMsg = $"{referenceCode} — {siteName}";
+            await _notificationService.CreateNotificationForAdminsAsync(
+                "NewSparePartsOrder",
+                "NEW SPARE PARTS ORDER",
+                notifMsg,
+                "SparePartsOrder",
+                order.Id,
+                cancellationToken);
+        }
+        catch
+        {
+            // Business transaction isolation: notification failure must never rollback SparePartsOrder creation
+        }
 
         var resultDto = new PublicPartsOrderResultDto
         {

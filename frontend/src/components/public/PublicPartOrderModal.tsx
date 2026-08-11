@@ -125,7 +125,7 @@ export const PublicPartOrderModal: React.FC<Props> = ({ part, onClose }) => {
                   ORDER RECEIVED
                 </h2>
                 <p className="text-xs text-slate-600 max-w-md mx-auto leading-relaxed">
-                  Thank you. Your spare parts request has been recorded into the MAGNAVOLT ERP system.
+                  Thank you. Your spare parts request has been received successfully.
                 </p>
               </div>
 
@@ -436,7 +436,7 @@ export const PublicPartOrderModal: React.FC<Props> = ({ part, onClose }) => {
                       SUBMITTING ORDER...
                     </span>
                   ) : (
-                    'SUBMIT ORDER TO ERP'
+                    'SUBMIT ORDER'
                   )}
                 </button>
               </div>

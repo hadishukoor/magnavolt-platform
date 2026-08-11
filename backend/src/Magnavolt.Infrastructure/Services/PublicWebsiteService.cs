@@ -11,10 +11,14 @@ namespace Magnavolt.Infrastructure.Services;
 public class PublicWebsiteService : IPublicWebsiteService
 {
     private readonly MagnavoltDbContext _dbContext;
+    private readonly INotificationService _notificationService;
 
-    public PublicWebsiteService(MagnavoltDbContext dbContext)
+    public PublicWebsiteService(
+        MagnavoltDbContext dbContext,
+        INotificationService notificationService)
     {
         _dbContext = dbContext;
+        _notificationService = notificationService;
     }
 
     public async Task<Result<IReadOnlyList<PartPublicDto>>> GetPublicPartsCatalogAsync(string? category, string? searchTerm, CancellationToken cancellationToken = default)
@@ -268,6 +272,24 @@ public class PublicWebsiteService : IPublicWebsiteService
         _dbContext.AuditLogs.Add(auditLog);
 
         await _dbContext.SaveChangesAsync(cancellationToken);
+
+        // 7. Emit Persistent Admin Notification (Non-blocking transaction isolation)
+        try
+        {
+            var siteName = company != null ? company.CompanyName : $"{customer.FirstName} {customer.LastName}";
+            var notifMsg = $"{referenceCode} — {siteName}";
+            await _notificationService.CreateNotificationForAdminsAsync(
+                "NewServiceRequest",
+                "NEW SERVICE REQUEST",
+                notifMsg,
+                "ServiceRequest",
+                serviceRequest.Id,
+                cancellationToken);
+        }
+        catch
+        {
+            // Business transaction isolation: notification failure must never rollback ServiceRequest creation
+        }
 
         return Result.Success(new PublicInquiryResultDto
         {

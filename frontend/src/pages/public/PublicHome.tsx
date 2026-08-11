@@ -249,7 +249,7 @@ export const PublicHome: React.FC = () => {
             <div className="space-y-1.5 border-l-2 border-[#E09C47] pl-4">
               <span className="text-[10px] font-mono text-slate-400 font-bold uppercase tracking-wider block">PARTS INVENTORY</span>
               <h4 className="text-xs font-extrabold text-white uppercase font-display tracking-tight">GENUINE OEM SPARE PARTS</h4>
-              <p className="text-[11px] text-slate-400">Direct ERP Order Processing</p>
+              <p className="text-[11px] text-slate-400">Direct Technical Order Processing</p>
             </div>
 
             <div className="space-y-1.5 border-l-2 border-[#E09C47] pl-4">

@@ -19,6 +19,7 @@ builder.Services.AddCors(options =>
     });
 });
 builder.Services.AddControllers();
+builder.Services.AddSignalR();
 
 var app = builder.Build();
 
@@ -38,6 +39,7 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
+app.MapHub<Magnavolt.Api.Hubs.NotificationHub>("/hubs/notifications");
 app.MapGet("/", () => "MAGNAVOLT API Host Running");
 
 app.Run();

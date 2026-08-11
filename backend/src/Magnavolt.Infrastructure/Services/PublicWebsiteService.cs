@@ -162,7 +162,14 @@ public class PublicWebsiteService : IPublicWebsiteService
 
         var referenceCode = $"SR-{currentYear}-{(countThisYear + 1):D4}";
 
-        // 4. Create Service Request
+        // 4. Determine Priority from Urgency (1 = Routine/Normal, 2 = High, 3 = Emergency)
+        var priority = request.Urgency switch
+        {
+            3 => ServicePriority.Emergency,
+            2 => ServicePriority.High,
+            _ => ServicePriority.Normal
+        };
+
         var problem = !string.IsNullOrWhiteSpace(request.EquipmentType)
             ? $"[{request.EquipmentType}] {request.ProblemDescription.Trim()}"
             : request.ProblemDescription.Trim();
@@ -171,7 +178,7 @@ public class PublicWebsiteService : IPublicWebsiteService
         {
             ReferenceCode = referenceCode,
             CustomerId = customer.Id,
-            Priority = ServicePriority.Normal,
+            Priority = priority,
             Status = ServiceRequestStatus.PendingReview,
             PreferredVisitDate = request.PreferredVisitDate,
             ProblemDescription = problem,
@@ -180,13 +187,81 @@ public class PublicWebsiteService : IPublicWebsiteService
         };
 
         _dbContext.ServiceRequests.Add(serviceRequest);
+        await _dbContext.SaveChangesAsync(cancellationToken);
 
-        // 5. Add Audit Log
+        // 5. Process Optional Attachments with Security Validation
+        if (request.Attachments != null && request.Attachments.Count > 0)
+        {
+            var allowedExtensions = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { ".jpg", ".jpeg", ".png", ".pdf" };
+            var uploadsFolder = Path.Combine(Directory.GetCurrentDirectory(), "App_Data", "Uploads", "ServiceRequests");
+            if (!Directory.Exists(uploadsFolder))
+            {
+                Directory.CreateDirectory(uploadsFolder);
+            }
+
+            var attachmentCount = 0;
+            foreach (var file in request.Attachments)
+            {
+                if (attachmentCount >= 3) break; // Max 3 files limit
+                if (file.Length == 0 || file.Length > 10 * 1024 * 1024) continue; // Max 10 MB limit
+
+                var ext = Path.GetExtension(file.FileName).ToLowerInvariant();
+                if (!allowedExtensions.Contains(ext)) continue; // Extension whitelist
+
+                // Magic Byte Header Validation
+                using var stream = file.OpenReadStream();
+                var headerBytes = new byte[8];
+                var bytesRead = await stream.ReadAsync(headerBytes, 0, headerBytes.Length, cancellationToken);
+                stream.Position = 0;
+
+                bool isValidMagicBytes = false;
+                if (ext == ".jpg" || ext == ".jpeg")
+                {
+                    isValidMagicBytes = bytesRead >= 3 && headerBytes[0] == 0xFF && headerBytes[1] == 0xD8 && headerBytes[2] == 0xFF;
+                }
+                else if (ext == ".png")
+                {
+                    isValidMagicBytes = bytesRead >= 4 && headerBytes[0] == 0x89 && headerBytes[1] == 0x50 && headerBytes[2] == 0x4E && headerBytes[3] == 0x47;
+                }
+                else if (ext == ".pdf")
+                {
+                    isValidMagicBytes = bytesRead >= 4 && headerBytes[0] == 0x25 && headerBytes[1] == 0x50 && headerBytes[2] == 0x44 && headerBytes[3] == 0x46; // %PDF
+                }
+
+                if (!isValidMagicBytes) continue;
+
+                // Server GUID Stored Filename
+                var storageKey = $"{Guid.NewGuid()}{ext}";
+                var physicalPath = Path.Combine(uploadsFolder, storageKey);
+
+                using (var fileStream = new FileStream(physicalPath, FileMode.Create, FileAccess.Write))
+                {
+                    await stream.CopyToAsync(fileStream, cancellationToken);
+                }
+
+                var attachment = new ServiceRequestAttachment
+                {
+                    ServiceRequestId = serviceRequest.Id,
+                    StorageKey = storageKey,
+                    OriginalFileName = Path.GetFileName(file.FileName),
+                    ContentType = file.ContentType,
+                    FileSize = file.Length,
+                    CreatedAt = DateTime.UtcNow
+                };
+
+                _dbContext.ServiceRequestAttachments.Add(attachment);
+                attachmentCount++;
+            }
+
+            await _dbContext.SaveChangesAsync(cancellationToken);
+        }
+
+        // 6. Add Audit Log
         var auditLog = new AuditLog
         {
             EntityName = "ServiceRequest",
-            EntityId = 0,
-            Action = $"Public inquiry submitted by {customer.FirstName} {customer.LastName} ({referenceCode}).",
+            EntityId = serviceRequest.Id,
+            Action = $"Public inquiry submitted by {customer.FirstName} {customer.LastName} ({referenceCode}) with Priority '{priority}'.",
             PerformedByUserId = 1,
             CreatedAt = DateTime.UtcNow
         };

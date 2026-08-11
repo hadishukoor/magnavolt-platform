@@ -75,4 +75,30 @@ public class ServiceRequestsController : ControllerBase
 
         return Ok(result.Value);
     }
+
+    [HttpGet("{id:long}/attachments/{attachmentId:long}")]
+    public async Task<IActionResult> GetAttachment(long id, long attachmentId, [FromServices] Magnavolt.Infrastructure.Data.MagnavoltDbContext dbContext, CancellationToken cancellationToken)
+    {
+        var attachment = await Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.FirstOrDefaultAsync(
+            dbContext.ServiceRequestAttachments, 
+            a => a.Id == attachmentId && a.ServiceRequestId == id, 
+            cancellationToken);
+
+        if (attachment is null)
+        {
+            return NotFound(new { message = "Attachment not found." });
+        }
+
+        var uploadsFolder = System.IO.Path.Combine(System.IO.Directory.GetCurrentDirectory(), "App_Data", "Uploads", "ServiceRequests");
+        var physicalPath = System.IO.Path.Combine(uploadsFolder, attachment.StorageKey);
+
+        if (!System.IO.File.Exists(physicalPath))
+        {
+            return NotFound(new { message = "Physical attachment file is missing." });
+        }
+
+        var fileBytes = await System.IO.File.ReadAllBytesAsync(physicalPath, cancellationToken);
+        var contentType = !string.IsNullOrWhiteSpace(attachment.ContentType) ? attachment.ContentType : "application/octet-stream";
+        return File(fileBytes, contentType, attachment.OriginalFileName);
+    }
 }

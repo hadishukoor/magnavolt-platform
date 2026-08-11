@@ -9,6 +9,8 @@
 
 | Requirement | Location | Status | Implementation Details |
 | :--- | :--- | :--- | :--- |
+| **Public Service Request Intake** | `/request-service` | Implemented | Direct customer intake form (`POST /api/public/inquiry`) creating real ERP `ServiceRequest` (`SR-2026-XXXX`) with mapped `ServicePriority` (`Routine`, `High`, `Emergency`). |
+| **Secure Optional Attachments** | `/request-service` | Implemented | Upload pipeline accepting max 3 files (10MB limit, JPG/PNG/PDF) with magic byte validation, GUID filename generation, storage outside webroot (`App_Data/Uploads`), and authorized admin retrieval. |
 | **Public Spare Parts Catalog** | `/parts` | Implemented | Master catalog grid with category filters, search input, visual 4:3 part image container driven by ERP database `Part.ImageUrl` with fallback placeholder. |
 | **Spare Parts Product Image Admin** | `/admin/parts` | Implemented | Admin catalog management screen with dedicated Product Image section (upload, URL input, live preview, clear image, and save to ERP `Part` entity). |
 | **Spare Parts Ordering** | `/parts` (Order Modal) | Implemented | Direct customer order form (`POST /api/public/parts-orders`) creating real ERP order `SO-2026-XXXX` with historical price/item snapshot. |

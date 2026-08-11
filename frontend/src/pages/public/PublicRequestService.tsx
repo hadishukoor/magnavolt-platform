@@ -21,9 +21,42 @@ export const PublicRequestService: React.FC = () => {
   const [preferredVisitDate, setPreferredVisitDate] = useState('');
   const [urgencyLevel, setUrgencyLevel] = useState<'Routine' | 'Priority' | 'Emergency'>('Routine');
 
+  const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<PublicInquiryResult | null>(null);
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (!e.target.files) return;
+    const files = Array.from(e.target.files);
+
+    const allowed = ['image/jpeg', 'image/jpg', 'image/png', 'application/pdf'];
+    const validFiles: File[] = [];
+
+    for (const f of files) {
+      if (selectedFiles.length + validFiles.length >= 3) {
+        setError('Maximum 3 attachments allowed per service request.');
+        break;
+      }
+      if (f.size > 10 * 1024 * 1024) {
+        setError(`File '${f.name}' exceeds the 10 MB size limit.`);
+        continue;
+      }
+      if (!allowed.includes(f.type) && !f.name.match(/\.(jpg|jpeg|png|pdf)$/i)) {
+        setError(`File '${f.name}' is not an allowed type. Only JPG, PNG, and PDF files are accepted.`);
+        continue;
+      }
+      validFiles.push(f);
+    }
+
+    if (validFiles.length > 0) {
+      setSelectedFiles((prev) => [...prev, ...validFiles].slice(0, 3));
+    }
+  };
+
+  const removeFile = (index: number) => {
+    setSelectedFiles((prev) => prev.filter((_, i) => i !== index));
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -62,6 +95,8 @@ export const PublicRequestService: React.FC = () => {
 
     const combinedProblemDescription = `${serviceTypeText}${locationText}${brandModelText}[Urgency: ${urgencyLevel}] ${faultDescription.trim()}`;
 
+    const urgencyNum = urgencyLevel === 'Emergency' ? 3 : urgencyLevel === 'Priority' ? 2 : 1;
+
     try {
       const response = await publicService.submitInquiry({
         firstName,
@@ -72,6 +107,8 @@ export const PublicRequestService: React.FC = () => {
         equipmentType: equipmentType.trim() || undefined,
         problemDescription: combinedProblemDescription,
         preferredVisitDate: preferredVisitDate ? preferredVisitDate : undefined,
+        urgency: urgencyNum,
+        attachments: selectedFiles.length > 0 ? selectedFiles : undefined,
       });
 
       setResult(response);
@@ -436,15 +473,43 @@ export const PublicRequestService: React.FC = () => {
                   04. Supporting Information
                 </h3>
 
-                <div className="space-y-1.5">
+                <div className="space-y-2">
                   <label className="block text-xs font-extrabold uppercase text-slate-700">
-                    PHOTOS OR DOCUMENTS <span className="text-slate-400 font-normal">(OPTIONAL)</span>
+                    PHOTOS OR DOCUMENTS <span className="text-slate-400 font-normal">(OPTIONAL — MAX 3 FILES, 10MB EACH)</span>
                   </label>
-                  <div className="border border-dashed border-slate-300 rounded-xs p-5 text-center bg-slate-50 hover:bg-slate-100 transition-colors">
+                  
+                  <label className="border border-dashed border-slate-300 rounded-xs p-5 text-center bg-slate-50 hover:bg-slate-100 transition-colors block cursor-pointer">
+                    <input
+                      type="file"
+                      multiple
+                      accept=".jpg,.jpeg,.png,.pdf"
+                      onChange={handleFileChange}
+                      className="hidden"
+                    />
                     <Upload className="w-5 h-5 text-slate-400 mx-auto mb-1" />
-                    <p className="text-xs font-bold text-slate-800">Upload Photos or Documents</p>
-                    <p className="text-[11px] text-slate-500">Upload equipment photos, fault images, or relevant documents if available.</p>
-                  </div>
+                    <p className="text-xs font-bold text-slate-800">Click to Select Photos or Documents</p>
+                    <p className="text-[11px] text-slate-500">Supports JPG, PNG, and PDF documents (Max 10 MB per file)</p>
+                  </label>
+
+                  {selectedFiles.length > 0 && (
+                    <div className="space-y-1.5 pt-1">
+                      <span className="text-[10px] font-mono font-bold text-slate-500 uppercase block">Selected Attachments ({selectedFiles.length}/3):</span>
+                      <div className="space-y-1">
+                        {selectedFiles.map((file, idx) => (
+                          <div key={idx} className="flex items-center justify-between p-2 bg-slate-100 rounded-xs text-xs font-mono text-slate-800">
+                            <span className="truncate max-w-xs">{file.name} ({(file.size / (1024 * 1024)).toFixed(2)} MB)</span>
+                            <button
+                              type="button"
+                              onClick={() => removeFile(idx)}
+                              className="text-rose-600 font-bold hover:underline ml-2"
+                            >
+                              Remove
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                 </div>
               </div>
 

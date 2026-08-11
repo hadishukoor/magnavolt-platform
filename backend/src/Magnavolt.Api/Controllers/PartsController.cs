@@ -88,4 +88,43 @@ public class PartsController : ControllerBase
 
         return NoContent();
     }
+
+    [HttpPost("upload-image")]
+    [Authorize]
+    public async Task<IActionResult> UploadProductImage(Microsoft.AspNetCore.Http.IFormFile image, CancellationToken cancellationToken)
+    {
+        if (image == null || image.Length == 0)
+        {
+            return BadRequest(new { message = "No image file provided." });
+        }
+
+        if (image.Length > 5 * 1024 * 1024)
+        {
+            return BadRequest(new { message = "Image size exceeds 5MB limit." });
+        }
+
+        var ext = System.IO.Path.GetExtension(image.FileName).ToLowerInvariant();
+        var allowed = new System.Collections.Generic.HashSet<string>(System.StringComparer.OrdinalIgnoreCase) { ".jpg", ".jpeg", ".png", ".webp" };
+        if (!allowed.Contains(ext))
+        {
+            return BadRequest(new { message = "Only JPG, PNG, and WebP images are allowed." });
+        }
+
+        var webRoot = System.IO.Path.Combine(System.IO.Directory.GetCurrentDirectory(), "wwwroot", "images", "parts");
+        if (!System.IO.Directory.Exists(webRoot))
+        {
+            System.IO.Directory.CreateDirectory(webRoot);
+        }
+
+        var filename = $"{System.Guid.NewGuid()}{ext}";
+        var physicalPath = System.IO.Path.Combine(webRoot, filename);
+
+        using (var stream = new System.IO.FileStream(physicalPath, System.IO.FileMode.Create))
+        {
+            await image.CopyToAsync(stream, cancellationToken);
+        }
+
+        var relativePath = $"/images/parts/{filename}";
+        return Ok(new { imageUrl = relativePath });
+    }
 }

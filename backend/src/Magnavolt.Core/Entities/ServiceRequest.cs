@@ -23,4 +23,5 @@ public class ServiceRequest
     public StaffMember? AssignedStaffMember { get; set; }
     public ICollection<Quotation> Quotations { get; set; } = new List<Quotation>();
     public ICollection<EquipmentServiceHistory> ServiceHistories { get; set; } = new List<EquipmentServiceHistory>();
+    public ICollection<ServiceRequestAttachment> Attachments { get; set; } = new List<ServiceRequestAttachment>();
 }

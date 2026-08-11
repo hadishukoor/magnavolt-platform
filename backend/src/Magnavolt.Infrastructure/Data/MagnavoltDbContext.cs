@@ -26,6 +26,7 @@ public class MagnavoltDbContext : DbContext
     public DbSet<SparePartsOrder> SparePartsOrders => Set<SparePartsOrder>();
     public DbSet<SparePartsOrderItem> SparePartsOrderItems => Set<SparePartsOrderItem>();
     public DbSet<SparePartsOrderPayment> SparePartsOrderPayments => Set<SparePartsOrderPayment>();
+    public DbSet<ServiceRequestAttachment> ServiceRequestAttachments => Set<ServiceRequestAttachment>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

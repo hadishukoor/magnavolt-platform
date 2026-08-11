@@ -31,4 +31,9 @@ public class CreatePublicInquiryDto
     public string ProblemDescription { get; set; } = string.Empty;
 
     public DateTime? PreferredVisitDate { get; set; }
+
+    [Range(1, 3, ErrorMessage = "Urgency must be 1 (Routine), 2 (Priority), or 3 (Emergency).")]
+    public int Urgency { get; set; } = 1;
+
+    public Microsoft.AspNetCore.Http.IFormFileCollection? Attachments { get; set; }
 }

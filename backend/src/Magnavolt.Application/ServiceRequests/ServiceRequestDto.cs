@@ -19,5 +19,6 @@ public record ServiceRequestDto(
     string ProblemDescription,
     DateTime? ClosedAt,
     DateTime CreatedAt,
-    DateTime UpdatedAt
+    DateTime UpdatedAt,
+    IReadOnlyList<ServiceRequestAttachmentDto>? Attachments = null
 );

@@ -11,6 +11,14 @@ export type ServiceRequestStatus =
   | 'Cancelled'
   | number;
 
+export interface ServiceRequestAttachmentDto {
+  id: number;
+  originalFileName: string;
+  contentType: string;
+  fileSize: number;
+  createdAt: string;
+}
+
 export interface ServiceRequestDto {
   id: number;
   referenceCode: string;
@@ -29,6 +37,7 @@ export interface ServiceRequestDto {
   closedAt?: string;
   createdAt: string;
   updatedAt: string;
+  attachments?: ServiceRequestAttachmentDto[];
 }
 
 export interface CreateServiceRequestDto {

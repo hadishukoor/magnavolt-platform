@@ -18,7 +18,7 @@ public class PublicInquiryController : ControllerBase
     }
 
     [HttpPost]
-    public async Task<IActionResult> SubmitInquiry([FromBody] CreatePublicInquiryDto request, CancellationToken cancellationToken)
+    public async Task<IActionResult> SubmitInquiry([FromForm] CreatePublicInquiryDto request, CancellationToken cancellationToken)
     {
         var result = await _publicWebsiteService.SubmitPublicInquiryAsync(request, cancellationToken);
         if (result.IsFailure)

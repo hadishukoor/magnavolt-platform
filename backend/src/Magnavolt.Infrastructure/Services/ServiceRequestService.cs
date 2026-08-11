@@ -79,6 +79,7 @@ public class ServiceRequestService : IServiceRequestService
                 .ThenInclude(c => c.Company)
             .Include(s => s.Equipment)
             .Include(s => s.AssignedStaffMember)
+            .Include(s => s.Attachments)
             .FirstOrDefaultAsync(s => s.Id == id, cancellationToken);
 
         if (sr is null)
@@ -97,10 +98,11 @@ public class ServiceRequestService : IServiceRequestService
                 .ThenInclude(c => c.Company)
             .Include(s => s.Equipment)
             .Include(s => s.AssignedStaffMember)
+            .Include(s => s.Attachments)
             .OrderByDescending(s => s.CreatedAt)
             .ToListAsync(cancellationToken);
 
-        var dtos = requests.Select(sr => MapToDto(sr, sr.Customer, sr.Equipment, sr.AssignedStaffMember)).ToList();
+        var dtos = requests.Select(r => MapToDto(r, r.Customer, r.Equipment, r.AssignedStaffMember)).ToList();
         return Result.Success<IReadOnlyList<ServiceRequestDto>>(dtos);
     }
 
@@ -111,6 +113,7 @@ public class ServiceRequestService : IServiceRequestService
                 .ThenInclude(c => c.Company)
             .Include(s => s.Equipment)
             .Include(s => s.AssignedStaffMember)
+            .Include(s => s.Attachments)
             .FirstOrDefaultAsync(s => s.Id == id, cancellationToken);
 
         if (sr is null)
@@ -144,6 +147,7 @@ public class ServiceRequestService : IServiceRequestService
                 .ThenInclude(c => c.Company)
             .Include(s => s.Equipment)
             .Include(s => s.AssignedStaffMember)
+            .Include(s => s.Attachments)
             .FirstOrDefaultAsync(s => s.Id == id, cancellationToken);
 
         if (sr is null)
@@ -179,6 +183,14 @@ public class ServiceRequestService : IServiceRequestService
         var companyName = customer.Company?.CompanyName;
         var equipmentSummary = equipment != null ? $"{equipment.Brand} {equipment.Model} ({equipment.SerialNumber})" : null;
 
+        var attachments = sr.Attachments?.Select(a => new ServiceRequestAttachmentDto(
+            a.Id,
+            a.OriginalFileName,
+            a.ContentType,
+            a.FileSize,
+            a.CreatedAt
+        )).ToList();
+
         return new ServiceRequestDto(
             sr.Id,
             sr.ReferenceCode,
@@ -196,7 +208,8 @@ public class ServiceRequestService : IServiceRequestService
             sr.ProblemDescription,
             sr.ClosedAt,
             sr.CreatedAt,
-            sr.UpdatedAt
+            sr.UpdatedAt,
+            attachments
         );
     }
 }

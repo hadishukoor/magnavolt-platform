@@ -216,6 +216,40 @@ export function ServiceRequestDetail() {
               )}
             </CardContent>
           </Card>
+
+          {/* Secure Service Request Attachments Card */}
+          <Card className="border-slate-200 shadow-xs bg-white">
+            <CardHeader className="border-b border-slate-100 pb-3">
+              <CardTitle className="text-base font-bold text-slate-900 flex items-center space-x-2">
+                <FileText className="h-4 w-4 text-slate-600" />
+                <span>Submitted Fault Attachments & Documents</span>
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="p-6 text-xs text-slate-700">
+              {request.attachments && request.attachments.length > 0 ? (
+                <div className="space-y-2">
+                  {request.attachments.map((att) => (
+                    <div key={att.id} className="flex items-center justify-between p-3 bg-slate-50 border border-slate-200 rounded-xs font-mono">
+                      <div>
+                        <span className="font-bold text-slate-900 block">{att.originalFileName}</span>
+                        <span className="text-[10px] text-slate-500">{(att.fileSize / 1024).toFixed(1)} KB • Uploaded {new Date(att.createdAt).toLocaleDateString()}</span>
+                      </div>
+                      <a
+                        href={`/api/servicerequests/${request.id}/attachments/${att.id}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="px-3 py-1.5 bg-[#0B1528] hover:bg-slate-800 text-white text-[11px] font-extrabold rounded-xs uppercase tracking-wider transition-colors inline-block"
+                      >
+                        View / Download
+                      </a>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-slate-400 italic">No attachments submitted for this service ticket.</p>
+              )}
+            </CardContent>
+          </Card>
         </div>
 
         {/* Right Column: Customer & Assigned Staff Cards (4 cols) */}

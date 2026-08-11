@@ -44,4 +44,5 @@ public class Invoice
     public StaffMember? ReviewedByStaff { get; set; }
     public StaffMember? ApprovedByStaff { get; set; }
     public ICollection<InvoiceItem> Items { get; set; } = new List<InvoiceItem>();
+    public ICollection<InvoicePayment> Payments { get; set; } = new List<InvoicePayment>();
 }

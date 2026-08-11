@@ -126,4 +126,16 @@ public class InvoicesController : ControllerBase
 
         return Ok(result.Value);
     }
+
+    [HttpPost("{id:long}/payments")]
+    public async Task<IActionResult> RecordPayment(long id, [FromBody] CreateInvoicePaymentDto request, CancellationToken cancellationToken)
+    {
+        var result = await _invoiceService.RecordPaymentAsync(id, request, cancellationToken);
+        if (result.IsFailure)
+        {
+            return BadRequest(new { error = result.Error.Code, message = result.Error.Message });
+        }
+
+        return Ok(result.Value);
+    }
 }

@@ -4,6 +4,7 @@ import {
   useInvoiceDetail,
   useUpdateInvoiceStatus,
   useSendInvoiceEmail,
+  useRecordInvoicePayment,
 } from '../../features/invoices/hooks/useInvoices';
 import { invoiceService } from '../../services/invoiceService';
 import { staffService } from '../../services/staffService';
@@ -22,9 +23,10 @@ import {
   Mail,
   MessageSquare,
   AlertCircle,
-  CheckCircle2,
   Lock,
   FileEdit,
+  CreditCard,
+  DollarSign,
 } from 'lucide-react';
 import { MagnavoltLogo } from '../../components/common/MagnavoltLogo';
 
@@ -36,6 +38,43 @@ export function InvoiceDetail() {
 
   const { data: invoice, isLoading, isError } = useInvoiceDetail(invoiceId);
   const updateStatusMutation = useUpdateInvoiceStatus();
+  const recordPaymentMutation = useRecordInvoicePayment();
+
+  // Record Payment Modal State
+  const [isPaymentOpen, setIsPaymentOpen] = useState(false);
+  const [paymentAmount, setPaymentAmount] = useState<number>(0);
+  const [paymentMethod, setPaymentMethod] = useState('Bank Transfer');
+  const [paymentReference, setPaymentReference] = useState('');
+  const [paymentNotes, setPaymentNotes] = useState('');
+
+  const handleOpenPaymentModal = () => {
+    if (!invoice) return;
+    const balance = invoice.balanceDueAed ?? invoice.totalAmountAed;
+    setPaymentAmount(balance);
+    setPaymentMethod('Bank Transfer');
+    setPaymentReference('');
+    setPaymentNotes('');
+    setIsPaymentOpen(true);
+  };
+
+  const handleRecordPaymentSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!invoice) return;
+    try {
+      await recordPaymentMutation.mutateAsync({
+        id: invoice.id,
+        data: {
+          amount: Number(paymentAmount),
+          paymentMethod,
+          paymentReference: paymentReference || undefined,
+          notes: paymentNotes || undefined,
+        },
+      });
+      setIsPaymentOpen(false);
+    } catch {
+      // Handled by onError toast
+    }
+  };
   const sendEmailMutation = useSendInvoiceEmail();
 
   const [isStatusOpen, setIsStatusOpen] = useState(false);
@@ -220,9 +259,11 @@ export function InvoiceDetail() {
             <Button size="sm" variant="outline" onClick={handleOpenDetailsModal} className="text-xs border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100">
               <FileEdit className="h-3.5 w-3.5 mr-1" /> Edit Invoice Details
             </Button>
-            <Button size="sm" onClick={() => setIsStatusOpen(true)} className="text-xs bg-magnavolt-navy hover:bg-slate-800 text-white">
-              <CheckCircle2 className="h-3.5 w-3.5 mr-1" /> Update Payment Status
-            </Button>
+            {(invoice.balanceDueAed ?? invoice.totalAmountAed) > 0 && (
+              <Button size="sm" onClick={handleOpenPaymentModal} className="text-xs bg-[#E09C47] hover:bg-amber-600 text-slate-950 font-black tracking-wider uppercase">
+                <CreditCard className="h-3.5 w-3.5 mr-1" /> RECORD PAYMENT ➔
+              </Button>
+            )}
           </div>
         }
       />
@@ -427,6 +468,178 @@ export function InvoiceDetail() {
           </div>
         </CardContent>
       </Card>
+
+      {/* Financial Summary & Payment History Ledger Card */}
+      <Card className="border-slate-200 bg-white shadow-xs">
+        <div className="p-6 border-b border-slate-100 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+          <div>
+            <h2 className="text-sm font-extrabold text-slate-900 uppercase font-display tracking-wider flex items-center">
+              <DollarSign className="w-4 h-4 mr-2 text-[#E09C47]" /> Financial Summary & Payment History
+            </h2>
+            <p className="text-xs text-slate-500 mt-0.5">Recorded payments, outstanding balance, and accounting ledger</p>
+          </div>
+          {(invoice.balanceDueAed ?? invoice.totalAmountAed) > 0 && (
+            <Button
+              size="sm"
+              onClick={handleOpenPaymentModal}
+              className="bg-[#E09C47] hover:bg-amber-600 text-slate-950 font-extrabold text-xs uppercase tracking-wider rounded-xs px-4"
+            >
+              <CreditCard className="w-4 h-4 mr-1.5" /> RECORD PAYMENT ➔
+            </Button>
+          )}
+        </div>
+
+        <CardContent className="p-6 space-y-6">
+          {/* Top 4-Column Stat Cards */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="p-4 bg-slate-50 border border-slate-200 rounded-lg">
+              <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block">Grand Total</span>
+              <span className="text-lg font-black text-slate-900 font-mono mt-1 block">
+                {invoice.totalAmountAed.toLocaleString('en-US', { minimumFractionDigits: 2 })} <span className="text-xs font-normal">AED</span>
+              </span>
+            </div>
+
+            <div className="p-4 bg-emerald-50/60 border border-emerald-200 rounded-lg">
+              <span className="text-[11px] font-bold text-emerald-800 uppercase tracking-wider block">Amount Paid</span>
+              <span className="text-lg font-black text-emerald-900 font-mono mt-1 block">
+                {(invoice.amountPaidAed ?? 0).toLocaleString('en-US', { minimumFractionDigits: 2 })} <span className="text-xs font-normal">AED</span>
+              </span>
+            </div>
+
+            <div className="p-4 bg-amber-50/60 border border-amber-200 rounded-lg">
+              <span className="text-[11px] font-bold text-amber-900 uppercase tracking-wider block">Balance Due</span>
+              <span className="text-lg font-black text-amber-950 font-mono mt-1 block">
+                {(invoice.balanceDueAed ?? invoice.totalAmountAed).toLocaleString('en-US', { minimumFractionDigits: 2 })} <span className="text-xs font-normal">AED</span>
+              </span>
+            </div>
+
+            <div className="p-4 bg-slate-900 text-white rounded-lg flex flex-col justify-center">
+              <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">Payment Status</span>
+              <div className="mt-1">{getStatusBadge(invoice.status)}</div>
+            </div>
+          </div>
+
+          {/* Payment History Table */}
+          <div>
+            <h3 className="text-xs font-extrabold text-slate-800 uppercase tracking-wider mb-3">Payment Receipts Ledger</h3>
+            {!invoice.payments || invoice.payments.length === 0 ? (
+              <div className="p-6 bg-slate-50 border border-slate-200 rounded-lg text-center">
+                <p className="text-xs font-medium text-slate-500">No payment receipts recorded yet for this tax invoice.</p>
+              </div>
+            ) : (
+              <div className="overflow-x-auto border border-slate-200 rounded-lg">
+                <table className="w-full text-left text-xs">
+                  <thead className="bg-slate-100 text-slate-700 font-bold uppercase border-b border-slate-200">
+                    <tr>
+                      <th className="py-2.5 px-3">Payment Date</th>
+                      <th className="py-2.5 px-3">Method</th>
+                      <th className="py-2.5 px-3">Reference / Transaction ID</th>
+                      <th className="py-2.5 px-3 text-right">Amount (AED)</th>
+                      <th className="py-2.5 px-3">Notes</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-200 font-medium">
+                    {invoice.payments.map((p) => (
+                      <tr key={p.id} className="hover:bg-slate-50">
+                        <td className="py-2.5 px-3 font-semibold text-slate-900">
+                          {new Date(p.paymentDate).toLocaleDateString('en-AE', { day: '2-digit', month: 'short', year: 'numeric' })}
+                        </td>
+                        <td className="py-2.5 px-3">
+                          <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold bg-slate-100 text-slate-800">
+                            {p.paymentMethod}
+                          </span>
+                        </td>
+                        <td className="py-2.5 px-3 font-mono text-slate-600">{p.paymentReference || 'N/A'}</td>
+                        <td className="py-2.5 px-3 text-right font-black font-mono text-emerald-800">
+                          {p.amountAed.toLocaleString('en-US', { minimumFractionDigits: 2 })}
+                        </td>
+                        <td className="py-2.5 px-3 text-slate-500 max-w-xs truncate">{p.notes || '-'}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Record Payment Modal */}
+      <Dialog isOpen={isPaymentOpen} onClose={() => setIsPaymentOpen(false)} title={`Record Payment — Invoice ${invoice.invoiceNumber}`}>
+        <form onSubmit={handleRecordPaymentSubmit} className="space-y-4 pt-2">
+          <div className="p-3 bg-amber-50 border border-amber-200 rounded-lg flex items-center justify-between">
+            <span className="text-xs font-semibold text-amber-900">Outstanding Balance Due:</span>
+            <span className="text-sm font-black font-mono text-amber-950">
+              AED {(invoice.balanceDueAed ?? invoice.totalAmountAed).toLocaleString('en-US', { minimumFractionDigits: 2 })}
+            </span>
+          </div>
+
+          <div>
+            <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
+              Payment Amount (AED) <span className="text-red-500">*</span>
+            </label>
+            <Input
+              type="number"
+              step="0.01"
+              min="0.01"
+              max={invoice.balanceDueAed ?? invoice.totalAmountAed}
+              required
+              value={paymentAmount}
+              onChange={(e) => setPaymentAmount(Number(e.target.value))}
+              className="h-10 text-sm font-mono font-bold"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
+              Payment Method <span className="text-red-500">*</span>
+            </label>
+            <select
+              value={paymentMethod}
+              onChange={(e) => setPaymentMethod(e.target.value)}
+              className="w-full h-10 px-3 border border-slate-300 rounded-lg text-xs font-medium focus:ring-2 focus:ring-slate-900 bg-white"
+            >
+              <option value="Bank Transfer">Bank Transfer (WPS / SWIFT / IBAN)</option>
+              <option value="Cheque">Corporate Cheque</option>
+              <option value="Cash">Cash Receipt</option>
+              <option value="Credit Card">Credit Card</option>
+            </select>
+          </div>
+
+          <div>
+            <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
+              Payment Reference / Cheque / Transaction #
+            </label>
+            <Input
+              type="text"
+              placeholder="e.g. TRN-998822 / CHQ-00123"
+              value={paymentReference}
+              onChange={(e) => setPaymentReference(e.target.value)}
+              className="h-9 text-xs"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
+              Accounting Notes
+            </label>
+            <textarea
+              rows={2}
+              placeholder="Optional payment description or bank deposit notes..."
+              value={paymentNotes}
+              onChange={(e) => setPaymentNotes(e.target.value)}
+              className="w-full rounded-md border border-slate-300 p-2 text-xs focus:ring-2 focus:ring-slate-900"
+            />
+          </div>
+
+          <div className="flex justify-end space-x-2 pt-3 border-t border-slate-200">
+            <Button type="button" variant="outline" size="sm" onClick={() => setIsPaymentOpen(false)}>Cancel</Button>
+            <Button type="submit" size="sm" className="bg-[#E09C47] hover:bg-amber-600 text-slate-950 font-black text-xs uppercase" isLoading={recordPaymentMutation.isPending}>
+              Confirm & Record Payment
+            </Button>
+          </div>
+        </form>
+      </Dialog>
 
       {/* Modal 1: Update Payment Status */}
       <Dialog isOpen={isStatusOpen} onClose={() => setIsStatusOpen(false)} title="Update Invoice Payment Status">

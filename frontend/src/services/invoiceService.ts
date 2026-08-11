@@ -39,4 +39,9 @@ export const invoiceService = {
     const response = await apiClient.put<InvoiceDto>(`/api/invoices/${id}/details`, data);
     return response.data;
   },
+
+  recordPayment: async (id: number, data: { amount: number; paymentDate?: string; paymentMethod?: string; paymentReference?: string; notes?: string }): Promise<InvoiceDto> => {
+    const response = await apiClient.post<InvoiceDto>(`/api/invoices/${id}/payments`, data);
+    return response.data;
+  },
 };

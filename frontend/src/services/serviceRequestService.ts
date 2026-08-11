@@ -37,4 +37,9 @@ export const serviceRequestService = {
     const response = await apiClient.post<ServiceRequestDto>(`/api/servicerequests/${id}/diagnosis`, data);
     return response.data;
   },
+
+  complete: async (id: number, data: { completionNotes: string }): Promise<ServiceRequestDto> => {
+    const response = await apiClient.post<ServiceRequestDto>(`/api/servicerequests/${id}/complete`, data);
+    return response.data;
+  },
 };

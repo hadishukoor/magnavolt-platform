@@ -1,4 +1,4 @@
-export type InvoiceStatus = 'Unpaid' | 'Paid' | 'Overdue' | 'Cancelled' | number;
+export type InvoiceStatus = 'Issued' | 'PartiallyPaid' | 'Paid' | 'Overdue' | number;
 
 export interface InvoiceItemDto {
   id: number;
@@ -6,6 +6,17 @@ export interface InvoiceItemDto {
   quantity: number;
   unitPriceAed: number;
   lineTotalAed: number;
+}
+
+export interface InvoicePaymentDto {
+  id: number;
+  invoiceId: number;
+  amountAed: number;
+  paymentDate: string;
+  paymentMethod: string;
+  paymentReference?: string;
+  notes?: string;
+  createdAt: string;
 }
 
 export interface InvoiceDto {
@@ -51,9 +62,10 @@ export interface InvoiceDto {
   amountPaidAed?: number;
   balanceDueAed?: number;
   items: InvoiceItemDto[];
+  payments?: InvoicePaymentDto[];
   createdAt: string;
 }
 
 export interface UpdateInvoiceStatusDto {
-  status: number; // 0=Unpaid, 1=Paid, 2=Overdue, 3=Cancelled
+  status: number; // 1=Issued, 2=PartiallyPaid, 3=Paid, 4=Overdue
 }

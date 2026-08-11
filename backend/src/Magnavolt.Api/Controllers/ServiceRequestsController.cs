@@ -89,6 +89,19 @@ public class ServiceRequestsController : ControllerBase
         return Ok(result.Value);
     }
 
+    [HttpPost("{id:long}/complete")]
+    public async Task<IActionResult> Complete(long id, [FromBody] CompleteServiceRequestDto request, CancellationToken cancellationToken)
+    {
+        var result = await _serviceRequestService.CompleteAsync(id, request, cancellationToken);
+
+        if (result.IsFailure)
+        {
+            return BadRequest(new { message = result.Error.Message });
+        }
+
+        return Ok(result.Value);
+    }
+
     [HttpGet("{id:long}/attachments/{attachmentId:long}")]
     public async Task<IActionResult> GetAttachment(long id, long attachmentId, [FromServices] Magnavolt.Infrastructure.Data.MagnavoltDbContext dbContext, CancellationToken cancellationToken)
     {

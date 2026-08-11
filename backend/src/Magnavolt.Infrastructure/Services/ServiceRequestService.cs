@@ -231,6 +231,70 @@ public class ServiceRequestService : IServiceRequestService
         return Result.Success(MapToDto(sr, sr.Customer, sr.Equipment, sr.AssignedStaffMember));
     }
 
+    public async Task<Result<ServiceRequestDto>> CompleteAsync(long id, CompleteServiceRequestDto request, CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(request.CompletionNotes))
+        {
+            return Result.Failure<ServiceRequestDto>(new Error("ServiceRequest.InvalidCompletionNotes", "Completion notes describing work performed are required."));
+        }
+
+        var sr = await _dbContext.ServiceRequests
+            .Include(s => s.Customer)
+                .ThenInclude(c => c.Company)
+            .Include(s => s.Equipment)
+            .Include(s => s.AssignedStaffMember)
+            .Include(s => s.Attachments)
+            .FirstOrDefaultAsync(s => s.Id == id, cancellationToken);
+
+        if (sr is null)
+        {
+            return Result.Failure<ServiceRequestDto>(new Error("ServiceRequest.NotFound", $"Service Request with ID {id} was not found."));
+        }
+
+        if (sr.Status == ServiceRequestStatus.Completed)
+        {
+            return Result.Success(MapToDto(sr, sr.Customer, sr.Equipment, sr.AssignedStaffMember));
+        }
+
+        sr.Status = ServiceRequestStatus.Completed;
+        sr.ClosedAt = DateTime.UtcNow;
+        sr.UpdatedAt = DateTime.UtcNow;
+
+        // Step 4 Automation: Auto-create EquipmentServiceHistory if EquipmentId is present & history does not already exist
+        if (sr.EquipmentId.HasValue)
+        {
+            var historyExists = await _dbContext.EquipmentServiceHistories
+                .AnyAsync(esh => esh.ServiceRequestId == sr.Id, cancellationToken);
+
+            if (!historyExists)
+            {
+                var serviceHistory = new EquipmentServiceHistory
+                {
+                    EquipmentId = sr.EquipmentId.Value,
+                    ServiceRequestId = sr.Id,
+                    PerformedByUserId = 1,
+                    VisitDate = DateTime.UtcNow,
+                    WorkSummary = request.CompletionNotes.Trim()
+                };
+                _dbContext.EquipmentServiceHistories.Add(serviceHistory);
+            }
+        }
+
+        var auditLog = new AuditLog
+        {
+            EntityName = "ServiceRequest",
+            EntityId = sr.Id,
+            Action = $"Service Request {sr.ReferenceCode} completed and closed. Equipment history recorded.",
+            PerformedByUserId = 1,
+            CreatedAt = DateTime.UtcNow
+        };
+        _dbContext.AuditLogs.Add(auditLog);
+
+        await _dbContext.SaveChangesAsync(cancellationToken);
+
+        return Result.Success(MapToDto(sr, sr.Customer, sr.Equipment, sr.AssignedStaffMember));
+    }
+
     private static ServiceRequestDto MapToDto(ServiceRequest sr, Customer customer, Equipment? equipment, StaffMember? assignedStaff)
     {
         var customerName = $"{customer.FirstName} {customer.LastName}";

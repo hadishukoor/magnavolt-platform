@@ -128,6 +128,7 @@ public class InvoiceService : IInvoiceService
             .Include(i => i.ReviewedByStaff)
             .Include(i => i.ApprovedByStaff)
             .Include(i => i.Items)
+            .Include(i => i.Payments)
             .FirstOrDefaultAsync(i => i.Id == id, cancellationToken);
 
         if (invoice is null)
@@ -154,6 +155,7 @@ public class InvoiceService : IInvoiceService
             .Include(i => i.ReviewedByStaff)
             .Include(i => i.ApprovedByStaff)
             .Include(i => i.Items)
+            .Include(i => i.Payments)
             .OrderByDescending(i => i.CreatedAt)
             .ToListAsync(cancellationToken);
 
@@ -176,6 +178,7 @@ public class InvoiceService : IInvoiceService
             .Include(i => i.ReviewedByStaff)
             .Include(i => i.ApprovedByStaff)
             .Include(i => i.Items)
+            .Include(i => i.Payments)
             .FirstOrDefaultAsync(i => i.Id == id, cancellationToken);
 
         if (invoice is null)
@@ -183,7 +186,97 @@ public class InvoiceService : IInvoiceService
             return Result.Failure<InvoiceDto>(new Error("Invoice.NotFound", $"Invoice with ID {id} was not found."));
         }
 
+        // Restrict arbitrary manual status bypass to Paid without full payment
+        if (request.Status == InvoiceStatus.Paid && invoice.AmountPaid < invoice.GrandTotal)
+        {
+            return Result.Failure<InvoiceDto>(new Error("Invoice.InconsistentStatus", "Invoice status cannot be manually set to Paid without full recorded payments."));
+        }
+
         invoice.Status = request.Status;
+        await _dbContext.SaveChangesAsync(cancellationToken);
+
+        var primaryCompany = await _dbContext.Companies.AsNoTracking().FirstOrDefaultAsync(c => c.Id == 1, cancellationToken);
+        return Result.Success(MapToDto(invoice, invoice.Quotation, invoice.Quotation.ServiceRequest, invoice.Quotation.ServiceRequest.Customer, invoice.Quotation.ServiceRequest.Customer.Company, primaryCompany));
+    }
+
+    public async Task<Result<InvoiceDto>> RecordPaymentAsync(long id, CreateInvoicePaymentDto request, CancellationToken cancellationToken = default)
+    {
+        if (request.Amount <= 0)
+        {
+            return Result.Failure<InvoiceDto>(new Error("Invoice.InvalidPaymentAmount", "Payment amount must be greater than zero."));
+        }
+
+        var invoice = await _dbContext.Invoices
+            .Include(i => i.Quotation)
+                .ThenInclude(q => q.ServiceRequest)
+                    .ThenInclude(sr => sr.Customer)
+                        .ThenInclude(c => c.Company)
+            .Include(i => i.Quotation)
+                .ThenInclude(q => q.ServiceRequest)
+                    .ThenInclude(sr => sr.AssignedStaffMember)
+            .Include(i => i.PreparedByStaff)
+            .Include(i => i.ReviewedByStaff)
+            .Include(i => i.ApprovedByStaff)
+            .Include(i => i.Items)
+            .Include(i => i.Payments)
+            .FirstOrDefaultAsync(i => i.Id == id, cancellationToken);
+
+        if (invoice is null)
+        {
+            return Result.Failure<InvoiceDto>(new Error("Invoice.NotFound", $"Invoice with ID {id} was not found."));
+        }
+
+        var currentAmountPaid = invoice.Payments.Sum(p => p.Amount);
+        var currentBalanceDue = Math.Max(0.00m, invoice.GrandTotal - currentAmountPaid);
+
+        if (request.Amount > currentBalanceDue)
+        {
+            return Result.Failure<InvoiceDto>(new Error("Invoice.ExceedsBalance", $"Payment amount (AED {request.Amount:N2}) exceeds current balance due (AED {currentBalanceDue:N2})."));
+        }
+
+        var paymentDate = request.PaymentDate ?? DateTime.UtcNow;
+        var payment = new InvoicePayment
+        {
+            InvoiceId = invoice.Id,
+            Amount = request.Amount,
+            PaymentDate = paymentDate,
+            PaymentMethod = !string.IsNullOrWhiteSpace(request.PaymentMethod) ? request.PaymentMethod : "Bank Transfer",
+            PaymentReference = request.PaymentReference,
+            Notes = request.Notes,
+            CreatedAt = DateTime.UtcNow
+        };
+
+        _dbContext.InvoicePayments.Add(payment);
+
+        var newAmountPaid = currentAmountPaid + request.Amount;
+        var newBalanceDue = Math.Max(0.00m, invoice.GrandTotal - newAmountPaid);
+
+        invoice.AmountPaid = newAmountPaid;
+        invoice.BalanceDue = newBalanceDue;
+
+        if (newAmountPaid >= invoice.GrandTotal)
+        {
+            invoice.Status = InvoiceStatus.Paid;
+        }
+        else if (newAmountPaid > 0)
+        {
+            invoice.Status = InvoiceStatus.PartiallyPaid;
+        }
+        else
+        {
+            invoice.Status = InvoiceStatus.Issued;
+        }
+
+        var auditLog = new AuditLog
+        {
+            EntityName = "Invoice",
+            EntityId = invoice.Id,
+            Action = $"Recorded payment of AED {request.Amount:N2} via {payment.PaymentMethod} for Invoice {invoice.InvoiceNumber}. New balance due: AED {newBalanceDue:N2}.",
+            PerformedByUserId = 1,
+            CreatedAt = DateTime.UtcNow
+        };
+        _dbContext.AuditLogs.Add(auditLog);
+
         await _dbContext.SaveChangesAsync(cancellationToken);
 
         var primaryCompany = await _dbContext.Companies.AsNoTracking().FirstOrDefaultAsync(c => c.Id == 1, cancellationToken);
@@ -204,6 +297,7 @@ public class InvoiceService : IInvoiceService
             .Include(i => i.ReviewedByStaff)
             .Include(i => i.ApprovedByStaff)
             .Include(i => i.Items)
+            .Include(i => i.Payments)
             .FirstOrDefaultAsync(i => i.Id == id, cancellationToken);
 
         if (invoice is null)
@@ -277,6 +371,17 @@ public class InvoiceService : IInvoiceService
             i.TotalPrice
         )).ToList() ?? new List<InvoiceItemDto>();
 
+        var paymentDtos = invoice.Payments?.Select(p => new InvoicePaymentDto(
+            p.Id,
+            p.InvoiceId,
+            p.Amount,
+            p.PaymentDate,
+            p.PaymentMethod,
+            p.PaymentReference,
+            p.Notes,
+            p.CreatedAt
+        )).OrderByDescending(p => p.PaymentDate).ToList() ?? new List<InvoicePaymentDto>();
+
         return new InvoiceDto(
             invoice.Id,
             invoice.InvoiceNumber,
@@ -316,7 +421,8 @@ public class InvoiceService : IInvoiceService
             invoice.AmountPaid,
             invoice.BalanceDue > 0 ? invoice.BalanceDue : (invoice.AmountPaid == 0 ? invoice.GrandTotal : 0.00m),
             itemDtos,
-            invoice.CreatedAt
+            invoice.CreatedAt,
+            paymentDtos
         );
     }
 }

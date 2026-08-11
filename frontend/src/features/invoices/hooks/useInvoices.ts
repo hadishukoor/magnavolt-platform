@@ -69,3 +69,31 @@ export function useSendInvoiceEmail() {
     },
   });
 }
+
+export function useRecordInvoicePayment() {
+  const queryClient = useQueryClient();
+  const { addToast } = useToastStore();
+
+  return useMutation({
+    mutationFn: ({ id, data }: { id: number; data: { amount: number; paymentDate?: string; paymentMethod?: string; paymentReference?: string; notes?: string } }) =>
+      invoiceService.recordPayment(id, data),
+    onSuccess: (_, { id }) => {
+      queryClient.invalidateQueries({ queryKey: ['invoices'] });
+      queryClient.invalidateQueries({ queryKey: ['invoices', id] });
+      queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+      addToast({
+        type: 'success',
+        title: 'Payment Recorded Successfully',
+        description: 'Payment recorded and balance updated.',
+      });
+    },
+    onError: (error: any) => {
+      const msg = error.response?.data?.message || 'Failed to record invoice payment.';
+      addToast({
+        type: 'error',
+        title: 'Payment Recording Failed',
+        description: msg,
+      });
+    },
+  });
+}

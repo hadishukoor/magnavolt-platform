@@ -5,6 +5,7 @@ import {
   useUpdateServiceRequestStatus,
   useAssignStaff,
   useRecordDiagnosis,
+  useCompleteServiceRequest,
 } from '../../features/servicerequests/hooks/useServiceRequests';
 import { useQuery } from '@tanstack/react-query';
 import { staffService } from '../../services/staffService';
@@ -28,6 +29,7 @@ import {
   Stethoscope,
   Clock,
   XCircle,
+  CheckSquare,
 } from 'lucide-react';
 
 export function ServiceRequestDetail() {
@@ -40,6 +42,7 @@ export function ServiceRequestDetail() {
   const statusMutation = useUpdateServiceRequestStatus();
   const assignMutation = useAssignStaff();
   const diagnosisMutation = useRecordDiagnosis();
+  const completeMutation = useCompleteServiceRequest();
 
   const [isStatusOpen, setIsStatusOpen] = useState(false);
   const [selectedStatus, setSelectedStatus] = useState<number>(0);
@@ -52,6 +55,10 @@ export function ServiceRequestDetail() {
   const [diagnosticFindings, setDiagnosticFindings] = useState('');
   const [recommendedScope, setRecommendedScope] = useState('');
   const [estimatedLaborHours, setEstimatedLaborHours] = useState('2.5');
+
+  // Service Completion Modal State
+  const [isCompletionOpen, setIsCompletionOpen] = useState(false);
+  const [completionNotes, setCompletionNotes] = useState('');
 
   const handleDiagnosisSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -67,6 +74,20 @@ export function ServiceRequestDetail() {
     });
 
     setIsDiagnosisOpen(false);
+  };
+
+  const handleCompletionSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!request || !completionNotes.trim()) return;
+
+    await completeMutation.mutateAsync({
+      id: request.id,
+      data: {
+        completionNotes: completionNotes.trim(),
+      },
+    });
+
+    setIsCompletionOpen(false);
   };
 
   const handleRejectTicket = async () => {
@@ -290,6 +311,20 @@ export function ServiceRequestDetail() {
                   GENERATE COMMERCIAL QUOTATION ➔
                 </Button>
               </div>
+            )}
+
+            {(String(request.status).toLowerCase() === 'inprogress' || String(request.status) === '4') && (
+              <Button
+                size="sm"
+                onClick={() => {
+                  setCompletionNotes(request.recommendedScope || request.diagnosticFindings || 'Service work performed according to approved quotation scope.');
+                  setIsCompletionOpen(true);
+                }}
+                className="bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold text-xs uppercase tracking-wider rounded-xs px-4"
+              >
+                <CheckSquare className="w-4 h-4 mr-1" />
+                MARK SERVICE COMPLETED & CLOSE ➔
+              </Button>
             )}
           </div>
         </CardContent>
@@ -625,6 +660,50 @@ export function ServiceRequestDetail() {
               isLoading={diagnosisMutation.isPending}
             >
               Save Diagnostic Findings ➔
+            </Button>
+          </div>
+        </form>
+      </Dialog>
+
+      {/* Modal 4: Service Completion & Closure */}
+      <Dialog
+        isOpen={isCompletionOpen}
+        onClose={() => setIsCompletionOpen(false)}
+        title={`Service Completion & Equipment Log — ${request.referenceCode}`}
+      >
+        <form onSubmit={handleCompletionSubmit} className="space-y-4 pt-2">
+          <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xs flex items-center justify-between">
+            <span className="text-xs font-bold text-emerald-900">Equipment Target:</span>
+            <span className="text-xs font-mono font-black text-emerald-950">
+              {request.equipmentSummary || 'General Facility Service'}
+            </span>
+          </div>
+
+          <div>
+            <label className="block text-xs font-extrabold uppercase text-slate-700 mb-1">
+              Actual Work Completed Notes <span className="text-rose-600">*</span>
+            </label>
+            <textarea
+              required
+              rows={4}
+              placeholder="Describe actual work performed on site, parts replaced, and final test results..."
+              value={completionNotes}
+              onChange={(e) => setCompletionNotes(e.target.value)}
+              className="w-full p-3 border border-slate-300 rounded-xs text-xs font-mono font-medium focus:ring-2 focus:ring-slate-900 focus:outline-none"
+            />
+          </div>
+
+          <div className="flex justify-end space-x-2 pt-3 border-t border-slate-200">
+            <Button type="button" variant="outline" size="sm" onClick={() => setIsCompletionOpen(false)}>
+              Cancel
+            </Button>
+            <Button
+              type="submit"
+              size="sm"
+              className="bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold text-xs uppercase"
+              isLoading={completeMutation.isPending}
+            >
+              Confirm Completion & Close Ticket ➔
             </Button>
           </div>
         </form>

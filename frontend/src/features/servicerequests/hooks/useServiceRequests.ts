@@ -129,3 +129,32 @@ export function useRecordDiagnosis() {
     },
   });
 }
+
+export function useCompleteServiceRequest() {
+  const queryClient = useQueryClient();
+  const { addToast } = useToastStore();
+
+  return useMutation({
+    mutationFn: ({ id, data }: { id: number; data: { completionNotes: string } }) =>
+      serviceRequestService.complete(id, data),
+    onSuccess: (updatedTicket, { id }) => {
+      queryClient.invalidateQueries({ queryKey: ['serviceRequests'] });
+      queryClient.invalidateQueries({ queryKey: ['serviceRequests', id] });
+      queryClient.invalidateQueries({ queryKey: ['equipment'] });
+      queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+      addToast({
+        type: 'success',
+        title: 'Service Ticket Completed & Closed',
+        description: `Ticket ${updatedTicket.referenceCode} closed. Equipment history recorded.`,
+      });
+    },
+    onError: (error: any) => {
+      const msg = error.response?.data?.message || 'Failed to complete service request.';
+      addToast({
+        type: 'error',
+        title: 'Completion Failed',
+        description: msg,
+      });
+    },
+  });
+}

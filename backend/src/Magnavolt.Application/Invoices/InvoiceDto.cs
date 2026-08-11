@@ -41,5 +41,6 @@ public record InvoiceDto(
     decimal AmountPaidAed = 0.00m,
     decimal BalanceDueAed = 0.00m,
     IReadOnlyList<InvoiceItemDto> Items = null!,
-    DateTime CreatedAt = default
+    DateTime CreatedAt = default,
+    IReadOnlyList<InvoicePaymentDto>? Payments = null
 );

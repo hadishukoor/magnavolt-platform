@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { companyService, CompanyPublicInfo } from '../services/company.service';
-import { normalizePhoneForTel } from '../utils/phoneUtils';
+import { normalizePhoneForTel, normalizePhoneForWhatsApp } from '../utils/phoneUtils';
 import { CompanyContext } from './CompanyContextInstance';
 
 export const CompanyProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -38,9 +38,12 @@ export const CompanyProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
   const displayPhone = companyInfo?.contactPhone || '';
   const telPhone = normalizePhoneForTel(displayPhone);
+  const waPhone = normalizePhoneForWhatsApp(displayPhone);
+  const defaultMsg = encodeURIComponent('Hello MAGNAVOLT Technical Services, I would like to enquire about your services.');
+  const whatsAppUrl = waPhone ? `https://wa.me/${waPhone}?text=${defaultMsg}` : '';
 
   return (
-    <CompanyContext.Provider value={{ companyInfo, loading, displayPhone, telPhone }}>
+    <CompanyContext.Provider value={{ companyInfo, loading, displayPhone, telPhone, waPhone, whatsAppUrl }}>
       {children}
     </CompanyContext.Provider>
   );

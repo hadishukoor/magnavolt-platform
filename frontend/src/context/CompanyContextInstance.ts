@@ -6,6 +6,8 @@ export interface CompanyContextType {
   loading: boolean;
   displayPhone: string;
   telPhone: string;
+  waPhone: string;
+  whatsAppUrl: string;
 }
 
 export const CompanyContext = createContext<CompanyContextType>({
@@ -13,4 +15,6 @@ export const CompanyContext = createContext<CompanyContextType>({
   loading: true,
   displayPhone: '',
   telPhone: '',
+  waPhone: '',
+  whatsAppUrl: '',
 });

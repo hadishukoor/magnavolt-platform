@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
-import { MapPin, Phone, Mail, ArrowRight, CheckCircle2, PhoneCall } from 'lucide-react';
+import { MapPin, Phone, Mail, ArrowRight, CheckCircle2, PhoneCall, MessageCircle } from 'lucide-react';
 import { useCompany } from '../../hooks/useCompany';
 
 export const PublicContact: React.FC = () => {
-  const { companyInfo, displayPhone, telPhone } = useCompany();
+  const { companyInfo, displayPhone, telPhone, whatsAppUrl } = useCompany();
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
@@ -88,7 +88,7 @@ export const PublicContact: React.FC = () => {
                 <Phone className="w-4 h-4 text-[#E09C47]" />
                 <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-slate-400">TELECOM</span>
               </div>
-              <h3 className="text-sm font-extrabold uppercase text-slate-900 font-display">Telephone Support</h3>
+              <h3 className="text-sm font-extrabold uppercase text-slate-900 font-display">Telephone & WhatsApp</h3>
               <div className="text-xs text-slate-600 space-y-1 font-mono">
                 {displayPhone && (
                   <p>
@@ -98,7 +98,14 @@ export const PublicContact: React.FC = () => {
                     </a>
                   </p>
                 )}
-                <p>Direct: <strong className="text-slate-900">+971 4 888 9901</strong></p>
+                {whatsAppUrl && (
+                  <p>
+                    WhatsApp:{' '}
+                    <a href={whatsAppUrl} target="_blank" rel="noopener noreferrer" className="font-bold text-emerald-700 hover:underline">
+                      Chat Online
+                    </a>
+                  </p>
+                )}
               </div>
             </div>
             <div className="pt-2 text-[11px] font-extrabold font-mono text-slate-500 uppercase tracking-wider">
@@ -256,17 +263,29 @@ export const PublicContact: React.FC = () => {
               )}
             </div>
 
-            {telPhone && displayPhone && (
-              <div>
+            <div className="flex flex-wrap items-center gap-3">
+              {telPhone && displayPhone && (
                 <a
                   href={`tel:${telPhone}`}
                   aria-label={`Call Service Desk directly at ${displayPhone}`}
-                  className="inline-flex items-center justify-center bg-[#E09C47] hover:bg-amber-500 active:scale-[0.98] text-slate-950 px-6 py-3.5 rounded-md font-extrabold text-xs uppercase tracking-widest transition-all shadow-sm focus:outline-none focus:ring-2 focus:ring-amber-400"
+                  className="inline-flex items-center justify-center bg-[#E09C47] hover:bg-amber-500 active:scale-[0.98] text-slate-950 px-5 py-3.5 rounded-md font-extrabold text-xs uppercase tracking-widest transition-all shadow-sm focus:outline-none focus:ring-2 focus:ring-amber-400"
                 >
                   <PhoneCall className="w-4 h-4 mr-2 text-slate-950" /> CALL SERVICE DESK
                 </a>
-              </div>
-            )}
+              )}
+
+              {whatsAppUrl && (
+                <a
+                  href={whatsAppUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="Chat with Service Desk on WhatsApp"
+                  className="inline-flex items-center justify-center bg-emerald-600 hover:bg-emerald-500 active:scale-[0.98] text-white px-5 py-3.5 rounded-md font-extrabold text-xs uppercase tracking-widest transition-all shadow-sm focus:outline-none focus:ring-2 focus:ring-emerald-400"
+                >
+                  <MessageCircle className="w-4 h-4 mr-2 text-white" /> CHAT ON WHATSAPP
+                </a>
+              )}
+            </div>
           </div>
         </div>
       </section>

@@ -4,7 +4,7 @@ import { publicService, PublicInquiryResult } from '../../services/publicService
 import { useCompany } from '../../hooks/useCompany';
 
 export const PublicRequestService: React.FC = () => {
-  const { displayPhone, telPhone } = useCompany();
+  const { displayPhone, telPhone, whatsAppUrl } = useCompany();
   const [fullName, setFullName] = useState('');
   const [companyName, setCompanyName] = useState('');
   const [phone, setPhone] = useState('');
@@ -191,15 +191,29 @@ export const PublicRequestService: React.FC = () => {
               <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-md flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
                 <div className="flex items-center space-x-2 text-slate-700">
                   <Phone className="w-4 h-4 text-[#E09C47] shrink-0" />
-                  <span>Prefer to speak with our engineering team directly?</span>
+                  <span>Prefer immediate contact with engineering?</span>
                 </div>
-                <a
-                  href={`tel:${telPhone}`}
-                  aria-label={`Call MAGNAVOLT directly at ${displayPhone}`}
-                  className="inline-flex items-center justify-center bg-[#0B1528] hover:bg-slate-800 text-white font-extrabold font-mono text-[11px] uppercase tracking-wider px-3.5 py-1.5 rounded-md shrink-0 border border-slate-700 transition-colors"
-                >
-                  <span>CALL NOW ({displayPhone})</span>
-                </a>
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  <a
+                    href={`tel:${telPhone}`}
+                    aria-label={`Call MAGNAVOLT directly at ${displayPhone}`}
+                    className="inline-flex items-center justify-center bg-[#0B1528] hover:bg-slate-800 text-white font-extrabold font-mono text-[11px] uppercase tracking-wider px-3 py-1.5 rounded-md border border-slate-700 transition-colors"
+                  >
+                    <span>CALL ({displayPhone})</span>
+                  </a>
+
+                  {whatsAppUrl && (
+                    <a
+                      href={whatsAppUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label="Chat on WhatsApp"
+                      className="inline-flex items-center justify-center bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold font-mono text-[11px] uppercase tracking-wider px-3 py-1.5 rounded-md transition-colors"
+                    >
+                      <span>WHATSAPP</span>
+                    </a>
+                  )}
+                </div>
               </div>
             )}
 

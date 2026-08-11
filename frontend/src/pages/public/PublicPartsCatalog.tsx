@@ -6,7 +6,7 @@ import { SparePartCard } from '../../components/public/SparePartCard';
 import { useCompany } from '../../hooks/useCompany';
 
 export const PublicPartsCatalog: React.FC = () => {
-  const { displayPhone, telPhone } = useCompany();
+  const { displayPhone, telPhone, whatsAppUrl } = useCompany();
   const [parts, setParts] = useState<PartPublicDto[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedCategory, setSelectedCategory] = useState<string>('ALL');
@@ -106,13 +106,26 @@ export const PublicPartsCatalog: React.FC = () => {
               <Phone className="w-4 h-4 text-[#E09C47] shrink-0" />
               <span>Need assistance identifying a spare part number or checking urgent availability?</span>
             </div>
-            <a
-              href={`tel:${telPhone}`}
-              aria-label={`Call MAGNAVOLT Parts Desk directly at ${displayPhone}`}
-              className="inline-flex items-center justify-center bg-[#E09C47] hover:bg-amber-500 text-slate-950 font-extrabold font-mono text-[11px] uppercase tracking-wider px-3.5 py-1.5 rounded-md shrink-0 transition-colors"
-            >
-              <span>CALL PARTS DESK ({displayPhone})</span>
-            </a>
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <a
+                href={`tel:${telPhone}`}
+                aria-label={`Call MAGNAVOLT Parts Desk directly at ${displayPhone}`}
+                className="inline-flex items-center justify-center bg-[#E09C47] hover:bg-amber-500 text-slate-950 font-extrabold font-mono text-[11px] uppercase tracking-wider px-3.5 py-1.5 rounded-md shrink-0 transition-colors"
+              >
+                <span>CALL PARTS DESK</span>
+              </a>
+              {whatsAppUrl && (
+                <a
+                  href={whatsAppUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="WhatsApp Parts Desk"
+                  className="inline-flex items-center justify-center bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold font-mono text-[11px] uppercase tracking-wider px-3.5 py-1.5 rounded-md shrink-0 transition-colors"
+                >
+                  <span>WHATSAPP CHAT</span>
+                </a>
+              )}
+            </div>
           </div>
         )}
 

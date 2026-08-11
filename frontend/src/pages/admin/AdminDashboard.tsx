@@ -41,18 +41,18 @@ export function AdminDashboard() {
     queryClient.invalidateQueries({ queryKey: ['staff'] });
   };
 
-  const getStockBadge = (status: string) => {
-    switch (status?.toLowerCase()) {
-      case 'critical':
-      case 'out-of-stock':
-        return <Badge variant="destructive">Critical Out of Stock</Badge>;
-      case 'lowstock':
-      case 'low stock':
-      case 'low':
-        return <Badge variant="warning">Low Stock</Badge>;
-      default:
-        return <Badge variant="success">Sufficient Stock</Badge>;
+  const getStockBadge = (part: { stockStatus: string; currentStockQuantity?: number; currentStock?: number; minimumStockQuantity?: number; minimumStock?: number }) => {
+    const current = part.currentStockQuantity ?? part.currentStock ?? 0;
+    const min = part.minimumStockQuantity ?? part.minimumStock ?? 0;
+    const status = (part.stockStatus || '').toString().toLowerCase();
+
+    if (current <= 0 || status === 'critical' || status === 'outofstock' || status === 'out-of-stock' || status === '2') {
+      return <Badge variant="destructive">Critical Out of Stock</Badge>;
     }
+    if (current <= min || status === 'lowstock' || status === 'low stock' || status === 'low' || status === '1') {
+      return <Badge variant="warning">Low Stock Warning</Badge>;
+    }
+    return <Badge variant="success">Sufficient Stock</Badge>;
   };
 
   const getEntityBadge = (entityType: string) => {
@@ -490,7 +490,7 @@ export function AdminDashboard() {
                           <td className="py-3 px-3 text-slate-500 font-mono whitespace-nowrap">{part.partNumber}</td>
                           <td className="py-3 px-3 text-center font-bold text-red-600 font-mono whitespace-nowrap">{part.currentStockQuantity ?? part.currentStock ?? 0}</td>
                           <td className="py-3 px-3 text-center text-slate-500 font-mono whitespace-nowrap">{part.minimumStockQuantity ?? part.minimumStock ?? 0}</td>
-                          <td className="py-3 px-3 text-center whitespace-nowrap">{getStockBadge(part.stockStatus)}</td>
+                          <td className="py-3 px-3 text-center whitespace-nowrap">{getStockBadge(part)}</td>
                           <td className="py-3 px-4 text-right font-bold text-slate-900 font-mono whitespace-nowrap">
                             +{part.suggestedReorderQuantity} units
                           </td>

@@ -41,7 +41,7 @@ export function AdminSidebar() {
     <>
       {/* Desktop & Tablet Permanent / Collapsible Sidebar */}
       <aside
-        className={`hidden md:flex flex-col bg-slate-900 text-slate-200 border-r border-slate-800 transition-all duration-300 flex-shrink-0 z-30 ${
+        className={`hidden md:flex flex-col h-full bg-slate-900 text-slate-200 border-r border-slate-800 transition-all duration-300 flex-shrink-0 z-30 ${
           sidebarOpen ? 'w-64' : 'w-20'
         }`}
       >

@@ -22,6 +22,8 @@ public class InvoiceConfiguration : IEntityTypeConfiguration<Invoice>
         builder.Property(i => i.CurrencyCode).HasColumnName("currency_code").HasMaxLength(3).HasDefaultValue("AED").IsRequired();
         builder.Property(i => i.Subtotal).HasColumnName("subtotal").HasPrecision(12, 2).HasDefaultValue(0.00m).IsRequired();
         builder.Property(i => i.GrandTotal).HasColumnName("grand_total").HasPrecision(12, 2).HasDefaultValue(0.00m).IsRequired();
+        builder.Property(i => i.AmountPaid).HasColumnName("amount_paid").HasPrecision(12, 2).HasDefaultValue(0.00m).IsRequired();
+        builder.Property(i => i.BalanceDue).HasColumnName("balance_due").HasPrecision(12, 2).HasDefaultValue(0.00m).IsRequired();
         builder.Property(i => i.IssuedAt).HasColumnName("issued_at").HasColumnType("datetime").HasDefaultValueSql("CURRENT_TIMESTAMP").IsRequired();
         builder.Property(i => i.CreatedAt).HasColumnName("created_at").HasColumnType("datetime").HasDefaultValueSql("CURRENT_TIMESTAMP").IsRequired();
 

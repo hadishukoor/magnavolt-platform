@@ -38,6 +38,8 @@ public record InvoiceDto(
     string? Notes,
     decimal SubtotalAed,
     decimal TotalAmountAed,
-    IReadOnlyList<InvoiceItemDto> Items,
-    DateTime CreatedAt
+    decimal AmountPaidAed = 0.00m,
+    decimal BalanceDueAed = 0.00m,
+    IReadOnlyList<InvoiceItemDto> Items = null!,
+    DateTime CreatedAt = default
 );

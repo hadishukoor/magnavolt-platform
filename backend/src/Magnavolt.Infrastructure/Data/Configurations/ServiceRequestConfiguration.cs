@@ -23,6 +23,10 @@ public class ServiceRequestConfiguration : IEntityTypeConfiguration<ServiceReque
         builder.Property(s => s.Status).HasColumnName("status").HasMaxLength(30).HasConversion<string>().HasDefaultValue(Magnavolt.Core.Enums.ServiceRequestStatus.PendingReview).IsRequired();
         builder.Property(s => s.PreferredVisitDate).HasColumnName("preferred_visit_date").HasColumnType("datetime").IsRequired(false);
         builder.Property(s => s.ProblemDescription).HasColumnName("problem_description").IsRequired();
+        builder.Property(s => s.DiagnosticFindings).HasColumnName("diagnostic_findings").IsRequired(false);
+        builder.Property(s => s.RecommendedScope).HasColumnName("recommended_scope").IsRequired(false);
+        builder.Property(s => s.EstimatedLaborHours).HasColumnName("estimated_labor_hours").HasPrecision(10, 2).IsRequired(false);
+        builder.Property(s => s.DiagnosedAt).HasColumnName("diagnosed_at").HasColumnType("datetime").IsRequired(false);
         builder.Property(s => s.ClosedAt).HasColumnName("closed_at").HasColumnType("datetime").IsRequired(false);
         builder.Property(s => s.CreatedAt).HasColumnName("created_at").HasColumnType("datetime").HasDefaultValueSql("CURRENT_TIMESTAMP").IsRequired();
         builder.Property(s => s.UpdatedAt).HasColumnName("updated_at").HasColumnType("datetime").HasDefaultValueSql("CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP").IsRequired();

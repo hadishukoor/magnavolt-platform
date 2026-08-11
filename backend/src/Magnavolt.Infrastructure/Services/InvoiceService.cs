@@ -85,6 +85,8 @@ public class InvoiceService : IInvoiceService
             CurrencyCode = "AED",
             Subtotal = quotation.Subtotal,
             GrandTotal = quotation.GrandTotal,
+            AmountPaid = 0.00m,
+            BalanceDue = quotation.GrandTotal,
             IssuedAt = issuedAt,
             DueDate = dueDate,
             WarrantyDuration = quotation.WarrantyDuration > 0 ? quotation.WarrantyDuration : 90,
@@ -311,6 +313,8 @@ public class InvoiceService : IInvoiceService
             invoice.Notes,
             invoice.Subtotal,
             invoice.GrandTotal,
+            invoice.AmountPaid,
+            invoice.BalanceDue > 0 ? invoice.BalanceDue : (invoice.AmountPaid == 0 ? invoice.GrandTotal : 0.00m),
             itemDtos,
             invoice.CreatedAt
         );

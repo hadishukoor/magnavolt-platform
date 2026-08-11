@@ -13,6 +13,13 @@ public class ServiceRequest
     public ServiceRequestStatus Status { get; set; } = ServiceRequestStatus.PendingReview;
     public DateTime? PreferredVisitDate { get; set; }
     public string ProblemDescription { get; set; } = string.Empty;
+
+    // Diagnostic Investigation Fields (Phase 5A)
+    public string? DiagnosticFindings { get; set; }
+    public string? RecommendedScope { get; set; }
+    public decimal? EstimatedLaborHours { get; set; }
+    public DateTime? DiagnosedAt { get; set; }
+
     public DateTime? ClosedAt { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;

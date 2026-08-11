@@ -12,6 +12,8 @@ public class Invoice
     public string CurrencyCode { get; set; } = "AED";
     public decimal Subtotal { get; set; } = 0.00m;
     public decimal GrandTotal { get; set; } = 0.00m;
+    public decimal AmountPaid { get; set; } = 0.00m;
+    public decimal BalanceDue { get; set; } = 0.00m;
     public DateTime IssuedAt { get; set; } = DateTime.UtcNow;
     public DateTime DueDate { get; set; } = DateTime.UtcNow.AddDays(30);
 

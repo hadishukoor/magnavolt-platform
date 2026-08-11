@@ -17,8 +17,12 @@ public record ServiceRequestDto(
     ServiceRequestStatus Status,
     DateTime? PreferredVisitDate,
     string ProblemDescription,
-    DateTime? ClosedAt,
-    DateTime CreatedAt,
-    DateTime UpdatedAt,
+    string? DiagnosticFindings = null,
+    string? RecommendedScope = null,
+    decimal? EstimatedLaborHours = null,
+    DateTime? DiagnosedAt = null,
+    DateTime? ClosedAt = null,
+    DateTime CreatedAt = default,
+    DateTime UpdatedAt = default,
     IReadOnlyList<ServiceRequestAttachmentDto>? Attachments = null
 );

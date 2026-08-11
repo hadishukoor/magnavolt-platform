@@ -34,6 +34,10 @@ export interface ServiceRequestDto {
   status: ServiceRequestStatus;
   preferredVisitDate?: string;
   problemDescription: string;
+  diagnosticFindings?: string;
+  recommendedScope?: string;
+  estimatedLaborHours?: number;
+  diagnosedAt?: string;
   closedAt?: string;
   createdAt: string;
   updatedAt: string;

@@ -48,6 +48,8 @@ export interface InvoiceDto {
   notes?: string;
   subtotalAed: number;
   totalAmountAed: number;
+  amountPaidAed?: number;
+  balanceDueAed?: number;
   items: InvoiceItemDto[];
   createdAt: string;
 }

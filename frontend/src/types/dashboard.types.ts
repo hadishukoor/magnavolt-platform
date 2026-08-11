@@ -23,9 +23,16 @@ export interface DashboardSummaryDto {
 
   // Spare Parts Financial Overview
   totalSparePartsOrders: number;
+  paidPartsOrdersCount: number;
+  partiallyPaidPartsOrdersCount: number;
+  unpaidPartsOrdersCount: number;
   totalPartsOrderedAed: number;
   totalPartsReceivedAed: number;
   totalPartsOutstandingAed: number;
+
+  // Consolidated Financial Summary
+  totalConsolidatedReceivedAed?: number;
+  totalConsolidatedOutstandingAed?: number;
 
   totalSpareParts: number;
   lowStockSpareParts: number;

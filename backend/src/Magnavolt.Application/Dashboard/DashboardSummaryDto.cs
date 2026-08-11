@@ -2,7 +2,7 @@ namespace Magnavolt.Application.Dashboard;
 
 public class DashboardSummaryDto
 {
-    // Service Requests Metrics
+    // Service Requests & Jobs Metrics
     public int TotalServiceRequests { get; set; }
     public int OpenServiceRequests { get; set; }
     public int CompletedServiceRequests { get; set; }
@@ -21,17 +21,24 @@ public class DashboardSummaryDto
     public decimal TotalReceivedAed { get; set; }
     public decimal TotalOutstandingAed { get; set; }
 
+    // Spare Parts Orders Financial Overview
+    public int TotalSparePartsOrders { get; set; }
+    public int PaidPartsOrdersCount { get; set; }
+    public int PartiallyPaidPartsOrdersCount { get; set; }
+    public int UnpaidPartsOrdersCount { get; set; }
+    public decimal TotalPartsOrderedAed { get; set; }
+    public decimal TotalPartsReceivedAed { get; set; }
+    public decimal TotalPartsOutstandingAed { get; set; }
+
+    // Consolidated Financial Summary
+    public decimal TotalConsolidatedReceivedAed => TotalReceivedAed + TotalPartsReceivedAed;
+    public decimal TotalConsolidatedOutstandingAed => TotalOutstandingAed + TotalPartsOutstandingAed;
+
     // Backward-compatibility aliases
     public int PaidInvoices => PaidInvoicesCount;
     public int OutstandingInvoices => UnpaidInvoicesCount;
     public decimal TotalRevenuePaidAED => TotalReceivedAed;
     public decimal OutstandingAmountAED => TotalOutstandingAed;
-
-    // Spare Parts Financial Overview
-    public int TotalSparePartsOrders { get; set; }
-    public decimal TotalPartsOrderedAed { get; set; }
-    public decimal TotalPartsReceivedAed { get; set; }
-    public decimal TotalPartsOutstandingAed { get; set; }
 
     // Resources & Inventory Metrics
     public int TotalSpareParts { get; set; }

@@ -50,19 +50,21 @@ public class DashboardService : IDashboardService
         var totalReceived = await _dbContext.InvoicePayments.AsNoTracking().SumAsync(p => (decimal?)p.Amount, cancellationToken) ?? 0.00m;
         var totalOutstanding = await invQuery.SumAsync(i => (decimal?)i.BalanceDue, cancellationToken) ?? 0.00m;
 
-        // 4. Spare Parts Orders Financial Overview
+        // 4. Spare Parts Orders Financial Overview (excluding Cancelled orders from receivables)
         var spoQuery = _dbContext.SparePartsOrders.AsNoTracking();
         if (from.HasValue) spoQuery = spoQuery.Where(o => o.CreatedAt >= from.Value);
         if (to.HasValue) spoQuery = spoQuery.Where(o => o.CreatedAt <= to.Value);
+
+        var validSpoQuery = spoQuery.Where(o => o.Status != SparePartsOrderStatus.Cancelled);
 
         var totalSparePartsOrders = await spoQuery.CountAsync(cancellationToken);
         var paidPartsOrdersCount = await spoQuery.CountAsync(o => o.PaymentStatus == SparePartsPaymentStatus.Paid, cancellationToken);
         var partiallyPaidPartsOrdersCount = await spoQuery.CountAsync(o => o.PaymentStatus == SparePartsPaymentStatus.PartiallyPaid, cancellationToken);
         var unpaidPartsOrdersCount = await spoQuery.CountAsync(o => o.PaymentStatus == SparePartsPaymentStatus.Pending, cancellationToken);
 
-        var totalPartsOrdered = await spoQuery.SumAsync(o => (decimal?)o.TotalAmount, cancellationToken) ?? 0.00m;
+        var totalPartsOrdered = await validSpoQuery.SumAsync(o => (decimal?)o.TotalAmount, cancellationToken) ?? 0.00m;
         var totalPartsReceived = await _dbContext.SparePartsOrderPayments.AsNoTracking().SumAsync(p => (decimal?)p.Amount, cancellationToken) ?? 0.00m;
-        var totalPartsOutstanding = await spoQuery.SumAsync(o => (decimal?)o.BalanceDue, cancellationToken) ?? 0.00m;
+        var totalPartsOutstanding = await validSpoQuery.SumAsync(o => (decimal?)o.BalanceDue, cancellationToken) ?? 0.00m;
 
         // 5. Inventory & Staff Metrics
         var totalSpareParts = await _dbContext.Parts.AsNoTracking().CountAsync(p => p.IsActive, cancellationToken);

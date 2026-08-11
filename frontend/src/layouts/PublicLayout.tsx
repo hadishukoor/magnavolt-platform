@@ -159,7 +159,7 @@ function PublicLayoutContent() {
       </header>
 
       {/* Main Public Route Content */}
-      <main className="flex-1">
+      <main className="flex-1 bg-[#F8FAFC]">
         <PageTransition>
           <Outlet />
         </PageTransition>

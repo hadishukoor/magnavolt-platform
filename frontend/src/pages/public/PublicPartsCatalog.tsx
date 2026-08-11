@@ -98,37 +98,8 @@ export const PublicPartsCatalog: React.FC = () => {
         </section>
       )}
 
-      {/* 3. RESTRAINED SEARCH & RECTANGULAR CATEGORY FILTERING */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
-        {displayPhone && telPhone && (
-          <div className="bg-[#0B1528] text-white p-4 rounded-md border border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs shadow-xs">
-            <div className="flex items-center space-x-2 text-slate-300">
-              <Phone className="w-4 h-4 text-[#E09C47] shrink-0" />
-              <span>Need assistance identifying a spare part number or checking urgent availability?</span>
-            </div>
-            <div className="flex flex-wrap items-center gap-2 shrink-0">
-              <a
-                href={`tel:${telPhone}`}
-                aria-label={`Call MAGNAVOLT Parts Desk directly at ${displayPhone}`}
-                className="inline-flex items-center justify-center bg-[#E09C47] hover:bg-amber-500 text-slate-950 font-extrabold font-mono text-[11px] uppercase tracking-wider px-3.5 py-1.5 rounded-md shrink-0 transition-colors"
-              >
-                <span>CALL PARTS DESK</span>
-              </a>
-              {whatsAppUrl && (
-                <a
-                  href={whatsAppUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label="WhatsApp Parts Desk"
-                  className="inline-flex items-center justify-center bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold font-mono text-[11px] uppercase tracking-wider px-3.5 py-1.5 rounded-md shrink-0 transition-colors"
-                >
-                  <span>WHATSAPP CHAT</span>
-                </a>
-              )}
-            </div>
-          </div>
-        )}
-
+      {/* 3. SEARCH & CATEGORY FILTERING */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4 bg-white p-4 rounded-xs border border-slate-200 shadow-xs">
           {/* Search Input */}
           <div className="relative flex-1">
@@ -142,7 +113,7 @@ export const PublicPartsCatalog: React.FC = () => {
             />
           </div>
 
-          {/* Restrained Rectangular Category Filters */}
+          {/* Category Filters */}
           <div className="flex items-center space-x-1.5 overflow-x-auto pb-1 md:pb-0">
             <Filter className="w-4 h-4 text-slate-400 shrink-0 mr-1 hidden sm:block" />
             {categories.map((cat) => (
@@ -162,7 +133,7 @@ export const PublicPartsCatalog: React.FC = () => {
         </div>
       </section>
 
-      {/* 4. REFINED MAIN SPARE PARTS GRID */}
+      {/* 4. MAIN SPARE PARTS GRID */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {loading ? (
           <div className="py-20 text-center text-slate-500 font-medium text-xs font-mono">
@@ -188,6 +159,47 @@ export const PublicPartsCatalog: React.FC = () => {
           </div>
         )}
       </section>
+
+      {/* 5. CONTEXTUAL ASSISTANCE / CONTACT CTA STRIP (RELOCATED AFTER CATALOG GRID) */}
+      {displayPhone && telPhone && (
+        <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="bg-[#0B1528] text-white p-6 sm:p-8 rounded-md border border-slate-800 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 shadow-sm">
+            <div className="space-y-1">
+              <span className="text-[10px] font-mono font-bold text-[#E09C47] uppercase tracking-widest block">
+                PARTS TECHNICAL SUPPORT //
+              </span>
+              <h3 className="text-base font-extrabold uppercase font-display text-white">
+                Need assistance identifying a part number or checking urgent availability?
+              </h3>
+              <p className="text-xs text-slate-300">
+                Our parts administration desk can verify OEM component compatibility and expedite urgent orders.
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-3 shrink-0 pt-2 md:pt-0">
+              <a
+                href={`tel:${telPhone}`}
+                aria-label={`Call MAGNAVOLT Parts Desk directly at ${displayPhone}`}
+                className="inline-flex items-center justify-center bg-[#E09C47] hover:bg-amber-500 text-slate-950 font-extrabold font-mono text-xs uppercase tracking-wider px-4 py-2.5 rounded-md shrink-0 transition-colors shadow-xs"
+              >
+                <Phone className="w-3.5 h-3.5 mr-1.5 text-slate-950" />
+                <span>CALL PARTS DESK</span>
+              </a>
+              {whatsAppUrl && (
+                <a
+                  href={whatsAppUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="WhatsApp Parts Desk"
+                  className="inline-flex items-center justify-center bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold font-mono text-xs uppercase tracking-wider px-4 py-2.5 rounded-md shrink-0 transition-colors shadow-xs"
+                >
+                  <span>WHATSAPP CHAT</span>
+                </a>
+              )}
+            </div>
+          </div>
+        </section>
+      )}
 
       {/* ORDER MODAL */}
       {selectedPartForOrder && (

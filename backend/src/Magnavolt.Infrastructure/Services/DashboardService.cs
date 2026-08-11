@@ -36,24 +36,31 @@ public class DashboardService : IDashboardService
         var approvedQuotations = await qQuery.CountAsync(q => q.Status == QuotationStatus.Approved, cancellationToken);
         var pendingQuotations = await qQuery.CountAsync(q => q.Status == QuotationStatus.Draft || q.Status == QuotationStatus.Sent, cancellationToken);
 
-        // 3. Invoices & Financial Metrics
+        // 3. Service Invoices & Financial Overview
         var invQuery = _dbContext.Invoices.AsNoTracking();
         if (from.HasValue) invQuery = invQuery.Where(i => i.IssuedAt >= from.Value);
         if (to.HasValue) invQuery = invQuery.Where(i => i.IssuedAt <= to.Value);
 
         var totalInvoices = await invQuery.CountAsync(cancellationToken);
-        var paidInvoices = await invQuery.CountAsync(i => i.Status == InvoiceStatus.Paid, cancellationToken);
-        var outstandingInvoices = await invQuery.CountAsync(i => i.Status == InvoiceStatus.Issued || i.Status == InvoiceStatus.Overdue, cancellationToken);
+        var paidInvoicesCount = await invQuery.CountAsync(i => i.Status == InvoiceStatus.Paid, cancellationToken);
+        var partiallyPaidInvoicesCount = await invQuery.CountAsync(i => i.Status == InvoiceStatus.PartiallyPaid, cancellationToken);
+        var unpaidInvoicesCount = await invQuery.CountAsync(i => i.Status == InvoiceStatus.Issued || i.Status == InvoiceStatus.Overdue, cancellationToken);
 
-        var totalRevenuePaid = await invQuery
-            .Where(i => i.Status == InvoiceStatus.Paid)
-            .SumAsync(i => (decimal?)i.GrandTotal, cancellationToken) ?? 0.00m;
+        var totalInvoiced = await invQuery.SumAsync(i => (decimal?)i.GrandTotal, cancellationToken) ?? 0.00m;
+        var totalReceived = await _dbContext.InvoicePayments.AsNoTracking().SumAsync(p => (decimal?)p.Amount, cancellationToken) ?? 0.00m;
+        var totalOutstanding = await invQuery.SumAsync(i => (decimal?)i.BalanceDue, cancellationToken) ?? 0.00m;
 
-        var totalOutstanding = await invQuery
-            .Where(i => i.Status == InvoiceStatus.Issued || i.Status == InvoiceStatus.Overdue)
-            .SumAsync(i => (decimal?)i.GrandTotal, cancellationToken) ?? 0.00m;
+        // 4. Spare Parts Orders Financial Overview
+        var spoQuery = _dbContext.SparePartsOrders.AsNoTracking();
+        if (from.HasValue) spoQuery = spoQuery.Where(o => o.CreatedAt >= from.Value);
+        if (to.HasValue) spoQuery = spoQuery.Where(o => o.CreatedAt <= to.Value);
 
-        // 4. Inventory & Staff Metrics
+        var totalSparePartsOrders = await spoQuery.CountAsync(cancellationToken);
+        var totalPartsOrdered = await spoQuery.SumAsync(o => (decimal?)o.TotalAmount, cancellationToken) ?? 0.00m;
+        var totalPartsReceived = await _dbContext.SparePartsOrderPayments.AsNoTracking().SumAsync(p => (decimal?)p.Amount, cancellationToken) ?? 0.00m;
+        var totalPartsOutstanding = await spoQuery.SumAsync(o => (decimal?)o.BalanceDue, cancellationToken) ?? 0.00m;
+
+        // 5. Inventory & Staff Metrics
         var totalSpareParts = await _dbContext.Parts.AsNoTracking().CountAsync(p => p.IsActive, cancellationToken);
         var lowStockSpareParts = await _dbContext.Parts.AsNoTracking().CountAsync(p => p.IsActive && (p.StockQuantity <= p.MinimumStockQuantity || p.StockStatus == PartStockStatus.OutOfStock), cancellationToken);
         var activeStaff = await _dbContext.StaffMembers.AsNoTracking().CountAsync(s => s.IsActive, cancellationToken);
@@ -63,14 +70,24 @@ public class DashboardService : IDashboardService
             TotalServiceRequests = totalServiceRequests,
             OpenServiceRequests = openServiceRequests,
             CompletedServiceRequests = completedServiceRequests,
+
             TotalQuotations = totalQuotations,
             PendingQuotations = pendingQuotations,
             ApprovedQuotations = approvedQuotations,
+
             TotalInvoices = totalInvoices,
-            PaidInvoices = paidInvoices,
-            OutstandingInvoices = outstandingInvoices,
-            TotalRevenuePaidAed = totalRevenuePaid,
+            PaidInvoicesCount = paidInvoicesCount,
+            PartiallyPaidInvoicesCount = partiallyPaidInvoicesCount,
+            UnpaidInvoicesCount = unpaidInvoicesCount,
+            TotalInvoicedAed = totalInvoiced,
+            TotalReceivedAed = totalReceived,
             TotalOutstandingAed = totalOutstanding,
+
+            TotalSparePartsOrders = totalSparePartsOrders,
+            TotalPartsOrderedAed = totalPartsOrdered,
+            TotalPartsReceivedAed = totalPartsReceived,
+            TotalPartsOutstandingAed = totalPartsOutstanding,
+
             TotalSpareParts = totalSpareParts,
             LowStockSpareParts = lowStockSpareParts,
             ActiveStaff = activeStaff

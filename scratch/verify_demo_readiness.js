@@ -104,6 +104,16 @@ async function runVerification() {
 
   // 4. Invoices & Financial Snapshot Audit
   console.log('[STEP 4] Auditing Invoices & Financial Balances...');
+  const summaryRes = await request({
+    hostname: 'localhost',
+    port: 5042,
+    path: '/api/dashboard/summary',
+    method: 'GET',
+    headers: authHeaders,
+  });
+
+  console.log('  • Executive Dashboard Summary API Output:', summaryRes.body);
+
   const invRes = await request({
     hostname: 'localhost',
     port: 5042,

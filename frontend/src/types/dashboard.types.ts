@@ -2,15 +2,35 @@ export interface DashboardSummaryDto {
   totalServiceRequests: number;
   openServiceRequests: number;
   completedServiceRequests: number;
+
+  totalQuotations: number;
   pendingQuotations: number;
   approvedQuotations: number;
+
   totalInvoices: number;
-  paidInvoices: number;
-  outstandingInvoices: number;
-  totalRevenuePaidAED: number;
-  outstandingAmountAED: number;
+  paidInvoicesCount: number;
+  partiallyPaidInvoicesCount: number;
+  unpaidInvoicesCount: number;
+  totalInvoicedAed: number;
+  totalReceivedAed: number;
+  totalOutstandingAed: number;
+
+  // Backward compatibility fields
+  paidInvoices?: number;
+  outstandingInvoices?: number;
+  totalRevenuePaidAED?: number;
+  outstandingAmountAED?: number;
+
+  // Spare Parts Financial Overview
+  totalSparePartsOrders: number;
+  totalPartsOrderedAed: number;
+  totalPartsReceivedAed: number;
+  totalPartsOutstandingAed: number;
+
   totalSpareParts: number;
-  activeStaffCount: number;
+  lowStockSpareParts: number;
+  activeStaff: number;
+  activeStaffCount?: number;
 }
 
 export interface LowStockPartDto {

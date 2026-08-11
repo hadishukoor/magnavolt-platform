@@ -11,7 +11,6 @@ import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { SkeletonCard, SkeletonTable } from '../../components/ui/Skeleton';
 import {
-  DollarSign,
   Wrench,
   FileText,
   Receipt,
@@ -129,116 +128,156 @@ export function AdminDashboard() {
         </Card>
       )}
 
-      {/* KPI Summary Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {summaryQuery.isLoading ? (
-          <>
-            <SkeletonCard />
-            <SkeletonCard />
-            <SkeletonCard />
-            <SkeletonCard />
-          </>
-        ) : (
-          <>
-            {/* KPI 1: Revenue Paid */}
-            <Card className="shadow-xs border-slate-200 bg-white">
-              <CardHeader className="flex flex-row items-center justify-between pb-2">
-                <CardTitle className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                  Total Revenue (Paid)
-                </CardTitle>
-                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
-                  <DollarSign className="h-5 w-5" />
-                </div>
-              </CardHeader>
-              <CardContent>
-                <div className="text-3xl sm:text-4xl font-black text-slate-900 font-mono tracking-tight">
-                  {(summaryQuery.data?.totalRevenuePaidAED ?? 0).toLocaleString('en-US', {
-                    minimumFractionDigits: 2,
-                    maximumFractionDigits: 2,
-                  })}{' '}
-                  <span className="text-sm font-bold text-slate-500 font-sans">AED</span>
-                </div>
-                <div className="flex items-center space-x-1.5 text-xs font-semibold text-slate-500 mt-2">
-                  <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" />
-                  <span>{summaryQuery.data?.paidInvoices ?? 0} Paid Invoices</span>
-                </div>
-              </CardContent>
-            </Card>
+      {/* Financial & Operational KPI Summary Grid */}
+      <div className="space-y-4">
+        {/* Service Invoices Financial Overview */}
+        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 text-white shadow-md">
+          <div className="flex flex-col md:flex-row md:items-center justify-between border-b border-slate-800 pb-4 mb-4 gap-2">
+            <div>
+              <div className="flex items-center space-x-2">
+                <Receipt className="h-5 w-5 text-amber-400" />
+                <h3 className="text-sm font-bold uppercase tracking-wider text-slate-200">Service Invoices Financial Overview</h3>
+              </div>
+              <p className="text-xs text-slate-400 mt-0.5">Commercial service job tickets & customer billing breakdown</p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2 text-xs">
+              <span className="px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 font-semibold border border-emerald-500/30">
+                {summaryQuery.data?.paidInvoicesCount ?? summaryQuery.data?.paidInvoices ?? 0} Paid
+              </span>
+              <span className="px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-300 font-semibold border border-amber-500/30">
+                {summaryQuery.data?.partiallyPaidInvoicesCount ?? 0} Partially Paid
+              </span>
+              <span className="px-2.5 py-1 rounded-full bg-slate-700 text-slate-300 font-semibold border border-slate-600">
+                {summaryQuery.data?.unpaidInvoicesCount ?? summaryQuery.data?.outstandingInvoices ?? 0} Unpaid / Issued
+              </span>
+            </div>
+          </div>
 
-            {/* KPI 2: Outstanding Balance */}
-            <Card className="shadow-xs border-slate-200 bg-white">
-              <CardHeader className="flex flex-row items-center justify-between pb-2">
-                <CardTitle className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                  Outstanding Amount
-                </CardTitle>
-                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
-                  <TrendingUp className="h-5 w-5" />
-                </div>
-              </CardHeader>
-              <CardContent>
-                <div className="text-3xl sm:text-4xl font-black text-slate-900 font-mono tracking-tight">
-                  {(summaryQuery.data?.outstandingAmountAED ?? 0).toLocaleString('en-US', {
-                    minimumFractionDigits: 2,
-                    maximumFractionDigits: 2,
-                  })}{' '}
-                  <span className="text-sm font-bold text-slate-500 font-sans">AED</span>
-                </div>
-                <div className="flex items-center space-x-1.5 text-xs font-semibold text-slate-500 mt-2">
-                  <Clock className="h-3.5 w-3.5 text-amber-500" />
-                  <span>{summaryQuery.data?.outstandingInvoices ?? 0} Pending Payments</span>
-                </div>
-              </CardContent>
-            </Card>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {/* Total Invoiced */}
+            <div className="bg-slate-800/80 rounded-xl p-4 border border-slate-700/60">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Total Invoiced</p>
+              <div className="text-2xl sm:text-3xl font-black font-mono text-white mt-1">
+                {(summaryQuery.data?.totalInvoicedAed ?? 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}{' '}
+                <span className="text-xs font-bold text-slate-400 font-sans">AED</span>
+              </div>
+              <p className="text-[10px] text-slate-400 mt-1">Sum of all valid issued commercial invoices</p>
+            </div>
 
-            {/* KPI 3: Service Requests */}
-            <Card className="shadow-xs border-slate-200 bg-white">
-              <CardHeader className="flex flex-row items-center justify-between pb-2">
-                <CardTitle className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                  Service Requests
-                </CardTitle>
-                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
-                  <Wrench className="h-5 w-5" />
-                </div>
-              </CardHeader>
-              <CardContent>
-                <div className="text-3xl sm:text-4xl font-black text-slate-900 font-mono tracking-tight">
-                  {summaryQuery.data?.openServiceRequests ?? 0}
-                  <span className="text-base font-semibold text-slate-400 font-sans">
-                    {' '}/ {summaryQuery.data?.totalServiceRequests ?? 0} Total
-                  </span>
-                </div>
-                <div className="flex items-center space-x-1.5 text-xs font-semibold text-slate-500 mt-2">
-                  <span className="inline-block h-2 w-2 rounded-full bg-blue-500" />
-                  <span>Active Maintenance Jobs</span>
-                </div>
-              </CardContent>
-            </Card>
+            {/* Total Received */}
+            <div className="bg-slate-800/80 rounded-xl p-4 border border-emerald-900/50">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-400">Total Received</p>
+              <div className="text-2xl sm:text-3xl font-black font-mono text-emerald-300 mt-1">
+                {(summaryQuery.data?.totalReceivedAed ?? summaryQuery.data?.totalRevenuePaidAED ?? 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}{' '}
+                <span className="text-xs font-bold text-emerald-400/70 font-sans">AED</span>
+              </div>
+              <p className="text-[10px] text-emerald-400/80 mt-1">Sum of actual verified client payments</p>
+            </div>
 
-            {/* KPI 4: Quotations */}
-            <Card className="shadow-xs border-slate-200 bg-white">
-              <CardHeader className="flex flex-row items-center justify-between pb-2">
-                <CardTitle className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                  Pending Quotations
-                </CardTitle>
-                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-purple-50 text-purple-600">
-                  <FileText className="h-5 w-5" />
-                </div>
-              </CardHeader>
-              <CardContent>
-                <div className="text-3xl sm:text-4xl font-black text-slate-900 font-mono tracking-tight">
-                  {summaryQuery.data?.pendingQuotations ?? 0}
-                  <span className="text-base font-semibold text-slate-400 font-sans">
-                    {' '}/ {summaryQuery.data?.approvedQuotations ?? 0} Approved
-                  </span>
-                </div>
-                <div className="flex items-center space-x-1.5 text-xs font-semibold text-slate-500 mt-2">
-                  <span className="inline-block h-2 w-2 rounded-full bg-purple-500" />
-                  <span>Awaiting Client Review</span>
-                </div>
-              </CardContent>
-            </Card>
-          </>
-        )}
+            {/* Outstanding */}
+            <div className="bg-slate-800/80 rounded-xl p-4 border border-amber-900/50">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-amber-400">Outstanding</p>
+              <div className="text-2xl sm:text-3xl font-black font-mono text-amber-300 mt-1">
+                {(summaryQuery.data?.totalOutstandingAed ?? summaryQuery.data?.outstandingAmountAED ?? 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}{' '}
+                <span className="text-xs font-bold text-amber-400/70 font-sans">AED</span>
+              </div>
+              <p className="text-[10px] text-amber-400/80 mt-1">Sum of pending invoice balances due</p>
+            </div>
+          </div>
+        </div>
+
+        {/* Operational & Spare Parts Grid */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          {/* Spare Parts Financial Card */}
+          <Card className="shadow-xs border-slate-200 bg-white">
+            <CardHeader className="flex flex-row items-center justify-between pb-2">
+              <CardTitle className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                Spare Parts Received
+              </CardTitle>
+              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
+                <Package className="h-5 w-5" />
+              </div>
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-black text-slate-900 font-mono tracking-tight">
+                {(summaryQuery.data?.totalPartsReceivedAed ?? 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}{' '}
+                <span className="text-xs font-bold text-slate-500 font-sans">AED</span>
+              </div>
+              <div className="text-[11px] font-medium text-slate-500 mt-1">
+                Total Ordered: {(summaryQuery.data?.totalPartsOrderedAed ?? 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} AED
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Spare Parts Outstanding Card */}
+          <Card className="shadow-xs border-slate-200 bg-white">
+            <CardHeader className="flex flex-row items-center justify-between pb-2">
+              <CardTitle className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                Parts Outstanding
+              </CardTitle>
+              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
+                <TrendingUp className="h-5 w-5" />
+              </div>
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-black text-slate-900 font-mono tracking-tight">
+                {(summaryQuery.data?.totalPartsOutstandingAed ?? 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}{' '}
+                <span className="text-xs font-bold text-slate-500 font-sans">AED</span>
+              </div>
+              <div className="text-[11px] font-medium text-slate-500 mt-1">
+                {summaryQuery.data?.totalSparePartsOrders ?? 0} Total Orders Received
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Service Requests */}
+          <Card className="shadow-xs border-slate-200 bg-white">
+            <CardHeader className="flex flex-row items-center justify-between pb-2">
+              <CardTitle className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                Service Requests
+              </CardTitle>
+              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
+                <Wrench className="h-5 w-5" />
+              </div>
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-black text-slate-900 font-mono tracking-tight">
+                {summaryQuery.data?.openServiceRequests ?? 0}
+                <span className="text-xs font-semibold text-slate-400 font-sans">
+                  {' '}/ {summaryQuery.data?.totalServiceRequests ?? 0} Total
+                </span>
+              </div>
+              <div className="flex items-center space-x-1.5 text-xs font-semibold text-slate-500 mt-1">
+                <span className="inline-block h-2 w-2 rounded-full bg-blue-500" />
+                <span>Active Maintenance Jobs</span>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Pending Quotations */}
+          <Card className="shadow-xs border-slate-200 bg-white">
+            <CardHeader className="flex flex-row items-center justify-between pb-2">
+              <CardTitle className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                Pending Quotations
+              </CardTitle>
+              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-purple-50 text-purple-600">
+                <FileText className="h-5 w-5" />
+              </div>
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-black text-slate-900 font-mono tracking-tight">
+                {summaryQuery.data?.pendingQuotations ?? 0}
+                <span className="text-xs font-semibold text-slate-400 font-sans">
+                  {' '}/ {summaryQuery.data?.approvedQuotations ?? 0} Approved
+                </span>
+              </div>
+              <div className="flex items-center space-x-1.5 text-xs font-semibold text-slate-500 mt-1">
+                <span className="inline-block h-2 w-2 rounded-full bg-purple-500" />
+                <span>Awaiting Client Review</span>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
       </div>
 
       {/* Secondary Quick Stats Bar */}

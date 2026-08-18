@@ -79,7 +79,7 @@ function PublicLayoutContent() {
 
             <Link
               to="/request-service"
-              className="inline-flex items-center justify-center bg-[#E09C47] hover:bg-amber-500 active:scale-[0.98] text-slate-950 px-4 py-2 rounded-md text-xs font-extrabold uppercase tracking-widest shadow-sm transition-all focus:outline-none focus:ring-2 focus:ring-amber-400 focus:ring-offset-2 focus:ring-offset-[#0B1528]"
+              className="inline-flex items-center justify-center bg-[#df9f4b] hover:bg-[#c98b3c] active:scale-[0.98] text-white px-4 py-2 rounded-md text-xs font-extrabold uppercase tracking-widest shadow-sm transition-all focus:outline-none focus:ring-2 focus:ring-[#df9f4b] focus:ring-offset-2 focus:ring-offset-[#0B1528]"
             >
               REQUEST SERVICE
             </Link>
@@ -195,7 +195,7 @@ function PublicLayoutContent() {
                 <Link
                   to="/request-service"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="w-full bg-[#E09C47] hover:bg-amber-500 text-slate-950 py-3 px-4 rounded-lg font-extrabold text-xs uppercase tracking-widest flex items-center justify-center space-x-2 shadow-sm transition-colors min-h-[44px]"
+                  className="w-full bg-[#df9f4b] hover:bg-[#c98b3c] text-white py-3 px-4 rounded-lg font-extrabold text-xs uppercase tracking-widest flex items-center justify-center space-x-2 shadow-sm transition-colors min-h-[44px]"
                 >
                   <span>REQUEST SERVICE</span>
                 </Link>
@@ -248,7 +248,7 @@ function PublicLayoutContent() {
           <div className="space-y-4">
             <MagnavoltLogo variant="primary" height={32} />
             <p className="text-xs leading-relaxed text-slate-400">
-              MAGNAVOLT Technical Services L.L.C - S.P.C. Providing high-precision engineering reliability to the hospitality, commercial, and industrial sectors of the UAE.
+              MAGNAVOLT Technical Services L.L.C - S.P.C. Providing high-precision technical reliability to the hospitality, commercial, and industrial sectors of the UAE.
             </p>
             <div className="flex items-center space-x-3 text-slate-400">
               {telPhone && displayPhone && (
@@ -297,7 +297,7 @@ function PublicLayoutContent() {
             <h4 className="text-xs font-extrabold uppercase tracking-widest text-slate-300 mb-4 font-mono">COMPANY</h4>
             <ul className="space-y-2 text-xs">
               <li><Link to="/about" className="hover:text-white transition-colors">About Us</Link></li>
-              <li><Link to="/contact" className="hover:text-white transition-colors">Contact Engineering Team</Link></li>
+              <li><Link to="/contact" className="hover:text-white transition-colors">Contact Technical Team</Link></li>
               <li><Link to="/request-service" className="hover:text-white transition-colors">Request Service Inspection</Link></li>
             </ul>
           </div>

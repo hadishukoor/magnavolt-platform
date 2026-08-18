@@ -20,4 +20,6 @@ public class Part
 
     // Navigation Properties
     public ICollection<QuotationItem> QuotationItems { get; set; } = new List<QuotationItem>();
+    public ICollection<InvoiceItem> InvoiceItems { get; set; } = new List<InvoiceItem>();
+    public ICollection<ServiceRequestPart> ServiceRequestParts { get; set; } = new List<ServiceRequestPart>();
 }

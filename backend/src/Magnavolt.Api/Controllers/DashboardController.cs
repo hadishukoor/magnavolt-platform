@@ -6,7 +6,7 @@ namespace Magnavolt.Api.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
-[Authorize]
+[Authorize(Policy = "RequireAdmin")]
 public class DashboardController : ControllerBase
 {
     private readonly IDashboardService _dashboardService;

@@ -3,6 +3,8 @@ import { ProtectedRoute } from '../components/common/ProtectedRoute';
 import { AdminLayout } from '../layouts/AdminLayout';
 import { PublicLayout } from '../layouts/PublicLayout';
 import { AuthLayout } from '../layouts/AuthLayout';
+import { TechnicianLayout } from '../layouts/TechnicianLayout';
+import { ROUTES } from './routes';
 
 // Admin ERP Pages
 import { Login } from '../pages/admin/Login';
@@ -24,6 +26,16 @@ import { CompaniesList } from '../pages/admin/CompaniesList';
 import { EquipmentList } from '../pages/admin/EquipmentList';
 import { CompanySettingsPage } from '../pages/admin/CompanySettings';
 import { AuditLogsList } from '../pages/admin/AuditLogsList';
+
+// Technician Field Portal Pages
+import { TechnicianJobsList } from '../pages/technician/TechnicianJobsList';
+import { TechnicianJobDetail } from '../pages/technician/TechnicianJobDetail';
+import { TechnicianQuickFix } from '../pages/technician/TechnicianQuickFix';
+import { TechnicianQuotationsList } from '../pages/technician/TechnicianQuotationsList';
+import { TechnicianQuotationEditor } from '../pages/technician/TechnicianQuotationEditor';
+import { TechnicianInvoicesList } from '../pages/technician/TechnicianInvoicesList';
+import { TechnicianInvoiceDetail } from '../pages/technician/TechnicianInvoiceDetail';
+import { TechnicianPartsCatalog } from '../pages/technician/TechnicianPartsCatalog';
 
 // Public Corporate Website Pages
 import { PublicHome } from '../pages/public/PublicHome';
@@ -51,7 +63,7 @@ export const router = createBrowserRouter([
       { path: 'request-service', element: <PublicRequestService /> },
       { path: 'contact', element: <PublicContact /> },
       // Redirect legacy routes to request-service
-      { path: 'book', element: <Navigate to="/request-service" replace /> },
+      { path: 'book', element: <Navigate to={ROUTES.PUBLIC.REQUEST_SERVICE} replace /> },
     ],
   },
 
@@ -64,16 +76,38 @@ export const router = createBrowserRouter([
     ],
   },
 
-  // Protected Administrative ERP Routes
+  // Protected Field Technician Portal Routes (/tech/*)
   {
-    path: '/admin',
+    path: ROUTES.TECH.ROOT,
     element: (
-      <ProtectedRoute>
+      <ProtectedRoute allowedRoles={['Technician']}>
+        <TechnicianLayout />
+      </ProtectedRoute>
+    ),
+    children: [
+      { index: true, element: <Navigate to={ROUTES.TECH.JOBS} replace /> },
+      { path: 'jobs', element: <TechnicianJobsList /> },
+      { path: 'jobs/:id', element: <TechnicianJobDetail /> },
+      { path: 'quick-fix', element: <TechnicianQuickFix /> },
+      { path: 'quotations', element: <TechnicianQuotationsList /> },
+      { path: 'quotations/new', element: <TechnicianQuotationEditor /> },
+      { path: 'quotations/:id', element: <TechnicianQuotationEditor /> },
+      { path: 'invoices', element: <TechnicianInvoicesList /> },
+      { path: 'invoices/:id', element: <TechnicianInvoiceDetail /> },
+      { path: 'parts', element: <TechnicianPartsCatalog /> },
+    ],
+  },
+
+  // Protected Administrative ERP Routes (/admin/*)
+  {
+    path: ROUTES.ADMIN.ROOT,
+    element: (
+      <ProtectedRoute allowedRoles={['Admin']}>
         <AdminLayout />
       </ProtectedRoute>
     ),
     children: [
-      { index: true, element: <Navigate to="/admin/dashboard" replace /> },
+      { index: true, element: <Navigate to={ROUTES.ADMIN.DASHBOARD} replace /> },
       { path: 'dashboard', element: <AdminDashboard /> },
 
       // Service Requests
@@ -104,8 +138,8 @@ export const router = createBrowserRouter([
   },
 
   // Error Boundary Routes
-  { path: '/403', element: <Forbidden403 /> },
-  { path: '/500', element: <ServerError500 /> },
-  { path: '/404', element: <NotFound404 /> },
+  { path: ROUTES.ERRORS.FORBIDDEN, element: <Forbidden403 /> },
+  { path: ROUTES.ERRORS.SERVER_ERROR, element: <ServerError500 /> },
+  { path: ROUTES.ERRORS.NOT_FOUND, element: <NotFound404 /> },
   { path: '*', element: <NotFound404 /> },
 ]);

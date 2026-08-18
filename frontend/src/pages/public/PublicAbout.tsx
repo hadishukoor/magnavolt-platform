@@ -16,7 +16,7 @@ export const PublicAbout: React.FC = () => {
               Magnavolt Technical Services L.L.C - S.P.C.
             </h1>
             <p className="text-sm sm:text-base text-slate-300 leading-relaxed font-normal">
-              MAGNAVOLT TECHNICAL SERVICES L.L.C - S.P.C is a UAE-registered commercial technical services company providing specialized maintenance, diagnostic repairs, and engineering support for commercial laundry equipment and industrial machinery across Dubai and Abu Dhabi.
+              MAGNAVOLT TECHNICAL SERVICES L.L.C - S.P.C is a UAE-registered commercial technical services company providing specialized maintenance, diagnostic repairs, and technical support for commercial laundry equipment and industrial machinery across Dubai and Abu Dhabi.
             </p>
           </div>
 
@@ -41,7 +41,7 @@ export const PublicAbout: React.FC = () => {
                 CORE PURPOSE
               </span>
               <h2 className="text-2xl sm:text-3xl font-extrabold uppercase text-slate-900 font-display tracking-tight">
-                Our Engineering Mission
+                Our Technical Mission
               </h2>
               <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
                 To support commercial laundry operators, hotels, and facility managers across the UAE through prompt technician dispatch, accurate diagnosis, and certified OEM equipment maintenance.
@@ -125,7 +125,7 @@ export const PublicAbout: React.FC = () => {
               />
               <div className="absolute inset-0 bg-gradient-to-t from-[#0B1528]/80 via-transparent to-transparent flex items-end p-4">
                 <span className="text-[10px] font-mono font-bold text-[#E09C47] uppercase">
-                  ENGINEERING SUPERVISION
+                  TECHNICAL SUPERVISION
                 </span>
               </div>
             </div>
@@ -219,10 +219,10 @@ export const PublicAbout: React.FC = () => {
           <div>
             <Link
               to="/request-service"
-              className="inline-flex items-center justify-center bg-[#E09C47] hover:bg-amber-500 active:scale-[0.98] text-slate-950 px-8 py-4 rounded-md font-extrabold text-xs uppercase tracking-widest transition-all shadow-md focus:outline-none focus:ring-2 focus:ring-amber-400 focus:ring-offset-2 focus:ring-offset-[#0B1528]"
+              className="inline-flex items-center justify-center bg-[#df9f4b] hover:bg-[#c98b3c] active:scale-[0.98] text-white px-8 py-4 rounded-md font-extrabold text-xs uppercase tracking-widest transition-all shadow-md focus:outline-none focus:ring-2 focus:ring-[#df9f4b] focus:ring-offset-2 focus:ring-offset-[#0B1528]"
             >
               <span>BOOK SERVICE INSPECTION</span>
-              <ArrowRight className="w-4 h-4 ml-2 text-slate-950" />
+              <ArrowRight className="w-4 h-4 ml-2 text-white" />
             </Link>
           </div>
         </div>

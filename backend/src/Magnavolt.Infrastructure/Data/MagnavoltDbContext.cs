@@ -30,6 +30,8 @@ public class MagnavoltDbContext : DbContext
     public DbSet<InvoicePayment> InvoicePayments => Set<InvoicePayment>();
     public DbSet<Notification> Notifications => Set<Notification>();
     public DbSet<PushSubscriptionEntity> PushSubscriptions => Set<PushSubscriptionEntity>();
+    public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
+    public DbSet<ServiceRequestPart> ServiceRequestParts => Set<ServiceRequestPart>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

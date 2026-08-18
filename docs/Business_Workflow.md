@@ -1,205 +1,169 @@
-# MAGNAVOLT Business Workflow
+# MAGNAVOLT Authoritative Business Workflow & Financial Architecture
 
 **Company:** MAGNAVOLT TECHNICAL SERVICES L.L.C - S.P.C (Dubai, UAE)  
-**Document Purpose:** Definitive operational guide describing the MAGNAVOLT ERP business lifecycle from initial customer request to invoice payment confirmation.
+**Document Purpose:** Definitive, authoritative operational and financial guide describing the MAGNAVOLT ERP commercial lifecycle from initial customer request to invoice reconciliation, partial payment settlements, and executive financial reporting.
 
 ---
 
-## 1. Customer Request
+## 1. Authoritative Business Lifecycles
 
-### Operational Process
-- **Channels**: A customer (commercial laundry, hotel operations, or industrial facility manager) contacts MAGNAVOLT via phone, email, or direct service request intake.
-- **Information Collected**:
-  - Customer contact details (First Name, Last Name, Phone, Email)
-  - Commercial Client / Company association (e.g. Grand Hyatt Dubai, Emirates Linen Services)
-  - Target Equipment specs (Brand, Model, Serial Number, Physical Location / Bay)
-  - Problem Description (symptom report, e.g. "Water leak on main wash cycle", "Inverter drive tripping circuit breaker")
-  - Preferred Visit Date & Urgency/Priority level (`Normal`, `High`, `Emergency`).
+MAGNAVOLT operates on two primary commercial tracks:
 
-### ERP Record Created
-- A new **Customer** record (if first-time client) linked to a **Company** entity.
-- Target **Equipment** profile (if newly onboarded machinery).
-
----
-
-## 2. Service Request
-
-### Operational Process
-- **Definition**: A **Service Request** (SR) represents an actionable job ticket generated in response to a customer request.
-- **Record Structure**:
-  - Unique Reference Code (e.g. `SR-2026-0001`)
-  - Status Indicator (`PendingReview`, `InspectionRequired`, `QuotationPending`, `Approved`, `InProgress`, `Completed`, `Cancelled`)
-  - Priority Badge (`Normal`, `High`, `Emergency`)
-  - Preferred Visit Date
-  - Detailed Problem Description.
-- **Review & Validation**:
-  - The Service Administrator reviews the ticket in the ERP Service Requests Queue to confirm scope validity.
-
----
-
-## 3. Engineer Assignment
-
-### Operational Process
-- **Assignment**: Service Administrator selects a Lead Engineer / Field Specialist from the **Staff Directory** (`GET /api/staff`).
-- **Staff Record Fields**: Staff Member Name, Contact Number, Technical Expertise (e.g. "Electrolux Laundry Specialist", "Steam Systems & Ironer Controls"), Remarks.
-- **ERP Lifecycle Update**:
-  - Service Request status moves to `InspectionRequired`.
-  - Assigned Engineer ID is linked to the Service Request ticket (`PATCH /api/servicerequests/{id}/assign-staff`).
-
----
-
-## 4. Service Investigation
-
-### Operational Process
-- **Field Inspection**: The assigned engineer performs on-site diagnostic investigation at the client's facility.
-- **Scope & Parts Determination**:
-  - Engineer identifies root cause (e.g., worn drum bearing seal, burnt heating element).
-  - Engineer lists required OEM spare parts from the **Parts Catalog** (`PRT-ELX-001`, `PRT-GRB-005`) and estimates required labor hours.
-- **Handover to Commercial Department**:
-  - Diagnostic findings and parts list are submitted into the ERP to prepare the commercial proposal.
-
----
-
-## 5. Quotation
-
-### Operational Process
-- **Purpose**: A **Quotation** (QT) is created to present formal commercial terms, spare parts pricing, and labor costs for client authorization.
-- **Data Inheritance**:
-  - Inherits Customer, Company, Equipment, and Service Request details automatically.
-  - Inherits master defaults from **Company Settings** (Default Payment Terms, Warranty Duration/Unit/Description, Document Footers).
-- **Admin Configurable Parameters**:
-  - Line Items (Spare Parts from Catalog or custom scope items with quantity and unit price AED).
-  - Commercial Discount (AED).
-  - Validity Duration (e.g., 30 Days).
-  - Scope Summary & Internal Notes.
-  - Signatories selected from Staff Directory (`Prepared By`, `Reviewed By`, `Approved By`).
-- **Quotation Status Lifecycle**:
-  - `Draft` ➔ `Sent` ➔ `Approved` (or `Rejected` / `Revised` ➔ `QT-2026-0001-REV1`).
-- **Customer Acceptance**:
-  - Client approves quotation terms. Status is set to `Approved` in ERP.
-
----
-
-## 6. Invoice
-
-### Operational Process
-- **Generation Trigger**: Generated exclusively from an `Approved` quotation (`POST /api/invoices`).
-- **Snapshot Immutability**:
-  - When generated, all financial figures, line items, customer details, scope summary, payment terms, and warranty parameters are snapshot permanently into the Invoice entity.
-  - Subsequent edits to the source quotation do NOT alter existing commercial tax invoices.
-- **Invoice Specific Fields**:
-  - Invoice Number (e.g. `INV-2026-0001`).
-  - Due Date (calculated from Payment Terms or set manually).
-  - Payment Status (`Unpaid`, `Paid`, `Overdue`, `Cancelled`).
-  - Bank Remittance Details (inherits master Company Bank or uses custom Bank Override if configured).
-
----
-
-## 7. Payment
-
-### Operational Process
-- **Tracking & Reconciliation**:
-  - Invoices default to `Unpaid Outstanding`.
-  - Upon receiving wire transfer or cheque clearance into MAGNAVOLT's corporate bank account, Admin updates status to `Paid` (`PUT /api/invoices/{id}/status`).
-- **Audit Event**:
-  - Payment confirmation logs an automated Audit Trail entry recording user timestamp and invoice reference.
-
----
-
-## 8. Complete Workflow Diagram
-
+### A. Normal Service Workflow
 ```
-Customer Contact / Issue Report
-            │
-            ▼
-┌─────────────────────────┐
-│ 1. Customer & Equipment │
-└───────────┬─────────────┘
-            │
-            ▼
-┌─────────────────────────┐
-│  2. Service Request     │  (Status: PendingReview)
-└───────────┬─────────────┘
-            │
-            ▼
-┌─────────────────────────┐
-│ 3. Staff Assignment     │  (Assigned Lead Engineer)
-└───────────┬─────────────┘
-            │
-            ▼
-┌─────────────────────────┐
-│ 4. Investigation        │  (On-site Diagnostic & Parts Scope)
-└───────────┬─────────────┘
-            │
-            ▼
-┌─────────────────────────┐
-│ 5. Commercial Quotation │  (Status: Draft ➔ Sent ➔ Approved)
-└───────────┬─────────────┘
-            │
-            ▼
-┌─────────────────────────┐
-│ 6. Tax Invoice Snapshot │  (Generated from Approved Quotation)
-└───────────┬─────────────┘
-            │
-            ▼
-┌─────────────────────────┐
-│ 7. Payment Confirmation │  (Status: Paid)
-└─────────────────────────┘
+Service Request (SR)
+       │
+       ▼
+Technician Assignment & On-Site Investigation (Diagnosis)
+       │
+       ▼
+Spare Parts (Qty × Unit Price) + Lump-Sum Labor Charges (Description + Lump-Sum AED)
+       │
+       ▼
+Commercial Quotation (QT)
+       │
+       ▼
+Direct Invoice Generation (INV) [Quotation Status: Invoiced (6)]
+       │
+       ▼
+Payment Recording (Partial / Milestone / Full Settlement)
+       │
+       ▼
+Outstanding Balance Tracking & Reconciled Financial Reporting
+```
+
+### B. Quick Fix Emergency Workflow (Direct Invoicing)
+```
+Quick Fix Job Intake (Emergency Work / Direct Repair)
+       │
+       ▼
+Spare Parts (Qty × Unit Price) + Lump-Sum Labor Charge (Description + Lump-Sum AED)
+       │
+       ▼
+Direct Commercial Tax Invoice (INV) [Quotation-less]
+       │
+       ▼
+Payment Recording (Immediate / Bank Transfer / Cheque / Card)
+       │
+       ▼
+Outstanding Balance Tracking & Reconciled Financial Reporting
 ```
 
 ---
 
-## 9. Implementation Status Summary
+## 2. Service Request & Technician Investigation
 
-| Workflow Stage | Feature | Status |
-| :--- | :--- | :--- |
-| **Customer & Company** | Customer Directory & Company Master | ✅ Implemented |
-| **Equipment Fleet** | Equipment Registry & Location | ✅ Implemented |
-| **Service Tickets** | Service Request Creation & Staff Assignment | ✅ Implemented |
-| **Commercial Quotation** | Dynamic Quotation Builder, Web/PDF 1:1 Parity, Staff Signatories | ✅ Implemented |
-| **Invoice Snapshot** | Permanent Snapshot, Bank Remittance Override, Due Date | ✅ Implemented |
-| **Company Settings** | Single Source Master Profile, Banking, Commercial Defaults | ✅ Implemented |
-| **Audit Logging** | Commercial Lifecycle Audit Trail | ✅ Implemented |
-| **User Access Control** | Role-Based Access Control (Admin/User) | ✅ Implemented |
-| **Public Spare Parts Orders** | Public Catalog Intake (`/parts`) & ERP Order Management | ✅ Implemented |
-| **Refurbished Machines** | Static Marketing Showcase ("COMING SOON") | ✅ Implemented |
-| **Multi-currency / Multi-language** | Multi-lingual Arabic/English Quotations | ⏳ Future / Not Implemented |
-| **Automated Payment Gateway** | Online Credit Card Settlement | ⏳ Future / Not Implemented |
+### Operational Process
+1. **Intake**: Customer issue is captured with business name, contact person, phone, email, site location area, landmark notes, equipment brand/model, problem description, and priority (`Normal`, `High`, `Emergency`).
+2. **Technician Assignment**: Admin assigns a Lead Field Engineer from the Staff Directory (`PUT /api/servicerequests/{id}/assign`).
+3. **Investigation & Diagnosis**: The assigned technician arrives on-site, starts work (`POST /api/servicerequests/{id}/start-work`), records diagnostic findings, estimated hours (informational field for operational reference), and recommended scope (`POST /api/servicerequests/{id}/diagnosis`).
+4. **Spare Parts Specification**: The technician logs spare parts used from either the master catalog (`partId`) or custom external sources (`partSource = "External"`, `partName`, `quantity`, `unitPrice`).
 
 ---
 
-## 10. Public Spare Parts Order Lifecycle
+## 3. Commercial Quotation Lifecycle
 
-```
-Customer
-   │
-   ▼
-Public Spare Parts Catalog (/parts)
-   │
-   ▼
-Select Part & Click "ORDER PART"
-   │
-   ▼
-Customer Order Form (Details, Qty, Delivery Address, Specs)
-   │
-   ▼
-Submit Order (POST /api/public/parts-orders)
-   │
-   ▼
-ERP creates Spare Parts Order (PO-2026-XXXX) with Price Snapshot
-   │
-   ▼
-Customer Receives "ORDER RECEIVED" Screen
-   │
-   ▼
-Admin Review in ERP (/admin/parts-orders)
-   │
-   ├───────────────► Optional Admin WhatsApp Notification Deep-Link
-   │
-   ▼
-Order Status: Confirmed ➔ Processing ➔ Ready to Ship ➔ Shipped ➔ Delivered
-   │
-   ▼
-Payment Tracking (Administrative Recording): Pending ➔ Partially Paid ➔ Paid
-```
+### Operational Process & Direct Invoicing
+1. **Quotation Generation**: Created by Admin or Technician based on the diagnosed scope and required parts.
+2. **Line Item Separation**:
+   - **Spare Parts**: Calculated strictly as $\text{Quantity} \times \text{Unit Price (AED)}$.
+   - **Labor / Technical Service Charges**: Manually entered commercial lump-sum charges ($\text{ItemDescription} + \text{ChargeAmountAed}$). Strictly NO hourly rates, NO fake quantities (`Qty = 1`), and NO fake unit prices.
+3. **Commercial Parameters**:
+   - Discount Amount (AED).
+   - VAT toggle (Standard UAE VAT rate: 5.00%).
+   - Commercial Payment Terms (e.g., "Net 30 Days", "50% Advance, Balance upon Completion").
+   - Commercial Warranty Duration & Terms.
+   - Staff Signatories (`Prepared By`, `Reviewed By`, `Approved By`).
+4. **Direct Quotation $\rightarrow$ Invoice Conversion (No Approval Gating)**:
+   - There is **NO mandatory approval gate** blocking invoice generation.
+   - In the Quotation Detail view, the primary commercial action is **"Generate Invoice"**.
+   - When clicked, a Commercial Tax Invoice is created directly (`POST /api/invoices`).
+   - The quotation status immediately transitions to **`Invoiced` (6)**.
+   - Once invoiced, the button permanently updates to **"View Invoice INV-XXXX-XXXX"** to prevent duplicate invoicing. One quotation cannot generate multiple invoices.
 
+---
+
+## 4. Commercial Tax Invoice & Commercial Identity
+
+### 100% Commercial Identity Invariant
+When an invoice is generated from a quotation:
+$$\text{Invoice Gross Subtotal} \equiv \text{Quotation Gross Subtotal}$$
+$$\text{Invoice Discount} \equiv \text{Quotation Discount}$$
+$$\text{Invoice Taxable Subtotal} \equiv \text{Quotation Taxable Subtotal}$$
+$$\text{Invoice VAT Amount} \equiv \text{Quotation VAT Amount}$$
+$$\text{Invoice Grand Total} \equiv \text{Quotation Grand Total}$$
+
+### Immutability & Snapshots
+- The invoice snapshots all customer, company, equipment, line items, and signatory data.
+- Edits to catalog pricing or staff titles do not affect issued tax invoices.
+- Quick Fix invoices share the exact same financial and snapshot schema, participating fully in financial reporting.
+
+---
+
+## 5. Payments & Receivables Reconciliation
+
+### Partial & Milestone Payment Support
+- Invoices support an arbitrary number of partial or milestone payments.
+- Each payment record tracks `amount` (AED), `paymentMethod` (`BankTransfer`, `Cheque`, `Cash`, `CreditCard`), `paymentReference`, `notes`, `paymentDate`, and `createdAt`.
+
+### Server-Side Mathematical Invariants
+$$\text{Amount Paid} = \sum_{p \in \text{Payments}} p.\text{Amount}$$
+$$\text{Balance Due} = \max(0.00\text{ AED}, \text{Total Amount} - \text{Amount Paid})$$
+
+### Dynamic Financial Statuses
+- **`Unpaid` / `Issued` (1)**: $\text{Amount Paid} = 0.00\text{ AED}$
+- **`PartiallyPaid` (2)**: $0.00\text{ AED} < \text{Amount Paid} < \text{Total Amount}$
+- **`Paid` (3)**: $\text{Amount Paid} \ge \text{Total Amount}$ ($\text{Balance Due} = 0.00\text{ AED}$)
+- **`Overdue` (4)**: $\text{Current Date} > \text{Due Date}$ and $\text{Balance Due} > 0.00\text{ AED}$
+- **`Cancelled` (5)**: Voided commercial document.
+
+### Payment Validation Rules
+- Payments with amount $\le 0.00\text{ AED}$ are strictly rejected (HTTP 400).
+- Payments exceeding the active remaining $\text{Balance Due}$ on fully settled invoices are strictly rejected (HTTP 400).
+
+---
+
+## 6. Permissions & Role-Based Access Control (RBAC)
+
+| Action | Admin | Technician | Public / Anonymous |
+| :--- | :---: | :---: | :---: |
+| View Financial Dashboard & Revenue Reports | ✅ Allowed | ❌ Denied (HTTP 403) | ❌ Denied (HTTP 401) |
+| View Global Quotation Ledger | ✅ Allowed | ❌ Denied (HTTP 403) | ❌ Denied (HTTP 401) |
+| View Global Invoices Ledger | ✅ Allowed | ❌ Denied (HTTP 403) | ❌ Denied (HTTP 401) |
+| Access Assigned Quotation / Invoice Detail | ✅ Allowed | ✅ Allowed (Tenancy Enforced) | ❌ Denied (HTTP 401) |
+| Generate Invoice from Quotation | ✅ Allowed | ❌ Denied (Admin Only) | ❌ Denied (HTTP 401) |
+| Execute Quick Fix Emergency Invoice | ❌ Denied (Tech Scope) | ✅ Allowed | ❌ Denied (HTTP 401) |
+| Record Invoice Payment | ✅ Allowed | ✅ Allowed (Field Collection) | ❌ Denied (HTTP 401) |
+| Modify Invoice Totals, VAT, or Delete Payments | ✅ Admin Only | ❌ Denied (Strictly Protected) | ❌ Denied (HTTP 401) |
+| Download QuestPDF Quotation / Invoice PDF | ✅ Allowed | ✅ Allowed (Tenancy Enforced) | ❌ Denied (HTTP 401) |
+| Admin Override Workflow Gatekeeper | ✅ Allowed | ❌ Denied (HTTP 403) | ❌ Denied (HTTP 401) |
+
+---
+
+## 7. Customer Job Card & Technician Job Card Integration
+
+Both Admin Customer Job Cards (`/admin/service-requests/:id`) and Technician Job Cards (`/tech/jobs/:id`) display live, linked financial summaries:
+- **Linked Invoices Card**: Displays Invoice Reference (`INV-2026-XXXX`), Invoice Total (AED), Total Amount Paid (AED), Remaining Balance Due (AED), and Live Status Badge (`Unpaid`, `Partially Paid`, `Paid`).
+- Directly links to the comprehensive Tax Invoice view.
+
+---
+
+## 8. Executive Financial Dashboard Reconciliation
+
+The Admin Financial Dashboard (`GET /api/dashboard/summary`) calculates honest, server-authoritative financial metrics derived strictly from actual transactions:
+- **Invoiced Revenue**: Sum of `TotalAmountAed` across all valid non-cancelled Invoices (including Standard Quotation-linked and Quick Fix invoices). Quotations are strictly **excluded** from revenue calculations.
+- **Collected Revenue**: Sum of all recorded `Amount` entries across the `InvoicePayments` table.
+- **Outstanding Receivables**: Sum of all live `BalanceDueAed` figures on active unpaid/partially paid invoices.
+- **Honest Financial Representation**: Profit margins and profitability percentages are never fabricated. Revenue metrics reflect real commercial ledger states.
+
+---
+
+## 9. QuestPDF High-Fidelity Document Generation
+
+The QuestPDF reporting engine generates print-ready, vectorized A4 PDF documents with 100% visual and mathematical consistency:
+- Official MAGNAVOLT corporate header, logo, company TRN, Trade License Number, and contact details.
+- Clear two-section itemization:
+  1. **Spare Parts**: Qty $\times$ Unit Price (AED) = Line Total (AED).
+  2. **Labor & Specialized Technical Services**: Scope Description + Lump-Sum Charge (AED). (No Qty or Unit Price columns).
+- Summary breakdown: Gross Subtotal, Commercial Discount, Taxable Subtotal, VAT (5%), Grand Total, Total Amount Paid, and Balance Due.
+- Full bank remittance details and authorized signatory designation stamp block.

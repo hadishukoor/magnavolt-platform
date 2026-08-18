@@ -12,27 +12,24 @@ namespace Magnavolt.Api.Controllers;
 public class NotificationsController : ControllerBase
 {
     private readonly INotificationService _notificationService;
+    private readonly ICurrentUserService _currentUserService;
 
-    public NotificationsController(INotificationService notificationService)
+    public NotificationsController(INotificationService notificationService, ICurrentUserService currentUserService)
     {
         _notificationService = notificationService;
+        _currentUserService = currentUserService;
     }
 
     private long GetAuthenticatedUserId()
     {
-        var claim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? User.FindFirst("sub")?.Value;
-        if (long.TryParse(claim, out var userId))
-        {
-            return userId;
-        }
-        return 1; // Default fallback to admin user ID 1
+        return _currentUserService.UserId ?? 1;
     }
 
     [HttpGet]
     public async Task<IActionResult> GetNotifications(CancellationToken cancellationToken)
     {
         var userId = GetAuthenticatedUserId();
-        var result = await _notificationService.GetAdminNotificationsAsync(userId, cancellationToken);
+        var result = await _notificationService.GetNotificationsAsync(userId, cancellationToken);
         if (result.IsFailure)
         {
             return BadRequest(new { error = result.Error.Code, message = result.Error.Message });
@@ -85,6 +82,7 @@ public class NotificationsController : ControllerBase
     }
 
     [HttpPatch("{id:long}/read")]
+    [HttpPost("{id:long}/read")]
     public async Task<IActionResult> MarkAsRead(long id, CancellationToken cancellationToken)
     {
         var userId = GetAuthenticatedUserId();
@@ -97,6 +95,7 @@ public class NotificationsController : ControllerBase
     }
 
     [HttpPatch("read-all")]
+    [HttpPost("read-all")]
     public async Task<IActionResult> MarkAllAsRead(CancellationToken cancellationToken)
     {
         var userId = GetAuthenticatedUserId();

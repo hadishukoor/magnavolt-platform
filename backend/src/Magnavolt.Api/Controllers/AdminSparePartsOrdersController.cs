@@ -7,7 +7,7 @@ namespace Magnavolt.Api.Controllers;
 
 [ApiController]
 [Route("api/admin/parts-orders")]
-[Authorize]
+[Authorize(Policy = "RequireAdmin")]
 public class AdminSparePartsOrdersController : ControllerBase
 {
     private readonly ISparePartsOrderService _sparePartsOrderService;

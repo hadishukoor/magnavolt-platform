@@ -56,6 +56,20 @@ export default {
           border: '#E2E8F0',
           hover: '#29374C',
         },
+        brand: {
+          orange: {
+            DEFAULT: '#E09C47',
+            hover: '#CD832A',
+            dark: '#B87220',
+            light: '#FEF6EC',
+            border: '#F6D9B4',
+          },
+          navy: {
+            DEFAULT: '#0B132B',
+            light: '#1C2541',
+            dark: '#070C1A',
+          },
+        },
       },
       borderRadius: {
         lg: "var(--radius)",

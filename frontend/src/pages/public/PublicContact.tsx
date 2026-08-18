@@ -27,7 +27,7 @@ export const PublicContact: React.FC = () => {
               <span>UAE COMMERCIAL OPERATIONS //</span>
             </div>
             <h1 className="text-3xl sm:text-5xl font-extrabold uppercase text-slate-900 font-display tracking-tight leading-tight">
-              Engineering Support At Your Service
+              Technical Support At Your Service
             </h1>
             <p className="text-sm sm:text-base text-slate-600 max-w-2xl leading-relaxed font-normal">
               MAGNAVOLT TECHNICAL SERVICES provides commercial equipment technical support across the UAE. Our service team is available to assist with technician dispatches and site service inquiries.
@@ -268,9 +268,9 @@ export const PublicContact: React.FC = () => {
                 <a
                   href={`tel:${telPhone}`}
                   aria-label={`Call Service Desk directly at ${displayPhone}`}
-                  className="inline-flex items-center justify-center bg-[#E09C47] hover:bg-amber-500 active:scale-[0.98] text-slate-950 px-5 py-3.5 rounded-md font-extrabold text-xs uppercase tracking-widest transition-all shadow-sm focus:outline-none focus:ring-2 focus:ring-amber-400"
+                  className="inline-flex items-center justify-center bg-[#df9f4b] hover:bg-[#c98b3c] active:scale-[0.98] text-white px-5 py-3.5 rounded-md font-extrabold text-xs uppercase tracking-widest transition-all shadow-sm focus:outline-none focus:ring-2 focus:ring-[#df9f4b]"
                 >
-                  <PhoneCall className="w-4 h-4 mr-2 text-slate-950" /> CALL SERVICE DESK
+                  <PhoneCall className="w-4 h-4 mr-2 text-white" /> CALL SERVICE DESK
                 </a>
               )}
 

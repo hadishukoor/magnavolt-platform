@@ -11,6 +11,11 @@ public class Quotation
     public QuotationStatus Status { get; set; } = QuotationStatus.Draft;
     public string CurrencyCode { get; set; } = "AED";
     public decimal Subtotal { get; set; } = 0.00m;
+    public decimal DiscountAmount { get; set; } = 0.00m;
+    public decimal TaxableSubtotal { get; set; } = 0.00m;
+    public bool IsVatApplied { get; set; } = false;
+    public decimal VatRate { get; set; } = 5.00m;
+    public decimal VatAmount { get; set; } = 0.00m;
     public decimal GrandTotal { get; set; } = 0.00m;
     public DateTime ValidUntil { get; set; } = DateTime.UtcNow.AddDays(30);
 
@@ -21,6 +26,27 @@ public class Quotation
     public string WarrantyDescription { get; set; } = "Commercial warranty on OEM spare parts & workmanship";
     public string? ScopeSummary { get; set; }
     public string? Notes { get; set; }
+
+    // Dynamic Authenticated Actor & Approver Tracking
+    public long? CreatedByUserId { get; set; }
+    public string? CreatedByName { get; set; }
+    public long? ApprovedByUserId { get; set; }
+    public string? ApprovedByName { get; set; }
+    public DateTime? ApprovedAt { get; set; }
+
+    // Historical Authorized Signatory Snapshot from Company Settings
+    public string? SignatoryName { get; set; }
+    public string? SignatoryDesignation { get; set; }
+
+    // Service Request Data Snapshot
+    public string? CustomerNameSnapshot { get; set; }
+    public string? CompanyNameSnapshot { get; set; }
+    public string? PhoneSnapshot { get; set; }
+    public string? ServiceAddressSnapshot { get; set; }
+    public string? EquipmentSummarySnapshot { get; set; }
+    public string? TechnicianNameSnapshot { get; set; }
+    public string? DiagnosticFindingsSnapshot { get; set; }
+    public string? RecommendedScopeSnapshot { get; set; }
 
     // Relational Signatory References
     public long? PreparedByStaffId { get; set; }

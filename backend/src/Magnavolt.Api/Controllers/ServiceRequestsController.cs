@@ -1,12 +1,14 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Magnavolt.Application.Common.Interfaces;
+using Magnavolt.Application.Common.Models;
 using Magnavolt.Application.ServiceRequests;
+using Magnavolt.Core.Entities;
 
 namespace Magnavolt.Api.Controllers;
 
 [ApiController]
-[Route("api/[controller]")]
+[Route("api/servicerequests")]
 [Authorize]
 public class ServiceRequestsController : ControllerBase
 {
@@ -17,16 +19,31 @@ public class ServiceRequestsController : ControllerBase
         _serviceRequestService = serviceRequestService;
     }
 
+    private IActionResult HandleErrorResult(Error error)
+    {
+        if (error.Code == "Auth.Forbidden" || error.Code == "Access.Forbidden")
+        {
+            return StatusCode(StatusCodes.Status403Forbidden, new { error = error.Code, message = error.Message });
+        }
+        if (error.Code == "ServiceRequest.NotFound" || error.Code == "ServiceRequest.StaffNotFound" || error.Code == "ServiceRequest.CustomerNotFound" || error.Code == "ServiceRequest.EquipmentNotFound")
+        {
+            return NotFound(new { error = error.Code, message = error.Message });
+        }
+        if (error.Code == "ServiceRequest.NotStarted" || error.Code == "ServiceRequest.DiagnosisRequired" || error.Code == "ServiceRequest.InvalidStatusTransition" || error.Code == "ServiceRequest.AlreadyCompleted")
+        {
+            return StatusCode(StatusCodes.Status409Conflict, new { error = error.Code, message = error.Message });
+        }
+        return BadRequest(new { error = error.Code, message = error.Message });
+    }
+
     [HttpPost]
     public async Task<IActionResult> Create([FromBody] CreateServiceRequestDto request, CancellationToken cancellationToken)
     {
         var result = await _serviceRequestService.CreateAsync(request, cancellationToken);
-
         if (result.IsFailure)
         {
-            return BadRequest(new { message = result.Error.Message });
+            return HandleErrorResult(result.Error);
         }
-
         return CreatedAtAction(nameof(GetById), new { id = result.Value.Id }, result.Value);
     }
 
@@ -34,6 +51,10 @@ public class ServiceRequestsController : ControllerBase
     public async Task<IActionResult> GetAll(CancellationToken cancellationToken)
     {
         var result = await _serviceRequestService.GetAllAsync(cancellationToken);
+        if (result.IsFailure)
+        {
+            return HandleErrorResult(result.Error);
+        }
         return Ok(result.Value);
     }
 
@@ -41,12 +62,10 @@ public class ServiceRequestsController : ControllerBase
     public async Task<IActionResult> GetById(long id, CancellationToken cancellationToken)
     {
         var result = await _serviceRequestService.GetByIdAsync(id, cancellationToken);
-
         if (result.IsFailure)
         {
-            return NotFound(new { message = result.Error.Message });
+            return HandleErrorResult(result.Error);
         }
-
         return Ok(result.Value);
     }
 
@@ -54,25 +73,58 @@ public class ServiceRequestsController : ControllerBase
     public async Task<IActionResult> UpdateStatus(long id, [FromBody] UpdateServiceRequestStatusDto request, CancellationToken cancellationToken)
     {
         var result = await _serviceRequestService.UpdateStatusAsync(id, request, cancellationToken);
-
         if (result.IsFailure)
         {
-            return BadRequest(new { message = result.Error.Message });
+            return HandleErrorResult(result.Error);
         }
+        return Ok(result.Value);
+    }
 
+    [HttpPost("{id:long}/admin-override")]
+    [Authorize(Policy = "RequireAdmin")]
+    public async Task<IActionResult> AdminOverride(long id, [FromBody] AdminOverrideRequestDto request, CancellationToken cancellationToken)
+    {
+        var result = await _serviceRequestService.AdminOverrideAsync(id, request, cancellationToken);
+        if (result.IsFailure)
+        {
+            return HandleErrorResult(result.Error);
+        }
         return Ok(result.Value);
     }
 
     [HttpPatch("{id:long}/assign-staff")]
+    [HttpPost("{id:long}/assign")]
+    [HttpPut("{id:long}/assign")]
+    [Authorize(Policy = "RequireAdmin")]
     public async Task<IActionResult> AssignStaff(long id, [FromBody] AssignStaffDto request, CancellationToken cancellationToken)
     {
         var result = await _serviceRequestService.AssignStaffAsync(id, request, cancellationToken);
-
         if (result.IsFailure)
         {
-            return BadRequest(new { message = result.Error.Message });
+            return HandleErrorResult(result.Error);
         }
+        return Ok(result.Value);
+    }
 
+    [HttpPost("{id:long}/start-work")]
+    public async Task<IActionResult> StartWork(long id, CancellationToken cancellationToken)
+    {
+        var result = await _serviceRequestService.StartWorkAsync(id, cancellationToken);
+        if (result.IsFailure)
+        {
+            return HandleErrorResult(result.Error);
+        }
+        return Ok(result.Value);
+    }
+
+    [HttpPost("{id:long}/finish-work")]
+    public async Task<IActionResult> FinishWork(long id, [FromBody] CompleteServiceRequestDto? request, CancellationToken cancellationToken)
+    {
+        var result = await _serviceRequestService.FinishWorkAsync(id, request, cancellationToken);
+        if (result.IsFailure)
+        {
+            return HandleErrorResult(result.Error);
+        }
         return Ok(result.Value);
     }
 
@@ -80,12 +132,10 @@ public class ServiceRequestsController : ControllerBase
     public async Task<IActionResult> RecordDiagnosis(long id, [FromBody] RecordDiagnosisDto request, CancellationToken cancellationToken)
     {
         var result = await _serviceRequestService.RecordDiagnosisAsync(id, request, cancellationToken);
-
         if (result.IsFailure)
         {
-            return BadRequest(new { message = result.Error.Message });
+            return HandleErrorResult(result.Error);
         }
-
         return Ok(result.Value);
     }
 
@@ -93,12 +143,23 @@ public class ServiceRequestsController : ControllerBase
     public async Task<IActionResult> Complete(long id, [FromBody] CompleteServiceRequestDto request, CancellationToken cancellationToken)
     {
         var result = await _serviceRequestService.CompleteAsync(id, request, cancellationToken);
-
         if (result.IsFailure)
         {
-            return BadRequest(new { message = result.Error.Message });
+            return HandleErrorResult(result.Error);
         }
+        return Ok(result.Value);
+    }
 
+    [HttpGet("{id:long}/activity")]
+    [HttpGet("{id:long}/activities")]
+    [HttpGet("{id:long}/history")]
+    public async Task<IActionResult> GetActivities(long id, CancellationToken cancellationToken)
+    {
+        var result = await _serviceRequestService.GetActivitiesAsync(id, cancellationToken);
+        if (result.IsFailure)
+        {
+            return HandleErrorResult(result.Error);
+        }
         return Ok(result.Value);
     }
 
@@ -115,16 +176,126 @@ public class ServiceRequestsController : ControllerBase
             return NotFound(new { message = "Attachment not found." });
         }
 
-        var uploadsFolder = System.IO.Path.Combine(System.IO.Directory.GetCurrentDirectory(), "App_Data", "Uploads", "ServiceRequests");
-        var physicalPath = System.IO.Path.Combine(uploadsFolder, attachment.StorageKey);
+        var uploadsFolder = Path.Combine(Directory.GetCurrentDirectory(), "Uploads", "ServiceRequests");
+        var filePath = Path.Combine(uploadsFolder, attachment.StorageKey);
 
-        if (!System.IO.File.Exists(physicalPath))
+        if (!System.IO.File.Exists(filePath))
         {
-            return NotFound(new { message = "Physical attachment file is missing." });
+            return NotFound(new { message = "Attachment file not found on server disk." });
         }
 
-        var fileBytes = await System.IO.File.ReadAllBytesAsync(physicalPath, cancellationToken);
-        var contentType = !string.IsNullOrWhiteSpace(attachment.ContentType) ? attachment.ContentType : "application/octet-stream";
-        return File(fileBytes, contentType, attachment.OriginalFileName);
+        var memory = new MemoryStream();
+        using (var stream = new FileStream(filePath, FileMode.Open, FileAccess.Read))
+        {
+            await stream.CopyToAsync(memory, cancellationToken);
+        }
+        memory.Position = 0;
+
+        return File(memory, attachment.ContentType, attachment.OriginalFileName);
+    }
+
+    [HttpPost("{id:long}/attachments")]
+    public async Task<IActionResult> UploadAttachment(long id, [FromForm] IFormFile file, [FromServices] Magnavolt.Infrastructure.Data.MagnavoltDbContext dbContext, CancellationToken cancellationToken)
+    {
+        if (file == null || file.Length == 0)
+        {
+            return BadRequest(new { message = "No file provided." });
+        }
+
+        var sr = await dbContext.ServiceRequests.FindAsync(new object[] { id }, cancellationToken);
+        if (sr is null)
+        {
+            return NotFound(new { message = "Service request not found." });
+        }
+
+        var uploadsFolder = Path.Combine(Directory.GetCurrentDirectory(), "Uploads", "ServiceRequests");
+        Directory.CreateDirectory(uploadsFolder);
+
+        var extension = Path.GetExtension(file.FileName);
+        var storageKey = $"{Guid.NewGuid()}{extension}";
+        var filePath = Path.Combine(uploadsFolder, storageKey);
+
+        using (var stream = new FileStream(filePath, FileMode.Create))
+        {
+            await file.CopyToAsync(stream, cancellationToken);
+        }
+
+        var attachment = new ServiceRequestAttachment
+        {
+            ServiceRequestId = id,
+            OriginalFileName = file.FileName,
+            StorageKey = storageKey,
+            ContentType = file.ContentType,
+            FileSize = file.Length,
+            CreatedAt = DateTime.UtcNow
+        };
+
+        dbContext.ServiceRequestAttachments.Add(attachment);
+        await dbContext.SaveChangesAsync(cancellationToken);
+
+        return Ok(new ServiceRequestAttachmentDto(
+            attachment.Id,
+            attachment.OriginalFileName,
+            attachment.ContentType,
+            attachment.FileSize,
+            attachment.CreatedAt
+        ));
+    }
+
+    [HttpPost("{id:long}/save-as-customer")]
+    [Authorize(Policy = "RequireAdmin")]
+    public async Task<IActionResult> SaveAsCustomer(long id, CancellationToken cancellationToken)
+    {
+        var result = await _serviceRequestService.SaveAsCustomerAsync(id, cancellationToken);
+        if (result.IsFailure)
+        {
+            return HandleErrorResult(result.Error);
+        }
+        return Ok(result.Value);
+    }
+
+    [HttpGet("{id:long}/parts")]
+    public async Task<IActionResult> GetParts(long id, CancellationToken cancellationToken)
+    {
+        var result = await _serviceRequestService.GetPartsAsync(id, cancellationToken);
+        if (result.IsFailure)
+        {
+            return HandleErrorResult(result.Error);
+        }
+        return Ok(result.Value);
+    }
+
+    [HttpPost("{id:long}/parts")]
+    public async Task<IActionResult> AddPart(long id, [FromBody] AddServiceRequestPartDto request, CancellationToken cancellationToken)
+    {
+        var result = await _serviceRequestService.AddPartAsync(id, request, cancellationToken);
+        if (result.IsFailure)
+        {
+            return HandleErrorResult(result.Error);
+        }
+        return StatusCode(StatusCodes.Status201Created, result.Value);
+    }
+
+    [HttpPut("{id:long}/parts/{partItemId:long}")]
+    [HttpPatch("{id:long}/parts/{partItemId:long}")]
+    public async Task<IActionResult> UpdatePart(long id, long partItemId, [FromBody] UpdateServiceRequestPartDto request, CancellationToken cancellationToken)
+    {
+        var result = await _serviceRequestService.UpdatePartAsync(id, partItemId, request, cancellationToken);
+        if (result.IsFailure)
+        {
+            return HandleErrorResult(result.Error);
+        }
+        return Ok(result.Value);
+    }
+
+    [HttpDelete("{id:long}/parts/{partItemId:long}")]
+    public async Task<IActionResult> RemovePart(long id, long partItemId, CancellationToken cancellationToken)
+    {
+        var result = await _serviceRequestService.RemovePartAsync(id, partItemId, cancellationToken);
+        if (result.IsFailure)
+        {
+            return HandleErrorResult(result.Error);
+        }
+        return NoContent();
     }
 }

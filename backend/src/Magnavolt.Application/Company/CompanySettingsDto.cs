@@ -28,4 +28,11 @@ public class CompanySettingsDto
     public string DefaultFooterText { get; set; } = "MAGNAVOLT Technical Services L.L.C - S.P.C  |  Official Commercial Document  |  P.O. Box 94821, Dubai, UAE";
     public string QuotationFooterText { get; set; } = "MAGNAVOLT Technical Services L.L.C - S.P.C  |  Official Commercial Quotation  |  P.O. Box 94821, Dubai, UAE";
     public string InvoiceFooterText { get; set; } = "MAGNAVOLT Technical Services L.L.C - S.P.C  |  Official Commercial Tax Invoice  |  P.O. Box 94821, Dubai, UAE";
+
+    // Management & Document Identity (Configurable via Admin Company Settings)
+    public string? OwnerName { get; set; }
+    public string? OwnerDesignation { get; set; } = "Managing Director / Owner";
+    public string? ManagerName { get; set; }
+    public string? ManagerDesignation { get; set; } = "Operations Director / General Manager";
+    public string DocumentSignatory { get; set; } = "Owner"; // "Owner" or "Manager"
 }

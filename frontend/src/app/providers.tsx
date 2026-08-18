@@ -14,11 +14,11 @@ const queryClient = new QueryClient({
 });
 
 export function Providers({ children }: { children: React.ReactNode }) {
-  const restoreSession = useAuthStore((state) => state.restoreSession);
+  const initAuth = useAuthStore((state) => state.initAuth);
 
   useEffect(() => {
-    restoreSession();
-  }, [restoreSession]);
+    initAuth();
+  }, [initAuth]);
 
   return (
     <QueryClientProvider client={queryClient}>

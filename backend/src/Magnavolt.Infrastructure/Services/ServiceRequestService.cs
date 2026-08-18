@@ -11,28 +11,41 @@ namespace Magnavolt.Infrastructure.Services;
 public class ServiceRequestService : IServiceRequestService
 {
     private readonly MagnavoltDbContext _dbContext;
+    private readonly ICurrentUserService _currentUserService;
+    private readonly INotificationService _notificationService;
 
-    public ServiceRequestService(MagnavoltDbContext dbContext)
+    public ServiceRequestService(
+        MagnavoltDbContext dbContext,
+        ICurrentUserService currentUserService,
+        INotificationService notificationService)
     {
         _dbContext = dbContext;
+        _currentUserService = currentUserService;
+        _notificationService = notificationService;
     }
 
     public async Task<Result<ServiceRequestDto>> CreateAsync(CreateServiceRequestDto request, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(request.ProblemDescription))
         {
-            return Result.Failure<ServiceRequestDto>(new Error("ServiceRequest.InvalidData", "Problem description is required."));
+            return Result.Failure<ServiceRequestDto>(new Error("ServiceRequest.InvalidDescription", "Problem description is required."));
         }
 
-        var customer = await _dbContext.Customers
-            .Include(c => c.Company)
-            .FirstOrDefaultAsync(c => c.Id == request.CustomerId && !c.IsArchived, cancellationToken);
-
-        if (customer is null)
+        // Validate customer if provided
+        Customer? customer = null;
+        if (request.CustomerId.HasValue)
         {
-            return Result.Failure<ServiceRequestDto>(new Error("ServiceRequest.CustomerNotFound", $"Customer with ID {request.CustomerId} was not found."));
+            customer = await _dbContext.Customers
+                .Include(c => c.Company)
+                .FirstOrDefaultAsync(c => c.Id == request.CustomerId.Value && !c.IsArchived, cancellationToken);
+
+            if (customer is null)
+            {
+                return Result.Failure<ServiceRequestDto>(new Error("ServiceRequest.CustomerNotFound", $"Customer with ID {request.CustomerId.Value} was not found."));
+            }
         }
 
+        // Validate equipment if provided
         Equipment? equipment = null;
         if (request.EquipmentId.HasValue)
         {
@@ -45,30 +58,91 @@ public class ServiceRequestService : IServiceRequestService
             }
         }
 
+        // Generate Reference Code: SR-YYYY-NNNN
         var currentYear = DateTime.UtcNow.Year;
         var countThisYear = await _dbContext.ServiceRequests
-            .CountAsync(sr => sr.CreatedAt.Year == currentYear, cancellationToken);
-
+            .CountAsync(s => s.CreatedAt.Year == currentYear, cancellationToken);
         var referenceCode = $"SR-{currentYear}-{(countThisYear + 1):D4}";
+
+        // If reference code exists, keep incrementing
+        while (await _dbContext.ServiceRequests.AnyAsync(s => s.ReferenceCode == referenceCode, cancellationToken))
+        {
+            countThisYear++;
+            referenceCode = $"SR-{currentYear}-{(countThisYear + 1):D4}";
+        }
+
+        var contactPerson = !string.IsNullOrWhiteSpace(request.ContactPerson) 
+            ? request.ContactPerson.Trim() 
+            : (customer != null ? $"{customer.FirstName} {customer.LastName}".Trim() : null);
+
+        var businessName = !string.IsNullOrWhiteSpace(request.BusinessName) 
+            ? request.BusinessName.Trim() 
+            : (customer?.Company?.CompanyName ?? contactPerson);
+
+        var phone = !string.IsNullOrWhiteSpace(request.Phone) 
+            ? request.Phone.Trim() 
+            : customer?.Phone;
+
+        var whatsApp = !string.IsNullOrWhiteSpace(request.WhatsAppNumber) 
+            ? request.WhatsAppNumber.Trim() 
+            : phone;
+
+        var locationArea = !string.IsNullOrWhiteSpace(request.LocationArea) 
+            ? request.LocationArea.Trim() 
+            : customer?.Company?.City;
+
+        var serviceAddress = !string.IsNullOrWhiteSpace(request.ServiceAddress) 
+            ? request.ServiceAddress.Trim() 
+            : customer?.Company?.Address;
 
         var serviceRequest = new ServiceRequest
         {
             ReferenceCode = referenceCode,
-            CustomerId = customer.Id,
-            EquipmentId = equipment?.Id,
+            CustomerId = request.CustomerId,
+            EquipmentId = request.EquipmentId,
             Priority = request.Priority,
             Status = ServiceRequestStatus.PendingReview,
             PreferredVisitDate = request.PreferredVisitDate,
-            ProblemDescription = request.ProblemDescription,
+            ProblemDescription = request.ProblemDescription.Trim(),
+            ServiceType = ServiceRequestType.Standard,
+            BusinessName = businessName,
+            ContactPerson = contactPerson,
+            CustomerPhone = phone,
+            WhatsAppNumber = whatsApp,
+            LocationArea = locationArea,
+            ServiceAddress = serviceAddress,
+            LandmarkNotes = request.LandmarkNotes?.Trim(),
+            EquipmentType = request.EquipmentType?.Trim(),
+            EquipmentModel = request.EquipmentModel?.Trim(),
+            AdditionalNotes = request.AdditionalNotes?.Trim(),
             CreatedAt = DateTime.UtcNow,
             UpdatedAt = DateTime.UtcNow
         };
 
         _dbContext.ServiceRequests.Add(serviceRequest);
+
+        var auditLog = new AuditLog
+        {
+            EntityName = "ServiceRequest",
+            EntityId = serviceRequest.Id,
+            Action = $"Created service request {referenceCode} for {businessName ?? "Commercial Customer"}.",
+            PerformedByUserId = _currentUserService.UserId ?? 1,
+            CreatedAt = DateTime.UtcNow
+        };
+        _dbContext.AuditLogs.Add(auditLog);
+
         await _dbContext.SaveChangesAsync(cancellationToken);
 
-        var dto = MapToDto(serviceRequest, customer, equipment, null);
-        return Result.Success(dto);
+        // Notify Admins
+        await _notificationService.CreateNotificationForAdminsAsync(
+            "ServiceRequestCreated",
+            "New Service Request",
+            $"Service request {referenceCode} was created for {businessName ?? "Commercial Customer"}.",
+            "ServiceRequest",
+            serviceRequest.Id,
+            cancellationToken);
+
+        return Result.Success(MapToDto(serviceRequest, customer, equipment, null));
     }
 
     public async Task<Result<ServiceRequestDto>> GetByIdAsync(long id, CancellationToken cancellationToken = default)
@@ -80,6 +154,7 @@ public class ServiceRequestService : IServiceRequestService
             .Include(s => s.Equipment)
             .Include(s => s.AssignedStaffMember)
             .Include(s => s.Attachments)
+            .Include(s => s.RequiredParts)
             .FirstOrDefaultAsync(s => s.Id == id, cancellationToken);
 
         if (sr is null)
@@ -87,21 +162,41 @@ public class ServiceRequestService : IServiceRequestService
             return Result.Failure<ServiceRequestDto>(new Error("ServiceRequest.NotFound", $"Service Request with ID {id} was not found."));
         }
 
+        // Tenancy check for Technician role
+        if (_currentUserService.IsAuthenticated && _currentUserService.IsTechnician)
+        {
+            var isAssigned = sr.AssignedStaffMemberId == _currentUserService.StaffMemberId 
+                          || (sr.AssignedStaffMember != null && sr.AssignedStaffMember.UserId == _currentUserService.UserId);
+            if (!isAssigned)
+            {
+                return Result.Failure<ServiceRequestDto>(new Error("Auth.Forbidden", "You are not authorized to view this service request."));
+            }
+        }
+
         return Result.Success(MapToDto(sr, sr.Customer, sr.Equipment, sr.AssignedStaffMember));
     }
 
     public async Task<Result<IReadOnlyList<ServiceRequestDto>>> GetAllAsync(CancellationToken cancellationToken = default)
     {
-        var requests = await _dbContext.ServiceRequests
+        IQueryable<ServiceRequest> query = _dbContext.ServiceRequests
             .AsNoTracking()
             .Include(s => s.Customer)
                 .ThenInclude(c => c.Company)
             .Include(s => s.Equipment)
             .Include(s => s.AssignedStaffMember)
             .Include(s => s.Attachments)
-            .OrderByDescending(s => s.CreatedAt)
-            .ToListAsync(cancellationToken);
+            .Include(s => s.RequiredParts);
 
+        // Tenancy filtering for Technician role
+        if (_currentUserService.IsAuthenticated && _currentUserService.IsTechnician)
+        {
+            var techStaffId = _currentUserService.StaffMemberId;
+            var techUserId = _currentUserService.UserId;
+            query = query.Where(s => (techStaffId != null && s.AssignedStaffMemberId == techStaffId) 
+                                  || (techUserId != null && s.AssignedStaffMember != null && s.AssignedStaffMember.UserId == techUserId));
+        }
+
+        var requests = await query.OrderByDescending(s => s.CreatedAt).ToListAsync(cancellationToken);
         var dtos = requests.Select(r => MapToDto(r, r.Customer, r.Equipment, r.AssignedStaffMember)).ToList();
         return Result.Success<IReadOnlyList<ServiceRequestDto>>(dtos);
     }
@@ -121,12 +216,43 @@ public class ServiceRequestService : IServiceRequestService
             return Result.Failure<ServiceRequestDto>(new Error("ServiceRequest.NotFound", $"Service Request with ID {id} was not found."));
         }
 
-        // Validate Lifecycle Transitions
-        if (sr.Status == ServiceRequestStatus.Completed && request.Status != ServiceRequestStatus.Completed)
+        var isAdmin = _currentUserService.IsAuthenticated && _currentUserService.IsAdmin;
+        var isTechnician = _currentUserService.IsAuthenticated && _currentUserService.IsTechnician;
+
+        // Validate Lifecycle Transitions: Completed requires strict prerequisite fulfillment
+        if (request.Status == ServiceRequestStatus.Completed)
+        {
+            if (sr.Status != ServiceRequestStatus.InProgress)
+            {
+                return Result.Failure<ServiceRequestDto>(new Error("ServiceRequest.NotStarted", "Service request must be started before it can be marked as completed."));
+            }
+            if (string.IsNullOrWhiteSpace(sr.DiagnosticFindings) || string.IsNullOrWhiteSpace(sr.RecommendedScope))
+            {
+                return Result.Failure<ServiceRequestDto>(new Error("ServiceRequest.DiagnosisRequired", "On-site diagnostic findings and recommended scope must be recorded before completing this service request."));
+            }
+        }
+        else if (sr.Status == ServiceRequestStatus.Completed && request.Status != ServiceRequestStatus.Completed)
         {
             return Result.Failure<ServiceRequestDto>(new Error("ServiceRequest.InvalidStatusTransition", "Completed service requests cannot be reverted to an earlier state."));
         }
 
+        // Tenancy check for Technician
+        // Tenancy check for Technician
+        if (isTechnician)
+        {
+            var isAssigned = sr.AssignedStaffMemberId == _currentUserService.StaffMemberId 
+                          || (sr.AssignedStaffMember != null && sr.AssignedStaffMember.UserId == _currentUserService.UserId);
+            if (!isAssigned)
+            {
+                return Result.Failure<ServiceRequestDto>(new Error("Auth.Forbidden", "You are not authorized to update this service request."));
+            }
+        }
+        else if (!isAdmin)
+        {
+            return Result.Failure<ServiceRequestDto>(new Error("Auth.Forbidden", "Unauthorized access."));
+        }
+
+        var oldStatus = sr.Status;
         sr.Status = request.Status;
         sr.UpdatedAt = DateTime.UtcNow;
 
@@ -135,13 +261,41 @@ public class ServiceRequestService : IServiceRequestService
             sr.ClosedAt = request.ClosedAt ?? DateTime.UtcNow;
         }
 
+        var performerName = _currentUserService.Username ?? (isAdmin ? "Administrator" : "Technician");
+        var auditLog = new AuditLog
+        {
+            EntityName = "ServiceRequest",
+            EntityId = sr.Id,
+            Action = $"Status updated to {request.Status} on {sr.ReferenceCode} by {performerName}.",
+            PerformedByUserId = _currentUserService.UserId ?? 1,
+            CreatedAt = DateTime.UtcNow
+        };
+        _dbContext.AuditLogs.Add(auditLog);
+
         await _dbContext.SaveChangesAsync(cancellationToken);
+
+        if (isTechnician)
+        {
+            // Notify Admins
+            await _notificationService.CreateNotificationForAdminsAsync(
+                "ServiceRequestStatusUpdated",
+                "Service Request Status Updated",
+                $"{sr.ReferenceCode} status was updated to {request.Status} by {performerName}.",
+                "ServiceRequest",
+                sr.Id,
+                cancellationToken);
+        }
 
         return Result.Success(MapToDto(sr, sr.Customer, sr.Equipment, sr.AssignedStaffMember));
     }
 
     public async Task<Result<ServiceRequestDto>> AssignStaffAsync(long id, AssignStaffDto request, CancellationToken cancellationToken = default)
     {
+        if (_currentUserService.IsAuthenticated && !_currentUserService.IsAdmin)
+        {
+            return Result.Failure<ServiceRequestDto>(new Error("Auth.Forbidden", "Only administrators can assign staff members to service requests."));
+        }
+
         var sr = await _dbContext.ServiceRequests
             .Include(s => s.Customer)
                 .ThenInclude(c => c.Company)
@@ -168,6 +322,12 @@ public class ServiceRequestService : IServiceRequestService
             return Result.Failure<ServiceRequestDto>(new Error("ServiceRequest.StaffInactive", $"Staff member '{staff.StaffName}' is inactive and cannot be assigned."));
         }
 
+        // Idempotent duplicate assignment protection: If already assigned to this staff member, return success
+        if (sr.AssignedStaffMemberId == staff.Id)
+        {
+            return Result.Success(MapToDto(sr, sr.Customer, sr.Equipment, staff));
+        }
+
         sr.AssignedStaffMemberId = staff.Id;
         sr.AssignedStaffMember = staff;
         
@@ -179,9 +339,135 @@ public class ServiceRequestService : IServiceRequestService
 
         sr.UpdatedAt = DateTime.UtcNow;
 
+        var auditLog = new AuditLog
+        {
+            EntityName = "ServiceRequest",
+            EntityId = sr.Id,
+            Action = $"Assigned technician {staff.StaffName} to {sr.ReferenceCode}.",
+            PerformedByUserId = _currentUserService.UserId ?? 1,
+            CreatedAt = DateTime.UtcNow
+        };
+        _dbContext.AuditLogs.Add(auditLog);
+
         await _dbContext.SaveChangesAsync(cancellationToken);
 
+        // Persistent in-app notification to the assigned technician
+        if (staff.UserId.HasValue)
+        {
+            await _notificationService.CreateNotificationForUserAsync(
+                staff.UserId.Value,
+                "ServiceJobAssigned",
+                "New Service Job Assigned",
+                $"{sr.ReferenceCode} has been assigned to you.",
+                "ServiceRequest",
+                sr.Id,
+                cancellationToken);
+        }
+
         return Result.Success(MapToDto(sr, sr.Customer, sr.Equipment, staff));
+    }
+
+    public async Task<Result<ServiceRequestDto>> StartWorkAsync(long id, CancellationToken cancellationToken = default)
+    {
+        var sr = await _dbContext.ServiceRequests
+            .Include(s => s.Customer)
+                .ThenInclude(c => c.Company)
+            .Include(s => s.Equipment)
+            .Include(s => s.AssignedStaffMember)
+            .Include(s => s.Attachments)
+            .FirstOrDefaultAsync(s => s.Id == id, cancellationToken);
+
+        if (sr is null)
+        {
+            return Result.Failure<ServiceRequestDto>(new Error("ServiceRequest.NotFound", $"Service Request with ID {id} was not found."));
+        }
+
+        var isAdmin = _currentUserService.IsAuthenticated && _currentUserService.IsAdmin;
+        var isTechnician = _currentUserService.IsAuthenticated && _currentUserService.IsTechnician;
+
+        // Ownership & Role Enforcement: Technician can only start their own assigned jobs
+        if (isTechnician)
+        {
+            var isAssigned = sr.AssignedStaffMemberId == _currentUserService.StaffMemberId 
+                          || (sr.AssignedStaffMember != null && sr.AssignedStaffMember.UserId == _currentUserService.UserId);
+            if (!isAssigned)
+            {
+                return Result.Failure<ServiceRequestDto>(new Error("Auth.Forbidden", "You are not authorized to start work on this service request."));
+            }
+        }
+        else if (!isAdmin)
+        {
+            return Result.Failure<ServiceRequestDto>(new Error("Auth.Forbidden", "Unauthorized access."));
+        }
+
+        if (sr.Status == ServiceRequestStatus.Completed)
+        {
+            return Result.Failure<ServiceRequestDto>(new Error("ServiceRequest.AlreadyCompleted", "Cannot start work on an already completed service request."));
+        }
+
+        // Idempotent guard
+        if (sr.Status == ServiceRequestStatus.InProgress)
+        {
+            return Result.Success(MapToDto(sr, sr.Customer, sr.Equipment, sr.AssignedStaffMember));
+        }
+
+        sr.Status = ServiceRequestStatus.InProgress;
+        sr.UpdatedAt = DateTime.UtcNow;
+
+        if (isAdmin)
+        {
+            var adminName = _currentUserService.Username ?? "Administrator";
+            var auditLog = new AuditLog
+            {
+                EntityName = "ServiceRequest",
+                EntityId = sr.Id,
+                Action = $"ADMIN OVERRIDE by {adminName}: Field work started on {sr.ReferenceCode}. Status updated to InProgress.",
+                PerformedByUserId = _currentUserService.UserId ?? 1,
+                CreatedAt = DateTime.UtcNow
+            };
+            _dbContext.AuditLogs.Add(auditLog);
+
+            await _dbContext.SaveChangesAsync(cancellationToken);
+
+            // Notify assigned technician
+            if (sr.AssignedStaffMember?.UserId.HasValue == true)
+            {
+                await _notificationService.CreateNotificationForUserAsync(
+                    sr.AssignedStaffMember.UserId.Value,
+                    "AdminOverride",
+                    "⚠️ Admin Started Work on Your Service Job",
+                    $"An administrator initiated field work on {sr.ReferenceCode}.",
+                    "ServiceRequest",
+                    sr.Id,
+                    cancellationToken);
+            }
+        }
+        else
+        {
+            var techName = sr.AssignedStaffMember?.StaffName ?? _currentUserService.Username ?? "Technician";
+            var auditLog = new AuditLog
+            {
+                EntityName = "ServiceRequest",
+                EntityId = sr.Id,
+                Action = $"Field work started on {sr.ReferenceCode} by {techName}. Status updated to InProgress.",
+                PerformedByUserId = _currentUserService.UserId ?? 1,
+                CreatedAt = DateTime.UtcNow
+            };
+            _dbContext.AuditLogs.Add(auditLog);
+
+            await _dbContext.SaveChangesAsync(cancellationToken);
+
+            // Notify Admins that work has started
+            await _notificationService.CreateNotificationForAdminsAsync(
+                "TechnicianStartedWork",
+                "Field Work Started",
+                $"{techName} started work on {sr.ReferenceCode}.",
+                "ServiceRequest",
+                sr.Id,
+                cancellationToken);
+        }
+
+        return Result.Success(MapToDto(sr, sr.Customer, sr.Equipment, sr.AssignedStaffMember));
     }
 
     public async Task<Result<ServiceRequestDto>> RecordDiagnosisAsync(long id, RecordDiagnosisDto request, CancellationToken cancellationToken = default)
@@ -202,6 +488,7 @@ public class ServiceRequestService : IServiceRequestService
             .Include(s => s.Equipment)
             .Include(s => s.AssignedStaffMember)
             .Include(s => s.Attachments)
+            .Include(s => s.RequiredParts)
             .FirstOrDefaultAsync(s => s.Id == id, cancellationToken);
 
         if (sr is null)
@@ -209,35 +496,91 @@ public class ServiceRequestService : IServiceRequestService
             return Result.Failure<ServiceRequestDto>(new Error("ServiceRequest.NotFound", $"Service Request with ID {id} was not found."));
         }
 
-        sr.DiagnosticFindings = request.DiagnosticFindings.Trim();
-        sr.RecommendedScope = request.RecommendedScope.Trim();
-        sr.EstimatedLaborHours = request.EstimatedLaborHours;
+        var isAdmin = _currentUserService.IsAuthenticated && _currentUserService.IsAdmin;
+        var isTechnician = _currentUserService.IsAuthenticated && _currentUserService.IsTechnician;
+
+        // Tenancy check for Technician
+        if (isTechnician)
+        {
+            var isAssigned = sr.AssignedStaffMemberId == _currentUserService.StaffMemberId 
+                          || (sr.AssignedStaffMember != null && sr.AssignedStaffMember.UserId == _currentUserService.UserId);
+            if (!isAssigned)
+            {
+                return Result.Failure<ServiceRequestDto>(new Error("Auth.Forbidden", "You are not authorized to record diagnosis for this service request."));
+            }
+        }
+        else if (!isAdmin)
+        {
+            return Result.Failure<ServiceRequestDto>(new Error("Auth.Forbidden", "Unauthorized access."));
+        }
+
+        // STRICT START GATE: Service request must be started or active before diagnosis can be recorded/edited
+        if (sr.Status == ServiceRequestStatus.Completed)
+        {
+            return Result.Failure<ServiceRequestDto>(new Error("ServiceRequest.AlreadyCompleted", "Cannot modify diagnosis on a completed service request."));
+        }
+        if (sr.Status == ServiceRequestStatus.PendingReview || sr.Status == ServiceRequestStatus.InspectionRequired)
+        {
+            return Result.Failure<ServiceRequestDto>(new Error("ServiceRequest.NotStarted", "Service request must be started before diagnosis can be recorded."));
+        }
+
+        var isFirstTime = string.IsNullOrWhiteSpace(sr.DiagnosticFindings);
+        var oldFindings = sr.DiagnosticFindings;
+        var oldScope = sr.RecommendedScope;
+        var oldHours = sr.EstimatedLaborHours;
+
+        var newFindings = request.DiagnosticFindings.Trim();
+        var newScope = request.RecommendedScope.Trim();
+        var newHours = request.EstimatedLaborHours;
+
+        sr.DiagnosticFindings = newFindings;
+        sr.RecommendedScope = newScope;
+        sr.EstimatedLaborHours = newHours;
         sr.DiagnosedAt = DateTime.UtcNow;
-        sr.Status = ServiceRequestStatus.InspectionRequired;
         sr.UpdatedAt = DateTime.UtcNow;
+
+        var performerName = _currentUserService.Username ?? (isAdmin ? "Administrator" : "Technician");
+        var auditMessage = FormatDiagnosisAuditMessage(sr, performerName, oldFindings, newFindings, oldScope, newScope, oldHours, newHours, isFirstTime);
 
         var auditLog = new AuditLog
         {
             EntityName = "ServiceRequest",
             EntityId = sr.Id,
-            Action = $"Diagnostic findings recorded for {sr.ReferenceCode}. Status updated to InDiagnosis.",
-            PerformedByUserId = 1,
+            Action = auditMessage,
+            PerformedByUserId = _currentUserService.UserId ?? 1,
             CreatedAt = DateTime.UtcNow
         };
         _dbContext.AuditLogs.Add(auditLog);
 
         await _dbContext.SaveChangesAsync(cancellationToken);
 
+        if (isTechnician)
+        {
+            // Notify Admins
+            var notifTitle = isFirstTime ? "On-Site Diagnosis Recorded" : "On-Site Diagnosis Updated";
+            var notifMsg = isFirstTime 
+                ? $"Diagnosis recorded for {sr.ReferenceCode} by {performerName}."
+                : $"Diagnosis updated for {sr.ReferenceCode} by {performerName}.";
+
+            await _notificationService.CreateNotificationForAdminsAsync(
+                "ServiceRequestDiagnosed",
+                notifTitle,
+                notifMsg,
+                "ServiceRequest",
+                sr.Id,
+                cancellationToken);
+        }
+
         return Result.Success(MapToDto(sr, sr.Customer, sr.Equipment, sr.AssignedStaffMember));
     }
 
     public async Task<Result<ServiceRequestDto>> CompleteAsync(long id, CompleteServiceRequestDto request, CancellationToken cancellationToken = default)
     {
-        if (string.IsNullOrWhiteSpace(request.CompletionNotes))
-        {
-            return Result.Failure<ServiceRequestDto>(new Error("ServiceRequest.InvalidCompletionNotes", "Completion notes describing work performed are required."));
-        }
+        return await FinishWorkAsync(id, request, cancellationToken);
+    }
 
+    public async Task<Result<ServiceRequestDto>> FinishWorkAsync(long id, CompleteServiceRequestDto? request = null, CancellationToken cancellationToken = default)
+    {
         var sr = await _dbContext.ServiceRequests
             .Include(s => s.Customer)
                 .ThenInclude(c => c.Company)
@@ -251,16 +594,50 @@ public class ServiceRequestService : IServiceRequestService
             return Result.Failure<ServiceRequestDto>(new Error("ServiceRequest.NotFound", $"Service Request with ID {id} was not found."));
         }
 
+        var isAdmin = _currentUserService.IsAuthenticated && _currentUserService.IsAdmin;
+        var isTechnician = _currentUserService.IsAuthenticated && _currentUserService.IsTechnician;
+
+        // Ownership Enforcement: Technician can only finish their own assigned jobs
+        if (isTechnician)
+        {
+            var isAssigned = sr.AssignedStaffMemberId == _currentUserService.StaffMemberId 
+                          || (sr.AssignedStaffMember != null && sr.AssignedStaffMember.UserId == _currentUserService.UserId);
+            if (!isAssigned)
+            {
+                return Result.Failure<ServiceRequestDto>(new Error("Auth.Forbidden", "You are not authorized to complete this service request."));
+            }
+        }
+        else if (!isAdmin)
+        {
+            return Result.Failure<ServiceRequestDto>(new Error("Auth.Forbidden", "Unauthorized access."));
+        }
+
+        // Idempotent guard: If already completed, return success
         if (sr.Status == ServiceRequestStatus.Completed)
         {
             return Result.Success(MapToDto(sr, sr.Customer, sr.Equipment, sr.AssignedStaffMember));
+        }
+
+        // STRICT COMPLETION GATE:
+        // 1. Must be in InProgress state (started)
+        if (sr.Status != ServiceRequestStatus.InProgress)
+        {
+            return Result.Failure<ServiceRequestDto>(new Error("ServiceRequest.NotStarted", "Service request must be started before it can be completed."));
+        }
+
+        // 2. Must have recorded on-site diagnostic findings & recommended scope
+        if (string.IsNullOrWhiteSpace(sr.DiagnosticFindings) || string.IsNullOrWhiteSpace(sr.RecommendedScope))
+        {
+            return Result.Failure<ServiceRequestDto>(new Error("ServiceRequest.DiagnosisRequired", "On-site diagnostic findings and recommended scope must be recorded before completing this service request."));
         }
 
         sr.Status = ServiceRequestStatus.Completed;
         sr.ClosedAt = DateTime.UtcNow;
         sr.UpdatedAt = DateTime.UtcNow;
 
-        // Step 4 Automation: Auto-create EquipmentServiceHistory if EquipmentId is present & history does not already exist
+        var notes = request?.CompletionNotes?.Trim() ?? "Field service completed successfully.";
+
+        // Record Equipment Service History if equipment present
         if (sr.EquipmentId.HasValue)
         {
             var historyExists = await _dbContext.EquipmentServiceHistories
@@ -272,35 +649,788 @@ public class ServiceRequestService : IServiceRequestService
                 {
                     EquipmentId = sr.EquipmentId.Value,
                     ServiceRequestId = sr.Id,
-                    PerformedByUserId = 1,
+                    PerformedByUserId = _currentUserService.UserId ?? 1,
                     VisitDate = DateTime.UtcNow,
-                    WorkSummary = request.CompletionNotes.Trim()
+                    WorkSummary = notes
                 };
                 _dbContext.EquipmentServiceHistories.Add(serviceHistory);
             }
         }
 
+        var performerName = _currentUserService.Username ?? (isAdmin ? "Administrator" : "Technician");
         var auditLog = new AuditLog
         {
             EntityName = "ServiceRequest",
             EntityId = sr.Id,
-            Action = $"Service Request {sr.ReferenceCode} completed and closed. Equipment history recorded.",
-            PerformedByUserId = 1,
+            Action = $"Field work completed on {sr.ReferenceCode} by {performerName}. Status updated to Completed.",
+            PerformedByUserId = _currentUserService.UserId ?? 1,
             CreatedAt = DateTime.UtcNow
         };
         _dbContext.AuditLogs.Add(auditLog);
 
         await _dbContext.SaveChangesAsync(cancellationToken);
 
+        // Notify
+        if (isAdmin)
+        {
+            // Notify assigned technician
+            if (sr.AssignedStaffMember?.UserId.HasValue == true)
+            {
+                await _notificationService.CreateNotificationForUserAsync(
+                    sr.AssignedStaffMember.UserId.Value,
+                    "AdminOverride",
+                    "⚠️ Admin Completed Your Service Job",
+                    $"An administrator marked {sr.ReferenceCode} as Completed.",
+                    "ServiceRequest",
+                    sr.Id,
+                    cancellationToken);
+            }
+        }
+        else
+        {
+            // Notify Admins that work has been completed
+            await _notificationService.CreateNotificationForAdminsAsync(
+                "ServiceJobCompleted",
+                "Service Job Completed",
+                $"{performerName} completed work on {sr.ReferenceCode}.",
+                "ServiceRequest",
+                sr.Id,
+                cancellationToken);
+        }
+
         return Result.Success(MapToDto(sr, sr.Customer, sr.Equipment, sr.AssignedStaffMember));
     }
 
-    private static ServiceRequestDto MapToDto(ServiceRequest sr, Customer customer, Equipment? equipment, StaffMember? assignedStaff)
+    public async Task<Result<IReadOnlyList<ServiceRequestActivityDto>>> GetActivitiesAsync(long id, CancellationToken cancellationToken = default)
     {
-        var customerName = $"{customer.FirstName} {customer.LastName}";
-        var companyName = customer.Company?.CompanyName;
-        var serviceLocation = !string.IsNullOrWhiteSpace(customer.Company?.City) ? customer.Company.City : (customer.Company?.Address ?? "Dubai, UAE");
-        var equipmentSummary = equipment != null ? $"{equipment.Brand} {equipment.Model} ({equipment.SerialNumber})" : null;
+        var sr = await _dbContext.ServiceRequests
+            .AsNoTracking()
+            .Include(s => s.AssignedStaffMember)
+            .FirstOrDefaultAsync(s => s.Id == id, cancellationToken);
+
+        if (sr is null)
+        {
+            return Result.Failure<IReadOnlyList<ServiceRequestActivityDto>>(new Error("ServiceRequest.NotFound", $"Service Request with ID {id} was not found."));
+        }
+
+        // Tenancy check for Technician
+        if (_currentUserService.IsAuthenticated && _currentUserService.IsTechnician)
+        {
+            var isAssigned = sr.AssignedStaffMemberId == _currentUserService.StaffMemberId 
+                          || (sr.AssignedStaffMember != null && sr.AssignedStaffMember.UserId == _currentUserService.UserId);
+            if (!isAssigned)
+            {
+                return Result.Failure<IReadOnlyList<ServiceRequestActivityDto>>(new Error("Auth.Forbidden", "You are not authorized to view activity for this service request."));
+            }
+        }
+
+        var logs = await _dbContext.AuditLogs
+            .AsNoTracking()
+            .Include(a => a.PerformedByUser)
+            .Where(a => a.EntityName == "ServiceRequest" && a.EntityId == id)
+            .OrderByDescending(a => a.CreatedAt)
+            .ThenByDescending(a => a.Id)
+            .ToListAsync(cancellationToken);
+
+        var dtos = logs.Select(a =>
+        {
+            var isOverride = a.Action.StartsWith("ADMIN OVERRIDE", StringComparison.OrdinalIgnoreCase);
+            string? reason = null;
+            if (isOverride && a.Action.Contains("Reason:"))
+            {
+                var parts = a.Action.Split("Reason:", StringSplitOptions.None);
+                if (parts.Length > 1)
+                {
+                    reason = parts[1].Trim().Trim('"');
+                }
+            }
+
+            return new ServiceRequestActivityDto
+            {
+                Id = a.Id,
+                Action = a.Action,
+                PerformedByUsername = a.PerformedByUser?.Username ?? "System",
+                PerformedByRole = a.PerformedByUser?.Role ?? "Admin",
+                IsOverride = isOverride,
+                OverrideReason = reason,
+                CreatedAt = a.CreatedAt
+            };
+        }).ToList();
+
+        return Result.Success<IReadOnlyList<ServiceRequestActivityDto>>(dtos);
+    }
+
+    public async Task<Result<ServiceRequestDto>> AdminOverrideAsync(long id, AdminOverrideRequestDto request, CancellationToken cancellationToken = default)
+    {
+        if (!_currentUserService.IsAuthenticated || !_currentUserService.IsAdmin)
+        {
+            return Result.Failure<ServiceRequestDto>(new Error("Auth.Forbidden", "Only administrators can perform workflow overrides."));
+        }
+
+        if (string.IsNullOrWhiteSpace(request.OverrideReason))
+        {
+            return Result.Failure<ServiceRequestDto>(new Error("ServiceRequest.OverrideReasonRequired", "An explicit override reason is mandatory for administrative interventions."));
+        }
+
+        if (!request.Confirmed)
+        {
+            return Result.Failure<ServiceRequestDto>(new Error("ServiceRequest.ConfirmationRequired", "Explicit confirmation is required to perform an administrative override on this service request."));
+        }
+
+        var sr = await _dbContext.ServiceRequests
+            .Include(s => s.Customer)
+                .ThenInclude(c => c.Company)
+            .Include(s => s.Equipment)
+            .Include(s => s.AssignedStaffMember)
+            .Include(s => s.Attachments)
+            .Include(s => s.RequiredParts)
+            .FirstOrDefaultAsync(s => s.Id == id, cancellationToken);
+
+        if (sr is null)
+        {
+            return Result.Failure<ServiceRequestDto>(new Error("ServiceRequest.NotFound", $"Service Request with ID {id} was not found."));
+        }
+
+        var oldStatus = sr.Status;
+        string actionDesc;
+
+        switch (request.Action)
+        {
+            case AdminOverrideAction.OverrideCompletion:
+                sr.Status = ServiceRequestStatus.Completed;
+                sr.ClosedAt = DateTime.UtcNow;
+                actionDesc = "Service marked as COMPLETED via Admin Override";
+                break;
+
+            case AdminOverrideAction.CancelServiceRequest:
+                sr.Status = ServiceRequestStatus.Cancelled;
+                sr.ClosedAt = DateTime.UtcNow;
+                actionDesc = "Service Request CANCELLED via Admin Override";
+                break;
+
+            case AdminOverrideAction.ForceWorkInProgress:
+                sr.Status = ServiceRequestStatus.InProgress;
+                actionDesc = "Status updated to WORK IN PROGRESS via Admin Override";
+                break;
+
+            case AdminOverrideAction.HoldServiceRequest:
+                sr.Status = ServiceRequestStatus.OnHold;
+                actionDesc = "Service placed ON HOLD via Admin Override";
+                break;
+
+            case AdminOverrideAction.RevertToAssigned:
+                sr.Status = ServiceRequestStatus.InspectionRequired;
+                actionDesc = "Status reverted to TECHNICIAN ASSIGNED via Admin Override";
+                break;
+
+            case AdminOverrideAction.UnassignAndReset:
+                sr.AssignedStaffMemberId = null;
+                sr.Status = ServiceRequestStatus.PendingReview;
+                actionDesc = "Technician unassigned and ticket reset to AWAITING ASSIGNMENT via Admin Override";
+                break;
+
+            case AdminOverrideAction.RecordDiagnosis:
+                if (!string.IsNullOrWhiteSpace(request.DiagnosticFindings))
+                {
+                    sr.DiagnosticFindings = request.DiagnosticFindings.Trim();
+                }
+                if (!string.IsNullOrWhiteSpace(request.RecommendedScope))
+                {
+                    sr.RecommendedScope = request.RecommendedScope.Trim();
+                }
+                if (request.EstimatedLaborHours.HasValue)
+                {
+                    sr.EstimatedLaborHours = request.EstimatedLaborHours.Value;
+                }
+                sr.DiagnosedAt = DateTime.UtcNow;
+                if (sr.Status == ServiceRequestStatus.PendingReview || sr.Status == ServiceRequestStatus.InspectionRequired)
+                {
+                    sr.Status = ServiceRequestStatus.InProgress;
+                }
+                actionDesc = "Diagnostic findings recorded via Admin Override";
+                break;
+
+            default:
+                return Result.Failure<ServiceRequestDto>(new Error("ServiceRequest.InvalidOverrideAction", "The specified admin override action is not permitted."));
+        }
+
+        sr.UpdatedAt = DateTime.UtcNow;
+
+        var adminName = _currentUserService.Username ?? "Administrator";
+        var reason = request.OverrideReason.Trim();
+        var auditLog = new AuditLog
+        {
+            EntityName = "ServiceRequest",
+            EntityId = sr.Id,
+            Action = $"ADMIN OVERRIDE by {adminName}: {actionDesc} on {sr.ReferenceCode} (Previous: {oldStatus} -> New: {sr.Status}). Reason: {reason}",
+            PerformedByUserId = _currentUserService.UserId ?? 1,
+            CreatedAt = DateTime.UtcNow
+        };
+        _dbContext.AuditLogs.Add(auditLog);
+
+        await _dbContext.SaveChangesAsync(cancellationToken);
+
+        // Notify assigned technician if linked
+        long? targetUserId = sr.AssignedStaffMember?.UserId;
+        if (!targetUserId.HasValue && sr.AssignedStaffMemberId.HasValue)
+        {
+            var staffUser = await _dbContext.Users.FirstOrDefaultAsync(u => u.StaffMemberId == sr.AssignedStaffMemberId.Value, cancellationToken);
+            targetUserId = staffUser?.Id;
+        }
+
+        if (targetUserId.HasValue)
+        {
+            await _notificationService.CreateNotificationForUserAsync(
+                targetUserId.Value,
+                "AdminOverrideUpdated",
+                "⚠ Admin Workflow Override",
+                $"{sr.ReferenceCode} was updated by {adminName}. Action: {actionDesc}. Reason: {reason}",
+                "ServiceRequest",
+                sr.Id,
+                cancellationToken);
+        }
+
+        return Result.Success(MapToDto(sr, sr.Customer, sr.Equipment, sr.AssignedStaffMember));
+    }
+
+    public async Task<Result<ServiceRequestDto>> SaveAsCustomerAsync(long id, CancellationToken cancellationToken = default)
+    {
+        var sr = await _dbContext.ServiceRequests
+            .Include(s => s.Customer)
+                .ThenInclude(c => c.Company)
+            .Include(s => s.Equipment)
+            .Include(s => s.AssignedStaffMember)
+            .Include(s => s.Attachments)
+            .FirstOrDefaultAsync(s => s.Id == id, cancellationToken);
+
+        if (sr is null)
+        {
+            return Result.Failure<ServiceRequestDto>(new Error("ServiceRequest.NotFound", $"Service Request with ID {id} was not found."));
+        }
+
+        // Idempotency: If already linked to a Customer, return existing state
+        if (sr.CustomerId.HasValue && sr.Customer != null)
+        {
+            return Result.Success(MapToDto(sr, sr.Customer, sr.Equipment, sr.AssignedStaffMember));
+        }
+
+        // Check if an existing Customer matches the phone to avoid duplicates
+        var phoneClean = sr.CustomerPhone?.Trim();
+        Customer? matchedCustomer = null;
+        if (!string.IsNullOrWhiteSpace(phoneClean))
+        {
+            matchedCustomer = await _dbContext.Customers
+                .Include(c => c.Company)
+                .FirstOrDefaultAsync(c => c.Phone == phoneClean && !c.IsArchived, cancellationToken);
+        }
+
+        if (matchedCustomer != null)
+        {
+            sr.CustomerId = matchedCustomer.Id;
+            sr.Customer = matchedCustomer;
+            sr.UpdatedAt = DateTime.UtcNow;
+            await _dbContext.SaveChangesAsync(cancellationToken);
+            return Result.Success(MapToDto(sr, matchedCustomer, sr.Equipment, sr.AssignedStaffMember));
+        }
+
+        // Create Company if business name exists
+        Company? company = null;
+        if (!string.IsNullOrWhiteSpace(sr.BusinessName))
+        {
+            var compName = sr.BusinessName.Trim();
+            company = await _dbContext.Companies
+                .FirstOrDefaultAsync(c => c.CompanyName.ToLower() == compName.ToLower() && !c.IsArchived, cancellationToken);
+
+            if (company is null)
+            {
+                company = new Company
+                {
+                    CompanyName = compName,
+                    Address = sr.ServiceAddress ?? "UAE Commercial Location",
+                    City = sr.LocationArea ?? "Dubai",
+                    ContactPhone = sr.CustomerPhone,
+                    CreatedAt = DateTime.UtcNow,
+                    UpdatedAt = DateTime.UtcNow
+                };
+                _dbContext.Companies.Add(company);
+                await _dbContext.SaveChangesAsync(cancellationToken);
+            }
+        }
+
+        // Create new Customer
+        var contactRaw = (sr.ContactPerson ?? sr.BusinessName ?? "Commercial Client").Trim();
+        var parts = contactRaw.Split(' ', 2, StringSplitOptions.RemoveEmptyEntries);
+        var firstName = parts.Length > 0 ? parts[0] : "Commercial";
+        var lastName = parts.Length > 1 ? parts[1] : "Client";
+
+        var newCustomer = new Customer
+        {
+            FirstName = firstName,
+            LastName = lastName,
+            Phone = sr.CustomerPhone ?? "+971000000000",
+            Email = $"{firstName.ToLower().Replace(" ", "")}@magnavolt-client.ae",
+            CompanyId = company?.Id,
+            CreatedAt = DateTime.UtcNow,
+            UpdatedAt = DateTime.UtcNow
+        };
+
+        _dbContext.Customers.Add(newCustomer);
+        await _dbContext.SaveChangesAsync(cancellationToken);
+
+        sr.CustomerId = newCustomer.Id;
+        sr.Customer = newCustomer;
+        sr.UpdatedAt = DateTime.UtcNow;
+        await _dbContext.SaveChangesAsync(cancellationToken);
+
+        return Result.Success(MapToDto(sr, newCustomer, sr.Equipment, sr.AssignedStaffMember));
+    }
+
+    private static string FormatDiagnosisAuditMessage(ServiceRequest sr, string actorName, string? oldFindings, string? newFindings, string? oldScope, string? newScope, decimal? oldHours, decimal? newHours, bool isFirstTime)
+    {
+        if (isFirstTime)
+        {
+            return $"Diagnostic findings recorded for {sr.ReferenceCode} by {actorName}.";
+        }
+
+        var changes = new List<string>();
+        if (oldFindings != newFindings)
+        {
+            changes.Add($"Diagnostic Findings [OLD: \"{oldFindings}\" | NEW: \"{newFindings}\"]");
+        }
+        if (oldScope != newScope)
+        {
+            changes.Add($"Recommended Scope [OLD: \"{oldScope}\" | NEW: \"{newScope}\"]");
+        }
+        if (oldHours != newHours)
+        {
+            changes.Add($"Estimated Labor Hours [OLD: {oldHours?.ToString("0.0") ?? "None"} | NEW: {newHours?.ToString("0.0") ?? "None"}]");
+        }
+
+        var details = changes.Count > 0 ? string.Join("; ", changes) : "No field changes";
+        return $"Diagnosis edited for {sr.ReferenceCode} by {actorName}. Changed: {details}";
+    }
+
+    public async Task<Result<IReadOnlyList<ServiceRequestPartDto>>> GetPartsAsync(long id, CancellationToken cancellationToken = default)
+    {
+        var sr = await _dbContext.ServiceRequests
+            .Include(s => s.AssignedStaffMember)
+            .Include(s => s.RequiredParts)
+            .FirstOrDefaultAsync(s => s.Id == id, cancellationToken);
+
+        if (sr == null)
+        {
+            return Result.Failure<IReadOnlyList<ServiceRequestPartDto>>(new Error("ServiceRequest.NotFound", $"Service Request with ID {id} was not found."));
+        }
+
+        // Tenancy Check
+        if (_currentUserService.IsAuthenticated && _currentUserService.IsTechnician)
+        {
+            var isAssigned = sr.AssignedStaffMemberId == _currentUserService.StaffMemberId 
+                          || (sr.AssignedStaffMember != null && sr.AssignedStaffMember.UserId == _currentUserService.UserId);
+            if (!isAssigned)
+            {
+                return Result.Failure<IReadOnlyList<ServiceRequestPartDto>>(new Error("Auth.Forbidden", "You are not authorized to view parts for this service request."));
+            }
+        }
+
+        var partDtos = sr.RequiredParts.Select(p => new ServiceRequestPartDto(
+            p.Id,
+            p.ServiceRequestId,
+            p.PartId,
+            p.PartSource,
+            p.PartNumber,
+            p.PartName,
+            p.Quantity,
+            p.UnitPrice,
+            p.TotalPrice,
+            p.Notes,
+            p.Description,
+            p.Supplier
+        )).ToList();
+
+        return Result.Success<IReadOnlyList<ServiceRequestPartDto>>(partDtos);
+    }
+
+    public async Task<Result<ServiceRequestPartDto>> AddPartAsync(long id, AddServiceRequestPartDto request, CancellationToken cancellationToken = default)
+    {
+        if (request.Quantity <= 0)
+        {
+            return Result.Failure<ServiceRequestPartDto>(new Error("ServiceRequestPart.InvalidQuantity", "Quantity must be at least 1."));
+        }
+
+        var sr = await _dbContext.ServiceRequests
+            .Include(s => s.AssignedStaffMember)
+            .Include(s => s.RequiredParts)
+            .FirstOrDefaultAsync(s => s.Id == id, cancellationToken);
+
+        if (sr == null)
+        {
+            return Result.Failure<ServiceRequestPartDto>(new Error("ServiceRequest.NotFound", $"Service Request with ID {id} was not found."));
+        }
+
+        if (sr.Status == ServiceRequestStatus.Completed)
+        {
+            return Result.Failure<ServiceRequestPartDto>(new Error("ServiceRequest.AlreadyCompleted", "Cannot add spare parts to a completed service request."));
+        }
+
+        // Tenancy Check
+        if (_currentUserService.IsAuthenticated && _currentUserService.IsTechnician)
+        {
+            var isAssigned = sr.AssignedStaffMemberId == _currentUserService.StaffMemberId 
+                          || (sr.AssignedStaffMember != null && sr.AssignedStaffMember.UserId == _currentUserService.UserId);
+            if (!isAssigned)
+            {
+                return Result.Failure<ServiceRequestPartDto>(new Error("Auth.Forbidden", "You are not authorized to add spare parts to this service request."));
+            }
+        }
+
+        var actorName = _currentUserService.Username ?? (sr.AssignedStaffMember?.StaffName ?? "Technician");
+        var isExternal = string.Equals(request.PartSource, "External", StringComparison.OrdinalIgnoreCase) 
+                      || !request.PartId.HasValue 
+                      || request.PartId.Value <= 0;
+
+        ServiceRequestPart srp;
+
+        if (isExternal)
+        {
+            var partName = (request.PartName ?? string.Empty).Trim();
+            if (string.IsNullOrWhiteSpace(partName))
+            {
+                return Result.Failure<ServiceRequestPartDto>(new Error("ServiceRequestPart.PartNameRequired", "Part name is required for external/custom spare parts."));
+            }
+
+            var unitPrice = request.UnitPrice ?? request.UnitPriceOverride ?? 0.00m;
+            if (unitPrice < 0)
+            {
+                return Result.Failure<ServiceRequestPartDto>(new Error("ServiceRequestPart.InvalidPrice", "Unit price must be non-negative."));
+            }
+
+            var partNumber = !string.IsNullOrWhiteSpace(request.PartNumber) ? request.PartNumber.Trim() : "CUSTOM";
+
+            // If technician explicitly requested to save to Master Catalog
+            long? savedCatalogPartId = null;
+            if (request.SaveToMasterCatalog)
+            {
+                var existingCatalogPart = await _dbContext.Parts.FirstOrDefaultAsync(p => p.PartName == partName || (partNumber != "CUSTOM" && p.PartNumber == partNumber), cancellationToken);
+                if (existingCatalogPart != null)
+                {
+                    savedCatalogPartId = existingCatalogPart.Id;
+                }
+                else
+                {
+                    var newCatalogPart = new Part
+                    {
+                        PartName = partName,
+                        PartNumber = partNumber != "CUSTOM" ? partNumber : $"SP-EXT-{DateTime.UtcNow.Ticks % 100000:D5}",
+                        Description = request.Description?.Trim(),
+                        DefaultSellingPrice = unitPrice,
+                        Category = "Custom / Field Procured",
+                        StockQuantity = 0,
+                        MinimumStockQuantity = 0,
+                        IsActive = true,
+                        CreatedAt = DateTime.UtcNow,
+                        UpdatedAt = DateTime.UtcNow
+                    };
+                    _dbContext.Parts.Add(newCatalogPart);
+                    await _dbContext.SaveChangesAsync(cancellationToken);
+                    savedCatalogPartId = newCatalogPart.Id;
+                    partNumber = newCatalogPart.PartNumber;
+                }
+            }
+
+            srp = new ServiceRequestPart
+            {
+                ServiceRequestId = sr.Id,
+                PartId = savedCatalogPartId,
+                PartSource = savedCatalogPartId.HasValue ? "Catalog" : "External",
+                PartNumber = partNumber,
+                PartName = partName,
+                Description = request.Description?.Trim(),
+                Supplier = request.Supplier?.Trim(),
+                Quantity = request.Quantity,
+                UnitPrice = unitPrice,
+                TotalPrice = request.Quantity * unitPrice,
+                Notes = request.Notes?.Trim(),
+                CreatedAt = DateTime.UtcNow,
+                UpdatedAt = DateTime.UtcNow
+            };
+            _dbContext.ServiceRequestParts.Add(srp);
+
+            var auditLog = new AuditLog
+            {
+                EntityName = "ServiceRequest",
+                EntityId = sr.Id,
+                Action = $"{actorName} added external spare part: {partName}, Qty: {request.Quantity}, Unit Price: {unitPrice:N2} AED.",
+                PerformedByUserId = _currentUserService.UserId ?? 1,
+                CreatedAt = DateTime.UtcNow
+            };
+            _dbContext.AuditLogs.Add(auditLog);
+        }
+        else
+        {
+            var part = await _dbContext.Parts.FirstOrDefaultAsync(p => p.Id == request.PartId.Value && p.IsActive, cancellationToken);
+            if (part == null)
+            {
+                return Result.Failure<ServiceRequestPartDto>(new Error("Part.NotFound", "The selected spare part does not exist or is inactive."));
+            }
+
+            if (part.StockQuantity < request.Quantity)
+            {
+                return Result.Failure<ServiceRequestPartDto>(new Error("Part.InsufficientStock", $"Insufficient stock for {part.PartName}. Available: {part.StockQuantity}, Requested: {request.Quantity}."));
+            }
+
+            var unitPrice = request.UnitPriceOverride.HasValue && request.UnitPriceOverride.Value >= 0 
+                ? request.UnitPriceOverride.Value 
+                : (request.UnitPrice.HasValue && request.UnitPrice.Value >= 0 ? request.UnitPrice.Value : part.DefaultSellingPrice);
+
+            var existingPart = sr.RequiredParts.FirstOrDefault(p => p.PartId == request.PartId.Value);
+
+            if (existingPart != null)
+            {
+                var newTotalQty = existingPart.Quantity + request.Quantity;
+                if (part.StockQuantity < newTotalQty)
+                {
+                    return Result.Failure<ServiceRequestPartDto>(new Error("Part.InsufficientStock", $"Insufficient stock for {part.PartName}. Total required: {newTotalQty}, Available: {part.StockQuantity}."));
+                }
+
+                existingPart.Quantity = newTotalQty;
+                existingPart.UnitPrice = unitPrice;
+                existingPart.TotalPrice = existingPart.Quantity * existingPart.UnitPrice;
+                if (!string.IsNullOrWhiteSpace(request.Notes)) existingPart.Notes = request.Notes.Trim();
+                existingPart.UpdatedAt = DateTime.UtcNow;
+                srp = existingPart;
+            }
+            else
+            {
+                srp = new ServiceRequestPart
+                {
+                    ServiceRequestId = sr.Id,
+                    PartId = part.Id,
+                    PartSource = "Catalog",
+                    PartNumber = part.PartNumber,
+                    PartName = part.PartName,
+                    Description = part.Description,
+                    Quantity = request.Quantity,
+                    UnitPrice = unitPrice,
+                    TotalPrice = request.Quantity * unitPrice,
+                    Notes = request.Notes?.Trim(),
+                    CreatedAt = DateTime.UtcNow,
+                    UpdatedAt = DateTime.UtcNow
+                };
+                _dbContext.ServiceRequestParts.Add(srp);
+            }
+
+            var auditLog = new AuditLog
+            {
+                EntityName = "ServiceRequest",
+                EntityId = sr.Id,
+                Action = $"{actorName} added spare part: {part.PartName}, Qty: {request.Quantity}, Unit Price: {unitPrice:N2} AED.",
+                PerformedByUserId = _currentUserService.UserId ?? 1,
+                CreatedAt = DateTime.UtcNow
+            };
+            _dbContext.AuditLogs.Add(auditLog);
+        }
+
+        sr.UpdatedAt = DateTime.UtcNow;
+        await _dbContext.SaveChangesAsync(cancellationToken);
+
+        // Notify Admins if technician added parts
+        if (_currentUserService.IsAuthenticated && _currentUserService.IsTechnician)
+        {
+            await _notificationService.CreateNotificationForAdminsAsync(
+                "SparePartAdded",
+                "Spare Part Added to Service Request",
+                $"Technician {actorName} added {request.Quantity}x {srp.PartName} to {sr.ReferenceCode}.",
+                "ServiceRequest",
+                sr.Id,
+                cancellationToken);
+        }
+
+        return Result.Success(new ServiceRequestPartDto(
+            srp.Id,
+            srp.ServiceRequestId,
+            srp.PartId,
+            srp.PartSource,
+            srp.PartNumber,
+            srp.PartName,
+            srp.Quantity,
+            srp.UnitPrice,
+            srp.TotalPrice,
+            srp.Notes,
+            srp.Description,
+            srp.Supplier
+        ));
+    }
+
+    public async Task<Result<ServiceRequestPartDto>> UpdatePartAsync(long id, long partItemId, UpdateServiceRequestPartDto request, CancellationToken cancellationToken = default)
+    {
+        if (request.Quantity <= 0)
+        {
+            return Result.Failure<ServiceRequestPartDto>(new Error("ServiceRequestPart.InvalidQuantity", "Quantity must be at least 1."));
+        }
+
+        var sr = await _dbContext.ServiceRequests
+            .Include(s => s.AssignedStaffMember)
+            .Include(s => s.RequiredParts)
+            .FirstOrDefaultAsync(s => s.Id == id, cancellationToken);
+
+        if (sr == null)
+        {
+            return Result.Failure<ServiceRequestPartDto>(new Error("ServiceRequest.NotFound", $"Service Request with ID {id} was not found."));
+        }
+
+        if (sr.Status == ServiceRequestStatus.Completed)
+        {
+            return Result.Failure<ServiceRequestPartDto>(new Error("ServiceRequest.AlreadyCompleted", "Cannot modify spare parts on a completed service request."));
+        }
+
+        // Tenancy Check
+        if (_currentUserService.IsAuthenticated && _currentUserService.IsTechnician)
+        {
+            var isAssigned = sr.AssignedStaffMemberId == _currentUserService.StaffMemberId 
+                          || (sr.AssignedStaffMember != null && sr.AssignedStaffMember.UserId == _currentUserService.UserId);
+            if (!isAssigned)
+            {
+                return Result.Failure<ServiceRequestPartDto>(new Error("Auth.Forbidden", "You are not authorized to modify spare parts on this service request."));
+            }
+        }
+
+        var srp = await _dbContext.ServiceRequestParts.Include(p => p.Part).FirstOrDefaultAsync(p => p.Id == partItemId && p.ServiceRequestId == id, cancellationToken);
+        if (srp == null)
+        {
+            return Result.Failure<ServiceRequestPartDto>(new Error("ServiceRequestPart.NotFound", "The requested service request part item was not found."));
+        }
+
+        if (srp.Part != null && srp.Part.StockQuantity < request.Quantity)
+        {
+            return Result.Failure<ServiceRequestPartDto>(new Error("Part.InsufficientStock", $"Insufficient stock for {srp.PartName}. Available: {srp.Part.StockQuantity}, Requested: {request.Quantity}."));
+        }
+
+        var oldQty = srp.Quantity;
+        srp.Quantity = request.Quantity;
+        if (request.UnitPriceOverride.HasValue && request.UnitPriceOverride.Value >= 0)
+        {
+            srp.UnitPrice = request.UnitPriceOverride.Value;
+        }
+        srp.TotalPrice = srp.Quantity * srp.UnitPrice;
+        if (request.Notes != null) srp.Notes = request.Notes.Trim();
+        srp.UpdatedAt = DateTime.UtcNow;
+        sr.UpdatedAt = DateTime.UtcNow;
+
+        var actorName = _currentUserService.Username ?? "Technician";
+        var auditLog = new AuditLog
+        {
+            EntityName = "ServiceRequest",
+            EntityId = sr.Id,
+            Action = $"Spare part '{srp.PartName}' quantity updated from {oldQty} to {srp.Quantity} on {sr.ReferenceCode} by {actorName}.",
+            PerformedByUserId = _currentUserService.UserId ?? 1,
+            CreatedAt = DateTime.UtcNow
+        };
+        _dbContext.AuditLogs.Add(auditLog);
+
+        await _dbContext.SaveChangesAsync(cancellationToken);
+
+        return Result.Success(new ServiceRequestPartDto(
+            srp.Id,
+            srp.ServiceRequestId,
+            srp.PartId,
+            srp.PartSource,
+            srp.PartNumber,
+            srp.PartName,
+            srp.Quantity,
+            srp.UnitPrice,
+            srp.TotalPrice,
+            srp.Notes,
+            srp.Description,
+            srp.Supplier
+        ));
+    }
+
+    public async Task<Result> RemovePartAsync(long id, long partItemId, CancellationToken cancellationToken = default)
+    {
+        var sr = await _dbContext.ServiceRequests
+            .Include(s => s.AssignedStaffMember)
+            .FirstOrDefaultAsync(s => s.Id == id, cancellationToken);
+
+        if (sr == null)
+        {
+            return Result.Failure(new Error("ServiceRequest.NotFound", $"Service Request with ID {id} was not found."));
+        }
+
+        if (sr.Status == ServiceRequestStatus.Completed)
+        {
+            return Result.Failure(new Error("ServiceRequest.AlreadyCompleted", "Cannot remove spare parts from a completed service request."));
+        }
+
+        // Tenancy Check
+        if (_currentUserService.IsAuthenticated && _currentUserService.IsTechnician)
+        {
+            var isAssigned = sr.AssignedStaffMemberId == _currentUserService.StaffMemberId 
+                          || (sr.AssignedStaffMember != null && sr.AssignedStaffMember.UserId == _currentUserService.UserId);
+            if (!isAssigned)
+            {
+                return Result.Failure(new Error("Auth.Forbidden", "You are not authorized to remove spare parts from this service request."));
+            }
+        }
+
+        var srp = await _dbContext.ServiceRequestParts.FirstOrDefaultAsync(p => p.Id == partItemId && p.ServiceRequestId == id, cancellationToken);
+        if (srp == null)
+        {
+            return Result.Failure(new Error("ServiceRequestPart.NotFound", "The requested service request part item was not found."));
+        }
+
+        _dbContext.ServiceRequestParts.Remove(srp);
+        sr.UpdatedAt = DateTime.UtcNow;
+
+        var actorName = _currentUserService.Username ?? "Technician";
+        var auditLog = new AuditLog
+        {
+            EntityName = "ServiceRequest",
+            EntityId = sr.Id,
+            Action = $"Spare part '{srp.PartName}' (Qty: {srp.Quantity}) removed from {sr.ReferenceCode} by {actorName}.",
+            PerformedByUserId = _currentUserService.UserId ?? 1,
+            CreatedAt = DateTime.UtcNow
+        };
+        _dbContext.AuditLogs.Add(auditLog);
+
+        await _dbContext.SaveChangesAsync(cancellationToken);
+
+        return Result.Success();
+    }
+
+    private static ServiceRequestDto MapToDto(ServiceRequest sr, Customer? customer, Equipment? equipment, StaffMember? assignedStaff)
+    {
+        var businessName = !string.IsNullOrWhiteSpace(sr.BusinessName) 
+            ? sr.BusinessName 
+            : (customer?.Company?.CompanyName ?? $"{customer?.FirstName} {customer?.LastName}".Trim());
+
+        var contactPerson = !string.IsNullOrWhiteSpace(sr.ContactPerson) 
+            ? sr.ContactPerson 
+            : (customer != null ? $"{customer.FirstName} {customer.LastName}".Trim() : businessName);
+
+        var customerPhone = !string.IsNullOrWhiteSpace(sr.CustomerPhone) 
+            ? sr.CustomerPhone 
+            : customer?.Phone;
+
+        var whatsAppNumber = !string.IsNullOrWhiteSpace(sr.WhatsAppNumber) 
+            ? sr.WhatsAppNumber 
+            : customerPhone;
+
+        var locationArea = !string.IsNullOrWhiteSpace(sr.LocationArea) 
+            ? sr.LocationArea 
+            : customer?.Company?.City;
+
+        var serviceAddress = !string.IsNullOrWhiteSpace(sr.ServiceAddress) 
+            ? sr.ServiceAddress 
+            : customer?.Company?.Address;
+
+        var serviceLocation = !string.IsNullOrWhiteSpace(serviceAddress) && !string.IsNullOrWhiteSpace(locationArea)
+            ? $"{serviceAddress}, {locationArea}"
+            : (serviceAddress ?? locationArea ?? "Dubai, UAE");
+
+        var equipmentSummary = equipment != null 
+            ? $"{equipment.Brand} {equipment.Model} ({equipment.SerialNumber})".Trim() 
+            : (!string.IsNullOrWhiteSpace(sr.EquipmentType) ? $"{sr.EquipmentType} {sr.EquipmentModel}".Trim() : null);
 
         var attachments = sr.Attachments?.Select(a => new ServiceRequestAttachmentDto(
             a.Id,
@@ -310,12 +1440,29 @@ public class ServiceRequestService : IServiceRequestService
             a.CreatedAt
         )).ToList();
 
+        var requiredParts = sr.RequiredParts?.Select(p => new ServiceRequestPartDto(
+            p.Id,
+            p.ServiceRequestId,
+            p.PartId,
+            p.PartSource,
+            p.PartNumber,
+            p.PartName,
+            p.Quantity,
+            p.UnitPrice,
+            p.TotalPrice,
+            p.Notes,
+            p.Description,
+            p.Supplier
+        )).ToList() ?? new List<ServiceRequestPartDto>();
+
+        var partsSubtotal = requiredParts.Sum(p => p.TotalPriceAed);
+
         return new ServiceRequestDto(
             sr.Id,
             sr.ReferenceCode,
             sr.CustomerId,
-            customerName,
-            companyName,
+            contactPerson,
+            businessName,
             serviceLocation,
             sr.EquipmentId,
             equipmentSummary,
@@ -333,7 +1480,21 @@ public class ServiceRequestService : IServiceRequestService
             sr.ClosedAt,
             sr.CreatedAt,
             sr.UpdatedAt,
-            attachments
+            attachments,
+            sr.ServiceType,
+            customerPhone,
+            customer?.Email,
+            businessName,
+            contactPerson,
+            whatsAppNumber,
+            locationArea,
+            serviceAddress,
+            sr.LandmarkNotes,
+            sr.EquipmentType,
+            sr.EquipmentModel,
+            sr.AdditionalNotes,
+            requiredParts,
+            partsSubtotal
         );
     }
 }

@@ -174,7 +174,7 @@ export const PublicServices: React.FC = () => {
         </div>
       </section>
 
-      {/* 3. STRUCTURED TECHNICAL ENGINEERING WORKFLOW */}
+      {/* 3. STRUCTURED TECHNICAL SERVICES WORKFLOW */}
       <section className="bg-[#0B1528] text-white py-14 border-y border-slate-800">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
           <div className="space-y-1">
@@ -182,7 +182,7 @@ export const PublicServices: React.FC = () => {
               SERVICE PROTOCOL
             </span>
             <h2 className="text-2xl sm:text-3xl font-extrabold uppercase font-display tracking-tight text-white">
-              Engineering Execution Workflow
+              Technical Execution Workflow
             </h2>
           </div>
 
@@ -237,17 +237,17 @@ export const PublicServices: React.FC = () => {
               REFURBISHED MACHINES — COMING SOON
             </h2>
             <p className="text-xs sm:text-sm text-slate-300 leading-relaxed font-normal">
-              MAGNAVOLT is preparing a future offering of refurbished commercial equipment. Learn more about our future machinery scope or contact our engineering team regarding availability.
+              MAGNAVOLT is preparing a future offering of refurbished commercial equipment. Learn more about our future machinery scope or contact our technical team regarding availability.
             </p>
           </div>
 
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 shrink-0 self-stretch md:self-auto">
             <Link
               to="/refurbished-machines"
-              className="inline-flex items-center justify-center bg-[#E09C47] hover:bg-amber-500 active:scale-[0.98] text-slate-950 px-6 py-3.5 rounded-md font-extrabold text-xs uppercase tracking-widest transition-all shadow-sm focus:outline-none focus:ring-2 focus:ring-amber-400"
+              className="inline-flex items-center justify-center bg-[#df9f4b] hover:bg-[#c98b3c] active:scale-[0.98] text-white px-6 py-3.5 rounded-md font-extrabold text-xs uppercase tracking-widest transition-all shadow-sm focus:outline-none focus:ring-2 focus:ring-[#df9f4b]"
             >
               <span>VISIT REFURBISHED PROGRAM</span>
-              <ArrowRight className="w-4 h-4 ml-2 text-slate-950" />
+              <ArrowRight className="w-4 h-4 ml-2 text-white" />
             </Link>
           </div>
         </div>

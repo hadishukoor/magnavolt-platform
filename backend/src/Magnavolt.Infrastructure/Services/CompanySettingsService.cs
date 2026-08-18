@@ -67,6 +67,13 @@ public class CompanySettingsService : ICompanySettingsService
         company.QuotationFooterText = !string.IsNullOrWhiteSpace(request.QuotationFooterText) ? request.QuotationFooterText : company.QuotationFooterText;
         company.InvoiceFooterText = !string.IsNullOrWhiteSpace(request.InvoiceFooterText) ? request.InvoiceFooterText : company.InvoiceFooterText;
 
+        // Management & Document Identity
+        company.OwnerName = request.OwnerName?.Trim();
+        company.OwnerDesignation = !string.IsNullOrWhiteSpace(request.OwnerDesignation) ? request.OwnerDesignation.Trim() : "Managing Director / Owner";
+        company.ManagerName = request.ManagerName?.Trim();
+        company.ManagerDesignation = !string.IsNullOrWhiteSpace(request.ManagerDesignation) ? request.ManagerDesignation.Trim() : "Operations Director / General Manager";
+        company.DocumentSignatory = !string.IsNullOrWhiteSpace(request.DocumentSignatory) ? request.DocumentSignatory.Trim() : "Owner";
+
         company.UpdatedAt = DateTime.UtcNow;
 
         // Log Audit Event
@@ -74,7 +81,7 @@ public class CompanySettingsService : ICompanySettingsService
         {
             EntityName = "CompanySettings",
             EntityId = company.Id,
-            Action = $"Master Company Settings & Banking details updated by Administrator ({request.CompanyName}).",
+            Action = $"Master Company Settings, Management Identity & Banking details updated by Administrator ({request.CompanyName}).",
             PerformedByUserId = 1,
             CreatedAt = DateTime.UtcNow
         });
@@ -111,7 +118,13 @@ public class CompanySettingsService : ICompanySettingsService
             DefaultCurrency = company.DefaultCurrency ?? "AED",
             DefaultFooterText = company.DefaultFooterText ?? "MAGNAVOLT Technical Services L.L.C - S.P.C  |  Official Commercial Document  |  P.O. Box 94821, Dubai, UAE",
             QuotationFooterText = company.QuotationFooterText ?? "MAGNAVOLT Technical Services L.L.C - S.P.C  |  Official Commercial Quotation  |  P.O. Box 94821, Dubai, UAE",
-            InvoiceFooterText = company.InvoiceFooterText ?? "MAGNAVOLT Technical Services L.L.C - S.P.C  |  Official Commercial Tax Invoice  |  P.O. Box 94821, Dubai, UAE"
+            InvoiceFooterText = company.InvoiceFooterText ?? "MAGNAVOLT Technical Services L.L.C - S.P.C  |  Official Commercial Tax Invoice  |  P.O. Box 94821, Dubai, UAE",
+
+            OwnerName = company.OwnerName,
+            OwnerDesignation = company.OwnerDesignation ?? "Managing Director / Owner",
+            ManagerName = company.ManagerName,
+            ManagerDesignation = company.ManagerDesignation ?? "Operations Director / General Manager",
+            DocumentSignatory = company.DocumentSignatory ?? "Owner"
         };
     }
 }

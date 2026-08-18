@@ -28,10 +28,10 @@ export const PublicRefurbishedMachines: React.FC = () => {
             <div className="pt-2">
               <Link
                 to="/contact"
-                className="inline-flex items-center justify-center bg-[#E09C47] hover:bg-amber-500 active:scale-[0.98] text-slate-950 px-8 py-4 rounded-md font-extrabold text-xs uppercase tracking-widest transition-all shadow-md focus:outline-none focus:ring-2 focus:ring-amber-400 focus:ring-offset-2 focus:ring-offset-[#0B1528]"
+                className="inline-flex items-center justify-center bg-[#df9f4b] hover:bg-[#c98b3c] active:scale-[0.98] text-white px-8 py-4 rounded-md font-extrabold text-xs uppercase tracking-widest transition-all shadow-md focus:outline-none focus:ring-2 focus:ring-[#df9f4b] focus:ring-offset-2 focus:ring-offset-[#0B1528]"
               >
                 <span>ENQUIRE ABOUT FUTURE AVAILABILITY</span>
-                <ArrowRight className="w-4 h-4 ml-2 text-slate-950" />
+                <ArrowRight className="w-4 h-4 ml-2 text-white" />
               </Link>
             </div>
           </div>
@@ -169,7 +169,7 @@ export const PublicRefurbishedMachines: React.FC = () => {
               INTERESTED IN FUTURE AVAILABILITY?
             </h2>
             <p className="text-xs sm:text-sm text-slate-600">
-              Speak with our engineering team to register your commercial equipment requirements or enquire about upcoming machinery releases.
+              Speak with our technical team to register your commercial equipment requirements or enquire about upcoming machinery releases.
             </p>
           </div>
 

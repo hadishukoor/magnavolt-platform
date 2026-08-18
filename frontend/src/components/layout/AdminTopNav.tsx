@@ -4,21 +4,14 @@ import { useAuthStore } from '../../store/useAuthStore';
 import { useToastStore } from '../../store/useToastStore';
 import { useUiStore } from '../../store/useUiStore';
 import { useNotifications } from '../../hooks/useNotifications';
-import { NotificationDto } from '../../types/notification.types';
+import { NotificationDropdown } from '../notifications/NotificationDropdown';
 import {
   Menu,
   Search,
   Bell,
   LogOut,
   User as UserIcon,
-  Wrench,
-  Package,
-  CheckCheck,
-  ChevronRight,
-  Smartphone,
-  CheckCircle2,
 } from 'lucide-react';
-import { getRelativeTimeAgo } from '../../utils/dateUtils';
 
 export function AdminTopNav() {
   const { user, logout } = useAuthStore();
@@ -26,15 +19,7 @@ export function AdminTopNav() {
   const { toggleSidebar } = useUiStore();
   const navigate = useNavigate();
 
-  const {
-    notifications,
-    unreadCount,
-    markAsRead,
-    markAllAsRead,
-    permissionState,
-    isSubscribing,
-    enableDeviceNotifications,
-  } = useNotifications();
+  const { unreadCount } = useNotifications();
 
   const [isOpen, setIsOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -50,20 +35,14 @@ export function AdminTopNav() {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  const handleLogout = () => {
-    logout();
+  const handleLogout = async () => {
+    await logout();
     addToast({
       type: 'info',
       title: 'Signed Out',
       description: 'You have signed out of the administrative portal.',
     });
     navigate('/login');
-  };
-
-  const handleNotificationClick = (item: NotificationDto) => {
-    markAsRead(item.id);
-    setIsOpen(false);
-    navigate(item.navigationUrl);
   };
 
   return (
@@ -97,6 +76,7 @@ export function AdminTopNav() {
             onClick={() => setIsOpen(!isOpen)}
             className="relative p-2 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors focus:outline-none"
             title="Notification Center"
+            aria-label="Notifications"
           >
             <Bell className="h-5 w-5" />
             {unreadCount > 0 && (
@@ -106,99 +86,8 @@ export function AdminTopNav() {
             )}
           </button>
 
-          {/* Notifications Dropdown Panel */}
-          {isOpen && (
-            <div className="absolute right-0 mt-2 w-80 sm:w-96 bg-white border border-slate-200 rounded-xs shadow-xl z-50 overflow-hidden font-sans">
-              <div className="p-3 bg-[#0B1528] text-white flex items-center justify-between border-b border-slate-800">
-                <div className="flex items-center space-x-2">
-                  <Bell className="w-4 h-4 text-[#E09C47]" />
-                  <span className="text-xs font-black uppercase tracking-wider">Admin Notifications</span>
-                  {unreadCount > 0 && (
-                    <span className="bg-rose-500 text-white font-extrabold text-[10px] px-1.5 py-0.5 rounded-full">
-                      {unreadCount} new
-                    </span>
-                  )}
-                </div>
-                {unreadCount > 0 && (
-                  <button
-                    onClick={() => markAllAsRead()}
-                    className="text-[10px] font-bold text-slate-300 hover:text-amber-400 uppercase tracking-wider flex items-center transition-colors"
-                  >
-                    <CheckCheck className="w-3.5 h-3.5 mr-1" /> Mark All Read
-                  </button>
-                )}
-              </div>
-
-              {/* Notification Items List */}
-              <div className="max-h-80 overflow-y-auto divide-y divide-slate-100">
-                {notifications.length > 0 ? (
-                  notifications.map((item) => (
-                    <div
-                      key={item.id}
-                      onClick={() => handleNotificationClick(item)}
-                      className={`p-3 text-left transition-colors cursor-pointer hover:bg-slate-50 flex items-start space-x-3 ${
-                        !item.isRead ? 'bg-amber-50/40 border-l-2 border-l-amber-500' : ''
-                      }`}
-                    >
-                      <div className="p-2 rounded-xs bg-slate-100 text-slate-700 mt-0.5 shrink-0">
-                        {item.type === 'NewSparePartsOrder' ? (
-                          <Package className="w-4 h-4 text-amber-700" />
-                        ) : (
-                          <Wrench className="w-4 h-4 text-magnavolt-navy" />
-                        )}
-                      </div>
-
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-center justify-between mb-0.5">
-                          <span className="text-[10px] font-black uppercase tracking-wider text-slate-500">
-                            {item.type === 'NewSparePartsOrder' ? 'NEW SPARE PARTS ORDER' : 'NEW SERVICE REQUEST'}
-                          </span>
-                          <span className="text-[10px] font-semibold text-slate-400">
-                            {getRelativeTimeAgo(item.createdAt)}
-                          </span>
-                        </div>
-                        <p className="text-xs font-bold text-slate-900 truncate">{item.message}</p>
-                        <span className="text-[10px] font-bold text-amber-800 hover:underline inline-flex items-center mt-1">
-                          Tap to view details <ChevronRight className="w-3 h-3 ml-0.5" />
-                        </span>
-                      </div>
-                    </div>
-                  ))
-                ) : (
-                  <div className="p-6 text-center text-xs text-slate-400 italic">
-                    No administrative notifications received yet.
-                  </div>
-                )}
-              </div>
-
-              {/* Device Web Push Control Panel */}
-              <div className="p-2.5 bg-slate-900 text-white flex items-center justify-between border-t border-slate-800 text-xs">
-                <div className="flex items-center space-x-2">
-                  <Smartphone className="w-3.5 h-3.5 text-amber-400" />
-                  <span className="font-bold text-[11px] uppercase tracking-wider text-slate-300">Device Push</span>
-                </div>
-                {permissionState === 'granted' ? (
-                  <span className="text-[10px] font-extrabold text-emerald-400 bg-emerald-950/80 px-2 py-0.5 rounded-xs border border-emerald-800/60 flex items-center">
-                    <CheckCircle2 className="w-3 h-3 mr-1" /> ENABLED
-                  </span>
-                ) : permissionState === 'denied' ? (
-                  <span className="text-[10px] font-bold text-rose-400 bg-rose-950/80 px-2 py-0.5 rounded-xs border border-rose-800/60">
-                    BLOCKED IN BROWSER
-                  </span>
-                ) : permissionState === 'unsupported' ? (
-                  <span className="text-[10px] font-bold text-slate-400">UNSUPPORTED</span>
-                ) : (
-                  <button
-                    onClick={enableDeviceNotifications}
-                    disabled={isSubscribing}
-                    className="text-[10px] font-extrabold text-slate-900 bg-amber-400 hover:bg-amber-300 px-2.5 py-1 rounded-xs uppercase tracking-wider transition-colors disabled:opacity-50"
-                  >
-                    {isSubscribing ? 'ENABLING...' : 'ENABLE NOTIFICATIONS'}
-                  </button>
-                )}
-              </div>
-            </div>
-          )}
+          {/* Unified Notifications Dropdown Panel */}
+          {isOpen && <NotificationDropdown onClose={() => setIsOpen(false)} />}
         </div>
 
         {/* Logged-In User Profile Pill */}

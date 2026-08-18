@@ -20,4 +20,17 @@ public class CreateStaffMemberDto
     public string? Remarks { get; set; }
 
     public bool IsActive { get; set; } = true;
+
+    // Optional Technician Account Provisioning
+    public bool CreateTechnicianAccount { get; set; } = false;
+
+    [StringLength(50, ErrorMessage = "Username cannot exceed 50 characters.")]
+    public string? Username { get; set; }
+
+    [EmailAddress(ErrorMessage = "Invalid email address format.")]
+    [StringLength(100, ErrorMessage = "Email cannot exceed 100 characters.")]
+    public string? Email { get; set; }
+
+    [StringLength(100, MinimumLength = 6, ErrorMessage = "Password must be at least 6 characters.")]
+    public string? Password { get; set; }
 }

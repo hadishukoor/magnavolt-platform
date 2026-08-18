@@ -1,5 +1,10 @@
 import { apiClient } from './apiClient';
-import { InvoiceDto, UpdateInvoiceStatusDto } from '../types/invoice.types';
+import {
+  InvoiceDto,
+  UpdateInvoiceStatusDto,
+  UpdateInvoiceCommercialDto,
+  UpdateInvoiceItemsDto,
+} from '../types/invoice.types';
 import { SendEmailRequestDto, WhatsAppUrlResponseDto } from '../types/quotation.types';
 
 export const invoiceService = {
@@ -13,8 +18,35 @@ export const invoiceService = {
     return response.data;
   },
 
+  createFromQuotation: async (quotationId: number, paymentTerms: string = 'Net 30 Days'): Promise<InvoiceDto> => {
+    const response = await apiClient.post<InvoiceDto>('/api/invoices', {
+      quotationId,
+      paymentTerms,
+    });
+    return response.data;
+  },
+
   updateStatus: async (id: number, data: UpdateInvoiceStatusDto): Promise<InvoiceDto> => {
     const response = await apiClient.patch<InvoiceDto>(`/api/invoices/${id}/status`, data);
+    return response.data;
+  },
+
+  updateCommercial: async (id: number, data: UpdateInvoiceCommercialDto): Promise<InvoiceDto> => {
+    const payload = {
+      ...data,
+      discountAmount: data.discountAmount ?? data.discountAmountAed,
+    };
+    const response = await apiClient.put<InvoiceDto>(`/api/invoices/${id}/commercial`, payload);
+    return response.data;
+  },
+
+  updateItems: async (id: number, data: UpdateInvoiceItemsDto): Promise<InvoiceDto> => {
+    const response = await apiClient.put<InvoiceDto>(`/api/invoices/${id}/items`, data);
+    return response.data;
+  },
+
+  finalize: async (id: number): Promise<InvoiceDto> => {
+    const response = await apiClient.post<InvoiceDto>(`/api/invoices/${id}/finalize`);
     return response.data;
   },
 
@@ -40,7 +72,16 @@ export const invoiceService = {
     return response.data;
   },
 
-  recordPayment: async (id: number, data: { amount: number; paymentDate?: string; paymentMethod?: string; paymentReference?: string; notes?: string }): Promise<InvoiceDto> => {
+  recordPayment: async (
+    id: number,
+    data: {
+      amount: number;
+      paymentDate?: string;
+      paymentMethod?: string;
+      paymentReference?: string;
+      notes?: string;
+    }
+  ): Promise<InvoiceDto> => {
     const response = await apiClient.post<InvoiceDto>(`/api/invoices/${id}/payments`, data);
     return response.data;
   },

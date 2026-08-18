@@ -8,7 +8,7 @@ namespace Magnavolt.Api.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
-[Authorize]
+[Authorize(Policy = "RequireTechnicianOrAdmin")]
 public class InvoicesController : ControllerBase
 {
     private readonly IInvoiceService _invoiceService;
@@ -34,6 +34,14 @@ public class InvoicesController : ControllerBase
         var result = await _invoiceService.CreateFromQuotationAsync(request, cancellationToken);
         if (result.IsFailure)
         {
+            if (result.Error.Code == "Auth.Forbidden" || result.Error.Code == "Access.Forbidden")
+            {
+                return StatusCode(StatusCodes.Status403Forbidden, new { error = result.Error.Code, message = result.Error.Message });
+            }
+            if (result.Error.Code == "Invoice.AlreadyInvoiced")
+            {
+                return StatusCode(StatusCodes.Status409Conflict, new { error = result.Error.Code, message = result.Error.Message });
+            }
             return BadRequest(new { error = result.Error.Code, message = result.Error.Message });
         }
 
@@ -46,6 +54,10 @@ public class InvoicesController : ControllerBase
         var result = await _invoiceService.GetByIdAsync(id, cancellationToken);
         if (result.IsFailure)
         {
+            if (result.Error.Code == "Auth.Forbidden" || result.Error.Code == "Access.Forbidden")
+            {
+                return StatusCode(StatusCodes.Status403Forbidden, new { error = result.Error.Code, message = result.Error.Message });
+            }
             return NotFound(new { error = result.Error.Code, message = result.Error.Message });
         }
 
@@ -58,6 +70,10 @@ public class InvoicesController : ControllerBase
         var pdfResult = await _pdfService.GenerateInvoicePdfAsync(id, cancellationToken);
         if (pdfResult.IsFailure)
         {
+            if (pdfResult.Error.Code == "Auth.Forbidden" || pdfResult.Error.Code == "Access.Forbidden")
+            {
+                return StatusCode(StatusCodes.Status403Forbidden, new { error = pdfResult.Error.Code, message = pdfResult.Error.Message });
+            }
             return NotFound(new { error = pdfResult.Error.Code, message = pdfResult.Error.Message });
         }
 
@@ -109,6 +125,10 @@ public class InvoicesController : ControllerBase
         var result = await _invoiceService.UpdateStatusAsync(id, request, cancellationToken);
         if (result.IsFailure)
         {
+            if (result.Error.Code == "Auth.Forbidden" || result.Error.Code == "Access.Forbidden")
+            {
+                return StatusCode(StatusCodes.Status403Forbidden, new { error = result.Error.Code, message = result.Error.Message });
+            }
             return BadRequest(new { error = result.Error.Code, message = result.Error.Message });
         }
 
@@ -121,6 +141,58 @@ public class InvoicesController : ControllerBase
         var result = await _invoiceService.UpdateDetailsAsync(id, request, cancellationToken);
         if (result.IsFailure)
         {
+            if (result.Error.Code == "Auth.Forbidden" || result.Error.Code == "Access.Forbidden")
+            {
+                return StatusCode(StatusCodes.Status403Forbidden, new { error = result.Error.Code, message = result.Error.Message });
+            }
+            return BadRequest(new { error = result.Error.Code, message = result.Error.Message });
+        }
+
+        return Ok(result.Value);
+    }
+
+    [HttpPut("{id:long}/commercial")]
+    public async Task<IActionResult> UpdateCommercial(long id, [FromBody] UpdateInvoiceCommercialDto request, CancellationToken cancellationToken)
+    {
+        var result = await _invoiceService.UpdateCommercialAsync(id, request, cancellationToken);
+        if (result.IsFailure)
+        {
+            if (result.Error.Code == "Auth.Forbidden" || result.Error.Code == "Access.Forbidden")
+            {
+                return StatusCode(StatusCodes.Status403Forbidden, new { error = result.Error.Code, message = result.Error.Message });
+            }
+            return BadRequest(new { error = result.Error.Code, message = result.Error.Message });
+        }
+
+        return Ok(result.Value);
+    }
+
+    [HttpPut("{id:long}/items")]
+    public async Task<IActionResult> UpdateItems(long id, [FromBody] UpdateInvoiceCommercialDto request, CancellationToken cancellationToken)
+    {
+        var result = await _invoiceService.UpdateCommercialAsync(id, request, cancellationToken);
+        if (result.IsFailure)
+        {
+            if (result.Error.Code == "Auth.Forbidden" || result.Error.Code == "Access.Forbidden")
+            {
+                return StatusCode(StatusCodes.Status403Forbidden, new { error = result.Error.Code, message = result.Error.Message });
+            }
+            return BadRequest(new { error = result.Error.Code, message = result.Error.Message });
+        }
+
+        return Ok(result.Value);
+    }
+
+    [HttpPost("{id:long}/finalize")]
+    public async Task<IActionResult> Finalize(long id, CancellationToken cancellationToken)
+    {
+        var result = await _invoiceService.FinalizeAsync(id, cancellationToken);
+        if (result.IsFailure)
+        {
+            if (result.Error.Code == "Auth.Forbidden" || result.Error.Code == "Access.Forbidden")
+            {
+                return StatusCode(StatusCodes.Status403Forbidden, new { error = result.Error.Code, message = result.Error.Message });
+            }
             return BadRequest(new { error = result.Error.Code, message = result.Error.Message });
         }
 
@@ -133,6 +205,10 @@ public class InvoicesController : ControllerBase
         var result = await _invoiceService.RecordPaymentAsync(id, request, cancellationToken);
         if (result.IsFailure)
         {
+            if (result.Error.Code == "Auth.Forbidden" || result.Error.Code == "Access.Forbidden")
+            {
+                return StatusCode(StatusCodes.Status403Forbidden, new { error = result.Error.Code, message = result.Error.Message });
+            }
             return BadRequest(new { error = result.Error.Code, message = result.Error.Message });
         }
 

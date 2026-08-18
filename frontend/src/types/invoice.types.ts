@@ -1,17 +1,22 @@
-export type InvoiceStatus = 'Issued' | 'PartiallyPaid' | 'Paid' | 'Overdue' | number;
+export type InvoiceStatus = 'Draft' | 'Issued' | 'PartiallyPaid' | 'Paid' | 'Overdue' | 'Cancelled' | number;
+export type InvoiceType = 'Standard' | 'QuickFix' | number;
 
 export interface InvoiceItemDto {
   id: number;
+  partId?: number | null;
   itemDescription: string;
-  quantity: number;
-  unitPriceAed: number;
+  quantity?: number | null;
+  unitPriceAed?: number | null;
   lineTotalAed: number;
+  itemType?: 'Part' | 'Labor' | string;
+  chargeAmountAed?: number | null;
 }
 
 export interface InvoicePaymentDto {
   id: number;
   invoiceId: number;
-  amountAed: number;
+  amount: number;
+  amountAed?: number;
   paymentDate: string;
   paymentMethod: string;
   paymentReference?: string;
@@ -22,22 +27,29 @@ export interface InvoicePaymentDto {
 export interface InvoiceDto {
   id: number;
   invoiceNumber: string;
-  quotationId: number;
-  quotationNumber: string;
-  serviceRequestId: number;
-  customerId: number;
+  invoiceType?: InvoiceType;
+  quotationId?: number | null;
+  quotationNumber?: string | null;
+  serviceRequestId?: number | null;
+  serviceRequestReference?: string | null;
+  customerId?: number | null;
   customerName: string;
-  companyId?: number;
-  companyName?: string;
+  companyId?: number | null;
+  companyName?: string | null;
   status: InvoiceStatus;
   paymentTerms: string;
   issuedAt: string;
   dueDate?: string;
+  finalizedAt?: string | null;
   warrantyDuration?: number;
   warrantyUnit?: string;
   warrantyDescription?: string;
   scopeSummary?: string;
   leadEngineerName?: string;
+  assignedTechnicianName?: string;
+  customerPhone?: string;
+  serviceAddress?: string;
+  equipmentSummary?: string;
   preparedByStaffId?: number;
   preparedByStaffName?: string;
   preparedByStaffRole?: string;
@@ -47,6 +59,27 @@ export interface InvoiceDto {
   approvedByStaffId?: number;
   approvedByStaffName?: string;
   approvedByStaffRole?: string;
+
+  // Dynamic Actor & Signatory Details
+  createdByUserId?: number;
+  createdByName?: string;
+  issuedByUserId?: number;
+  issuedByName?: string;
+  approvedByUserId?: number;
+  approvedByName?: string;
+  approvedAt?: string;
+  signatoryName?: string;
+  signatoryDesignation?: string;
+
+  dateOfSupply?: string;
+  customerEmail?: string;
+  customerTrn?: string;
+  companyTrn?: string;
+  tradeLicenseNumber?: string;
+  companyAddress?: string;
+  companyPhone?: string;
+  hasBankConfigured?: boolean;
+
   hasBankOverride?: boolean;
   bankName?: string;
   bankAccountName?: string;
@@ -58,6 +91,11 @@ export interface InvoiceDto {
   overrideSwiftCode?: string;
   notes?: string;
   subtotalAed: number;
+  discountAmountAed?: number;
+  taxableSubtotalAed?: number;
+  isVatApplied?: boolean;
+  vatRate?: number;
+  vatAmountAed?: number;
   totalAmountAed: number;
   amountPaidAed?: number;
   balanceDueAed?: number;
@@ -67,5 +105,23 @@ export interface InvoiceDto {
 }
 
 export interface UpdateInvoiceStatusDto {
-  status: number; // 1=Issued, 2=PartiallyPaid, 3=Paid, 4=Overdue
+  status: number; // 0=Draft, 1=Issued, 2=PartiallyPaid, 3=Paid, 4=Overdue, 5=Cancelled
+}
+
+export interface UpdateInvoiceCommercialDto {
+  discountAmount?: number;
+  discountAmountAed?: number;
+  isVatApplied: boolean;
+  vatRate?: number;
+  paymentTerms?: string;
+  notes?: string;
+}
+
+export interface UpdateInvoiceItemsDto {
+  items: {
+    partId?: number | null;
+    itemDescription: string;
+    quantity: number;
+    unitPrice: number;
+  }[];
 }

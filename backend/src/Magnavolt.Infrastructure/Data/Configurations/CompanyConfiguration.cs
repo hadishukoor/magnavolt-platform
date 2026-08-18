@@ -18,6 +18,8 @@ public class CompanyConfiguration : IEntityTypeConfiguration<Company>
         builder.Property(c => c.TrnNumber).HasColumnName("trn_number").HasMaxLength(15).IsRequired(false);
         builder.Property(c => c.Address).HasColumnName("address").HasMaxLength(255).IsRequired(false);
         builder.Property(c => c.City).HasColumnName("city").HasMaxLength(50).HasDefaultValue("Dubai").IsRequired();
+        builder.Property(c => c.DefaultVatRate).HasColumnName("default_vat_rate").HasPrecision(5, 2).HasDefaultValue(5.00m).IsRequired();
+        builder.Property(c => c.IsVatEnabledDefault).HasColumnName("is_vat_enabled_default").HasDefaultValue(true).IsRequired();
         builder.Property(c => c.IsArchived).HasColumnName("is_archived").HasDefaultValue(false).IsRequired();
         builder.Property(c => c.CreatedAt).HasColumnName("created_at").HasColumnType("datetime").HasDefaultValueSql("CURRENT_TIMESTAMP").IsRequired();
         builder.Property(c => c.UpdatedAt).HasColumnName("updated_at").HasColumnType("datetime").HasDefaultValueSql("CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP").IsRequired();

@@ -18,6 +18,12 @@ builder.Services.AddCors(options =>
               .AllowAnyMethod();
     });
 });
+builder.Services.AddAuthorization(options =>
+{
+    options.AddPolicy("RequireAdmin", policy => policy.RequireRole("Admin"));
+    options.AddPolicy("RequireTechnician", policy => policy.RequireRole("Technician"));
+    options.AddPolicy("RequireTechnicianOrAdmin", policy => policy.RequireRole("Admin", "Technician"));
+});
 builder.Services.AddControllers();
 builder.Services.AddSignalR();
 

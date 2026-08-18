@@ -26,6 +26,7 @@ import {
   AlertCircle,
   Building,
   CheckCircle2,
+  Zap,
 } from 'lucide-react';
 
 export function InvoicesList() {
@@ -44,20 +45,37 @@ export function InvoicesList() {
   const [emailTarget, setEmailTarget] = useState<InvoiceDto | null>(null);
   const [overrideEmail, setOverrideEmail] = useState('');
 
-  const getStatusBadge = (status: InvoiceStatus) => {
-    const s = typeof status === 'string' ? status : String(status);
-    switch (s.toLowerCase()) {
-      case 'unpaid':
+  const getStatusBadge = (status: InvoiceStatus, paymentTerms?: string) => {
+    const s = typeof status === 'string' ? status.toLowerCase() : String(status);
+    const isCredit = paymentTerms?.toLowerCase().includes('credit');
+
+    if (isCredit && s !== 'paid' && s !== '3' && s !== 'draft' && s !== '0' && s !== 'cancelled' && s !== '5') {
+      return (
+        <Badge variant="warning" className="bg-purple-100 text-purple-900 border-purple-300 font-bold">
+          Credit Sale (Deferred AR)
+        </Badge>
+      );
+    }
+
+    switch (s) {
+      case 'draft':
       case '0':
-        return <Badge variant="warning">Unpaid Outstanding</Badge>;
-      case 'paid':
+        return <Badge variant="neutral">Draft (Unfinalized)</Badge>;
+      case 'issued':
+      case 'unpaid':
       case '1':
+        return <Badge variant="warning">Issued (Unpaid)</Badge>;
+      case 'partiallypaid':
+      case '2':
+        return <Badge variant="warning" className="bg-amber-100 text-amber-900 border-amber-300">Partially Paid</Badge>;
+      case 'paid':
+      case '3':
         return <Badge variant="success">Paid</Badge>;
       case 'overdue':
-      case '2':
+      case '4':
         return <Badge variant="destructive">Overdue</Badge>;
       case 'cancelled':
-      case '3':
+      case '5':
         return <Badge variant="neutral">Cancelled</Badge>;
       default:
         return <Badge variant="neutral">{s}</Badge>;
@@ -67,11 +85,14 @@ export function InvoicesList() {
   const filteredInvoices = (invoices || []).filter((inv) => {
     const matchesSearch =
       inv.invoiceNumber.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      inv.quotationNumber.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      (inv.quotationNumber || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
       inv.customerName.toLowerCase().includes(searchTerm.toLowerCase()) ||
       (inv.companyName && inv.companyName.toLowerCase().includes(searchTerm.toLowerCase()));
 
-    const matchesStatus = statusFilter === 'ALL' || String(inv.status).toLowerCase() === statusFilter.toLowerCase();
+    const matchesStatus =
+      statusFilter === 'ALL' ||
+      (statusFilter === 'CreditSale' && (inv.paymentTerms || '').toLowerCase().includes('credit')) ||
+      String(inv.status).toLowerCase() === statusFilter.toLowerCase();
 
     return matchesSearch && matchesStatus;
   });
@@ -151,9 +172,11 @@ export function InvoicesList() {
               className="h-10 px-3 rounded-lg border border-slate-300 bg-white text-xs text-slate-700 font-semibold focus:ring-2 focus:ring-slate-900 focus:outline-none"
             >
               <option value="ALL">All Statuses</option>
-              <option value="Issued">Issued</option>
-              <option value="Paid">Paid</option>
+              <option value="Draft">Draft (Unfinalized)</option>
+              <option value="Issued">Issued (Unpaid)</option>
               <option value="PartiallyPaid">Partially Paid</option>
+              <option value="Paid">Paid (Settled)</option>
+              <option value="CreditSale">Credit Sale (Deferred AR)</option>
               <option value="Overdue">Overdue</option>
               <option value="Cancelled">Cancelled</option>
             </select>
@@ -184,19 +207,36 @@ export function InvoicesList() {
                 <thead className="bg-slate-50 text-slate-600 font-bold uppercase tracking-wider border-y border-slate-200">
                   <tr>
                     <th className="py-3 px-4">Invoice #</th>
-                    <th className="py-3 px-3">Quotation #</th>
+                    <th className="py-3 px-3">Source Workflow</th>
                     <th className="py-3 px-4">Customer / Company</th>
-                    <th className="py-3 px-4 text-right">Total Amount (AED)</th>
-                    <th className="py-3 px-3 text-center">Payment Status</th>
-                    <th className="py-3 px-4">Issued At</th>
+                    <th className="py-3 px-4 text-right">Grand Total (AED)</th>
+                    <th className="py-3 px-4 text-right">Settlement (Paid / Due)</th>
+                    <th className="py-3 px-3 text-center">Status</th>
+                    <th className="py-3 px-4">Issued Date</th>
                     <th className="py-3 px-4 text-right">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 font-medium">
                   {filteredInvoices.map((inv) => (
                     <tr key={inv.id} className="hover:bg-slate-50/80 transition-colors">
-                      <td className="py-3 px-4 font-mono font-bold text-slate-900 whitespace-nowrap">{inv.invoiceNumber}</td>
-                      <td className="py-3 px-3 font-mono text-slate-500 whitespace-nowrap">{inv.quotationNumber}</td>
+                      <td className="py-3 px-4 whitespace-nowrap">
+                        <div className="flex items-center space-x-1.5">
+                          <span className="font-mono font-bold text-slate-900">{inv.invoiceNumber}</span>
+                          {!inv.quotationNumber && (
+                            <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-black bg-amber-500/15 text-amber-800 border border-amber-500/30">
+                              <Zap className="h-2 w-2 fill-amber-500 text-amber-500 mr-0.5" />
+                              FIX
+                            </span>
+                          )}
+                        </div>
+                      </td>
+                      <td className="py-3 px-3 font-mono text-slate-600 whitespace-nowrap">
+                        {inv.quotationNumber ? (
+                          <span className="text-magnavolt-navy font-semibold">{inv.quotationNumber}</span>
+                        ) : (
+                          <span className="text-amber-800 font-bold text-[11px]">⚡ Quick Fix Direct</span>
+                        )}
+                      </td>
                       <td className="py-3 px-4">
                         <div className="flex flex-col">
                           <span className="font-semibold text-slate-900">{inv.customerName}</span>
@@ -211,11 +251,23 @@ export function InvoicesList() {
                       <td className="py-3 px-4 text-right font-black text-slate-900 text-sm font-mono whitespace-nowrap">
                         {inv.totalAmountAed.toLocaleString('en-US', { minimumFractionDigits: 2 })} AED
                       </td>
-                      <td className="py-3 px-3 text-center whitespace-nowrap">{getStatusBadge(inv.status)}</td>
+                      <td className="py-3 px-4 text-right font-mono text-xs whitespace-nowrap">
+                        <div className="flex flex-col items-end">
+                          <span className="text-emerald-700 font-bold">
+                            Paid: {(inv.amountPaidAed ?? 0).toFixed(2)} AED
+                          </span>
+                          <span className={(inv.balanceDueAed ?? inv.totalAmountAed) > 0 ? 'text-rose-700 font-bold' : 'text-slate-400'}>
+                            Due: {(inv.balanceDueAed ?? inv.totalAmountAed).toFixed(2)} AED
+                          </span>
+                        </div>
+                      </td>
+                      <td className="py-3 px-3 text-center whitespace-nowrap">
+                        {getStatusBadge(inv.status, inv.paymentTerms)}
+                      </td>
                       <td className="py-3 px-4 text-slate-600 font-mono whitespace-nowrap">
                         {new Date(inv.issuedAt).toLocaleDateString()}
                       </td>
-                      <td className="py-3 px-4 text-right space-x-1">
+                      <td className="py-3 px-4 text-right space-x-1 whitespace-nowrap">
                         <Link to={`/admin/invoices/${inv.id}`}>
                           <Button size="sm" variant="ghost" className="h-8 px-2 text-slate-600 hover:text-slate-900">
                             <Eye className="h-3.5 w-3.5" />

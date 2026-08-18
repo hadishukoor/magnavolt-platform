@@ -7,10 +7,16 @@ import {
   WhatsAppUrlResponseDto,
   CreateInvoiceFromQuotationDto,
 } from '../types/quotation.types';
+import { ServiceRequestDto } from '../types/serviceRequest.types';
 
 export const quotationService = {
   getAll: async (): Promise<QuotationDto[]> => {
     const response = await apiClient.get<QuotationDto[]>('/api/quotations');
+    return response.data;
+  },
+
+  getEligibleServiceRequests: async (): Promise<ServiceRequestDto[]> => {
+    const response = await apiClient.get<ServiceRequestDto[]>('/api/quotations/eligible-service-requests');
     return response.data;
   },
 

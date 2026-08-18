@@ -14,6 +14,7 @@ public class InvoiceItemConfiguration : IEntityTypeConfiguration<InvoiceItem>
         builder.Property(ii => ii.Id).HasColumnName("id").ValueGeneratedOnAdd();
 
         builder.Property(ii => ii.InvoiceId).HasColumnName("invoice_id").IsRequired();
+        builder.Property(ii => ii.PartId).HasColumnName("part_id").IsRequired(false);
         builder.Property(ii => ii.ItemDescription).HasColumnName("item_description").HasMaxLength(255).IsRequired();
         builder.Property(ii => ii.Quantity).HasColumnName("quantity").HasDefaultValue(1).IsRequired();
         builder.Property(ii => ii.UnitPrice).HasColumnName("unit_price").HasPrecision(12, 2).HasDefaultValue(0.00m).IsRequired();
@@ -23,5 +24,10 @@ public class InvoiceItemConfiguration : IEntityTypeConfiguration<InvoiceItem>
             .WithMany(i => i.Items)
             .HasForeignKey(ii => ii.InvoiceId)
             .OnDelete(DeleteBehavior.Cascade);
+
+        builder.HasOne(ii => ii.Part)
+            .WithMany(p => p.InvoiceItems)
+            .HasForeignKey(ii => ii.PartId)
+            .OnDelete(DeleteBehavior.SetNull);
     }
 }

@@ -1,16 +1,21 @@
 export interface DashboardSummaryDto {
+  // Service Requests & Jobs Metrics
   totalServiceRequests: number;
   openServiceRequests: number;
   completedServiceRequests: number;
 
+  // Quotations Metrics (Pipeline only — NOT included in financial totals)
   totalQuotations: number;
   pendingQuotations: number;
   approvedQuotations: number;
+  rejectedQuotations?: number;
 
+  // Service Invoices Financial Overview (Excludes Draft & Cancelled)
   totalInvoices: number;
   paidInvoicesCount: number;
   partiallyPaidInvoicesCount: number;
   unpaidInvoicesCount: number;
+  draftInvoicesCount?: number;
   totalInvoicedAed: number;
   totalReceivedAed: number;
   totalOutstandingAed: number;
@@ -21,7 +26,7 @@ export interface DashboardSummaryDto {
   totalRevenuePaidAED?: number;
   outstandingAmountAED?: number;
 
-  // Spare Parts Financial Overview
+  // Spare Parts Orders Financial Overview (Excludes Cancelled)
   totalSparePartsOrders: number;
   paidPartsOrdersCount: number;
   partiallyPaidPartsOrdersCount: number;
@@ -30,10 +35,15 @@ export interface DashboardSummaryDto {
   totalPartsReceivedAed: number;
   totalPartsOutstandingAed: number;
 
-  // Consolidated Financial Summary
+  // Consolidated Financial Summary (Authoritative Server-Side Aggregation)
+  totalConsolidatedInvoicedAed?: number;
   totalConsolidatedReceivedAed?: number;
   totalConsolidatedOutstandingAed?: number;
+  totalConsolidatedPaidCount?: number;
+  totalConsolidatedPartiallyPaidCount?: number;
+  totalConsolidatedUnpaidCount?: number;
 
+  // Resources & Inventory Metrics
   totalSpareParts: number;
   lowStockSpareParts: number;
   activeStaff: number;

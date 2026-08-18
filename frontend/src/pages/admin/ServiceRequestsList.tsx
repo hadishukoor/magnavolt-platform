@@ -1,13 +1,16 @@
-import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import React, { useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
   useServiceRequests,
   useCreateServiceRequest,
   useAssignStaff,
 } from '../../features/servicerequests/hooks/useServiceRequests';
+import { useCustomers } from '../../features/customers/hooks/useCustomers';
 import { staffService } from '../../services/staffService';
-import { ServiceRequestDto, ServicePriority, ServiceRequestStatus } from '../../types/serviceRequest.types';
+import { ServiceRequestDto, ServicePriority } from '../../types/serviceRequest.types';
+import { PriorityBadge } from '../../components/common/PriorityBadge';
+import { getServiceRequestOperationalInfo } from '../../utils/serviceRequestWorkflowUtils';
 import { AdminPageHeader } from '../../components/layout/AdminPageHeader';
 import { Card, CardHeader, CardTitle, CardContent } from '../../components/ui/Card';
 import { Badge } from '../../components/ui/Badge';
@@ -26,11 +29,20 @@ import {
   AlertCircle,
   User,
   Building,
+  Zap,
+  MapPin,
+  X,
 } from 'lucide-react';
 
 export function ServiceRequestsList() {
+  const navigate = useNavigate();
   const { data: requests, isLoading, isError, refetch } = useServiceRequests();
-  const { data: staffList } = useQuery({ queryKey: ['staff'], queryFn: () => staffService.getAll(true) });
+  const { data: customerList } = useCustomers();
+  const { data: staffList, refetch: refetchStaff } = useQuery({
+    queryKey: ['staff'],
+    queryFn: () => staffService.getAll(true),
+  });
+
   const createMutation = useCreateServiceRequest();
   const assignMutation = useAssignStaff();
 
@@ -38,85 +50,174 @@ export function ServiceRequestsList() {
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
   const [priorityFilter, setPriorityFilter] = useState<string>('ALL');
+  const [typeFilter, setTypeFilter] = useState<string>('ALL');
 
   // Modal Dialog States
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [assignTarget, setAssignTarget] = useState<ServiceRequestDto | null>(null);
   const [selectedStaffId, setSelectedStaffId] = useState<number>(0);
 
-  // Form State for Creation
+  // Form State for Phone / WhatsApp Intake
   const [createForm, setCreateForm] = useState({
-    customerId: 1,
-    priority: 1, // Medium
+    customerId: null as number | null,
+    businessName: '',
+    contactPerson: '',
+    phone: '',
+    whatsAppNumber: '',
+    locationArea: '',
+    serviceAddress: '',
+    landmarkNotes: '',
+    equipmentType: '',
+    equipmentModel: '',
     problemDescription: '',
+    priority: 1, // Medium / Normal
     preferredVisitDate: '',
+    additionalNotes: '',
   });
 
-  const getPriorityBadge = (priority: ServicePriority) => {
-    const val = typeof priority === 'string' ? priority.toLowerCase() : priority;
-    if (val === 'emergency' || val === 3) return <Badge variant="destructive">Emergency</Badge>;
-    if (val === 'high' || val === 2) return <Badge variant="warning">High Priority</Badge>;
-    if (val === 'medium' || val === 1) return <Badge variant="info">Medium</Badge>;
-    return <Badge variant="neutral">Low</Badge>;
+  const resetForm = () => {
+    setCreateForm({
+      customerId: null,
+      businessName: '',
+      contactPerson: '',
+      phone: '',
+      whatsAppNumber: '',
+      locationArea: '',
+      serviceAddress: '',
+      landmarkNotes: '',
+      equipmentType: '',
+      equipmentModel: '',
+      problemDescription: '',
+      priority: 2,
+      preferredVisitDate: '',
+      additionalNotes: '',
+    });
   };
 
-  const getStatusBadge = (status: ServiceRequestStatus) => {
-    const s = typeof status === 'string' ? status : String(status);
-    switch (s.toLowerCase()) {
-      case 'pending':
-      case '0':
-        return <Badge variant="warning">Pending Inspection</Badge>;
-      case 'inspectionassigned':
-      case '1':
-        return <Badge variant="info">Technician Assigned</Badge>;
-      case 'indiagnosis':
-      case '2':
-        return <Badge variant="info">In Diagnosis</Badge>;
-      case 'quotationpending':
-      case '3':
-        return <Badge variant="warning">Quotation Pending</Badge>;
-      case 'quotationapproved':
-      case '4':
-        return <Badge variant="success">Quotation Approved</Badge>;
-      case 'inrepair':
-      case '5':
-        return <Badge variant="info">In Repair</Badge>;
-      case 'completed':
-      case '6':
-        return <Badge variant="success">Completed</Badge>;
-      case 'cancelled':
-      case '7':
-        return <Badge variant="destructive">Cancelled</Badge>;
-      default:
-        return <Badge variant="neutral">{s}</Badge>;
+  const handleSelectCustomer = (customerId: number) => {
+    const cust = customerList?.find((c) => c.id === customerId);
+    if (!cust) return;
+
+    setCreateForm((prev) => ({
+      ...prev,
+      customerId: cust.id,
+      businessName: cust.companyName || cust.fullName,
+      contactPerson: cust.fullName,
+      phone: cust.phone,
+      whatsAppNumber: cust.phone,
+      locationArea: cust.locationArea || 'Dubai',
+      serviceAddress: cust.serviceAddress || '',
+    }));
+  };
+
+  const handleClearCustomer = () => {
+    setCreateForm((prev) => ({
+      ...prev,
+      customerId: null,
+    }));
+  };
+
+  const getPriorityBadge = (priority: ServicePriority) => {
+    return <PriorityBadge priority={priority} size="xs" />;
+  };
+
+  const getServiceTypeBadge = (type?: any) => {
+    const t = String(type || '').toLowerCase();
+    if (t === 'quickfix' || t === '2') {
+      return (
+        <span className="inline-flex items-center space-x-1 px-1.5 py-0.5 rounded text-[10px] font-black bg-amber-500/15 text-amber-800 border border-amber-500/30">
+          <Zap className="h-2.5 w-2.5 fill-amber-500 text-amber-500" />
+          <span>QUICK FIX</span>
+        </span>
+      );
     }
+    return (
+      <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-slate-100 text-slate-700 border border-slate-200">
+        STANDARD
+      </span>
+    );
+  };
+
+  // Operational Tab Filter State
+  const [operationalTab, setOperationalTab] = useState<'ALL' | 'ACTIVE' | 'ASSIGNED' | 'UNASSIGNED' | 'COMPLETED'>('ALL');
+
+  const counts = {
+    all: (requests || []).length,
+    active: (requests || []).filter((r) => {
+      const s = String(r.status).toLowerCase();
+      return s !== 'completed' && s !== '6' && s !== 'cancelled' && s !== '7';
+    }).length,
+    assigned: (requests || []).filter((r) => !!r.assignedStaffMemberId).length,
+    unassigned: (requests || []).filter((r) => !r.assignedStaffMemberId).length,
+    completed: (requests || []).filter((r) => {
+      const s = String(r.status).toLowerCase();
+      return s === 'completed' || s === '6' || s === 'cancelled' || s === '7';
+    }).length,
   };
 
   // Filter Logic
   const filteredRequests = (requests || []).filter((req) => {
+    // 1. Operational Tab Filter
+    if (operationalTab === 'ACTIVE') {
+      const s = String(req.status).toLowerCase();
+      if (s === 'completed' || s === '6' || s === 'cancelled' || s === '7') return false;
+    } else if (operationalTab === 'ASSIGNED') {
+      if (!req.assignedStaffMemberId) return false;
+    } else if (operationalTab === 'UNASSIGNED') {
+      if (req.assignedStaffMemberId) return false;
+    } else if (operationalTab === 'COMPLETED') {
+      const s = String(req.status).toLowerCase();
+      if (s !== 'completed' && s !== '6' && s !== 'cancelled' && s !== '7') return false;
+    }
+
+    // 2. Search Term
     const matchesSearch =
       req.referenceCode.toLowerCase().includes(searchTerm.toLowerCase()) ||
       req.customerName.toLowerCase().includes(searchTerm.toLowerCase()) ||
       (req.companyName && req.companyName.toLowerCase().includes(searchTerm.toLowerCase())) ||
+      (req.customerPhone && req.customerPhone.toLowerCase().includes(searchTerm.toLowerCase())) ||
+      (req.equipmentSummary && req.equipmentSummary.toLowerCase().includes(searchTerm.toLowerCase())) ||
       req.problemDescription.toLowerCase().includes(searchTerm.toLowerCase());
 
     const matchesStatus = statusFilter === 'ALL' || String(req.status).toLowerCase() === statusFilter.toLowerCase();
     const matchesPriority = priorityFilter === 'ALL' || String(req.priority).toLowerCase() === priorityFilter.toLowerCase();
+    const matchesType =
+      typeFilter === 'ALL' ||
+      (typeFilter === 'QuickFix' && (String(req.serviceType).toLowerCase() === 'quickfix' || String(req.serviceType) === '2')) ||
+      (typeFilter === 'Standard' && (String(req.serviceType).toLowerCase() === 'standard' || String(req.serviceType) === '1' || !req.serviceType));
 
-    return matchesSearch && matchesStatus && matchesPriority;
+    return matchesSearch && matchesStatus && matchesPriority && matchesType;
   });
 
   const handleCreateSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!createForm.problemDescription.trim()) return;
-    await createMutation.mutateAsync({
+    if (!createForm.customerId && (!createForm.businessName.trim() || !createForm.phone.trim() || !createForm.locationArea.trim() || !createForm.serviceAddress.trim())) {
+      return;
+    }
+
+    const res = await createMutation.mutateAsync({
       customerId: createForm.customerId,
+      businessName: createForm.businessName.trim() || undefined,
+      contactPerson: createForm.contactPerson.trim() || undefined,
+      phone: createForm.phone.trim() || undefined,
+      whatsAppNumber: createForm.whatsAppNumber.trim() || undefined,
+      locationArea: createForm.locationArea.trim() || undefined,
+      serviceAddress: createForm.serviceAddress.trim() || undefined,
+      landmarkNotes: createForm.landmarkNotes.trim() || undefined,
+      equipmentType: createForm.equipmentType.trim() || undefined,
+      equipmentModel: createForm.equipmentModel.trim() || undefined,
+      problemDescription: createForm.problemDescription.trim(),
       priority: Number(createForm.priority),
-      problemDescription: createForm.problemDescription,
       preferredVisitDate: createForm.preferredVisitDate ? new Date(createForm.preferredVisitDate).toISOString() : undefined,
+      additionalNotes: createForm.additionalNotes.trim() || undefined,
     });
+
     setIsCreateOpen(false);
-    setCreateForm({ customerId: 1, priority: 1, problemDescription: '', preferredVisitDate: '' });
+    resetForm();
+    if (res?.id) {
+      navigate(`/admin/servicerequests/${res.id}`);
+    }
   };
 
   const handleAssignSubmit = async (e: React.FormEvent) => {
@@ -127,6 +228,8 @@ export function ServiceRequestsList() {
       data: { staffMemberId: Number(selectedStaffId) },
     });
     setAssignTarget(null);
+    setSelectedStaffId(0);
+    refetchStaff();
   };
 
   return (
@@ -137,12 +240,48 @@ export function ServiceRequestsList() {
         action={
           <Button
             size="sm"
-            onClick={() => setIsCreateOpen(true)}
+            onClick={() => {
+              resetForm();
+              setIsCreateOpen(true);
+            }}
+            className="bg-brand-orange hover:bg-[#c98b3c] text-white font-bold"
           >
             <Plus className="h-4 w-4 mr-1.5" /> Log Service Request
           </Button>
         }
       />
+
+      {/* 5 Operational Views / Filter Tabs Bar */}
+      <div className="flex overflow-x-auto scrollbar-hide space-x-2 p-1.5 bg-slate-100/80 rounded-xl border border-slate-200">
+        {[
+          { key: 'ALL', label: '1. ALL JOBS', count: counts.all },
+          { key: 'ACTIVE', label: '2. ACTIVE JOBS', count: counts.active },
+          { key: 'ASSIGNED', label: '3. ASSIGNED JOBS', count: counts.assigned },
+          { key: 'UNASSIGNED', label: '4. UNASSIGNED JOBS', count: counts.unassigned },
+          { key: 'COMPLETED', label: '5. COMPLETED JOBS', count: counts.completed },
+        ].map((tab) => (
+          <button
+            key={tab.key}
+            onClick={() => setOperationalTab(tab.key as any)}
+            className={`px-4 py-2 rounded-lg text-xs font-bold transition-all whitespace-nowrap flex items-center space-x-2 ${
+              operationalTab === tab.key
+                ? 'bg-slate-900 text-white shadow-xs'
+                : 'bg-transparent text-slate-600 hover:text-slate-900 hover:bg-slate-200/60'
+            }`}
+          >
+            <span>{tab.label}</span>
+            <span
+              className={`px-1.5 py-0.2 rounded-md text-[10px] font-mono ${
+                operationalTab === tab.key
+                  ? 'bg-slate-800 text-amber-300'
+                  : 'bg-slate-200/80 text-slate-600'
+              }`}
+            >
+              {tab.count}
+            </span>
+          </button>
+        ))}
+      </div>
 
       {/* Filters & Search Control Bar */}
       <Card className="border-slate-200/90 shadow-xs bg-white">
@@ -167,13 +306,12 @@ export function ServiceRequestsList() {
                 onChange={(e) => setStatusFilter(e.target.value)}
                 className="h-10 px-3 rounded-lg border border-slate-300 bg-white text-xs text-slate-700 font-semibold focus:outline-none focus:ring-2 focus:ring-slate-900"
               >
-                <option value="ALL">All Statuses</option>
-                <option value="Pending">Pending</option>
-                <option value="InspectionAssigned">Assigned</option>
-                <option value="InDiagnosis">In Diagnosis</option>
-                <option value="QuotationPending">Quotation Pending</option>
+                <option value="ALL">All Operational Stages</option>
+                <option value="Pending">Awaiting Technician</option>
+                <option value="InspectionAssigned">Technician Assigned</option>
+                <option value="InProgress">Work In Progress</option>
+                <option value="QuotationPending">Quotation Issued</option>
                 <option value="QuotationApproved">Quotation Approved</option>
-                <option value="InRepair">In Repair</option>
                 <option value="Completed">Completed</option>
                 <option value="Cancelled">Cancelled</option>
               </select>
@@ -194,6 +332,19 @@ export function ServiceRequestsList() {
               </select>
             </div>
 
+            <div className="flex items-center space-x-2">
+              <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">Type:</span>
+              <select
+                value={typeFilter}
+                onChange={(e) => setTypeFilter(e.target.value)}
+                className="h-10 px-3 rounded-lg border border-slate-300 bg-white text-xs text-slate-700 font-semibold focus:outline-none focus:ring-2 focus:ring-slate-900"
+              >
+                <option value="ALL">All Workflows</option>
+                <option value="Standard">Standard Service</option>
+                <option value="QuickFix">Quick Fix</option>
+              </select>
+            </div>
+
             <Button size="sm" variant="ghost" onClick={() => refetch()} className="text-xs text-slate-500">
               <RefreshCw className="h-3.5 w-3.5" />
             </Button>
@@ -205,156 +356,447 @@ export function ServiceRequestsList() {
       <Card className="border-slate-200 shadow-xs bg-white">
         <CardHeader className="flex flex-row items-center justify-between pb-3">
           <CardTitle className="text-base font-bold text-slate-900">
-            Active Maintenance Tickets ({filteredRequests.length})
+            {operationalTab === 'ALL'
+              ? `All Service Requests (${filteredRequests.length})`
+              : operationalTab === 'ACTIVE'
+              ? `Active Service Jobs (${filteredRequests.length})`
+              : operationalTab === 'ASSIGNED'
+              ? `Assigned Maintenance Jobs (${filteredRequests.length})`
+              : operationalTab === 'UNASSIGNED'
+              ? `Unassigned Service Requests (${filteredRequests.length})`
+              : `Completed Service Records (${filteredRequests.length})`}
           </CardTitle>
           <Badge variant="neutral">Live Ledger</Badge>
         </CardHeader>
         <CardContent className="p-0">
           {isLoading ? (
-            <div className="p-4">
-              <SkeletonTable rows={5} />
-            </div>
+            <SkeletonTable rows={5} />
           ) : isError ? (
-            <div className="p-8 text-center text-xs text-red-600 space-y-2">
-              <AlertCircle className="mx-auto h-8 w-8 text-red-500" />
-              <p className="font-bold">Failed to load service requests from backend host.</p>
-              <Button size="sm" variant="outline" onClick={() => refetch()}>
-                Retry Fetch
+            <div className="p-8 text-center text-rose-500">
+              <AlertCircle className="h-8 w-8 mx-auto mb-2" />
+              <p className="font-semibold">Failed to load service requests.</p>
+              <Button size="sm" variant="outline" onClick={() => refetch()} className="mt-2">
+                Retry
               </Button>
             </div>
           ) : filteredRequests.length > 0 ? (
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
-                <thead className="bg-slate-50 text-slate-600 font-bold uppercase tracking-wider border-y border-slate-200">
-                  <tr>
-                    <th className="py-3 px-4">Ref Code</th>
-                    <th className="py-3 px-4">Customer / Company</th>
-                    <th className="py-3 px-4">Problem Summary</th>
-                    <th className="py-3 px-3 text-center">Priority</th>
-                    <th className="py-3 px-3 text-center">Status</th>
-                    <th className="py-3 px-4">Assigned Staff</th>
-                    <th className="py-3 px-4 text-right">Actions</th>
+              <table className="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr className="border-y border-slate-200 bg-slate-50/75 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                    <th className="py-2.5 px-3 w-[110px]">Ticket Ref</th>
+                    <th className="py-2.5 px-3 max-w-[190px]">Client / Facility</th>
+                    <th className="py-2.5 px-3 max-w-[150px]">Location</th>
+                    <th className="py-2.5 px-2.5 w-[85px]">Priority</th>
+                    <th className="py-2.5 px-3 w-[160px]">Technician</th>
+                    <th className="py-2.5 px-3 w-[160px]">Operational Stage</th>
+                    <th className="py-2.5 px-3 max-w-[180px]">Next Action</th>
+                    <th className="py-2.5 px-3 w-[140px]">Visit Schedule / Created</th>
+                    <th className="py-2.5 px-3 w-[90px] text-right">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 font-medium">
-                  {filteredRequests.map((req) => (
-                    <tr key={req.id} className="hover:bg-slate-50/80 transition-colors">
-                      <td className="py-3 px-4 font-mono font-bold text-slate-900 whitespace-nowrap">{req.referenceCode}</td>
-                      <td className="py-3 px-4">
-                        <div className="flex flex-col">
-                          <span className="font-semibold text-slate-900">{req.customerName}</span>
-                          {req.companyName && (
-                            <span className="text-[11px] text-slate-500 flex items-center mt-0.5">
-                              <Building className="h-3 w-3 mr-1 text-slate-400" />
-                              {req.companyName}
+                <tbody className="divide-y divide-slate-100 font-medium text-slate-700">
+                  {filteredRequests.map((req) => {
+                    const opInfo = getServiceRequestOperationalInfo(req);
+
+                    return (
+                      <tr key={req.id} className="hover:bg-slate-50/80 transition-colors">
+                        <td className="py-2.5 px-3 font-mono font-bold text-slate-900 whitespace-nowrap">
+                          <Link
+                            to={`/admin/servicerequests/${req.id}`}
+                            className="text-slate-900 hover:text-brand-orange transition-colors flex items-center space-x-1"
+                          >
+                            <span>{req.referenceCode}</span>
+                          </Link>
+                          <div className="mt-0.5">{getServiceTypeBadge(req.serviceType)}</div>
+                        </td>
+                        <td className="py-2.5 px-3 max-w-[190px]">
+                          <div className="font-semibold text-slate-900 truncate" title={req.businessName || req.companyName || req.customerName}>
+                            {req.businessName || req.companyName || req.customerName}
+                          </div>
+                          <div className="text-[10px] text-slate-500 font-normal truncate flex items-center space-x-1 mt-0.5">
+                            <User className="h-2.5 w-2.5 text-slate-400 shrink-0" />
+                            <span className="truncate">{req.contactPerson || req.customerName}</span>
+                            {req.customerPhone && (
+                              <>
+                                <span className="text-slate-300">•</span>
+                                <span className="font-mono text-slate-400 shrink-0">{req.customerPhone}</span>
+                              </>
+                            )}
+                          </div>
+                        </td>
+                        <td className="py-2.5 px-3 max-w-[150px]">
+                          <div className="text-[11px] text-slate-700 font-medium truncate flex items-center space-x-1" title={req.serviceAddress || req.serviceLocation || 'Dubai, UAE'}>
+                            <MapPin className="h-3 w-3 text-slate-400 shrink-0" />
+                            <span className="truncate">{req.locationArea || req.serviceLocation || 'Dubai'}</span>
+                          </div>
+                        </td>
+                        <td className="py-2.5 px-2.5 whitespace-nowrap">{getPriorityBadge(req.priority)}</td>
+                        <td className="py-2.5 px-3 whitespace-nowrap">
+                          {req.assignedStaffName ? (
+                            <div className="space-y-0.5">
+                              <div className="flex items-center space-x-1.5" title={req.assignedStaffName}>
+                                <div className="w-5 h-5 rounded-full bg-slate-100 flex items-center justify-center text-[10px] font-bold text-slate-700 border border-slate-200 shrink-0">
+                                  {req.assignedStaffName.charAt(0)}
+                                </div>
+                                <span className="font-bold text-slate-900 text-xs truncate max-w-[120px]">
+                                  {req.assignedStaffName}
+                                </span>
+                              </div>
+                              <span className="text-[10px] text-slate-400 block font-normal">Assigned Tech</span>
+                            </div>
+                          ) : (
+                            <div className="space-y-1">
+                              <span className="inline-block px-2 py-0.5 rounded text-[10px] font-extrabold bg-rose-50 text-rose-700 border border-rose-200">
+                                UNASSIGNED
+                              </span>
+                              <div>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setSelectedStaffId(0);
+                                    setAssignTarget(req);
+                                  }}
+                                  className="inline-flex items-center space-x-1 px-2 py-1 rounded-md text-[10px] font-bold bg-amber-50 text-amber-900 border border-amber-300 hover:bg-amber-100 transition-colors shadow-2xs"
+                                >
+                                  <UserPlus className="h-2.5 w-2.5" />
+                                  <span>ASSIGN</span>
+                                </button>
+                              </div>
+                            </div>
+                          )}
+                        </td>
+                        <td className="py-2.5 px-3 whitespace-nowrap">
+                          <span
+                            className={`inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-extrabold border font-mono tracking-tight ${opInfo.badgeClass}`}
+                          >
+                            {opInfo.badgeText}
+                          </span>
+                        </td>
+                        <td className="py-2.5 px-3 max-w-[180px]">
+                          <span className="text-[11px] text-slate-600 font-medium truncate block" title={opInfo.nextActionDescription}>
+                            {opInfo.nextActionDescription}
+                          </span>
+                        </td>
+                        <td className="py-2.5 px-3 whitespace-nowrap text-[11px]">
+                          {req.preferredVisitDate ? (
+                            <div className="text-slate-800 font-medium">
+                              <div className="font-semibold text-slate-900">
+                                {new Date(req.preferredVisitDate).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}
+                              </div>
+                              <div className="text-[10px] text-slate-400 font-mono">
+                                {new Date(req.preferredVisitDate).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}
+                              </div>
+                            </div>
+                          ) : (
+                            <span className="text-slate-400 text-[10px]">
+                              {new Date(req.createdAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}
                             </span>
                           )}
-                        </div>
-                      </td>
-                      <td className="py-3 px-4 text-slate-700 max-w-xs truncate">{req.problemDescription}</td>
-                      <td className="py-3 px-3 text-center whitespace-nowrap">{getPriorityBadge(req.priority)}</td>
-                      <td className="py-3 px-3 text-center whitespace-nowrap">{getStatusBadge(req.status)}</td>
-                      <td className="py-3 px-4 text-slate-700">
-                        {req.assignedStaffName ? (
-                          <div className="flex items-center space-x-1.5 text-slate-900 font-semibold whitespace-nowrap">
-                            <User className="h-3.5 w-3.5 text-magnavolt-navy" />
-                            <span>{req.assignedStaffName}</span>
-                          </div>
-                        ) : (
-                          <span className="text-slate-400 italic whitespace-nowrap">Unassigned</span>
-                        )}
-                      </td>
-                      <td className="py-3 px-4 text-right space-x-1 whitespace-nowrap">
-                        <Link to={`/admin/servicerequests/${req.id}`}>
-                          <Button size="sm" variant="ghost" className="h-8 px-2 text-slate-600 hover:text-slate-900">
-                            <Eye className="h-3.5 w-3.5 mr-1" /> View
-                          </Button>
-                        </Link>
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          onClick={() => {
-                            setAssignTarget(req);
-                            setSelectedStaffId(req.assignedStaffMemberId || 0);
-                          }}
-                          className="h-8 px-2 text-amber-700 hover:text-amber-900 hover:bg-amber-50"
-                        >
-                          <UserPlus className="h-3.5 w-3.5" />
-                        </Button>
-                      </td>
-                    </tr>
-                  ))}
+                        </td>
+                        <td className="py-2.5 px-3 text-right whitespace-nowrap">
+                          <Link to={`/admin/servicerequests/${req.id}`}>
+                            <Button size="xs" variant="outline" className="text-slate-700 hover:text-slate-900 text-[11px] h-6 px-2">
+                              <Eye className="h-3 w-3 mr-1" /> View Ticket
+                            </Button>
+                          </Link>
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
           ) : (
-            <div className="p-8 text-center text-xs text-slate-500 space-y-2">
-              <Wrench className="mx-auto h-8 w-8 text-slate-300" />
+            <div className="p-8 text-center text-slate-500 text-xs">
               <p className="font-semibold text-slate-700">No Service Requests Found</p>
-              <p>No maintenance tickets match the selected filter criteria.</p>
+              <p>No maintenance tickets match the selected operational view or filter criteria.</p>
             </div>
           )}
         </CardContent>
       </Card>
 
-      {/* Modal 1: Log Service Request Dialog */}
-      <Dialog isOpen={isCreateOpen} onClose={() => setIsCreateOpen(false)} title="Log New Maintenance Service Request">
-        <form onSubmit={handleCreateSubmit} className="space-y-4 pt-2">
-          <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">Customer Account</label>
+      {/* Modal 1: Log Service Request Dialog (Phone / WhatsApp / Existing Client) */}
+      <Dialog
+        isOpen={isCreateOpen}
+        onClose={() => setIsCreateOpen(false)}
+        title="Log Maintenance Service Request (Phone / WhatsApp Intake)"
+      >
+        <form onSubmit={handleCreateSubmit} className="space-y-4 pt-1 max-h-[80vh] overflow-y-auto pr-1">
+          {/* Top Banner: Mode Indicator */}
+          <div className="bg-slate-50 border border-slate-200 p-3 rounded-lg flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
+            <div>
+              <span className="text-[11px] font-black uppercase tracking-wider text-slate-500 block">Intake Source</span>
+              <span className="text-xs font-bold text-slate-900">
+                {createForm.customerId ? 'Existing Customer Account' : 'Phone / WhatsApp Enquiry (No Customer Account Required)'}
+              </span>
+            </div>
+
+            {createForm.customerId ? (
+              <Button
+                type="button"
+                size="xs"
+                variant="outline"
+                onClick={handleClearCustomer}
+                className="text-rose-600 border-rose-200 hover:bg-rose-50 font-bold"
+              >
+                <X className="h-3 w-3 mr-1" /> Switch to Manual Phone Intake
+              </Button>
+            ) : (
+              <span className="text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded">
+                Direct Ticket Creation
+              </span>
+            )}
+          </div>
+
+          {/* Optional Existing Customer Search */}
+          <div className="bg-slate-50/60 border border-slate-200 rounded-lg p-3 space-y-2">
+            <label className="block text-xs font-bold text-slate-700">
+              🔍 Search Existing Customer Directory <span className="text-slate-400 font-normal">(Optional)</span>
+            </label>
             <select
-              value={createForm.customerId}
-              onChange={(e) => setCreateForm({ ...createForm, customerId: Number(e.target.value) })}
-              className="w-full h-10 px-3 border border-slate-300 rounded-lg text-xs font-medium focus:ring-2 focus:ring-slate-900"
+              value={createForm.customerId || ''}
+              onChange={(e) => {
+                const val = e.target.value ? Number(e.target.value) : null;
+                if (val) handleSelectCustomer(val);
+                else handleClearCustomer();
+              }}
+              className="w-full h-9 px-3 border border-slate-300 rounded-lg text-xs font-medium focus:ring-2 focus:ring-slate-900 bg-white"
             >
-              <option value={1}>Customer #1 (Primary Commercial Account)</option>
+              <option value="">-- Manual Phone / WhatsApp Enquiry (No Account) --</option>
+              {(customerList || []).map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.companyName ? `${c.companyName} — ` : ''}{c.fullName} ({c.phone})
+                </option>
+              ))}
             </select>
+            {(customerList || []).length === 0 && (
+              <p className="text-[11px] text-slate-500 italic">No existing customer accounts registered yet. Proceed with Phone / WhatsApp entry below.</p>
+            )}
           </div>
 
-          <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">Job Priority</label>
-            <select
-              value={createForm.priority}
-              onChange={(e) => setCreateForm({ ...createForm, priority: Number(e.target.value) })}
-              className="w-full h-10 px-3 border border-slate-300 rounded-lg text-xs font-medium focus:ring-2 focus:ring-slate-900"
-            >
-              <option value={0}>Low</option>
-              <option value={1}>Medium</option>
-              <option value={2}>High</option>
-              <option value={3}>Emergency</option>
-            </select>
+          {/* Section 1: Customer & Business Contact */}
+          <div className="border border-slate-200 rounded-lg p-3.5 space-y-3 bg-white">
+            <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-700 flex items-center space-x-1.5 border-b border-slate-100 pb-2">
+              <Building className="h-3.5 w-3.5 text-brand-orange" />
+              <span>Customer & Business Information</span>
+            </h3>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Business / Shop Name <span className="text-rose-600">*</span>
+                </label>
+                <Input
+                  required
+                  type="text"
+                  placeholder="e.g. Al Noor Laundry / Modern Bakery"
+                  value={createForm.businessName}
+                  onChange={(e) => setCreateForm({ ...createForm, businessName: e.target.value })}
+                  className="h-9 text-xs"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Contact Person Name
+                </label>
+                <Input
+                  type="text"
+                  placeholder="e.g. Ahmed / Tariq"
+                  value={createForm.contactPerson}
+                  onChange={(e) => setCreateForm({ ...createForm, contactPerson: e.target.value })}
+                  className="h-9 text-xs"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Phone Number <span className="text-rose-600">*</span>
+                </label>
+                <Input
+                  required
+                  type="text"
+                  placeholder="e.g. +971 50 123 4567"
+                  value={createForm.phone}
+                  onChange={(e) => setCreateForm({ ...createForm, phone: e.target.value })}
+                  className="h-9 text-xs font-mono"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  WhatsApp Number <span className="text-slate-400 font-normal">(Optional)</span>
+                </label>
+                <Input
+                  type="text"
+                  placeholder="Leave blank if same as phone"
+                  value={createForm.whatsAppNumber}
+                  onChange={(e) => setCreateForm({ ...createForm, whatsAppNumber: e.target.value })}
+                  className="h-9 text-xs font-mono"
+                />
+              </div>
+            </div>
           </div>
 
-          <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">Preferred On-Site Visit Date</label>
-            <input
-              type="date"
-              value={createForm.preferredVisitDate}
-              onChange={(e) => setCreateForm({ ...createForm, preferredVisitDate: e.target.value })}
-              className="w-full h-10 px-3 border border-slate-300 rounded-lg text-xs font-medium focus:ring-2 focus:ring-slate-900"
-            />
+          {/* Section 2: Service Location */}
+          <div className="border border-slate-200 rounded-lg p-3.5 space-y-3 bg-white">
+            <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-700 flex items-center space-x-1.5 border-b border-slate-100 pb-2">
+              <MapPin className="h-3.5 w-3.5 text-brand-orange" />
+              <span>Service Location & Site Access</span>
+            </h3>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Location / Area <span className="text-rose-600">*</span>
+                </label>
+                <Input
+                  required
+                  type="text"
+                  placeholder="e.g. Al Quoz Industrial 3, Deira, Al Barsha"
+                  value={createForm.locationArea}
+                  onChange={(e) => setCreateForm({ ...createForm, locationArea: e.target.value })}
+                  className="h-9 text-xs"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Full Service Address <span className="text-rose-600">*</span>
+                </label>
+                <Input
+                  required
+                  type="text"
+                  placeholder="e.g. Street 18, Warehouse 4, Near Mall"
+                  value={createForm.serviceAddress}
+                  onChange={(e) => setCreateForm({ ...createForm, serviceAddress: e.target.value })}
+                  className="h-9 text-xs"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">
+                Landmark / Access Notes <span className="text-slate-400 font-normal">(Optional)</span>
+              </label>
+              <Input
+                type="text"
+                placeholder="e.g. Rear loading bay entrance, security gate code #4490"
+                value={createForm.landmarkNotes}
+                onChange={(e) => setCreateForm({ ...createForm, landmarkNotes: e.target.value })}
+                className="h-9 text-xs"
+              />
+            </div>
           </div>
 
-          <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">Problem Description</label>
-            <textarea
-              required
-              rows={3}
-              placeholder="Describe issue (e.g. Industrial washer drum vibration and error code E-04)..."
-              value={createForm.problemDescription}
-              onChange={(e) => setCreateForm({ ...createForm, problemDescription: e.target.value })}
-              className="w-full p-3 border border-slate-300 rounded-lg text-xs focus:ring-2 focus:ring-slate-900"
-            />
+          {/* Section 3: Equipment Details */}
+          <div className="border border-slate-200 rounded-lg p-3.5 space-y-3 bg-white">
+            <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-700 flex items-center space-x-1.5 border-b border-slate-100 pb-2">
+              <Wrench className="h-3.5 w-3.5 text-brand-orange" />
+              <span>Machinery / Equipment Information <span className="text-slate-400 font-normal lowercase">(optional)</span></span>
+            </h3>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Equipment / Machine Type
+                </label>
+                <Input
+                  type="text"
+                  placeholder="e.g. Commercial Washing Machine, Boiler, Hydraulic Pump"
+                  value={createForm.equipmentType}
+                  onChange={(e) => setCreateForm({ ...createForm, equipmentType: e.target.value })}
+                  className="h-9 text-xs"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Equipment Brand / Model
+                </label>
+                <Input
+                  type="text"
+                  placeholder="e.g. Electrolux W5250N / Grundfos CR32"
+                  value={createForm.equipmentModel}
+                  onChange={(e) => setCreateForm({ ...createForm, equipmentModel: e.target.value })}
+                  className="h-9 text-xs"
+                />
+              </div>
+            </div>
           </div>
 
-          <div className="flex justify-end space-x-2 pt-2">
+          {/* Section 4: Problem & Priority */}
+          <div className="border border-slate-200 rounded-lg p-3.5 space-y-3 bg-white">
+            <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-700 flex items-center space-x-1.5 border-b border-slate-100 pb-2">
+              <AlertCircle className="h-3.5 w-3.5 text-brand-orange" />
+              <span>Problem Description & Visit Schedule</span>
+            </h3>
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">
+                Problem Description <span className="text-rose-600">*</span>
+              </label>
+              <textarea
+                required
+                rows={3}
+                placeholder="Describe caller's issue (e.g. Washer drum vibrating violently during spin cycle, displaying error code E-04)..."
+                value={createForm.problemDescription}
+                onChange={(e) => setCreateForm({ ...createForm, problemDescription: e.target.value })}
+                className="w-full p-3 border border-slate-300 rounded-lg text-xs focus:ring-2 focus:ring-slate-900 focus:outline-none"
+              />
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">Job Priority <span className="text-rose-600">*</span></label>
+                <select
+                  value={createForm.priority}
+                  onChange={(e) => setCreateForm({ ...createForm, priority: Number(e.target.value) })}
+                  className="w-full h-9 px-3 border border-slate-300 rounded-lg text-xs font-medium focus:ring-2 focus:ring-slate-900 bg-white"
+                >
+                  <option value={4}>EMERGENCY — Immediate attention</option>
+                  <option value={3}>HIGH — Attend as soon as possible</option>
+                  <option value={2}>MEDIUM — Normal priority</option>
+                  <option value={1}>LOW — Can be scheduled</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">Preferred Visit Date</label>
+                <input
+                  type="date"
+                  value={createForm.preferredVisitDate}
+                  onChange={(e) => setCreateForm({ ...createForm, preferredVisitDate: e.target.value })}
+                  className="w-full h-9 px-3 border border-slate-300 rounded-lg text-xs font-medium focus:ring-2 focus:ring-slate-900 bg-white"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">
+                Additional Notes <span className="text-slate-400 font-normal">(Optional)</span>
+              </label>
+              <Input
+                type="text"
+                placeholder="e.g. Caller requested technician call 30 mins before arrival"
+                value={createForm.additionalNotes}
+                onChange={(e) => setCreateForm({ ...createForm, additionalNotes: e.target.value })}
+                className="h-9 text-xs"
+              />
+            </div>
+          </div>
+
+          <div className="flex justify-end space-x-2 pt-3 border-t border-slate-200">
             <Button type="button" variant="outline" size="sm" onClick={() => setIsCreateOpen(false)}>
               Cancel
             </Button>
             <Button
               type="submit"
               size="sm"
-              className="bg-magnavolt-navy hover:bg-slate-800 text-white"
+              className="bg-brand-orange hover:bg-[#c98b3c] text-white font-bold"
               isLoading={createMutation.isPending}
             >
               Create Service Request
@@ -363,41 +805,182 @@ export function ServiceRequestsList() {
         </form>
       </Dialog>
 
-      {/* Modal 2: Assign Technician Staff Dialog */}
+      {/* Modal 2: Assign Technician Staff Dialog with Live Availability */}
       <Dialog
         isOpen={!!assignTarget}
-        onClose={() => setAssignTarget(null)}
-        title={`Assign Staff — ${assignTarget?.referenceCode || ''}`}
+        onClose={() => {
+          setAssignTarget(null);
+          setSelectedStaffId(0);
+        }}
+        title={`Assign Field Technician — ${assignTarget?.referenceCode || ''}`}
       >
         <form onSubmit={handleAssignSubmit} className="space-y-4 pt-2">
-          <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">Select Technician Member</label>
-            <select
-              required
-              value={selectedStaffId}
-              onChange={(e) => setSelectedStaffId(Number(e.target.value))}
-              className="w-full h-10 px-3 border border-slate-300 rounded-lg text-xs font-medium focus:ring-2 focus:ring-slate-900"
-            >
-              <option value={0}>-- Select Staff Member --</option>
-              {(staffList || []).map((st) => (
-                <option key={st.id} value={st.id}>
-                  {st.staffName} ({st.expertise})
-                </option>
-              ))}
-            </select>
+          <div className="p-3 bg-slate-50 border border-slate-200 rounded-lg flex items-center justify-between">
+            <div>
+              <span className="text-[10px] font-bold uppercase text-slate-500 block">Service Request</span>
+              <div className="flex items-center space-x-2 mt-0.5">
+                <span className="text-xs font-mono font-bold text-slate-900">{assignTarget?.referenceCode}</span>
+                {assignTarget && <PriorityBadge priority={assignTarget.priority} size="xs" />}
+              </div>
+            </div>
+            <div className="text-right">
+              <span className="text-[10px] font-bold uppercase text-slate-500 block">Client</span>
+              <span className="text-xs font-semibold text-slate-900">{assignTarget?.companyName || assignTarget?.customerName}</span>
+            </div>
           </div>
 
-          <div className="flex justify-end space-x-2 pt-2">
-            <Button type="button" variant="outline" size="sm" onClick={() => setAssignTarget(null)}>
+          <div className="space-y-2.5 max-h-[380px] overflow-y-auto pr-1">
+            <label className="block text-xs font-bold uppercase tracking-wider text-slate-600">
+              Technician Field Roster & Workload
+            </label>
+            {(staffList || []).map((st) => {
+              const isAccountActive = st.isActive && st.isUserActive !== false;
+              const isSelected = selectedStaffId === st.id;
+              const assignedCount = st.assignedJobsCount ?? 0;
+              const activeCount = st.activeJobsCount ?? 0;
+              const waitingCount = st.waitingJobsCount ?? 0;
+
+              return (
+                <div
+                  key={st.id}
+                  data-staff-id={st.id}
+                  data-active={isAccountActive}
+                  onClick={() => {
+                    if (isAccountActive) setSelectedStaffId(st.id);
+                  }}
+                  className={`p-3.5 rounded-xl border transition-all ${
+                    isSelected
+                      ? 'border-brand-orange bg-amber-500/10 ring-2 ring-brand-orange/30 shadow-xs'
+                      : isAccountActive
+                      ? 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/70 cursor-pointer'
+                      : 'border-slate-200 bg-slate-50/80 opacity-75 cursor-not-allowed'
+                  }`}
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex items-start space-x-3">
+                      <div
+                        className={`w-9 h-9 rounded-lg flex items-center justify-center font-bold text-xs shrink-0 ${
+                          isSelected
+                            ? 'bg-brand-orange text-white'
+                            : isAccountActive
+                            ? 'bg-slate-100 text-slate-700'
+                            : 'bg-slate-200 text-slate-400'
+                        }`}
+                      >
+                        <User className="w-4 h-4" />
+                      </div>
+                      <div>
+                        <div className="flex items-center space-x-2">
+                          <h4 className="font-bold text-slate-900 text-xs">{st.staffName}</h4>
+                          {st.username && (
+                            <span className="font-mono text-[10px] text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded border border-slate-200">
+                              {st.username}
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-[11px] text-slate-500 mt-0.5">{st.expertise}</p>
+                        {st.phoneNumber && (
+                          <p className="text-[10px] text-slate-400 font-mono mt-0.5">📞 {st.phoneNumber}</p>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="flex flex-col items-end space-y-1.5 shrink-0">
+                      {isAccountActive ? (
+                        <>
+                          <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 mr-1 animate-pulse" />
+                            ACTIVE
+                          </span>
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setSelectedStaffId(st.id);
+                            }}
+                            className={`text-[11px] font-bold px-2.5 py-1 rounded transition-colors ${
+                              isSelected
+                                ? 'bg-brand-orange text-white'
+                                : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
+                            }`}
+                          >
+                            {isSelected ? 'Selected ✓' : 'Select'}
+                          </button>
+                        </>
+                      ) : (
+                        <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-500 border border-slate-200">
+                          INACTIVE
+                        </span>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Workload Metrics & Active Jobs Breakdown */}
+                  {isAccountActive && (
+                    <div className="mt-2.5 pt-2 border-t border-slate-100">
+                      <div className="flex items-center space-x-3 text-[11px]">
+                        <span className="text-slate-500">
+                          Assigned: <strong className="text-slate-900">{assignedCount}</strong>
+                        </span>
+                        <span className="text-slate-300">•</span>
+                        <span className="text-slate-500">
+                          Active: <strong className="text-sky-700">{activeCount}</strong>
+                        </span>
+                        <span className="text-slate-300">•</span>
+                        <span className="text-slate-500">
+                          Waiting: <strong className="text-amber-700">{waitingCount}</strong>
+                        </span>
+                      </div>
+
+                      {st.activeJobs && st.activeJobs.length > 0 && (
+                        <div className="mt-1.5 space-y-1">
+                          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">Current Workload:</span>
+                          <div className="flex flex-wrap gap-1.5">
+                            {st.activeJobs.slice(0, 3).map((job) => (
+                              <span
+                                key={job.id}
+                                className="inline-flex items-center space-x-1 px-1.5 py-0.5 rounded text-[10px] font-medium bg-slate-50 border border-slate-200 text-slate-700"
+                              >
+                                <span className="font-bold font-mono text-slate-900">{job.referenceCode}</span>
+                                <span className="text-slate-400">—</span>
+                                <span className="text-slate-600">{job.stageName}</span>
+                              </span>
+                            ))}
+                            {st.activeJobs.length > 3 && (
+                              <span className="text-[10px] text-slate-400 font-medium self-center">
+                                +{st.activeJobs.length - 3} more
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+
+          <div className="flex justify-end space-x-2 pt-3 border-t border-slate-100">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                setAssignTarget(null);
+                setSelectedStaffId(0);
+              }}
+            >
               Cancel
             </Button>
             <Button
               type="submit"
               size="sm"
-              className="bg-magnavolt-navy hover:bg-slate-800 text-white"
+              disabled={!selectedStaffId}
+              className="bg-brand-orange hover:bg-[#c98b3c] text-white font-bold"
               isLoading={assignMutation.isPending}
             >
-              Confirm Assignment
+              Confirm Technician Assignment
             </Button>
           </div>
         </form>

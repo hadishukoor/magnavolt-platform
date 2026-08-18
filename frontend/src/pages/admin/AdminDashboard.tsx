@@ -373,11 +373,11 @@ export function AdminDashboard() {
               <div>
                 <p className="text-xs font-bold uppercase tracking-wider text-emerald-800">Total Received (Consolidated)</p>
                 <div className="text-2xl sm:text-3xl font-black font-mono text-emerald-900 mt-1">
-                  {((summaryQuery.data?.totalReceivedAed ?? 0) + (summaryQuery.data?.totalPartsReceivedAed ?? 0)).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}{' '}
+                  {(summaryQuery.data?.totalConsolidatedReceivedAed ?? (summaryQuery.data?.totalReceivedAed ?? 0) + (summaryQuery.data?.totalPartsReceivedAed ?? 0)).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}{' '}
                   <span className="text-xs font-bold text-emerald-700 font-sans">AED</span>
                 </div>
                 <p className="text-[11px] text-emerald-700 mt-1 font-medium">
-                  Service ({((summaryQuery.data?.totalReceivedAed ?? 0)).toLocaleString('en-US')} AED) + Parts ({((summaryQuery.data?.totalPartsReceivedAed ?? 0)).toLocaleString('en-US')} AED)
+                  Service ({((summaryQuery.data?.totalReceivedAed ?? 0)).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} AED) + Parts ({((summaryQuery.data?.totalPartsReceivedAed ?? 0)).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} AED)
                 </p>
               </div>
               <div className="h-10 w-10 rounded-full bg-emerald-100 flex items-center justify-center text-emerald-700 font-bold">
@@ -390,11 +390,11 @@ export function AdminDashboard() {
               <div>
                 <p className="text-xs font-bold uppercase tracking-wider text-amber-800">Total Outstanding (Consolidated)</p>
                 <div className="text-2xl sm:text-3xl font-black font-mono text-amber-900 mt-1">
-                  {((summaryQuery.data?.totalOutstandingAed ?? 0) + (summaryQuery.data?.totalPartsOutstandingAed ?? 0)).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}{' '}
+                  {(summaryQuery.data?.totalConsolidatedOutstandingAed ?? (summaryQuery.data?.totalOutstandingAed ?? 0) + (summaryQuery.data?.totalPartsOutstandingAed ?? 0)).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}{' '}
                   <span className="text-xs font-bold text-amber-700 font-sans">AED</span>
                 </div>
                 <p className="text-[11px] text-amber-700 mt-1 font-medium">
-                  Service ({((summaryQuery.data?.totalOutstandingAed ?? 0)).toLocaleString('en-US')} AED) + Parts ({((summaryQuery.data?.totalPartsOutstandingAed ?? 0)).toLocaleString('en-US')} AED)
+                  Service ({((summaryQuery.data?.totalOutstandingAed ?? 0)).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} AED) + Parts ({((summaryQuery.data?.totalPartsOutstandingAed ?? 0)).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} AED)
                 </p>
               </div>
               <div className="h-10 w-10 rounded-full bg-amber-100 flex items-center justify-center text-amber-700 font-bold">

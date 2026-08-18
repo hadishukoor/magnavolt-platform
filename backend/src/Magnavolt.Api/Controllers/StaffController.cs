@@ -7,7 +7,7 @@ namespace Magnavolt.Api.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
-[Authorize]
+[Authorize(Policy = "RequireAdmin")]
 public class StaffController : ControllerBase
 {
     private readonly IStaffService _staffService;

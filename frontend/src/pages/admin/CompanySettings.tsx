@@ -3,6 +3,7 @@ import {
   Building2,
   Landmark,
   Briefcase,
+  UserCheck,
   CheckCircle,
   AlertCircle,
   Loader2
@@ -21,7 +22,7 @@ const PAYMENT_TERMS_PRESETS = [
 ];
 
 export const CompanySettingsPage: React.FC = () => {
-  const [activeTab, setActiveTab] = useState<'profile' | 'banking' | 'commercial'>('profile');
+  const [activeTab, setActiveTab] = useState<'profile' | 'banking' | 'commercial' | 'identity'>('profile');
   const [settings, setSettings] = useState<CompanySettingsType | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -117,7 +118,7 @@ export const CompanySettingsPage: React.FC = () => {
             </div>
             <div>
               <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Company Settings</h1>
-              <p className="text-sm text-slate-500">Master company profile, banking remittance details, and commercial defaults</p>
+              <p className="text-sm text-slate-500">Master company profile, banking remittance details, commercial defaults, and signatory identities</p>
             </div>
           </div>
         </div>
@@ -176,6 +177,18 @@ export const CompanySettingsPage: React.FC = () => {
           >
             <Briefcase className="w-5 h-5 shrink-0" />
             <span>Commercial Settings</span>
+          </button>
+
+          <button
+            onClick={() => setActiveTab('identity')}
+            className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl font-medium text-sm transition-all ${
+              activeTab === 'identity'
+                ? 'bg-slate-900 text-magnavolt-accent font-semibold shadow-sm'
+                : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
+            }`}
+          >
+            <UserCheck className="w-5 h-5 shrink-0" />
+            <span>Document & Signatory</span>
           </button>
         </div>
 
@@ -438,6 +451,131 @@ export const CompanySettingsPage: React.FC = () => {
                     onChange={(e) => setSettings({ ...settings, defaultFooterText: e.target.value })}
                     className="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-amber-500 focus:border-transparent text-sm font-medium"
                   />
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* TAB 4: Management & Document Identity */}
+          {activeTab === 'identity' && (
+            <div className="space-y-6">
+              <div>
+                <h2 className="text-lg font-bold text-slate-900">Management & Document Identity</h2>
+                <p className="text-xs text-slate-500">Configure corporate leadership identities and designate the authorized signatory for official Quotations and Invoices.</p>
+              </div>
+
+              <div className="p-4 rounded-xl bg-amber-50/70 border border-amber-200/80 text-amber-900 text-xs leading-relaxed space-y-1">
+                <span className="font-bold flex items-center gap-1.5 text-amber-950">
+                  <UserCheck className="w-4 h-4" /> Immutable Document Snapshot Policy
+                </span>
+                <p>
+                  When quotations and invoices are issued, the active signatory name and designation configured here are captured as permanent historical snapshots. Updating these settings will not alter historical or finalized commercial records.
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
+                    Owner / Managing Director Name
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="e.g. Managing Director Full Name"
+                    value={settings.ownerName || ''}
+                    onChange={(e) => setSettings({ ...settings, ownerName: e.target.value })}
+                    className="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-amber-500 focus:border-transparent text-sm font-medium"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
+                    Owner Official Designation
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="e.g. Managing Director & Owner"
+                    value={settings.ownerDesignation || ''}
+                    onChange={(e) => setSettings({ ...settings, ownerDesignation: e.target.value })}
+                    className="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-amber-500 focus:border-transparent text-sm font-medium"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
+                    General Manager Name
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="e.g. General Manager Full Name"
+                    value={settings.managerName || ''}
+                    onChange={(e) => setSettings({ ...settings, managerName: e.target.value })}
+                    className="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-amber-500 focus:border-transparent text-sm font-medium"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
+                    Manager Official Designation
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="e.g. Operations & General Manager"
+                    value={settings.managerDesignation || ''}
+                    onChange={(e) => setSettings({ ...settings, managerDesignation: e.target.value })}
+                    className="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-amber-500 focus:border-transparent text-sm font-medium"
+                  />
+                </div>
+
+                <div className="md:col-span-2 pt-2 border-t border-slate-200">
+                  <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
+                    Authorized Document Signatory
+                  </label>
+                  <p className="text-xs text-slate-500 mb-3">
+                    Choose which management identity appears in the "Authorized Signatory" footer of Quotation and Invoice documents:
+                  </p>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <label className={`flex items-center gap-3 p-3.5 rounded-xl border cursor-pointer transition-all ${
+                      (settings.documentSignatory || 'Owner') === 'Owner'
+                        ? 'border-slate-900 bg-slate-900/5 text-slate-900 font-semibold ring-1 ring-slate-900'
+                        : 'border-slate-200 hover:bg-slate-50 text-slate-700'
+                    }`}>
+                      <input
+                        type="radio"
+                        name="documentSignatory"
+                        value="Owner"
+                        checked={(settings.documentSignatory || 'Owner') === 'Owner'}
+                        onChange={() => setSettings({ ...settings, documentSignatory: 'Owner' })}
+                        className="w-4 h-4 text-slate-900 focus:ring-slate-900"
+                      />
+                      <div>
+                        <div className="text-sm font-bold">Owner / Managing Director</div>
+                        <div className="text-xs text-slate-500 font-normal">
+                          {settings.ownerName ? `${settings.ownerName} (${settings.ownerDesignation || 'Managing Director'})` : 'Sign as Owner'}
+                        </div>
+                      </div>
+                    </label>
+
+                    <label className={`flex items-center gap-3 p-3.5 rounded-xl border cursor-pointer transition-all ${
+                      settings.documentSignatory === 'Manager'
+                        ? 'border-slate-900 bg-slate-900/5 text-slate-900 font-semibold ring-1 ring-slate-900'
+                        : 'border-slate-200 hover:bg-slate-50 text-slate-700'
+                    }`}>
+                      <input
+                        type="radio"
+                        name="documentSignatory"
+                        value="Manager"
+                        checked={settings.documentSignatory === 'Manager'}
+                        onChange={() => setSettings({ ...settings, documentSignatory: 'Manager' })}
+                        className="w-4 h-4 text-slate-900 focus:ring-slate-900"
+                      />
+                      <div>
+                        <div className="text-sm font-bold">General Manager</div>
+                        <div className="text-xs text-slate-500 font-normal">
+                          {settings.managerName ? `${settings.managerName} (${settings.managerDesignation || 'General Manager'})` : 'Sign as Manager'}
+                        </div>
+                      </div>
+                    </label>
+                  </div>
                 </div>
               </div>
             </div>

@@ -30,12 +30,14 @@ export function useCreateStaff() {
       addToast({
         type: 'success',
         title: 'Staff Member Registered',
-        description: `${newStaff.staffName} added to engineering staff directory.`,
+        description: newStaff.hasAccount
+          ? `Technician ${newStaff.staffName} and login account '${newStaff.username}' created successfully.`
+          : `Staff engineer ${newStaff.staffName} registered successfully.`,
       });
     },
     onError: (error: any) => {
-      const msg = error.response?.data?.message || 'Failed to create staff member.';
-      addToast({ type: 'error', title: 'Staff Creation Failed', description: msg });
+      const msg = error.response?.data?.message || error.response?.data?.error || 'Failed to create staff member.';
+      addToast({ type: 'error', title: 'Registration Failed', description: msg });
     },
   });
 }
@@ -46,17 +48,20 @@ export function useUpdateStaff() {
 
   return useMutation({
     mutationFn: ({ id, data }: { id: number; data: UpdateStaffMemberDto }) => staffService.update(id, data),
-    onSuccess: (updatedStaff) => {
+    onSuccess: (updatedStaff, variables) => {
       queryClient.invalidateQueries({ queryKey: ['staff'] });
       queryClient.invalidateQueries({ queryKey: ['staff', 'detail', updatedStaff.id] });
+      const passwordReset = Boolean(variables.data.password && variables.data.password.trim().length > 0);
       addToast({
         type: 'success',
         title: 'Staff Profile Updated',
-        description: `Profile for ${updatedStaff.staffName} updated.`,
+        description: passwordReset
+          ? 'Technician profile and login password updated successfully.'
+          : 'Technician profile updated successfully.',
       });
     },
     onError: (error: any) => {
-      const msg = error.response?.data?.message || 'Failed to update staff member.';
+      const msg = error.response?.data?.message || error.response?.data?.error || 'Failed to update staff member.';
       addToast({ type: 'error', title: 'Update Failed', description: msg });
     },
   });

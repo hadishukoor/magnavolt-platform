@@ -1,13 +1,12 @@
 import { useState, useEffect } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams, useNavigate } from 'react-router-dom';
 import {
   useQuotations,
-  useCreateQuotation,
   useSendQuotationEmail,
   useGenerateInvoice,
 } from '../../features/quotations/hooks/useQuotations';
 import { quotationService } from '../../services/quotationService';
-import { QuotationDto, QuotationStatus, CreateQuotationItemDto } from '../../types/quotation.types';
+import { QuotationDto, QuotationStatus } from '../../types/quotation.types';
 import { AdminPageHeader } from '../../components/layout/AdminPageHeader';
 import { Card, CardHeader, CardTitle, CardContent } from '../../components/ui/Card';
 import { Badge } from '../../components/ui/Badge';
@@ -15,6 +14,7 @@ import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
 import { Dialog } from '../../components/ui/Dialog';
 import { SkeletonTable } from '../../components/ui/Skeleton';
+import { CreateQuotationModal } from '../../components/quotations/CreateQuotationModal';
 import { useToastStore } from '../../store/useToastStore';
 import {
   Plus,
@@ -26,17 +26,16 @@ import {
   Mail,
   MessageSquare,
   Receipt,
-  Trash2,
   AlertCircle,
   Building,
 } from 'lucide-react';
 
 export function QuotationsList() {
+  const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const initialReqId = searchParams.get('serviceRequestId');
 
   const { data: quotations, isLoading, isError } = useQuotations();
-  const createMutation = useCreateQuotation();
   const sendEmailMutation = useSendQuotationEmail();
   const generateInvoiceMutation = useGenerateInvoice();
   const { addToast } = useToastStore();
@@ -50,7 +49,6 @@ export function QuotationsList() {
   useEffect(() => {
     if (initialReqId && !isNaN(Number(initialReqId))) {
       setIsCreateOpen(true);
-      setCreateForm((prev) => ({ ...prev, serviceRequestId: Number(initialReqId) }));
     }
   }, [initialReqId]);
   const [emailTarget, setEmailTarget] = useState<QuotationDto | null>(null);
@@ -58,18 +56,6 @@ export function QuotationsList() {
 
   const [invoiceTarget, setInvoiceTarget] = useState<QuotationDto | null>(null);
   const [paymentTermsDays, setPaymentTermsDays] = useState(30);
-
-  // Form State for Creating Quotation
-  const [createForm, setCreateForm] = useState({
-    serviceRequestId: Number(initialReqId) || 1,
-    discountAmountAed: 0,
-    validityDays: 30,
-    notes: '',
-  });
-
-  const [lineItems, setLineItems] = useState<CreateQuotationItemDto[]>([
-    { itemDescription: 'Commercial Machinery On-Site Diagnostic & Labor', quantity: 1, unitPriceAed: 450 },
-  ]);
 
   const getStatusBadge = (status: QuotationStatus) => {
     const s = typeof status === 'string' ? status : String(status);
@@ -92,6 +78,9 @@ export function QuotationsList() {
       case 'invoiced':
       case '5':
         return <Badge variant="info">Invoiced</Badge>;
+      case 'revised':
+      case '6':
+        return <Badge variant="neutral">Revised (Superseded)</Badge>;
       default:
         return <Badge variant="neutral">{s}</Badge>;
     }
@@ -107,39 +96,6 @@ export function QuotationsList() {
 
     return matchesSearch && matchesStatus;
   });
-
-  // Calculate Subtotal & Total for Form
-  const formSubtotal = lineItems.reduce((acc, item) => acc + item.quantity * item.unitPriceAed, 0);
-  const formTotal = Math.max(0, formSubtotal - Number(createForm.discountAmountAed || 0));
-
-  const handleAddLineItem = () => {
-    setLineItems([...lineItems, { itemDescription: '', quantity: 1, unitPriceAed: 0 }]);
-  };
-
-  const handleRemoveLineItem = (index: number) => {
-    if (lineItems.length === 1) return;
-    setLineItems(lineItems.filter((_, i) => i !== index));
-  };
-
-  const handleLineItemChange = (index: number, field: keyof CreateQuotationItemDto, value: any) => {
-    const updated = [...lineItems];
-    updated[index] = { ...updated[index], [field]: value };
-    setLineItems(updated);
-  };
-
-  const handleCreateSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (lineItems.length === 0 || !lineItems[0].itemDescription.trim()) return;
-
-    await createMutation.mutateAsync({
-      serviceRequestId: Number(createForm.serviceRequestId),
-      discountAmountAed: Number(createForm.discountAmountAed),
-      validityDays: Number(createForm.validityDays),
-      notes: createForm.notes,
-      items: lineItems,
-    });
-    setIsCreateOpen(false);
-  };
 
   const handleDownloadPdf = async (q: QuotationDto) => {
     try {
@@ -347,115 +303,12 @@ export function QuotationsList() {
       </Card>
 
       {/* Modal 1: Create Quotation Dialog */}
-      <Dialog isOpen={isCreateOpen} onClose={() => setIsCreateOpen(false)} title="Issue Commercial Quotation">
-        <form onSubmit={handleCreateSubmit} className="space-y-4 pt-2 max-h-[75vh] overflow-y-auto pr-1">
-          <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">Target Service Request ID</label>
-            <Input
-              type="number"
-              required
-              value={createForm.serviceRequestId}
-              onChange={(e) => setCreateForm({ ...createForm, serviceRequestId: Number(e.target.value) })}
-              className="h-9 text-xs"
-            />
-          </div>
-
-          <div className="space-y-2 border-t border-slate-200 pt-3">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-slate-900">Quotation Line Items</span>
-              <Button type="button" size="xs" variant="outline" onClick={handleAddLineItem} className="text-xs">
-                <Plus className="h-3 w-3 mr-1" /> Add Line
-              </Button>
-            </div>
-
-            {lineItems.map((item, idx) => (
-              <div key={idx} className="grid grid-cols-12 gap-2 items-center bg-slate-50 p-2 rounded-lg border border-slate-200">
-                <div className="col-span-6">
-                  <Input
-                    type="text"
-                    placeholder="Description (e.g. Inverter Motor Board)"
-                    required
-                    value={item.itemDescription}
-                    onChange={(e) => handleLineItemChange(idx, 'itemDescription', e.target.value)}
-                    className="h-8 text-xs bg-white"
-                  />
-                </div>
-                <div className="col-span-2">
-                  <Input
-                    type="number"
-                    min={1}
-                    value={item.quantity}
-                    onChange={(e) => handleLineItemChange(idx, 'quantity', Number(e.target.value))}
-                    className="h-8 text-xs bg-white text-center"
-                  />
-                </div>
-                <div className="col-span-3">
-                  <Input
-                    type="number"
-                    min={0}
-                    step="0.01"
-                    placeholder="Unit Price AED"
-                    value={item.unitPriceAed}
-                    onChange={(e) => handleLineItemChange(idx, 'unitPriceAed', Number(e.target.value))}
-                    className="h-8 text-xs bg-white text-right"
-                  />
-                </div>
-                <div className="col-span-1 text-center">
-                  <button
-                    type="button"
-                    onClick={() => handleRemoveLineItem(idx)}
-                    className="text-slate-400 hover:text-red-600"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
-
-          <div className="grid grid-cols-2 gap-3 border-t border-slate-200 pt-3">
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">Discount Amount (AED)</label>
-              <Input
-                type="number"
-                min={0}
-                value={createForm.discountAmountAed}
-                onChange={(e) => setCreateForm({ ...createForm, discountAmountAed: Number(e.target.value) })}
-                className="h-9 text-xs"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">Validity (Days)</label>
-              <Input
-                type="number"
-                min={1}
-                value={createForm.validityDays}
-                onChange={(e) => setCreateForm({ ...createForm, validityDays: Number(e.target.value) })}
-                className="h-9 text-xs"
-              />
-            </div>
-          </div>
-
-          <div className="bg-slate-900 text-white p-3 rounded-xl flex justify-between items-center text-xs font-bold">
-            <span>Calculated Grand Total:</span>
-            <span className="text-base text-magnavolt-accent font-black">{formTotal.toFixed(2)} AED</span>
-          </div>
-
-          <div className="flex justify-end space-x-2 pt-2">
-            <Button type="button" variant="outline" size="sm" onClick={() => setIsCreateOpen(false)}>
-              Cancel
-            </Button>
-            <Button
-              type="submit"
-              size="sm"
-              className="bg-magnavolt-navy hover:bg-slate-800 text-white"
-              isLoading={createMutation.isPending}
-            >
-              Issue Quotation
-            </Button>
-          </div>
-        </form>
-      </Dialog>
+      <CreateQuotationModal
+        isOpen={isCreateOpen}
+        onClose={() => setIsCreateOpen(false)}
+        preselectedServiceRequestId={initialReqId && !isNaN(Number(initialReqId)) ? Number(initialReqId) : undefined}
+        onSuccess={(quotationId) => navigate(`/admin/quotations/${quotationId}`)}
+      />
 
       {/* Modal 2: Send Email Dialog */}
       <Dialog isOpen={!!emailTarget} onClose={() => setEmailTarget(null)} title={`Send Email — ${emailTarget?.quotationNumber || ''}`}>

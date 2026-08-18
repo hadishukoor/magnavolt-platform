@@ -25,4 +25,11 @@ export interface CompanySettings {
   defaultFooterText: string;
   quotationFooterText: string;
   invoiceFooterText: string;
+
+  // Management & Document Identity
+  ownerName?: string;
+  ownerDesignation?: string;
+  managerName?: string;
+  managerDesignation?: string;
+  documentSignatory?: string; // "Owner" or "Manager"
 }

@@ -1,12 +1,37 @@
 export type ServicePriority = 'Low' | 'Medium' | 'High' | 'Emergency' | number;
 
+export enum AdminOverrideAction {
+  OverrideCompletion = 1,
+  CancelServiceRequest = 2,
+  ForceWorkInProgress = 3,
+  HoldServiceRequest = 4,
+  RevertToAssigned = 5,
+  UnassignAndReset = 6,
+  RecordDiagnosis = 7,
+}
+
+export interface AdminOverrideRequestDto {
+  action: AdminOverrideAction;
+  overrideReason: string;
+  confirmed?: boolean;
+  notes?: string;
+  diagnosticFindings?: string;
+  estimatedLaborHours?: number;
+  recommendedScope?: string;
+}
+
 export type ServiceRequestStatus =
   | 'Pending'
+  | 'PendingReview'
   | 'InspectionAssigned'
+  | 'InspectionRequired'
+  | 'InProgress'
   | 'InDiagnosis'
+  | 'Quoted'
   | 'QuotationPending'
   | 'QuotationApproved'
   | 'InRepair'
+  | 'OnHold'
   | 'Completed'
   | 'Cancelled'
   | number;
@@ -19,16 +44,52 @@ export interface ServiceRequestAttachmentDto {
   createdAt: string;
 }
 
+export interface ServiceRequestPartDto {
+  id: number;
+  serviceRequestId: number;
+  partId?: number | null;
+  partSource?: string;
+  isExternalPart?: boolean;
+  partNumber: string;
+  partName: string;
+  quantity: number;
+  unitPriceAed: number;
+  totalPriceAed: number;
+  notes?: string;
+  description?: string;
+  supplier?: string;
+}
+
+export interface AddServiceRequestPartDto {
+  partId?: number | null;
+  partSource?: 'Catalog' | 'External' | string;
+  partName?: string;
+  partNumber?: string;
+  description?: string;
+  supplier?: string;
+  quantity: number;
+  unitPrice?: number;
+  unitPriceOverride?: number;
+  notes?: string;
+  saveToMasterCatalog?: boolean;
+}
+
+export interface UpdateServiceRequestPartDto {
+  quantity: number;
+  unitPriceOverride?: number;
+  notes?: string;
+}
+
 export interface ServiceRequestDto {
   id: number;
   referenceCode: string;
-  customerId: number;
+  customerId?: number | null;
   customerName: string;
   companyName?: string;
   serviceLocation?: string;
-  equipmentId?: number;
+  equipmentId?: number | null;
   equipmentSummary?: string;
-  assignedStaffMemberId?: number;
+  assignedStaffMemberId?: number | null;
   assignedStaffName?: string;
   assignedStaffPhone?: string;
   priority: ServicePriority;
@@ -43,19 +104,43 @@ export interface ServiceRequestDto {
   createdAt: string;
   updatedAt: string;
   attachments?: ServiceRequestAttachmentDto[];
+  customerPhone?: string;
+  customerEmail?: string;
+  serviceType?: string | number;
+  businessName?: string;
+  contactPerson?: string;
+  whatsAppNumber?: string;
+  locationArea?: string;
+  serviceAddress?: string;
+  landmarkNotes?: string;
+  equipmentType?: string;
+  equipmentModel?: string;
+  additionalNotes?: string;
+  requiredParts?: ServiceRequestPartDto[];
+  partsSubtotalAed?: number;
 }
 
 export interface CreateServiceRequestDto {
-  customerId: number;
-  companyId?: number;
-  equipmentId?: number;
+  customerId?: number | null;
+  businessName?: string;
+  contactPerson?: string;
+  phone?: string;
+  whatsAppNumber?: string;
+  locationArea?: string;
+  serviceAddress?: string;
+  landmarkNotes?: string;
+  equipmentType?: string;
+  equipmentModel?: string;
+  equipmentId?: number | null;
   problemDescription: string;
-  priority: number; // 0=Low, 1=Medium, 2=High, 3=Emergency
+  priority: number; // 1=Low, 2=Medium, 3=High, 4=Emergency
   preferredVisitDate?: string;
+  additionalNotes?: string;
 }
 
 export interface UpdateServiceRequestStatusDto {
   status: number;
+  overrideReason?: string;
 }
 
 export interface AssignStaffDto {
@@ -66,4 +151,20 @@ export interface RecordDiagnosisDto {
   diagnosticFindings: string;
   recommendedScope: string;
   estimatedLaborHours: number;
+  overrideReason?: string;
+}
+
+export interface CompleteServiceRequestDto {
+  completionNotes: string;
+  overrideReason?: string;
+}
+
+export interface ServiceRequestActivityDto {
+  id: number;
+  action: string;
+  performedByUsername: string;
+  performedByRole: string;
+  isOverride: boolean;
+  overrideReason?: string | null;
+  createdAt: string;
 }

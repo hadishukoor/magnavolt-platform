@@ -4,5 +4,6 @@ public record UserDto(
     long Id,
     string Username,
     string Email,
-    string Role
+    string Role,
+    long? StaffMemberId
 );

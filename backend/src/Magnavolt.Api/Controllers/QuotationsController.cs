@@ -8,7 +8,7 @@ namespace Magnavolt.Api.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
-[Authorize]
+[Authorize(Policy = "RequireTechnicianOrAdmin")]
 public class QuotationsController : ControllerBase
 {
     private readonly IQuotationService _quotationService;
@@ -35,7 +35,19 @@ public class QuotationsController : ControllerBase
 
         if (result.IsFailure)
         {
-            return BadRequest(new { message = result.Error.Message });
+            if (result.Error.Code == "Auth.Forbidden" || result.Error.Code == "Access.Forbidden")
+            {
+                return StatusCode(StatusCodes.Status403Forbidden, new { error = result.Error.Code, message = result.Error.Message });
+            }
+            if (result.Error.Code == "Quotation.AlreadyExists")
+            {
+                return StatusCode(StatusCodes.Status409Conflict, new { error = result.Error.Code, message = result.Error.Message });
+            }
+            if (result.Error.Code == "Quotation.ServiceRequestNotFound")
+            {
+                return StatusCode(StatusCodes.Status404NotFound, new { error = result.Error.Code, message = result.Error.Message });
+            }
+            return BadRequest(new { error = result.Error.Code, message = result.Error.Message });
         }
 
         return CreatedAtAction(nameof(GetById), new { id = result.Value.Id }, result.Value);
@@ -48,6 +60,13 @@ public class QuotationsController : ControllerBase
         return Ok(result.Value);
     }
 
+    [HttpGet("eligible-service-requests")]
+    public async Task<IActionResult> GetEligibleServiceRequests(CancellationToken cancellationToken)
+    {
+        var result = await _quotationService.GetEligibleServiceRequestsForQuotationAsync(cancellationToken);
+        return Ok(result.Value);
+    }
+
     [HttpGet("{id:long}")]
     public async Task<IActionResult> GetById(long id, CancellationToken cancellationToken)
     {
@@ -55,7 +74,11 @@ public class QuotationsController : ControllerBase
 
         if (result.IsFailure)
         {
-            return NotFound(new { message = result.Error.Message });
+            if (result.Error.Code == "Auth.Forbidden" || result.Error.Code == "Access.Forbidden")
+            {
+                return StatusCode(StatusCodes.Status403Forbidden, new { error = result.Error.Code, message = result.Error.Message });
+            }
+            return NotFound(new { error = result.Error.Code, message = result.Error.Message });
         }
 
         return Ok(result.Value);
@@ -67,7 +90,11 @@ public class QuotationsController : ControllerBase
         var pdfResult = await _pdfService.GenerateQuotationPdfAsync(id, cancellationToken);
         if (pdfResult.IsFailure)
         {
-            return NotFound(new { message = pdfResult.Error.Message });
+            if (pdfResult.Error.Code == "Access.Forbidden")
+            {
+                return StatusCode(StatusCodes.Status403Forbidden, new { error = pdfResult.Error.Code, message = pdfResult.Error.Message });
+            }
+            return NotFound(new { error = pdfResult.Error.Code, message = pdfResult.Error.Message });
         }
 
         var quotationResult = await _quotationService.GetByIdAsync(id, cancellationToken);
@@ -112,7 +139,11 @@ public class QuotationsController : ControllerBase
 
         if (result.IsFailure)
         {
-            return BadRequest(new { message = result.Error.Message });
+            if (result.Error.Code == "Auth.Forbidden" || result.Error.Code == "Access.Forbidden")
+            {
+                return StatusCode(StatusCodes.Status403Forbidden, new { error = result.Error.Code, message = result.Error.Message });
+            }
+            return BadRequest(new { error = result.Error.Code, message = result.Error.Message });
         }
 
         return Ok(result.Value);
@@ -125,7 +156,11 @@ public class QuotationsController : ControllerBase
 
         if (result.IsFailure)
         {
-            return BadRequest(new { message = result.Error.Message });
+            if (result.Error.Code == "Auth.Forbidden" || result.Error.Code == "Access.Forbidden")
+            {
+                return StatusCode(StatusCodes.Status403Forbidden, new { error = result.Error.Code, message = result.Error.Message });
+            }
+            return BadRequest(new { error = result.Error.Code, message = result.Error.Message });
         }
 
         return Ok(result.Value);
@@ -138,7 +173,11 @@ public class QuotationsController : ControllerBase
 
         if (result.IsFailure)
         {
-            return BadRequest(new { message = result.Error.Message });
+            if (result.Error.Code == "Auth.Forbidden" || result.Error.Code == "Access.Forbidden")
+            {
+                return StatusCode(StatusCodes.Status403Forbidden, new { error = result.Error.Code, message = result.Error.Message });
+            }
+            return BadRequest(new { error = result.Error.Code, message = result.Error.Message });
         }
 
         return CreatedAtAction(nameof(GetById), new { id = result.Value.Id }, result.Value);

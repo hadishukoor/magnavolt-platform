@@ -9,18 +9,22 @@ export type QuotationStatus =
 
 export interface QuotationItemDto {
   id: number;
-  partId?: number;
+  partId?: number | null;
   itemDescription: string;
-  quantity: number;
-  unitPriceAed: number;
+  quantity?: number | null;
+  unitPriceAed?: number | null;
   lineTotalAed: number;
+  itemType?: 'Part' | 'Labor' | string;
+  chargeAmountAed?: number | null;
 }
 
 export interface CreateQuotationItemDto {
-  partId?: number;
+  partId?: number | null;
   itemDescription: string;
-  quantity: number;
-  unitPriceAed: number;
+  quantity?: number | null;
+  unitPriceAed?: number | null;
+  chargeAmountAed?: number | null;
+  itemType?: 'Part' | 'Labor' | string;
 }
 
 export interface QuotationDto {
@@ -29,12 +33,16 @@ export interface QuotationDto {
   revisionNumber: number;
   parentQuotationId?: number;
   serviceRequestId: number;
-  customerId: number;
+  customerId?: number;
   customerName: string;
   companyId?: number;
   companyName?: string;
   subtotalAed: number;
   discountAmountAed: number;
+  taxableSubtotalAed?: number;
+  isVatApplied?: boolean;
+  vatRate?: number;
+  vatAmountAed?: number;
   totalAmountAed: number;
   status: QuotationStatus;
   validUntil: string;
@@ -57,12 +65,41 @@ export interface QuotationDto {
   items: QuotationItemDto[];
   createdAt: string;
   updatedAt: string;
+
+  // New Service Request Reference & Snapshots
+  serviceRequestReference?: string;
+  assignedTechnicianName?: string;
+  customerPhone?: string;
+  customerEmail?: string;
+  customerTrn?: string;
+  serviceAddress?: string;
+  equipmentSummary?: string;
+  diagnosticFindings?: string;
+  recommendedScope?: string;
+
+  // Dynamic Actor & Signatory Details
+  createdByUserId?: number;
+  createdByName?: string;
+  approvedByUserId?: number;
+  approvedByName?: string;
+  approvedAt?: string;
+  signatoryName?: string;
+  signatoryDesignation?: string;
+
+  companyTrn?: string;
+  tradeLicenseNumber?: string;
+  companyAddress?: string;
+  companyPhone?: string;
 }
 
 export interface CreateQuotationDto {
   serviceRequestId: number;
   discountAmountAed: number;
-  validityDays: number;
+  validityDays?: number;
+  isVatApplied?: boolean;
+  vatRate?: number;
+  paymentTerms?: string;
+  scopeSummary?: string;
   notes?: string;
   items: CreateQuotationItemDto[];
 }
@@ -83,6 +120,6 @@ export interface WhatsAppUrlResponseDto {
 
 export interface CreateInvoiceFromQuotationDto {
   quotationId: number;
-  paymentTermsDays: number;
+  paymentTermsDays?: number;
   notes?: string;
 }

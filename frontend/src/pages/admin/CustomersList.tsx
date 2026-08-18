@@ -13,12 +13,15 @@ import {
   Phone,
   AlertCircle,
   FileText,
+  Mail,
+  MessageSquare,
 } from 'lucide-react';
 
 interface CustomerSummary {
   id: number;
   name: string;
   phone: string;
+  email?: string;
   companyName?: string;
   totalServiceRequests: number;
   lastActive: string;
@@ -36,20 +39,29 @@ export function CustomersList() {
   const customerMap = new Map<number, CustomerSummary>();
 
   (serviceRequests || []).forEach((sr) => {
-    if (!customerMap.has(sr.customerId)) {
-      customerMap.set(sr.customerId, {
-        id: sr.customerId,
-        name: sr.customerName,
-        phone: sr.assignedStaffPhone || '+971 4 888 9900',
-        companyName: sr.companyName,
-        totalServiceRequests: 1,
-        lastActive: sr.createdAt,
-      });
-    } else {
-      const existing = customerMap.get(sr.customerId)!;
-      existing.totalServiceRequests += 1;
-      if (new Date(sr.createdAt) > new Date(existing.lastActive)) {
-        existing.lastActive = sr.createdAt;
+    if (sr.customerId) {
+      if (!customerMap.has(sr.customerId)) {
+        customerMap.set(sr.customerId, {
+          id: sr.customerId,
+          name: sr.customerName,
+          phone: sr.customerPhone || sr.assignedStaffPhone || '+971 4 888 9900',
+          email: sr.customerEmail,
+          companyName: sr.companyName,
+          totalServiceRequests: 1,
+          lastActive: sr.createdAt,
+        });
+      } else {
+        const existing = customerMap.get(sr.customerId)!;
+        existing.totalServiceRequests += 1;
+        if (sr.customerPhone && !existing.phone.startsWith('+971 5')) {
+          existing.phone = sr.customerPhone;
+        }
+        if (sr.customerEmail) {
+          existing.email = sr.customerEmail;
+        }
+        if (new Date(sr.createdAt) > new Date(existing.lastActive)) {
+          existing.lastActive = sr.createdAt;
+        }
       }
     }
   });
@@ -112,7 +124,7 @@ export function CustomersList() {
                 <thead className="bg-slate-50 text-slate-600 font-bold uppercase tracking-wider border-y border-slate-200">
                   <tr>
                     <th className="py-3 px-4">Customer Name</th>
-                    <th className="py-3 px-4">Contact Phone</th>
+                    <th className="py-3 px-4">Contact Details</th>
                     <th className="py-3 px-4">Linked Company Account</th>
                     <th className="py-3 px-3 text-center">Service Tickets</th>
                     <th className="py-3 px-4 text-right">Last Activity</th>
@@ -122,11 +134,36 @@ export function CustomersList() {
                   {filteredCustomers.map((c) => (
                     <tr key={c.id} className="hover:bg-slate-50/80 transition-colors">
                       <td className="py-3 px-4 font-bold text-slate-900 whitespace-nowrap">{c.name}</td>
-                      <td className="py-3 px-4 font-mono text-slate-700 whitespace-nowrap">
-                        <span className="inline-flex items-center">
-                          <Phone className="h-3 w-3 mr-1 text-slate-400" />
-                          {c.phone}
-                        </span>
+                      <td className="py-3 px-4 whitespace-nowrap">
+                        <div className="flex flex-col space-y-0.5">
+                          <div className="flex items-center space-x-2">
+                            <a
+                              href={`tel:${c.phone.replace(/[^\d+]/g, '')}`}
+                              className="font-mono text-slate-700 hover:text-slate-900 hover:underline flex items-center"
+                            >
+                              <Phone className="h-3 w-3 mr-1 text-slate-400" />
+                              {c.phone}
+                            </a>
+                            <a
+                              href={`https://wa.me/${c.phone.replace(/[^\d]/g, '')}?text=Hello%20${encodeURIComponent(c.name)},%20this%20is%20MAGNAVOLT%20Technical%20Services.`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="text-[#25D366] hover:opacity-80"
+                              title="Message via WhatsApp"
+                            >
+                              <MessageSquare className="h-3.5 w-3.5" />
+                            </a>
+                          </div>
+                          {c.email && (
+                            <a
+                              href={`mailto:${c.email}`}
+                              className="font-mono text-[11px] text-blue-600 hover:underline flex items-center"
+                            >
+                              <Mail className="h-2.5 w-2.5 mr-1 text-slate-400" />
+                              {c.email}
+                            </a>
+                          )}
+                        </div>
                       </td>
                       <td className="py-3 px-4">
                         {c.companyName ? (

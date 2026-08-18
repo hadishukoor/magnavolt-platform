@@ -8,11 +8,20 @@ import {
 } from '../../../types/quotation.types';
 import { useToastStore } from '../../../store/useToastStore';
 
-export function useQuotations() {
+export function useQuotations(options?: { enabled?: boolean }) {
   return useQuery({
     queryKey: ['quotations'],
     queryFn: quotationService.getAll,
     staleTime: 30000,
+    enabled: options?.enabled ?? true,
+  });
+}
+
+export function useEligibleServiceRequestsForQuotation() {
+  return useQuery({
+    queryKey: ['serviceRequests', 'eligible-for-quotation'],
+    queryFn: quotationService.getEligibleServiceRequests,
+    staleTime: 10000,
   });
 }
 

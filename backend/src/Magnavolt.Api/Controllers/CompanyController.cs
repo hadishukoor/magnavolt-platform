@@ -17,14 +17,15 @@ public class CompanyController : ControllerBase
     }
 
     [HttpGet("settings")]
+    [Authorize(Policy = "RequireTechnicianOrAdmin")]
     public async Task<IActionResult> GetSettings(CancellationToken cancellationToken)
     {
         var result = await _companySettingsService.GetSettingsAsync(cancellationToken);
         return Ok(result.Value);
     }
 
-    [Authorize]
     [HttpPut("settings")]
+    [Authorize(Policy = "RequireAdmin")]
     public async Task<IActionResult> UpdateSettings([FromBody] CompanySettingsDto request, CancellationToken cancellationToken)
     {
         var result = await _companySettingsService.UpdateSettingsAsync(request, cancellationToken);

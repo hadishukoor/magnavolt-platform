@@ -180,9 +180,9 @@ export const PublicPartsCatalog: React.FC = () => {
               <a
                 href={`tel:${telPhone}`}
                 aria-label={`Call MAGNAVOLT Parts Desk directly at ${displayPhone}`}
-                className="inline-flex items-center justify-center bg-[#E09C47] hover:bg-amber-500 text-slate-950 font-extrabold font-mono text-xs uppercase tracking-wider px-4 py-2.5 rounded-md shrink-0 transition-colors shadow-xs"
+                className="inline-flex items-center justify-center bg-[#df9f4b] hover:bg-[#c98b3c] text-white font-extrabold font-mono text-xs uppercase tracking-wider px-4 py-2.5 rounded-md shrink-0 transition-colors shadow-xs"
               >
-                <Phone className="w-3.5 h-3.5 mr-1.5 text-slate-950" />
+                <Phone className="w-3.5 h-3.5 mr-1.5 text-white" />
                 <span>CALL PARTS DESK</span>
               </a>
               {whatsAppUrl && (

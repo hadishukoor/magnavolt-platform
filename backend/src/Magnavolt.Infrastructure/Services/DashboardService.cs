@@ -27,44 +27,65 @@ public class DashboardService : IDashboardService
         var completedServiceRequests = await srQuery.CountAsync(s => s.Status == ServiceRequestStatus.Completed, cancellationToken);
         var openServiceRequests = totalServiceRequests - completedServiceRequests;
 
-        // 2. Quotations Metrics
+        // 2. Quotations Metrics (Pipeline proposals — strictly excluded from financial revenue totals)
         var qQuery = _dbContext.Quotations.AsNoTracking();
         if (from.HasValue) qQuery = qQuery.Where(q => q.CreatedAt >= from.Value);
         if (to.HasValue) qQuery = qQuery.Where(q => q.CreatedAt <= to.Value);
 
         var totalQuotations = await qQuery.CountAsync(cancellationToken);
         var approvedQuotations = await qQuery.CountAsync(q => q.Status == QuotationStatus.Approved, cancellationToken);
-        var pendingQuotations = await qQuery.CountAsync(q => q.Status == QuotationStatus.Draft || q.Status == QuotationStatus.Sent, cancellationToken);
+        var pendingQuotations = await qQuery.CountAsync(q => q.Status == QuotationStatus.Draft || q.Status == QuotationStatus.Sent || q.Status == QuotationStatus.Revised, cancellationToken);
+        var rejectedQuotations = await qQuery.CountAsync(q => q.Status == QuotationStatus.Rejected, cancellationToken);
 
         // 3. Service Invoices & Financial Overview
-        var invQuery = _dbContext.Invoices.AsNoTracking();
-        if (from.HasValue) invQuery = invQuery.Where(i => i.IssuedAt >= from.Value);
-        if (to.HasValue) invQuery = invQuery.Where(i => i.IssuedAt <= to.Value);
+        // Rule: Invoiced revenue represents valid, finalized/issued invoices according to approved commercial rules.
+        // DRAFT invoices (unfinalized proposals) and CANCELLED invoices MUST NOT contribute to invoiced revenue or receivables.
+        var baseInvQuery = _dbContext.Invoices.AsNoTracking();
+        if (from.HasValue) baseInvQuery = baseInvQuery.Where(i => i.IssuedAt >= from.Value);
+        if (to.HasValue) baseInvQuery = baseInvQuery.Where(i => i.IssuedAt <= to.Value);
 
-        var totalInvoices = await invQuery.CountAsync(cancellationToken);
-        var paidInvoicesCount = await invQuery.CountAsync(i => i.Status == InvoiceStatus.Paid, cancellationToken);
-        var partiallyPaidInvoicesCount = await invQuery.CountAsync(i => i.Status == InvoiceStatus.PartiallyPaid, cancellationToken);
-        var unpaidInvoicesCount = await invQuery.CountAsync(i => i.Status == InvoiceStatus.Issued || i.Status == InvoiceStatus.Overdue, cancellationToken);
+        // Filter valid qualifying invoices (exclude Draft and Cancelled)
+        var validInvQuery = baseInvQuery.Where(i => i.Status != InvoiceStatus.Draft && i.Status != InvoiceStatus.Cancelled);
 
-        var totalInvoiced = await invQuery.SumAsync(i => (decimal?)i.GrandTotal, cancellationToken) ?? 0.00m;
-        var totalReceived = await _dbContext.InvoicePayments.AsNoTracking().SumAsync(p => (decimal?)p.Amount, cancellationToken) ?? 0.00m;
-        var totalOutstanding = await invQuery.SumAsync(i => (decimal?)i.BalanceDue, cancellationToken) ?? 0.00m;
+        var totalInvoices = await validInvQuery.CountAsync(cancellationToken);
+        var paidInvoicesCount = await validInvQuery.CountAsync(i => i.Status == InvoiceStatus.Paid, cancellationToken);
+        var partiallyPaidInvoicesCount = await validInvQuery.CountAsync(i => i.Status == InvoiceStatus.PartiallyPaid, cancellationToken);
+        var unpaidInvoicesCount = await validInvQuery.CountAsync(i => i.Status == InvoiceStatus.Issued || i.Status == InvoiceStatus.Overdue, cancellationToken);
+        var draftInvoicesCount = await baseInvQuery.CountAsync(i => i.Status == InvoiceStatus.Draft, cancellationToken);
 
-        // 4. Spare Parts Orders Financial Overview (excluding Cancelled orders from receivables)
+        var totalInvoiced = await validInvQuery.SumAsync(i => (decimal?)i.GrandTotal, cancellationToken) ?? 0.00m;
+        var totalOutstanding = await validInvQuery.SumAsync(i => (decimal?)i.BalanceDue, cancellationToken) ?? 0.00m;
+
+        // Service Collections: Sum actual recorded payments on non-cancelled invoices
+        var payQuery = _dbContext.InvoicePayments.AsNoTracking()
+            .Where(p => p.Invoice != null && p.Invoice.Status != InvoiceStatus.Cancelled);
+        if (from.HasValue) payQuery = payQuery.Where(p => p.PaymentDate >= from.Value);
+        if (to.HasValue) payQuery = payQuery.Where(p => p.PaymentDate <= to.Value);
+
+        var totalReceived = await payQuery.SumAsync(p => (decimal?)p.Amount, cancellationToken) ?? 0.00m;
+
+        // 4. Spare Parts Orders Financial Overview (excluding Cancelled orders)
         var spoQuery = _dbContext.SparePartsOrders.AsNoTracking();
         if (from.HasValue) spoQuery = spoQuery.Where(o => o.CreatedAt >= from.Value);
         if (to.HasValue) spoQuery = spoQuery.Where(o => o.CreatedAt <= to.Value);
 
         var validSpoQuery = spoQuery.Where(o => o.Status != SparePartsOrderStatus.Cancelled);
 
-        var totalSparePartsOrders = await spoQuery.CountAsync(cancellationToken);
-        var paidPartsOrdersCount = await spoQuery.CountAsync(o => o.PaymentStatus == SparePartsPaymentStatus.Paid, cancellationToken);
-        var partiallyPaidPartsOrdersCount = await spoQuery.CountAsync(o => o.PaymentStatus == SparePartsPaymentStatus.PartiallyPaid, cancellationToken);
-        var unpaidPartsOrdersCount = await spoQuery.CountAsync(o => o.PaymentStatus == SparePartsPaymentStatus.Pending, cancellationToken);
+        var totalSparePartsOrders = await validSpoQuery.CountAsync(cancellationToken);
+        var paidPartsOrdersCount = await validSpoQuery.CountAsync(o => o.PaymentStatus == SparePartsPaymentStatus.Paid, cancellationToken);
+        var partiallyPaidPartsOrdersCount = await validSpoQuery.CountAsync(o => o.PaymentStatus == SparePartsPaymentStatus.PartiallyPaid, cancellationToken);
+        var unpaidPartsOrdersCount = await validSpoQuery.CountAsync(o => o.PaymentStatus == SparePartsPaymentStatus.Pending, cancellationToken);
 
         var totalPartsOrdered = await validSpoQuery.SumAsync(o => (decimal?)o.TotalAmount, cancellationToken) ?? 0.00m;
-        var totalPartsReceived = await _dbContext.SparePartsOrderPayments.AsNoTracking().SumAsync(p => (decimal?)p.Amount, cancellationToken) ?? 0.00m;
         var totalPartsOutstanding = await validSpoQuery.SumAsync(o => (decimal?)o.BalanceDue, cancellationToken) ?? 0.00m;
+
+        // Spare Parts Collections: Sum actual recorded payments on non-cancelled orders
+        var spoPayQuery = _dbContext.SparePartsOrderPayments.AsNoTracking()
+            .Where(p => p.Order != null && p.Order.Status != SparePartsOrderStatus.Cancelled);
+        if (from.HasValue) spoPayQuery = spoPayQuery.Where(p => p.PaymentDate >= from.Value);
+        if (to.HasValue) spoPayQuery = spoPayQuery.Where(p => p.PaymentDate <= to.Value);
+
+        var totalPartsReceived = await spoPayQuery.SumAsync(p => (decimal?)p.Amount, cancellationToken) ?? 0.00m;
 
         // 5. Inventory & Staff Metrics
         var totalSpareParts = await _dbContext.Parts.AsNoTracking().CountAsync(p => p.IsActive, cancellationToken);
@@ -80,11 +101,13 @@ public class DashboardService : IDashboardService
             TotalQuotations = totalQuotations,
             PendingQuotations = pendingQuotations,
             ApprovedQuotations = approvedQuotations,
+            RejectedQuotations = rejectedQuotations,
 
             TotalInvoices = totalInvoices,
             PaidInvoicesCount = paidInvoicesCount,
             PartiallyPaidInvoicesCount = partiallyPaidInvoicesCount,
             UnpaidInvoicesCount = unpaidInvoicesCount,
+            DraftInvoicesCount = draftInvoicesCount,
             TotalInvoicedAed = totalInvoiced,
             TotalReceivedAed = totalReceived,
             TotalOutstandingAed = totalOutstanding,
@@ -143,76 +166,6 @@ public class DashboardService : IDashboardService
             .OrderByDescending(a => a.CreatedAt)
             .Take(maxLimit)
             .ToListAsync(cancellationToken);
-
-        if (logs.Count == 0)
-        {
-            var dtosList = new List<RecentActivityDto>();
-
-            var srs = await _dbContext.ServiceRequests
-                .AsNoTracking()
-                .Include(s => s.Customer)
-                .OrderByDescending(s => s.CreatedAt)
-                .Take(10)
-                .ToListAsync(cancellationToken);
-
-            foreach (var s in srs)
-            {
-                dtosList.Add(new RecentActivityDto
-                {
-                    Id = s.Id * 100 + 1,
-                    EntityName = "ServiceRequest",
-                    EntityId = s.Id,
-                    ActionText = $"Created service request ticket {s.ReferenceCode} for customer '{s.Customer?.FirstName} {s.Customer?.LastName}' ({s.Priority} Priority)",
-                    PerformedByUsername = "admin",
-                    PerformedByRole = "System Admin",
-                    CreatedAt = s.CreatedAt
-                });
-            }
-
-            var qts = await _dbContext.Quotations
-                .AsNoTracking()
-                .OrderByDescending(q => q.CreatedAt)
-                .Take(10)
-                .ToListAsync(cancellationToken);
-
-            foreach (var q in qts)
-            {
-                dtosList.Add(new RecentActivityDto
-                {
-                    Id = q.Id * 100 + 2,
-                    EntityName = "Quotation",
-                    EntityId = q.Id,
-                    ActionText = $"Issued commercial quotation {q.QuotationNumber} for AED {q.GrandTotal:N2} [{q.Status}]",
-                    PerformedByUsername = "admin",
-                    PerformedByRole = "System Admin",
-                    CreatedAt = q.CreatedAt
-                });
-            }
-
-            var invs = await _dbContext.Invoices
-                .AsNoTracking()
-                .OrderByDescending(i => i.IssuedAt)
-                .Take(10)
-                .ToListAsync(cancellationToken);
-
-            foreach (var inv in invs)
-            {
-                dtosList.Add(new RecentActivityDto
-                {
-                    Id = inv.Id * 100 + 3,
-                    EntityName = "Invoice",
-                    EntityId = inv.Id,
-                    ActionText = $"Generated immutable billing invoice {inv.InvoiceNumber} for AED {inv.GrandTotal:N2} [{inv.Status}]",
-                    PerformedByUsername = "admin",
-                    PerformedByRole = "System Admin",
-                    CreatedAt = inv.IssuedAt
-                });
-            }
-
-            return Result.Success<IReadOnlyList<RecentActivityDto>>(
-                dtosList.OrderByDescending(d => d.CreatedAt).Take(maxLimit).ToList()
-            );
-        }
 
         var dtos = logs.Select(a => new RecentActivityDto
         {

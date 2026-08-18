@@ -7,5 +7,6 @@ public enum ServiceRequestStatus
     Quoted = 3,
     InProgress = 4,
     OnHold = 5,
-    Completed = 6
+    Completed = 6,
+    Cancelled = 7
 }

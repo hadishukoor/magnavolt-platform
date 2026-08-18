@@ -6,6 +6,8 @@ public record CreateQuotationDto(
     int ValidityDays,
     string? Notes,
     IReadOnlyList<CreateQuotationItemDto> Items,
+    bool IsVatApplied = false,
+    decimal? VatRate = null,
     string? PaymentTerms = null,
     int? WarrantyDuration = null,
     string? WarrantyUnit = null,

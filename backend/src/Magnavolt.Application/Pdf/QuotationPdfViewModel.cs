@@ -3,53 +3,71 @@ namespace Magnavolt.Application.Pdf;
 public record QuotationPdfItemViewModel(
     int Index,
     string ItemDescription,
-    int Quantity,
-    decimal UnitPriceAed,
-    decimal TotalPriceAed
+    int? Quantity,
+    decimal? UnitPriceAed,
+    decimal TotalPriceAed,
+    bool IsLabor = false
 );
 
 public class QuotationPdfViewModel
 {
-    public string CompanyName { get; set; } = "MAGNAVOLT TECHNICAL SERVICES L.L.C - S.P.C";
-    public string CompanyAddress { get; set; } = "P.O. Box 94821, Dubai & Abu Dhabi, United Arab Emirates";
-    public string CompanyCity { get; set; } = "Dubai";
-    public string CompanyPhone { get; set; } = "+971 4 888 9900";
-    public string CompanyEmail { get; set; } = "info@magnavolt.ae";
-    public string CompanyWebsite { get; set; } = "www.magnavolt.ae";
-    public string TradeLicenseNumber { get; set; } = "CN-1092834";
-    public string CompanyTrn { get; set; } = "100492817200003";
+    // Primary Company Master Information (UAE)
+    public string CompanyName { get; set; } = string.Empty;
+    public string CompanyAddress { get; set; } = string.Empty;
+    public string CompanyCity { get; set; } = string.Empty;
+    public string CompanyPhone { get; set; } = string.Empty;
+    public string CompanyEmail { get; set; } = string.Empty;
+    public string CompanyWebsite { get; set; } = string.Empty;
+    public string TradeLicenseNumber { get; set; } = string.Empty;
+    public string CompanyTrn { get; set; } = string.Empty;
 
+    // Quotation Identification & Validity
     public string QuotationNumber { get; set; } = string.Empty;
-    public string RevisionText { get; set; } = "v0 (R0 Initial Issue)";
+    public string RevisionText { get; set; } = string.Empty;
+    public string StatusText { get; set; } = "Draft";
     public DateTime IssueDate { get; set; } = DateTime.UtcNow;
     public DateTime ValidUntil { get; set; } = DateTime.UtcNow.AddDays(30);
 
+    // Customer / Corporate Client Information
     public string CustomerName { get; set; } = string.Empty;
     public string ClientCompanyName { get; set; } = string.Empty;
     public string CustomerPhone { get; set; } = string.Empty;
     public string CustomerEmail { get; set; } = string.Empty;
     public string ClientTrn { get; set; } = string.Empty;
+    public string ServiceAddress { get; set; } = string.Empty;
 
+    // Workflow Traceability & Metadata
     public string ServiceTicketRef { get; set; } = string.Empty;
     public string LinkedQuotationRef { get; set; } = string.Empty;
     public string PaymentTerms { get; set; } = "Net 30 Days";
     public string CurrencyCode { get; set; } = "AED";
 
-    public string LeadEngineerName { get; set; } = "Senior Engineering Specialist";
-    public string EstimatedDuration { get; set; } = "1 - 2 Days On-Site";
+    // Project Remarks & Scope
+    public string LeadEngineerName { get; set; } = string.Empty;
+    public string EstimatedDuration { get; set; } = string.Empty;
     public string ScopeSummary { get; set; } = string.Empty;
-    public string WarrantyFormatted { get; set; } = "90 Days — Commercial warranty on OEM spare parts & workmanship";
+    public string DiagnosticFindings { get; set; } = string.Empty;
+    public string RecommendedScope { get; set; } = string.Empty;
+    public string WarrantyFormatted { get; set; } = string.Empty;
 
+    // Server-Authoritative Commercial Totals (AED)
+    public decimal SparePartsSubtotalAed { get; set; }
+    public decimal LaborSubtotalAed { get; set; }
     public decimal SubtotalAed { get; set; }
     public decimal DiscountAmountAed { get; set; }
+    public decimal TaxableSubtotalAed { get; set; }
+    public bool IsVatApplied { get; set; }
+    public decimal VatRate { get; set; } = 5.00m;
+    public decimal VatAmountAed { get; set; }
     public decimal GrandTotalAed { get; set; }
 
-    public string PreparedByName { get; set; } = "Service Administration";
-    public string PreparedByRole { get; set; } = "Service Administrator";
-    public string ReviewedByName { get; set; } = "Lead Operations Engineer";
-    public string ReviewedByRole { get; set; } = "Operations Engineer";
-    public string ApprovedByName { get; set; } = "General Management";
-    public string ApprovedByRole { get; set; } = "General Manager";
+    // Signatories
+    public string PreparedByName { get; set; } = string.Empty;
+    public string PreparedByRole { get; set; } = string.Empty;
+    public string ReviewedByName { get; set; } = string.Empty;
+    public string ReviewedByRole { get; set; } = string.Empty;
+    public string ApprovedByName { get; set; } = string.Empty;
+    public string ApprovedByRole { get; set; } = string.Empty;
 
     public List<QuotationPdfItemViewModel> Items { get; set; } = new();
 }

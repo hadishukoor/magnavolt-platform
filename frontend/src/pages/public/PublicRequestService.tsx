@@ -191,7 +191,7 @@ export const PublicRequestService: React.FC = () => {
               <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-md flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
                 <div className="flex items-center space-x-2 text-slate-700">
                   <Phone className="w-4 h-4 text-[#E09C47] shrink-0" />
-                  <span>Prefer immediate contact with engineering?</span>
+                  <span>Prefer immediate contact with technical support?</span>
                 </div>
                 <div className="flex flex-wrap items-center gap-2 shrink-0">
                   <a
@@ -488,12 +488,12 @@ export const PublicRequestService: React.FC = () => {
                       onClick={() => setUrgencyLevel('Emergency')}
                       className={`p-3 rounded-xs border text-center font-bold text-xs transition-all ${
                         urgencyLevel === 'Emergency'
-                          ? 'border-[#E09C47] bg-[#E09C47] text-slate-950 shadow-xs'
+                          ? 'border-[#df9f4b] bg-[#df9f4b] text-white shadow-xs'
                           : 'border-slate-300 text-slate-700 hover:border-slate-400 bg-slate-50'
                       }`}
                     >
                       <div className="uppercase">EMERGENCY</div>
-                      <div className="text-[10px] font-bold text-slate-950 pt-0.5">Equipment breakdown requiring urgent attention</div>
+                      <div className="text-[10px] font-bold text-white/90 pt-0.5">Equipment breakdown requiring urgent attention</div>
                     </button>
                   </div>
                 </div>
@@ -565,7 +565,7 @@ export const PublicRequestService: React.FC = () => {
                 </button>
 
                 <span className="text-[11px] text-slate-500">
-                  Your request will be reviewed by our technical engineering team.
+                  Your request will be reviewed by our technical support team.
                 </span>
               </div>
             </form>
@@ -661,7 +661,7 @@ export const PublicRequestService: React.FC = () => {
 
             <div className="p-4 bg-slate-900 rounded-xs border border-slate-800 space-y-1">
               <span className="text-xs font-mono font-extrabold text-[#E09C47] block">02 // TECHNICAL REVIEW</span>
-              <p className="text-[11px] text-slate-400">Engineering administration reviews equipment details & scope.</p>
+              <p className="text-[11px] text-slate-400">Technical administration reviews equipment details & scope.</p>
             </div>
 
             <div className="p-4 bg-slate-900 rounded-xs border border-slate-800 space-y-1">

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.EntityFrameworkCore.Migrations;
 
@@ -389,15 +389,7 @@ namespace Magnavolt.Infrastructure.Migrations
                 columns: new[] { "diagnosed_at", "diagnostic_findings", "estimated_labor_hours", "recommended_scope" },
                 values: new object[] { null, null, null, null });
 
-            migrationBuilder.InsertData(
-                table: "staff_members",
-                columns: new[] { "id", "created_at", "expertise", "is_active", "phone_number", "remarks", "staff_name", "updated_at" },
-                values: new object[,]
-                {
-                    { 1L, new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc), "Lead Engineering Specialist", true, "+971501112233", "Electrolux & Girbau Certified Lead Engineer", "Tariq Al-Mansoori", new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc) },
-                    { 2L, new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc), "Senior Laundry Systems Specialist", true, "+971554445566", "Washer-Extractor & Drive Systems Engineer", "Ahmed Hassan", new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc) },
-                    { 3L, new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc), "Steam & Ironer Controls Specialist", true, "+971527778899", "Flatwork Ironers & Boiler Controls Specialist", "Rashid Khan", new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc) }
-                });
+
 
             migrationBuilder.CreateIndex(
                 name: "IX_ServiceRequestAttachments_ServiceRequestId",

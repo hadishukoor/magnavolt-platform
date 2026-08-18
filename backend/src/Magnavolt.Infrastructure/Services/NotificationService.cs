@@ -33,10 +33,11 @@ public class NotificationService : INotificationService
             ?? "BEl62iUYgUivxIkv69yViEuiBIa-Ib9-Skv69yViEuiBIa-Ib9-Skv69yViEuiBIa-Ib9-Skv69yViEuiBIa-Ib9-S";
     }
 
-    public async Task<Result<NotificationSummaryDto>> GetAdminNotificationsAsync(long userId, CancellationToken cancellationToken = default)
+    public async Task<Result<NotificationSummaryDto>> GetNotificationsAsync(long userId, CancellationToken cancellationToken = default)
     {
         var notifications = await _dbContext.Notifications
             .AsNoTracking()
+            .Include(n => n.RecipientUser)
             .Where(n => n.RecipientUserId == userId)
             .OrderByDescending(n => n.CreatedAt)
             .Take(50)
@@ -49,6 +50,11 @@ public class NotificationService : INotificationService
         var dtos = notifications.Select(MapToDto).ToList();
 
         return Result.Success(new NotificationSummaryDto(dtos, unreadCount));
+    }
+
+    public Task<Result<NotificationSummaryDto>> GetAdminNotificationsAsync(long userId, CancellationToken cancellationToken = default)
+    {
+        return GetNotificationsAsync(userId, cancellationToken);
     }
 
     public async Task<Result<int>> GetUnreadCountAsync(long userId, CancellationToken cancellationToken = default)
@@ -150,20 +156,71 @@ public class NotificationService : INotificationService
         return Result.Success(true);
     }
 
-    public async Task CreateNotificationForAdminsAsync(string type, string title, string message, string referenceType, long referenceId, CancellationToken cancellationToken = default)
+    public async Task CreateNotificationForUserAsync(
+        long userId,
+        string type,
+        string title,
+        string message,
+        string referenceType,
+        long referenceId,
+        CancellationToken cancellationToken = default)
     {
         try
         {
-            // Idempotency check: Prevent duplicate notification creation for the same business reference
-            var existingCount = await _dbContext.Notifications
-                .AsNoTracking()
-                .CountAsync(n => n.ReferenceType == referenceType && n.ReferenceId == referenceId, cancellationToken);
+            // Idempotency check: Prevent duplicate unread notifications for the same user and business event
+            var exists = await _dbContext.Notifications
+                .AnyAsync(n => n.RecipientUserId == userId 
+                            && n.Type == type 
+                            && n.ReferenceType == referenceType 
+                            && n.ReferenceId == referenceId 
+                            && !n.IsRead, cancellationToken);
 
-            if (existingCount > 0)
+            if (exists) return;
+
+            var user = await _dbContext.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == userId, cancellationToken);
+            if (user == null || !user.IsActive) return;
+
+            var notif = new Notification
             {
-                return;
-            }
+                RecipientUserId = userId,
+                Type = type,
+                Title = title,
+                Message = message,
+                ReferenceType = referenceType,
+                ReferenceId = referenceId,
+                IsRead = false,
+                CreatedAt = DateTime.UtcNow
+            };
 
+            _dbContext.Notifications.Add(notif);
+            await _dbContext.SaveChangesAsync(cancellationToken);
+
+            var navUrl = user.Role == "Technician"
+                ? $"/tech/jobs/{referenceId}"
+                : (referenceType == "SparePartsOrder" ? $"/admin/parts-orders/{referenceId}" : $"/admin/servicerequests/{referenceId}");
+
+            // SignalR broadcast
+            await BroadcastSignalRNotificationAsync(notif, user.Role, cancellationToken);
+
+            // Web Push
+            await DispatchWebPushNotificationsAsync(new List<long> { userId }, type, title, message, navUrl, referenceId, cancellationToken);
+        }
+        catch
+        {
+            // Non-blocking isolation
+        }
+    }
+
+    public async Task CreateNotificationForAdminsAsync(
+        string type,
+        string title,
+        string message,
+        string referenceType,
+        long referenceId,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
             // Find all active Admin users
             var adminUserIds = await _dbContext.Users
                 .AsNoTracking()
@@ -179,93 +236,105 @@ public class NotificationService : INotificationService
             var newNotifications = new List<Notification>();
             foreach (var adminId in adminUserIds)
             {
-                var notif = new Notification
+                var exists = await _dbContext.Notifications
+                    .AnyAsync(n => n.RecipientUserId == adminId 
+                                && n.Type == type 
+                                && n.ReferenceType == referenceType 
+                                && n.ReferenceId == referenceId 
+                                && !n.IsRead, cancellationToken);
+
+                if (!exists)
                 {
-                    RecipientUserId = adminId,
-                    Type = type,
-                    Title = title,
-                    Message = message,
-                    ReferenceType = referenceType,
-                    ReferenceId = referenceId,
-                    IsRead = false,
-                    CreatedAt = DateTime.UtcNow
-                };
-                newNotifications.Add(notif);
+                    var notif = new Notification
+                    {
+                        RecipientUserId = adminId,
+                        Type = type,
+                        Title = title,
+                        Message = message,
+                        ReferenceType = referenceType,
+                        ReferenceId = referenceId,
+                        IsRead = false,
+                        CreatedAt = DateTime.UtcNow
+                    };
+                    newNotifications.Add(notif);
+                }
             }
 
-            _dbContext.Notifications.AddRange(newNotifications);
-            await _dbContext.SaveChangesAsync(cancellationToken);
+            if (newNotifications.Any())
+            {
+                _dbContext.Notifications.AddRange(newNotifications);
+                await _dbContext.SaveChangesAsync(cancellationToken);
+            }
 
             var navUrl = referenceType == "SparePartsOrder"
                 ? $"/admin/parts-orders/{referenceId}"
                 : $"/admin/servicerequests/{referenceId}";
 
-            // 1. Broadcast SignalR notification to active admins dynamically via reflection
-            try
+            foreach (var n in newNotifications)
             {
-                var hubType = Type.GetType("Magnavolt.Api.Hubs.NotificationHub, Magnavolt.Api");
-                if (hubType != null)
-                {
-                    var genericHubContextType = typeof(IHubContext<>).MakeGenericType(hubType);
-                    var hubContext = _serviceProvider.GetService(genericHubContextType);
-                    if (hubContext != null)
-                    {
-                        var clientsProp = genericHubContextType.GetProperty("Clients");
-                        var clients = clientsProp?.GetValue(hubContext);
-                        if (clients != null)
-                        {
-                            var groupMethod = clients.GetType().GetMethod("Group", new[] { typeof(string) });
-                            if (groupMethod != null)
-                            {
-                                foreach (var n in newNotifications)
-                                {
-                                    var dto = MapToDto(n);
-                                    var unread = await _dbContext.Notifications
-                                        .AsNoTracking()
-                                        .CountAsync(x => x.RecipientUserId == n.RecipientUserId && !x.IsRead, cancellationToken);
-
-                                    var userGroupProxy = groupMethod.Invoke(clients, new object[] { $"User_{n.RecipientUserId}" });
-                                    if (userGroupProxy != null)
-                                    {
-                                        var sendAsyncMethod = typeof(HubClientsExtensions).GetMethod("SendAsync", new[] { typeof(IClientProxy), typeof(string), typeof(object), typeof(CancellationToken) });
-                                        if (sendAsyncMethod != null)
-                                        {
-                                            await (Task)sendAsyncMethod.Invoke(null, new object[] { userGroupProxy, "ReceiveNotification", dto, cancellationToken })!;
-                                            await (Task)sendAsyncMethod.Invoke(null, new object[] { userGroupProxy, "ReceiveUnreadCount", unread, cancellationToken })!;
-                                        }
-                                    }
-                                }
-
-                                var adminsGroupProxy = groupMethod.Invoke(clients, new object[] { "Admins" });
-                                if (adminsGroupProxy != null)
-                                {
-                                    var sendAsyncMethod = typeof(HubClientsExtensions).GetMethod("SendAsync", new[] { typeof(IClientProxy), typeof(string), typeof(object), typeof(CancellationToken) });
-                                    if (sendAsyncMethod != null)
-                                    {
-                                        await (Task)sendAsyncMethod.Invoke(null, new object[] { adminsGroupProxy, "NotificationsUpdated", null!, cancellationToken })!;
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-            catch
-            {
-                // SignalR hub notification failure must never crash core transaction
+                await BroadcastSignalRNotificationAsync(n, "Admin", cancellationToken);
             }
 
-            // 2. Dispatch Real Device Web Push Notifications (Non-blocking)
             await DispatchWebPushNotificationsAsync(adminUserIds, type, title, message, navUrl, referenceId, cancellationToken);
         }
         catch
         {
-            // Business transaction isolation: notification failure must never rollback ServiceRequest or SparePartsOrder creation
+            // Non-blocking isolation
+        }
+    }
+
+    private async Task BroadcastSignalRNotificationAsync(Notification n, string userRole, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var hubType = Type.GetType("Magnavolt.Api.Hubs.NotificationHub, Magnavolt.Api");
+            if (hubType == null) return;
+
+            var genericHubContextType = typeof(IHubContext<>).MakeGenericType(hubType);
+            var hubContext = _serviceProvider.GetService(genericHubContextType);
+            if (hubContext == null) return;
+
+            var clientsProp = genericHubContextType.GetProperty("Clients");
+            var clients = clientsProp?.GetValue(hubContext);
+            if (clients == null) return;
+
+            var groupMethod = clients.GetType().GetMethod("Group", new[] { typeof(string) });
+            if (groupMethod == null) return;
+
+            var dto = MapToDto(n);
+            var unread = await _dbContext.Notifications
+                .AsNoTracking()
+                .CountAsync(x => x.RecipientUserId == n.RecipientUserId && !x.IsRead, cancellationToken);
+
+            var userGroupProxy = groupMethod.Invoke(clients, new object[] { $"User_{n.RecipientUserId}" });
+            if (userGroupProxy != null)
+            {
+                var sendAsyncMethod = typeof(HubClientsExtensions).GetMethod("SendAsync", new[] { typeof(IClientProxy), typeof(string), typeof(object), typeof(CancellationToken) });
+                if (sendAsyncMethod != null)
+                {
+                    await (Task)sendAsyncMethod.Invoke(null, new object[] { userGroupProxy, "ReceiveNotification", dto, cancellationToken })!;
+                    await (Task)sendAsyncMethod.Invoke(null, new object[] { userGroupProxy, "ReceiveUnreadCount", unread, cancellationToken })!;
+                }
+            }
+
+            var roleGroupProxy = groupMethod.Invoke(clients, new object[] { userRole == "Technician" ? "Technicians" : "Admins" });
+            if (roleGroupProxy != null)
+            {
+                var sendAsyncMethod = typeof(HubClientsExtensions).GetMethod("SendAsync", new[] { typeof(IClientProxy), typeof(string), typeof(object), typeof(CancellationToken) });
+                if (sendAsyncMethod != null)
+                {
+                    await (Task)sendAsyncMethod.Invoke(null, new object[] { roleGroupProxy, "NotificationsUpdated", null!, cancellationToken })!;
+                }
+            }
+        }
+        catch
+        {
+            // Non-blocking
         }
     }
 
     private async Task DispatchWebPushNotificationsAsync(
-        List<long> adminUserIds,
+        List<long> userIds,
         string type,
         string title,
         string message,
@@ -280,7 +349,7 @@ public class NotificationService : INotificationService
             var privateKey = _configuration["VapidSettings:PrivateKey"] ?? "k3_Skv69yViEuiBIa-Ib9-Skv69yViEuiBIa-Ib9-S";
 
             var subscriptions = await _dbContext.PushSubscriptions
-                .Where(p => adminUserIds.Contains(p.UserId))
+                .Where(p => userIds.Contains(p.UserId))
                 .ToListAsync(cancellationToken);
 
             if (!subscriptions.Any()) return;
@@ -309,7 +378,6 @@ public class NotificationService : INotificationService
                 }
                 catch (WebPushException ex)
                 {
-                    // Clean up permanently invalid or expired push subscriptions (404 Not Found / 410 Gone)
                     if (ex.StatusCode == System.Net.HttpStatusCode.NotFound || ex.StatusCode == System.Net.HttpStatusCode.Gone)
                     {
                         staleSubscriptions.Add(sub);
@@ -317,7 +385,7 @@ public class NotificationService : INotificationService
                 }
                 catch
                 {
-                    // Non-blocking for individual endpoint errors
+                    // Non-blocking
                 }
             }
 
@@ -335,9 +403,12 @@ public class NotificationService : INotificationService
 
     private static NotificationDto MapToDto(Notification n)
     {
-        var navUrl = n.ReferenceType == "SparePartsOrder"
-            ? $"/admin/parts-orders/{n.ReferenceId}"
-            : $"/admin/servicerequests/{n.ReferenceId}";
+        var isTechnician = n.RecipientUser?.Role == "Technician" || n.Type == "ServiceJobAssigned" || n.Type == "VisitScheduleUpdated";
+        var navUrl = isTechnician
+            ? $"/tech/jobs/{n.ReferenceId}"
+            : (n.ReferenceType == "SparePartsOrder"
+                ? $"/admin/parts-orders/{n.ReferenceId}"
+                : $"/admin/servicerequests/{n.ReferenceId}");
 
         var createdAtUtc = n.CreatedAt.Kind == DateTimeKind.Utc
             ? n.CreatedAt

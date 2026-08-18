@@ -23,6 +23,8 @@ public static class DependencyInjection
             options.UseMySql(connectionString, new MySqlServerVersion(new Version(8, 0, 36))));
 
         // 2. Register Authentication Services
+        services.AddHttpContextAccessor();
+        services.AddScoped<ICurrentUserService, CurrentUserService>();
         services.AddSingleton<IPasswordHasher, PasswordHasher>();
         services.AddSingleton<IJwtTokenGenerator, JwtTokenGenerator>();
         services.AddScoped<IAuthenticationService, AuthenticationService>();
@@ -44,6 +46,7 @@ public static class DependencyInjection
         services.AddScoped<ICompanySettingsService, CompanySettingsService>();
         services.AddScoped<ISparePartsOrderService, SparePartsOrderService>();
         services.AddScoped<INotificationService, NotificationService>();
+        services.AddScoped<IQuickFixService, QuickFixService>();
 
         // 4. Configure JWT Bearer Authentication
         var secretKey = configuration["JwtSettings:Secret"]

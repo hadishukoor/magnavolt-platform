@@ -146,8 +146,8 @@ Designed for commercial customers, hotel laundry managers, and commercial inquir
 ## 🔐 4. Authentication, Security & Error Handling
 
 1. **JWT Storage Architecture**:
-   - **Phase 1 MVP**: JWT token stored in `localStorage` + Zustand `useAuthStore` for fast client-side session access.
-   - **Phase 2 Production Note**: Roadmap specifies transition to HttpOnly SameSite secure cookies with in-memory access token + refresh token mechanism.
+   - **Per-Tab Session Isolation**: JWT token and user profile stored in browser `sessionStorage` + Zustand `useAuthStore` for role-isolated multi-tab support on the same origin (Admin in Tab 1, Technician Ahmed in Tab 2, Technician Saif in Tab 3).
+   - **Production Security**: Stateless JWT bearer tokens injected via Axios request interceptor with server-authoritative role and IDOR enforcement.
 2. **Axios Interceptors**: Outgoing requests automatically append `Authorization: Bearer <token>`. Response interceptors catch `401 Unauthorized` (triggers auto-logout) and `500 Server Error` (triggers global error toast).
 3. **Protected Route Component (`ProtectedRoute.tsx`)**: Wraps admin routes. Checks `isAuthenticated` status; redirects unauthorized users to `/login` with return URL memory.
 4. **Dedicated Error Route Pages**:

@@ -10,5 +10,7 @@ public interface IInvoiceService
     Task<Result<IReadOnlyList<InvoiceDto>>> GetAllAsync(CancellationToken cancellationToken = default);
     Task<Result<InvoiceDto>> UpdateStatusAsync(long id, UpdateInvoiceStatusDto request, CancellationToken cancellationToken = default);
     Task<Result<InvoiceDto>> UpdateDetailsAsync(long id, UpdateInvoiceDetailsDto request, CancellationToken cancellationToken = default);
+    Task<Result<InvoiceDto>> UpdateCommercialAsync(long id, UpdateInvoiceCommercialDto request, CancellationToken cancellationToken = default);
+    Task<Result<InvoiceDto>> FinalizeAsync(long id, CancellationToken cancellationToken = default);
     Task<Result<InvoiceDto>> RecordPaymentAsync(long id, CreateInvoicePaymentDto request, CancellationToken cancellationToken = default);
 }

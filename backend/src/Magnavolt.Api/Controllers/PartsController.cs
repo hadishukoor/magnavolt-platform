@@ -38,7 +38,7 @@ public class PartsController : ControllerBase
     }
 
     [HttpPost]
-    [Authorize]
+    [Authorize(Policy = "RequireAdmin")]
     public async Task<IActionResult> Create([FromBody] CreatePartDto request, CancellationToken cancellationToken)
     {
         var result = await _partService.CreateAsync(request, cancellationToken);
@@ -51,7 +51,7 @@ public class PartsController : ControllerBase
     }
 
     [HttpPut("{id:long}")]
-    [Authorize]
+    [Authorize(Policy = "RequireAdmin")]
     public async Task<IActionResult> Update(long id, [FromBody] UpdatePartDto request, CancellationToken cancellationToken)
     {
         var result = await _partService.UpdateAsync(id, request, cancellationToken);
@@ -64,7 +64,7 @@ public class PartsController : ControllerBase
     }
 
     [HttpPatch("{id:long}/stock")]
-    [Authorize]
+    [Authorize(Policy = "RequireAdmin")]
     public async Task<IActionResult> UpdateStockQuantity(long id, [FromBody] UpdateStockQuantityDto request, CancellationToken cancellationToken)
     {
         var result = await _partService.UpdateStockQuantityAsync(id, request, cancellationToken);
@@ -77,7 +77,7 @@ public class PartsController : ControllerBase
     }
 
     [HttpDelete("{id:long}")]
-    [Authorize]
+    [Authorize(Policy = "RequireAdmin")]
     public async Task<IActionResult> Delete(long id, CancellationToken cancellationToken)
     {
         var result = await _partService.DeleteAsync(id, cancellationToken);
@@ -90,7 +90,7 @@ public class PartsController : ControllerBase
     }
 
     [HttpPost("upload-image")]
-    [Authorize]
+    [Authorize(Policy = "RequireAdmin")]
     public async Task<IActionResult> UploadProductImage(Microsoft.AspNetCore.Http.IFormFile image, CancellationToken cancellationToken)
     {
         if (image == null || image.Length == 0)

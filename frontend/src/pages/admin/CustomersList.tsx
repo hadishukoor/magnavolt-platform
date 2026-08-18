@@ -6,6 +6,7 @@ import { Card, CardHeader, CardTitle, CardContent } from '../../components/ui/Ca
 import { Badge } from '../../components/ui/Badge';
 import { Input } from '../../components/ui/Input';
 import { SkeletonTable } from '../../components/ui/Skeleton';
+import { WhatsAppIcon } from '../../components/common/WhatsAppIcon';
 import {
   Search,
   UserCheck,
@@ -14,7 +15,6 @@ import {
   AlertCircle,
   FileText,
   Mail,
-  MessageSquare,
 } from 'lucide-react';
 
 interface CustomerSummary {
@@ -151,7 +151,7 @@ export function CustomersList() {
                               className="text-[#25D366] hover:opacity-80"
                               title="Message via WhatsApp"
                             >
-                              <MessageSquare className="h-3.5 w-3.5" />
+                              <WhatsAppIcon className="h-3.5 w-3.5" />
                             </a>
                           </div>
                           {c.email && (

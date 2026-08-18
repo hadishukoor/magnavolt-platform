@@ -54,6 +54,28 @@ export function TechnicianQuotationsList() {
     }
   };
 
+  const getStatusBadge = (status: any) => {
+    const s = typeof status === 'string' ? status.toLowerCase() : String(status);
+    switch (s) {
+      case 'draft':
+      case '1':
+        return <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-700 border border-slate-200">Draft</span>;
+      case 'sent':
+      case 'senttocustomer':
+      case '2':
+        return <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">Sent</span>;
+      case 'invoiced':
+      case '6':
+        return <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">Invoiced</span>;
+      case 'revised':
+      case 'superseded':
+      case '5':
+        return <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-500 border border-slate-300">Superseded</span>;
+      default:
+        return <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-700 border border-slate-200">{String(status)}</span>;
+    }
+  };
+
   return (
     <div className="space-y-6 font-sans">
       {/* Breadcrumbs Navigation */}
@@ -127,9 +149,7 @@ export function TechnicianQuotationsList() {
                   <span className="font-mono font-black text-sm text-slate-900 bg-slate-100 px-2 py-0.5 rounded border border-slate-200">
                     {q.quotationNumber}
                   </span>
-                  <span className="px-2.5 py-0.5 rounded-md text-[10px] font-extrabold bg-amber-50 text-amber-800 border border-amber-200">
-                    {q.status}
-                  </span>
+                  {getStatusBadge(q.status)}
                 </div>
 
                 <div className="space-y-0.5 mb-3">

@@ -6,6 +6,8 @@ import { invoiceService } from '../../services/invoiceService';
 import { useToastStore } from '../../store/useToastStore';
 import { Breadcrumbs } from '../../components/common/Breadcrumbs';
 import { QuickFixRequestDto, QuickFixResultDto } from '../../types/quickfix.types';
+import { WhatsAppIcon } from '../../components/common/WhatsAppIcon';
+import { QuickFixBadge } from '../../components/common/QuickFixBadge';
 import {
   Zap,
   User,
@@ -36,8 +38,7 @@ export function TechnicianQuickFix() {
 
   // Form State
   const [companyName, setCompanyName] = useState('');
-  const [customerFirstName, setCustomerFirstName] = useState('');
-  const [customerLastName, setCustomerLastName] = useState('');
+  const [customerName, setCustomerName] = useState('');
   const [customerPhone, setCustomerPhone] = useState('+971 ');
   const [customerEmail, setCustomerEmail] = useState('');
   const [scopeOfWork, setScopeOfWork] = useState('');
@@ -131,8 +132,8 @@ export function TechnicianQuickFix() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (!customerFirstName.trim()) {
-      addToast({ type: 'error', title: 'Missing Customer Name', description: 'Please enter customer first name.' });
+    if (!customerName.trim()) {
+      addToast({ type: 'error', title: 'Missing Customer Name', description: 'Please enter customer / contact person name.' });
       return;
     }
     if (!scopeOfWork.trim()) {
@@ -140,13 +141,19 @@ export function TechnicianQuickFix() {
       return;
     }
 
+    const trimmedName = customerName.trim();
+    const nameParts = trimmedName.split(' ');
+    const firstName = nameParts[0] || 'QuickFix';
+    const lastName = nameParts.slice(1).join(' ') || 'Customer';
+
     const payload: QuickFixRequestDto = {
       scopeOfWork,
-      customerFirstName,
-      customerLastName: customerLastName || 'Customer',
+      customerName: trimmedName,
+      customerFirstName: firstName,
+      customerLastName: lastName,
       customerPhone,
-      customerEmail: customerEmail || 'info@magnavolt.ae',
-      companyName: companyName || customerFirstName,
+      customerEmail: customerEmail.trim() || undefined,
+      companyName: companyName.trim() || trimmedName,
       laborCharge: Number(laborCharge || 0),
       parts: selectedParts,
       discountAmount: Number(discountAmount || 0),
@@ -198,13 +205,33 @@ export function TechnicianQuickFix() {
     }
   };
 
+  const handleWhatsAppCustomer = async (data: QuickFixResultDto) => {
+    try {
+      const res = await invoiceService.getWhatsAppUrl(data.invoice.id);
+      if (res?.whatsAppUrl) {
+        window.open(res.whatsAppUrl, '_blank');
+        return;
+      }
+    } catch {
+      // Fallback wa.me direct link
+      const cleanPhone = (customerPhone || '').replace(/[^0-9]/g, '');
+      const clientName = customerName.trim() || 'Valued Customer';
+      const isPaid = data.invoice.status === 3 || String(data.invoice.status).toLowerCase() === 'paid';
+      const isPartiallyPaid = data.invoice.status === 2 || String(data.invoice.status).toLowerCase() === 'partiallypaid';
+      const statusLabel = isPaid ? 'PAID' : isPartiallyPaid ? 'PARTIALLY PAID' : 'UNPAID';
+      const msg = `Dear ${clientName},\n\nYour MAGNAVOLT invoice ${data.invoice.invoiceNumber} for AED ${data.invoice.totalAmountAed?.toFixed(2)} is ready.\n\nService Ticket: ${data.serviceRequest.referenceCode}\nSettlement Status: ${statusLabel}\n\nThank you for choosing MAGNAVOLT Technical Services.`;
+      window.open(`https://wa.me/${cleanPhone}?text=${encodeURIComponent(msg)}`, '_blank');
+    }
+  };
+
   return (
     <div className="space-y-6 max-w-4xl mx-auto font-sans">
       {/* Breadcrumbs Navigation */}
       <Breadcrumbs
         items={[
-          { label: 'Field Operations', path: '/tech/jobs' },
-          { label: 'Quick Fix Rapid Invoicing' },
+          { label: 'Technician Workspace', path: '/tech/jobs' },
+          { label: 'Assigned Jobs Feed', path: '/tech/jobs' },
+          { label: '⚡ Quick Fix Emergency Work' },
         ]}
       />
 
@@ -223,10 +250,7 @@ export function TechnicianQuickFix() {
               <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
                 Quick Fix Rapid Invoicing
               </h1>
-              <span className="inline-flex items-center space-x-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-50 text-amber-900 border border-amber-200/80 shadow-2xs">
-                <Zap className="h-3 w-3 fill-amber-500 text-amber-600" />
-                <span>Rapid Field Service Flow</span>
-              </span>
+              <QuickFixBadge size="md" />
             </div>
             <p className="text-xs text-slate-500">
               Instantaneous on-site service record generation, diagnostic ticketing, and finalized commercial tax invoice settlement.
@@ -263,23 +287,17 @@ export function TechnicianQuickFix() {
 
             <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1">
-                Contact Person Name *
+                Customer / Contact Name *
               </label>
-              <div className="grid grid-cols-2 gap-2">
+              <div className="relative">
+                <User className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
                 <input
                   type="text"
                   required
-                  value={customerFirstName}
-                  onChange={(e) => setCustomerFirstName(e.target.value)}
-                  placeholder="First Name *"
-                  className="w-full border border-slate-300 rounded-md px-3.5 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900 focus:border-slate-900 transition-colors shadow-2xs"
-                />
-                <input
-                  type="text"
-                  value={customerLastName}
-                  onChange={(e) => setCustomerLastName(e.target.value)}
-                  placeholder="Last Name"
-                  className="w-full border border-slate-300 rounded-md px-3.5 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900 focus:border-slate-900 transition-colors shadow-2xs"
+                  value={customerName}
+                  onChange={(e) => setCustomerName(e.target.value)}
+                  placeholder="e.g. Rashid Al-Nuaimi"
+                  className="w-full pl-10 pr-4 py-2 border border-slate-300 rounded-md text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900 focus:border-slate-900 transition-colors shadow-2xs"
                 />
               </div>
             </div>
@@ -302,7 +320,7 @@ export function TechnicianQuickFix() {
 
             <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1">
-                Customer Email Address
+                Customer Email Address (Optional)
               </label>
               <div className="relative">
                 <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
@@ -310,7 +328,7 @@ export function TechnicianQuickFix() {
                   type="email"
                   value={customerEmail}
                   onChange={(e) => setCustomerEmail(e.target.value)}
-                  placeholder="client@company.ae"
+                  placeholder="client@company.ae (optional)"
                   className="w-full pl-10 pr-4 py-2 border border-slate-300 rounded-md text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900 focus:border-slate-900 transition-colors shadow-2xs"
                 />
               </div>
@@ -659,7 +677,7 @@ export function TechnicianQuickFix() {
         </div>
       </form>
 
-      {/* Success Modal with PDF Download Trigger */}
+      {/* Success Modal with PDF Download & WhatsApp Trigger */}
       {resultData && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/70 backdrop-blur-xs font-sans">
           <div className="bg-white border border-slate-200 rounded-2xl max-w-md w-full p-6 space-y-5 shadow-2xl text-center">
@@ -669,72 +687,95 @@ export function TechnicianQuickFix() {
 
             <div>
               <h3 className="text-lg font-black text-slate-900">
-                Quick Fix Completed Successfully!
+                ✓ Quick Fix Completed Successfully
               </h3>
               <p className="text-xs text-slate-500 mt-1">
-                Direct service ticket and commercial invoice generated with zero delay.
+                Direct service ticket and commercial tax invoice generated with zero delay.
               </p>
             </div>
 
             {/* Details Box */}
             <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 text-xs text-left space-y-2">
-              <div className="flex justify-between">
+              <div className="flex justify-between items-center">
                 <span className="text-slate-500 font-medium">Service Ticket:</span>
-                <span className="font-mono font-bold text-slate-900">
+                <span className="font-mono font-bold text-slate-900 flex items-center gap-1.5">
+                  <QuickFixBadge size="xs" />
                   {resultData.serviceRequest.referenceCode}
                 </span>
               </div>
-              <div className="flex justify-between">
+              <div className="flex justify-between items-center">
                 <span className="text-slate-500 font-medium">Invoice Number:</span>
                 <span className="font-mono font-bold text-emerald-700">
                   {resultData.invoice.invoiceNumber}
                 </span>
               </div>
-              <div className="flex justify-between">
-                <span className="text-slate-500 font-medium">Invoice Grand Total:</span>
-                <span className="font-mono font-black text-slate-900">
+              <div className="flex justify-between items-center">
+                <span className="text-slate-500 font-medium">Grand Total:</span>
+                <span className="font-mono font-black text-slate-900 text-sm">
                   {resultData.invoice.totalAmountAed?.toFixed(2)} AED
                 </span>
               </div>
-              <div className="flex justify-between">
+              <div className="flex justify-between items-center pt-1 border-t border-slate-200/60">
                 <span className="text-slate-500 font-medium">Settlement Status:</span>
-                <span className="font-bold text-[#E09C47]">
-                  {resultData.invoice.status} (Paid: {resultData.invoice.amountPaidAed?.toFixed(2)} AED)
+                <span className={`px-2 py-0.5 rounded font-black text-[10px] uppercase tracking-wider ${
+                  resultData.invoice.status === 3 || String(resultData.invoice.status).toLowerCase() === 'paid'
+                    ? 'bg-emerald-100 text-emerald-800'
+                    : resultData.invoice.status === 2 || String(resultData.invoice.status).toLowerCase() === 'partiallypaid'
+                    ? 'bg-amber-100 text-amber-800'
+                    : 'bg-rose-100 text-rose-800'
+                }`}>
+                  {resultData.invoice.status === 3 || String(resultData.invoice.status).toLowerCase() === 'paid'
+                    ? 'PAID'
+                    : resultData.invoice.status === 2 || String(resultData.invoice.status).toLowerCase() === 'partiallypaid'
+                    ? 'PARTIALLY PAID'
+                    : 'UNPAID'}
                 </span>
+              </div>
+              <div className="flex justify-between items-center text-[11px] text-slate-500">
+                <span>Amount Paid: <strong className="text-slate-800 font-mono">{(resultData.invoice.amountPaidAed || 0).toFixed(2)} AED</strong></span>
+                <span>Balance Due: <strong className="text-slate-800 font-mono">{(resultData.invoice.balanceDueAed || 0).toFixed(2)} AED</strong></span>
               </div>
             </div>
 
             {/* Action Buttons */}
-            <div className="space-y-2 pt-2">
+            <div className="space-y-2 pt-1">
               <button
                 type="button"
                 onClick={() =>
                   handleDownloadPdf(resultData.invoice.id, resultData.invoice.invoiceNumber)
                 }
-                className="w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center justify-center space-x-2 transition-colors shadow-xs"
+                className="w-full py-3 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs flex items-center justify-center space-x-2 transition-colors shadow-xs"
               >
                 <Download className="h-4 w-4" />
                 <span>Download Official Invoice PDF</span>
               </button>
 
-              <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => handleWhatsAppCustomer(resultData)}
+                className="w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center justify-center space-x-2 transition-colors shadow-xs"
+              >
+                <WhatsAppIcon className="h-4 w-4" />
+                <span>WhatsApp Customer</span>
+              </button>
+
+              <div className="grid grid-cols-2 gap-2 pt-1">
                 <button
                   type="button"
                   onClick={() => {
                     setResultData(null);
-                    setCustomerFirstName('');
-                    setCustomerLastName('');
+                    setCustomerName('');
                     setCompanyName('');
                     setScopeOfWork('');
                     setSelectedParts([]);
                   }}
-                  className="py-2.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs"
+                  className="py-2.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs transition-colors"
                 >
                   Create Another
                 </button>
                 <Link
                   to="/tech/jobs"
-                  className="py-2.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs flex items-center justify-center"
+                  className="py-2.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-900 font-bold text-xs flex items-center justify-center transition-colors"
                 >
                   View All Jobs
                 </Link>

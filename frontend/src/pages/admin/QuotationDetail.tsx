@@ -23,7 +23,6 @@ import {
   ArrowLeft,
   Download,
   Mail,
-  MessageSquare,
   Receipt,
   RotateCcw,
   AlertCircle,
@@ -32,6 +31,7 @@ import {
   FileEdit,
 } from 'lucide-react';
 import { MagnavoltLogo } from '../../components/common/MagnavoltLogo';
+import { WhatsAppIcon } from '../../components/common/WhatsAppIcon';
 
 export function QuotationDetail() {
   const { id } = useParams<{ id: string }>();
@@ -129,28 +129,34 @@ export function QuotationDetail() {
   };
 
   const getStatusBadge = (status: QuotationStatus) => {
-    const s = typeof status === 'string' ? status : String(status);
-    switch (s.toLowerCase()) {
+    const s = typeof status === 'string' ? status.toLowerCase() : String(status);
+    switch (s) {
       case 'draft':
-      case '0':
-        return <Badge variant="neutral">Draft</Badge>;
-      case 'senttocustomer':
       case '1':
-        return <Badge variant="warning">Sent to Customer</Badge>;
-      case 'approved':
+        return <Badge variant="neutral">Draft</Badge>;
+      case 'sent':
+      case 'senttocustomer':
       case '2':
+        return <Badge variant="warning">Sent</Badge>;
+      case 'invoiced':
+      case '6':
+        return <Badge variant="success">Invoiced</Badge>;
+      case 'revised':
+      case 'superseded':
+      case '5':
+        return (
+          <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-600 border border-slate-300">
+            Superseded
+          </span>
+        );
+      case 'approved':
+      case '3':
         return <Badge variant="success">Approved</Badge>;
       case 'rejected':
-      case '3':
-        return <Badge variant="destructive">Rejected</Badge>;
-      case 'expired':
       case '4':
-        return <Badge variant="neutral">Expired</Badge>;
-      case 'invoiced':
-      case '5':
-        return <Badge variant="info">Invoiced</Badge>;
+        return <Badge variant="destructive">Rejected</Badge>;
       default:
-        return <Badge variant="neutral">{s}</Badge>;
+        return <Badge variant="neutral">{String(status)}</Badge>;
     }
   };
 
@@ -276,8 +282,8 @@ export function QuotationDetail() {
             <Button size="sm" variant="outline" onClick={() => setIsEmailOpen(true)} className="text-xs text-purple-700 bg-purple-50 border-purple-200">
               <Mail className="h-3.5 w-3.5 mr-1" /> Email
             </Button>
-            <Button size="sm" variant="outline" onClick={handleWhatsApp} className="text-xs text-emerald-700 bg-emerald-50 border-emerald-200">
-              <MessageSquare className="h-3.5 w-3.5 mr-1" /> WhatsApp
+            <Button size="sm" variant="outline" onClick={handleWhatsApp} className="text-xs text-emerald-700 bg-emerald-50 border-emerald-200 hover:bg-emerald-100">
+              <WhatsAppIcon className="h-3.5 w-3.5 mr-1" /> WhatsApp
             </Button>
             <Button size="sm" variant="outline" onClick={handleOpenCommercialModal} className="text-xs border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100">
               <FileEdit className="h-3.5 w-3.5 mr-1" /> Edit Commercial Details
@@ -653,9 +659,6 @@ export function QuotationDetail() {
             >
               <option value={1}>Draft</option>
               <option value={2}>Sent to Customer</option>
-              <option value={3}>Approved</option>
-              <option value={4}>Rejected</option>
-              <option value={5}>Revised</option>
             </select>
           </div>
           <div className="flex justify-end space-x-2 pt-2">

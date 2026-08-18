@@ -3,6 +3,7 @@ namespace Magnavolt.Application.QuickFix;
 public record QuickFixRequestDto(
     string ScopeOfWork,
     long? CustomerId = null,
+    string? CustomerName = null,
     string? CustomerFirstName = null,
     string? CustomerLastName = null,
     string? CustomerPhone = null,

@@ -10,6 +10,7 @@ import { useCustomers } from '../../features/customers/hooks/useCustomers';
 import { staffService } from '../../services/staffService';
 import { ServiceRequestDto, ServicePriority } from '../../types/serviceRequest.types';
 import { PriorityBadge } from '../../components/common/PriorityBadge';
+import { QuickFixBadge } from '../../components/common/QuickFixBadge';
 import { getServiceRequestOperationalInfo } from '../../utils/serviceRequestWorkflowUtils';
 import { AdminPageHeader } from '../../components/layout/AdminPageHeader';
 import { Card, CardHeader, CardTitle, CardContent } from '../../components/ui/Card';
@@ -29,7 +30,6 @@ import {
   AlertCircle,
   User,
   Building,
-  Zap,
   MapPin,
   X,
 } from 'lucide-react';
@@ -124,12 +124,7 @@ export function ServiceRequestsList() {
   const getServiceTypeBadge = (type?: any) => {
     const t = String(type || '').toLowerCase();
     if (t === 'quickfix' || t === '2') {
-      return (
-        <span className="inline-flex items-center space-x-1 px-1.5 py-0.5 rounded text-[10px] font-black bg-amber-500/15 text-amber-800 border border-amber-500/30">
-          <Zap className="h-2.5 w-2.5 fill-amber-500 text-amber-500" />
-          <span>QUICK FIX</span>
-        </span>
-      );
+      return <QuickFixBadge size="xs" />;
     }
     return (
       <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-slate-100 text-slate-700 border border-slate-200">

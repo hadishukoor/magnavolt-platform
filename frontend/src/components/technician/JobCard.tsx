@@ -4,7 +4,6 @@ import {
   ChevronRight,
   Clock,
   Phone,
-  MessageSquare,
   Calendar,
   Stethoscope,
   FileText,
@@ -18,6 +17,9 @@ import {
   formatPersistedTimestamp,
 } from '../../utils/dateUtils';
 import { PriorityBadge } from '../common/PriorityBadge';
+import { WhatsAppIcon } from '../common/WhatsAppIcon';
+import { QuickFixBadge } from '../common/QuickFixBadge';
+import { isQuickFixJob } from '../../utils/quickFixUtils';
 
 interface JobCardProps {
   job: ServiceRequestDto;
@@ -89,6 +91,7 @@ export function JobCard({ job }: JobCardProps) {
           <span className="font-mono font-bold text-xs sm:text-sm text-slate-900 bg-slate-100 px-2.5 py-0.5 rounded border border-slate-200">
             {job.referenceCode}
           </span>
+          {isQuickFixJob(job) && <QuickFixBadge size="xs" />}
           <PriorityBadge priority={job.priority} size="xs" />
           {getStatusBadge(job.status, job.diagnosticFindings)}
         </div>
@@ -218,7 +221,7 @@ export function JobCard({ job }: JobCardProps) {
               className="h-10 w-10 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 flex items-center justify-center transition-colors active:scale-95 border border-emerald-200"
               title="WhatsApp Client"
             >
-              <MessageSquare className="h-4 w-4" />
+              <WhatsAppIcon className="h-4 w-4" />
             </a>
           )}
         </div>

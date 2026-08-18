@@ -20,16 +20,17 @@ import { Input } from '../../components/ui/Input';
 import { Dialog } from '../../components/ui/Dialog';
 import { SkeletonCard } from '../../components/ui/Skeleton';
 import { useToastStore } from '../../store/useToastStore';
+import { MagnavoltLogo } from '../../components/common/MagnavoltLogo';
+import { WhatsAppIcon } from '../../components/common/WhatsAppIcon';
+import { QuickFixBadge } from '../../components/common/QuickFixBadge';
 import {
   ArrowLeft,
   Download,
   Mail,
-  MessageSquare,
   AlertCircle,
   Lock,
   FileEdit,
   CreditCard,
-  Zap,
   Plus,
   Trash2,
   CheckSquare,
@@ -37,7 +38,6 @@ import {
   DollarSign,
   Package,
 } from 'lucide-react';
-import { MagnavoltLogo } from '../../components/common/MagnavoltLogo';
 
 export function InvoiceDetail() {
   const { id } = useParams<{ id: string }>();
@@ -378,8 +378,8 @@ export function InvoiceDetail() {
             <Button size="sm" variant="outline" onClick={() => setIsEmailOpen(true)} className="text-xs text-purple-700 bg-purple-50 border-purple-200">
               <Mail className="h-3.5 w-3.5 mr-1" /> Email
             </Button>
-            <Button size="sm" variant="outline" onClick={handleWhatsApp} className="text-xs text-emerald-700 bg-emerald-50 border-emerald-200">
-              <MessageSquare className="h-3.5 w-3.5 mr-1" /> WhatsApp
+            <Button size="sm" variant="outline" onClick={handleWhatsApp} className="text-xs text-emerald-700 bg-emerald-50 border-emerald-200 hover:bg-emerald-100">
+              <WhatsAppIcon className="h-3.5 w-3.5 mr-1" /> WhatsApp
             </Button>
             <Button size="sm" variant="outline" onClick={handleOpenDetailsModal} className="text-xs border-slate-300 bg-white hover:bg-slate-50">
               <FileEdit className="h-3.5 w-3.5 mr-1" /> Bank / Signatories
@@ -418,12 +418,7 @@ export function InvoiceDetail() {
           <ArrowLeft className="h-3.5 w-3.5 mr-1" /> Back to Invoices Ledger
         </Link>
         <div className="flex items-center space-x-2">
-          {!invoice.quotationNumber && (
-            <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-black bg-amber-500/15 text-amber-800 border border-amber-500/30">
-              <Zap className="h-2.5 w-2.5 fill-amber-500 text-amber-500 mr-1" />
-              QUICK FIX DIRECT INVOICE
-            </span>
-          )}
+          {!invoice.quotationNumber && <QuickFixBadge size="sm" />}
           {isDraft ? (
             <Badge variant="warning" className="flex items-center bg-amber-100 text-amber-900 border-amber-300">
               <FileEdit className="h-3 w-3 mr-1" /> Draft Mode — Modifiable

@@ -43,10 +43,27 @@ public class QuickFixService : IQuickFixService
         }
         else
         {
-            var firstName = !string.IsNullOrWhiteSpace(request.CustomerFirstName) ? request.CustomerFirstName.Trim() : "QuickFix";
-            var lastName = !string.IsNullOrWhiteSpace(request.CustomerLastName) ? request.CustomerLastName.Trim() : "Client";
+            var rawName = !string.IsNullOrWhiteSpace(request.CustomerName)
+                ? request.CustomerName.Trim()
+                : $"{request.CustomerFirstName} {request.CustomerLastName}".Trim();
+
+            string firstName;
+            string lastName;
+
+            if (!string.IsNullOrWhiteSpace(rawName))
+            {
+                var parts = rawName.Split(' ', 2, StringSplitOptions.RemoveEmptyEntries);
+                firstName = parts[0];
+                lastName = parts.Length > 1 ? parts[1] : string.Empty;
+            }
+            else
+            {
+                firstName = !string.IsNullOrWhiteSpace(request.CustomerFirstName) ? request.CustomerFirstName.Trim() : "QuickFix";
+                lastName = !string.IsNullOrWhiteSpace(request.CustomerLastName) ? request.CustomerLastName.Trim() : "Client";
+            }
+
             var phone = !string.IsNullOrWhiteSpace(request.CustomerPhone) ? request.CustomerPhone.Trim() : "+971000000000";
-            var email = !string.IsNullOrWhiteSpace(request.CustomerEmail) ? request.CustomerEmail.Trim() : "client@quickfix.local";
+            var email = !string.IsNullOrWhiteSpace(request.CustomerEmail) ? request.CustomerEmail.Trim() : string.Empty;
 
             Company? company = null;
             if (!string.IsNullOrWhiteSpace(request.CompanyName))

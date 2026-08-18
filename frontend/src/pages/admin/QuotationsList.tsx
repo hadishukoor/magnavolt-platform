@@ -24,26 +24,24 @@ import {
   FileText,
   Download,
   Mail,
-  MessageSquare,
   Receipt,
   AlertCircle,
   Building,
 } from 'lucide-react';
+import { WhatsAppIcon } from '../../components/common/WhatsAppIcon';
 
 export function QuotationsList() {
-  const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const initialReqId = searchParams.get('serviceRequestId');
+  const navigate = useNavigate();
+  const { addToast } = useToastStore();
 
   const { data: quotations, isLoading, isError } = useQuotations();
   const sendEmailMutation = useSendQuotationEmail();
   const generateInvoiceMutation = useGenerateInvoice();
-  const { addToast } = useToastStore();
 
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('ALL');
-
-  // Modals State
   const [isCreateOpen, setIsCreateOpen] = useState(false);
 
   useEffect(() => {
@@ -58,31 +56,34 @@ export function QuotationsList() {
   const [paymentTermsDays, setPaymentTermsDays] = useState(30);
 
   const getStatusBadge = (status: QuotationStatus) => {
-    const s = typeof status === 'string' ? status : String(status);
-    switch (s.toLowerCase()) {
+    const s = typeof status === 'string' ? status.toLowerCase() : String(status);
+    switch (s) {
       case 'draft':
-      case '0':
-        return <Badge variant="neutral">Draft</Badge>;
-      case 'senttocustomer':
       case '1':
-        return <Badge variant="warning">Sent to Customer</Badge>;
-      case 'approved':
+        return <Badge variant="neutral">Draft</Badge>;
+      case 'sent':
+      case 'senttocustomer':
       case '2':
+        return <Badge variant="warning">Sent</Badge>;
+      case 'invoiced':
+      case '6':
+        return <Badge variant="success">Invoiced</Badge>;
+      case 'revised':
+      case 'superseded':
+      case '5':
+        return (
+          <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-600 border border-slate-300">
+            Superseded
+          </span>
+        );
+      case 'approved':
+      case '3':
         return <Badge variant="success">Approved</Badge>;
       case 'rejected':
-      case '3':
-        return <Badge variant="destructive">Rejected</Badge>;
-      case 'expired':
       case '4':
-        return <Badge variant="neutral">Expired</Badge>;
-      case 'invoiced':
-      case '5':
-        return <Badge variant="info">Invoiced</Badge>;
-      case 'revised':
-      case '6':
-        return <Badge variant="neutral">Revised (Superseded)</Badge>;
+        return <Badge variant="destructive">Rejected</Badge>;
       default:
-        return <Badge variant="neutral">{s}</Badge>;
+        return <Badge variant="neutral">{String(status)}</Badge>;
     }
   };
 
@@ -92,7 +93,22 @@ export function QuotationsList() {
       q.customerName.toLowerCase().includes(searchTerm.toLowerCase()) ||
       (q.companyName && q.companyName.toLowerCase().includes(searchTerm.toLowerCase()));
 
-    const matchesStatus = statusFilter === 'ALL' || String(q.status).toLowerCase() === statusFilter.toLowerCase();
+    const s = typeof q.status === 'string' ? q.status.toLowerCase() : String(q.status);
+    let matchesStatus = statusFilter === 'ALL';
+    if (!matchesStatus) {
+      const filterLower = statusFilter.toLowerCase();
+      if (filterLower === 'draft') {
+        matchesStatus = s === 'draft' || s === '1';
+      } else if (filterLower === 'sent') {
+        matchesStatus = s === 'sent' || s === 'senttocustomer' || s === '2';
+      } else if (filterLower === 'invoiced') {
+        matchesStatus = s === 'invoiced' || s === '6';
+      } else if (filterLower === 'revised' || filterLower === 'superseded') {
+        matchesStatus = s === 'revised' || s === 'superseded' || s === '5';
+      } else {
+        matchesStatus = s === filterLower;
+      }
+    }
 
     return matchesSearch && matchesStatus;
   });
@@ -181,11 +197,9 @@ export function QuotationsList() {
             >
               <option value="ALL">All Statuses</option>
               <option value="Draft">Draft</option>
-              <option value="SentToCustomer">Sent to Customer</option>
-              <option value="Approved">Approved</option>
-              <option value="Rejected">Rejected</option>
-              <option value="Expired">Expired</option>
+              <option value="Sent">Sent</option>
               <option value="Invoiced">Invoiced</option>
+              <option value="Revised">Superseded</option>
             </select>
           </div>
         </CardContent>
@@ -247,7 +261,7 @@ export function QuotationsList() {
                       </td>
                       <td className="py-3 px-4 text-right space-x-1">
                         <Link to={`/admin/quotations/${q.id}`}>
-                          <Button size="sm" variant="ghost" className="h-8 px-2 text-slate-600 hover:text-slate-900">
+                          <Button size="sm" variant="ghost" className="h-8 px-2 text-slate-600 hover:text-slate-900" title="View Details">
                             <Eye className="h-3.5 w-3.5" />
                           </Button>
                         </Link>
@@ -276,7 +290,7 @@ export function QuotationsList() {
                           className="h-8 px-2 text-emerald-600 hover:bg-emerald-50"
                           title="Share via WhatsApp"
                         >
-                          <MessageSquare className="h-3.5 w-3.5" />
+                          <WhatsAppIcon className="h-3.5 w-3.5" />
                         </Button>
                         <Button
                           size="sm"

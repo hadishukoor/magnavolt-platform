@@ -17,7 +17,6 @@ import {
   Building,
   User,
   Phone,
-  MessageSquare,
   Clock,
   CheckCircle2,
   Stethoscope,
@@ -41,6 +40,9 @@ import { PriorityBadge } from '../../components/common/PriorityBadge';
 import { ServiceRequestHistoryCard } from '../../components/common/ServiceRequestHistoryCard';
 import { JobSparePartsSection } from '../../components/technician/JobSparePartsSection';
 import { useAuthStore } from '../../store/useAuthStore';
+import { WhatsAppIcon } from '../../components/common/WhatsAppIcon';
+import { QuickFixBadge } from '../../components/common/QuickFixBadge';
+import { isQuickFixJob } from '../../utils/quickFixUtils';
 
 export function TechnicianJobDetail() {
   const { id } = useParams<{ id: string }>();
@@ -153,6 +155,7 @@ export function TechnicianJobDetail() {
               <span className="font-mono font-bold text-sm text-slate-900 bg-slate-100 px-2.5 py-0.5 rounded border border-slate-200">
                 {job.referenceCode}
               </span>
+              {isQuickFixJob(job) && <QuickFixBadge size="xs" />}
               <PriorityBadge priority={job.priority} size="xs" />
             </div>
             <h1 className="text-2xl font-bold text-slate-900 mt-1">
@@ -337,7 +340,7 @@ export function TechnicianJobDetail() {
                   rel="noopener noreferrer"
                   className="flex-1 min-w-[140px] py-2.5 px-3 rounded-lg bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-700 font-bold text-xs flex items-center justify-center space-x-2 transition-colors active:scale-98"
                 >
-                  <MessageSquare className="h-3.5 w-3.5 text-emerald-600" />
+                  <WhatsAppIcon className="h-3.5 w-3.5 text-emerald-600" />
                   <span>WhatsApp Updates</span>
                 </a>
               </div>

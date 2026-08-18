@@ -22,7 +22,7 @@ public class WhatsAppUrlService : IWhatsAppUrlService
         var quotation = await _dbContext.Quotations
             .AsNoTracking()
             .Include(q => q.ServiceRequest)
-                .ThenInclude(sr => sr.Customer)
+                .ThenInclude(sr => sr!.Customer)
             .FirstOrDefaultAsync(q => q.Id == quotationId, cancellationToken);
 
         if (quotation == null)
@@ -30,11 +30,16 @@ public class WhatsAppUrlService : IWhatsAppUrlService
             return Result.Failure<WhatsAppUrlResponseDto>(new Error("Quotation.NotFound", $"Quotation with ID {quotationId} was not found."));
         }
 
-        var customer = quotation.ServiceRequest.Customer;
-        var cleanPhone = CleanPhoneNumber(customer.Phone);
-        var customerName = $"{customer.FirstName} {customer.LastName}";
+        var customer = quotation.ServiceRequest?.Customer;
+        var rawPhone = customer?.Phone ?? quotation.PhoneSnapshot ?? string.Empty;
+        var cleanPhone = CleanPhoneNumber(rawPhone);
+        var customerName = !string.IsNullOrWhiteSpace(quotation.CustomerNameSnapshot)
+            ? quotation.CustomerNameSnapshot
+            : (customer != null ? $"{customer.FirstName} {customer.LastName}".Trim() : "Valued Customer");
 
-        var message = $"Dear {customerName},\n\nPlease find your commercial quotation {quotation.QuotationNumber} from MAGNAVOLT Technical Services.\n\nService Ticket: {quotation.ServiceRequest.ReferenceCode}\nTotal Amount: AED {quotation.GrandTotal:N2}\n\nPlease contact us if you have any questions.";
+        var srRef = quotation.ServiceRequest != null ? $"\nService Ticket: {quotation.ServiceRequest.ReferenceCode}" : string.Empty;
+
+        var message = $"Dear {customerName},\n\nPlease find your commercial quotation {quotation.QuotationNumber} from MAGNAVOLT Technical Services.{srRef}\nTotal Amount: AED {quotation.GrandTotal:N2}\n\nPlease contact us if you have any questions.";
 
         var encodedMessage = HttpUtility.UrlEncode(message);
         var url = $"https://wa.me/{cleanPhone}?text={encodedMessage}";
@@ -54,7 +59,7 @@ public class WhatsAppUrlService : IWhatsAppUrlService
         return Result.Success(new WhatsAppUrlResponseDto
         {
             WhatsAppUrl = url,
-            RecipientPhone = customer.Phone,
+            RecipientPhone = rawPhone,
             PreformattedMessage = message
         });
     }
@@ -64,8 +69,10 @@ public class WhatsAppUrlService : IWhatsAppUrlService
         var invoice = await _dbContext.Invoices
             .AsNoTracking()
             .Include(i => i.Quotation)
-                .ThenInclude(q => q.ServiceRequest)
-                    .ThenInclude(sr => sr.Customer)
+                .ThenInclude(q => q!.ServiceRequest)
+                    .ThenInclude(sr => sr!.Customer)
+            .Include(i => i.ServiceRequest)
+                .ThenInclude(sr => sr!.Customer)
             .FirstOrDefaultAsync(i => i.Id == invoiceId, cancellationToken);
 
         if (invoice == null)
@@ -73,11 +80,19 @@ public class WhatsAppUrlService : IWhatsAppUrlService
             return Result.Failure<WhatsAppUrlResponseDto>(new Error("Invoice.NotFound", $"Invoice with ID {invoiceId} was not found."));
         }
 
-        var customer = invoice.Quotation.ServiceRequest.Customer;
-        var cleanPhone = CleanPhoneNumber(customer.Phone);
-        var customerName = $"{customer.FirstName} {customer.LastName}";
+        var customer = invoice.Quotation?.ServiceRequest?.Customer ?? invoice.ServiceRequest?.Customer;
+        var rawPhone = customer?.Phone ?? invoice.PhoneSnapshot ?? string.Empty;
+        var cleanPhone = CleanPhoneNumber(rawPhone);
 
-        var message = $"Dear {customerName},\n\nPlease find your commercial invoice {invoice.InvoiceNumber} from MAGNAVOLT Technical Services.\n\nQuotation Reference: {invoice.Quotation.QuotationNumber}\nPayment Terms: {invoice.PaymentTerms}\nAmount Payable: AED {invoice.GrandTotal:N2}\n\nPlease contact us if you have any questions.";
+        var customerName = !string.IsNullOrWhiteSpace(invoice.CustomerNameSnapshot)
+            ? invoice.CustomerNameSnapshot
+            : (customer != null ? $"{customer.FirstName} {customer.LastName}".Trim() : "Valued Customer");
+
+        var quoteRef = invoice.Quotation != null
+            ? $"\nQuotation Reference: {invoice.Quotation.QuotationNumber}"
+            : (invoice.ServiceRequest != null ? $"\nService Ticket: {invoice.ServiceRequest.ReferenceCode}" : string.Empty);
+
+        var message = $"Dear {customerName},\n\nPlease find your commercial invoice {invoice.InvoiceNumber} from MAGNAVOLT Technical Services.{quoteRef}\nPayment Terms: {invoice.PaymentTerms}\nAmount Payable: AED {invoice.GrandTotal:N2}\n\nPlease contact us if you have any questions.";
 
         var encodedMessage = HttpUtility.UrlEncode(message);
         var url = $"https://wa.me/{cleanPhone}?text={encodedMessage}";
@@ -97,7 +112,7 @@ public class WhatsAppUrlService : IWhatsAppUrlService
         return Result.Success(new WhatsAppUrlResponseDto
         {
             WhatsAppUrl = url,
-            RecipientPhone = customer.Phone,
+            RecipientPhone = rawPhone,
             PreformattedMessage = message
         });
     }

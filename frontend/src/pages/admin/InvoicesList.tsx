@@ -15,6 +15,8 @@ import { Input } from '../../components/ui/Input';
 import { Dialog } from '../../components/ui/Dialog';
 import { SkeletonTable } from '../../components/ui/Skeleton';
 import { useToastStore } from '../../store/useToastStore';
+import { WhatsAppIcon } from '../../components/common/WhatsAppIcon';
+import { QuickFixBadge } from '../../components/common/QuickFixBadge';
 import {
   Search,
   Filter,
@@ -22,7 +24,6 @@ import {
   Receipt,
   Download,
   Mail,
-  MessageSquare,
   AlertCircle,
   Building,
   CheckCircle2,
@@ -234,7 +235,7 @@ export function InvoicesList() {
                         {inv.quotationNumber ? (
                           <span className="text-magnavolt-navy font-semibold">{inv.quotationNumber}</span>
                         ) : (
-                          <span className="text-amber-800 font-bold text-[11px]">⚡ Quick Fix Direct</span>
+                          <QuickFixBadge size="xs" />
                         )}
                       </td>
                       <td className="py-3 px-4">
@@ -298,7 +299,7 @@ export function InvoicesList() {
                           className="h-8 px-2 text-emerald-600 hover:bg-emerald-50"
                           title="Share via WhatsApp"
                         >
-                          <MessageSquare className="h-3.5 w-3.5" />
+                          <WhatsAppIcon className="h-3.5 w-3.5" />
                         </Button>
                         <Button
                           size="sm"

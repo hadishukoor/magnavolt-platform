@@ -42,7 +42,6 @@ import {
   XCircle,
   Stethoscope,
   Phone,
-  MessageSquare,
   CheckSquare,
   Clock,
   Zap,
@@ -57,6 +56,8 @@ import {
   formatPreferredVisitTime,
   formatPersistedTimestamp,
 } from '../../utils/dateUtils';
+import { WhatsAppIcon } from '../../components/common/WhatsAppIcon';
+import { QuickFixBadge } from '../../components/common/QuickFixBadge';
 
 function buildTechnicianWhatsAppUrl(sr: ServiceRequestDto): string | null {
   if (!sr.assignedStaffPhone) return null;
@@ -186,12 +187,7 @@ export function ServiceRequestDetail() {
   const getServiceTypeBadge = (type?: any) => {
     const t = String(type || '').toLowerCase();
     if (t === 'quickfix' || t === '2') {
-      return (
-        <div className="inline-flex items-center space-x-1.5 bg-amber-50 border border-amber-200 text-amber-800 px-3 py-1 rounded-md text-xs font-bold uppercase tracking-wide">
-          <Zap className="w-3.5 h-3.5 fill-amber-500 text-amber-500 shrink-0" />
-          <span>Quick Fix Direct Service</span>
-        </div>
-      );
+      return <QuickFixBadge size="sm" />;
     }
     return (
       <div className="inline-flex items-center space-x-1.5 bg-slate-50 border border-slate-200 text-slate-700 px-3 py-1 rounded-md text-xs font-bold uppercase tracking-wide">
@@ -720,7 +716,7 @@ export function ServiceRequestDetail() {
                       rel="noopener noreferrer"
                       className="flex-1 py-1.5 px-2 bg-[#25D366] hover:bg-emerald-600 text-slate-950 rounded text-[11px] font-black flex items-center justify-center space-x-1"
                     >
-                      <MessageSquare className="h-3 w-3" />
+                      <WhatsAppIcon className="h-3.5 w-3.5" />
                       <span>WhatsApp</span>
                     </a>
                   </div>
@@ -914,7 +910,7 @@ export function ServiceRequestDetail() {
                           rel="noopener noreferrer"
                           className="flex-1 inline-flex items-center justify-center px-3 py-2 bg-[#25D366] hover:bg-emerald-600 text-slate-950 font-black text-[11px] uppercase tracking-wider rounded-xs transition-colors"
                         >
-                          <MessageSquare className="w-3.5 h-3.5 mr-1.5 text-slate-950" />
+                          <WhatsAppIcon className="w-3.5 h-3.5 mr-1.5 text-slate-950" />
                           SEND WORK DETAILS
                         </a>
                       </>

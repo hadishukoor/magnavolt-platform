@@ -18,6 +18,7 @@ export interface QuickFixPaymentInputDto {
 export interface QuickFixRequestDto {
   scopeOfWork: string;
   customerId?: number;
+  customerName?: string;
   customerFirstName?: string;
   customerLastName?: string;
   customerPhone?: string;

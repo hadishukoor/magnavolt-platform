@@ -223,7 +223,7 @@ export function JobSparePartsSection({ job, isReadOnly = false }: JobSparePartsS
   const isCompleted = String(job.status).toLowerCase() === 'completed' || Number(job.status) === 6;
 
   return (
-    <div className="bg-white border border-slate-200 rounded-xl p-4 sm:p-6 shadow-xs space-y-4">
+    <div className="bg-white sm:border sm:border-slate-200 sm:rounded-xl p-4 sm:p-6 sm:shadow-xs rounded-none border-x-0 border-t-0 border-b border-slate-200 space-y-4">
       {/* Header Row */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3">
         <div>
@@ -266,67 +266,133 @@ export function JobSparePartsSection({ job, isReadOnly = false }: JobSparePartsS
         )}
       </div>
 
-      {/* Parts Table */}
+      {/* Parts Table for Desktop / Tablet */}
       {parts.length > 0 ? (
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs border-collapse">
-            <thead>
-              <tr className="border-b border-slate-200 bg-slate-50/80 text-[10px] font-bold uppercase tracking-wider text-slate-500">
-                <th className="py-2.5 px-3">Part Details</th>
-                <th className="py-2.5 px-3">SKU / Type</th>
-                <th className="py-2.5 px-3 text-center">Qty</th>
-                <th className="py-2.5 px-3 text-right">Unit Price (AED)</th>
-                <th className="py-2.5 px-3 text-right">Total (AED)</th>
-                {!isReadOnly && !isCompleted && <th className="py-2.5 px-3 text-right">Actions</th>}
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100 font-medium text-slate-700">
+        <>
+          <div className="hidden sm:block overflow-x-auto">
+            <table className="w-full text-left text-xs border-collapse">
+              <thead>
+                <tr className="border-b border-slate-200 bg-slate-50/80 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                  <th className="py-2.5 px-3">Part Details</th>
+                  <th className="py-2.5 px-3">SKU / Type</th>
+                  <th className="py-2.5 px-3 text-center">Qty</th>
+                  <th className="py-2.5 px-3 text-right">Unit Price (AED)</th>
+                  <th className="py-2.5 px-3 text-right">Total (AED)</th>
+                  {!isReadOnly && !isCompleted && <th className="py-2.5 px-3 text-right">Actions</th>}
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100 font-medium text-slate-700">
+                {parts.map((p) => {
+                  const isExternal = p.partSource === 'External' || !p.partId;
+
+                  return (
+                    <tr key={p.id} className="hover:bg-slate-50/60 transition-colors">
+                      <td className="py-2.5 px-3">
+                        <div className="flex items-center space-x-2">
+                          <span className="font-bold text-slate-900">{p.partName}</span>
+                          {isExternal && (
+                            <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-black uppercase bg-purple-50 text-purple-700 border border-purple-200">
+                              CUSTOM / EXTERNAL
+                            </span>
+                          )}
+                        </div>
+                        {p.description && (
+                          <div className="text-[10px] text-slate-500 mt-0.5 line-clamp-1">{p.description}</div>
+                        )}
+                        {p.supplier && (
+                          <div className="text-[10px] text-slate-400 mt-0.5">Supplier: {p.supplier}</div>
+                        )}
+                        {p.notes && <div className="text-[10px] text-slate-400 italic mt-0.5">{p.notes}</div>}
+                      </td>
+                      <td className="py-2.5 px-3 font-mono text-[11px] text-slate-500 font-bold">
+                        {p.partNumber || (isExternal ? 'CUSTOM' : '-')}
+                      </td>
+                      <td className="py-2.5 px-3 text-center font-bold text-slate-900">
+                        <span className="px-2 py-0.5 bg-slate-100 rounded-md border border-slate-200 font-mono">
+                          {p.quantity}
+                        </span>
+                      </td>
+                      <td className="py-2.5 px-3 text-right font-mono font-semibold text-slate-600">
+                        {Number(p.unitPriceAed || 0).toFixed(2)}
+                      </td>
+                      <td className="py-2.5 px-3 text-right font-mono font-bold text-slate-900">
+                        {Number(p.totalPriceAed || (p.quantity * (p.unitPriceAed || 0))).toFixed(2)}
+                      </td>
+                      {!isReadOnly && !isCompleted && (
+                        <td className="py-2.5 px-3 text-right">
+                          <div className="flex items-center justify-end space-x-1.5">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setEditPartItem(p);
+                                setEditQty(p.quantity);
+                              }}
+                              className="p-1 text-slate-500 hover:text-slate-900 hover:bg-slate-100 rounded transition-colors"
+                              title="Edit Quantity"
+                            >
+                              <Edit2 className="h-3.5 w-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setDeletePartItem(p)}
+                              className="p-1 text-rose-500 hover:text-rose-700 hover:bg-rose-50 rounded transition-colors"
+                              title="Remove Part"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
+                        </td>
+                      )}
+                    </tr>
+                  );
+                })}
+              </tbody>
+              <tfoot>
+                <tr className="border-t-2 border-slate-200 bg-slate-50 font-bold text-slate-900 text-xs">
+                  <td colSpan={isReadOnly || isCompleted ? 3 : 4} className="py-3 px-3 text-right uppercase tracking-wider text-[11px] text-slate-500">
+                    Parts Subtotal:
+                  </td>
+                  <td className="py-3 px-3 text-right font-mono text-sm text-[#0B132B]">
+                    {Number(partsSubtotal).toFixed(2)} AED
+                  </td>
+                  {!isReadOnly && !isCompleted && <td></td>}
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+
+          {/* Mobile Stacked List (Clean De-Boxed Mobile Layout) */}
+          <div className="sm:hidden space-y-3">
+            <div className="divide-y divide-slate-100">
               {parts.map((p) => {
                 const isExternal = p.partSource === 'External' || !p.partId;
+                const unitPrice = Number(p.unitPriceAed || 0);
+                const lineTotal = Number(p.totalPriceAed || (p.quantity * unitPrice));
 
                 return (
-                  <tr key={p.id} className="hover:bg-slate-50/60 transition-colors">
-                    <td className="py-2.5 px-3">
-                      <div className="flex items-center space-x-2">
-                        <span className="font-bold text-slate-900">{p.partName}</span>
-                        {isExternal && (
-                          <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-black uppercase bg-purple-50 text-purple-700 border border-purple-200">
-                            CUSTOM / EXTERNAL
-                          </span>
-                        )}
+                  <div key={p.id} className="py-3 space-y-1.5">
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <div className="font-bold text-slate-900 text-xs">{p.partName}</div>
+                        <div className="text-[10px] text-slate-500 font-mono">
+                          {p.partNumber || (isExternal ? 'CUSTOM' : '-')}
+                          {isExternal && (
+                            <span className="ml-1.5 px-1 py-0.2 rounded text-[9px] font-black uppercase bg-purple-50 text-purple-700 border border-purple-200">
+                              CUSTOM
+                            </span>
+                          )}
+                        </div>
                       </div>
-                      {p.description && (
-                        <div className="text-[10px] text-slate-500 mt-0.5 line-clamp-1">{p.description}</div>
-                      )}
-                      {p.supplier && (
-                        <div className="text-[10px] text-slate-400 mt-0.5">Supplier: {p.supplier}</div>
-                      )}
-                      {p.notes && <div className="text-[10px] text-slate-400 italic mt-0.5">{p.notes}</div>}
-                    </td>
-                    <td className="py-2.5 px-3 font-mono text-[11px] text-slate-500 font-bold">
-                      {p.partNumber || (isExternal ? 'CUSTOM' : '-')}
-                    </td>
-                    <td className="py-2.5 px-3 text-center font-bold text-slate-900">
-                      <span className="px-2 py-0.5 bg-slate-100 rounded-md border border-slate-200 font-mono">
-                        {p.quantity}
-                      </span>
-                    </td>
-                    <td className="py-2.5 px-3 text-right font-mono font-semibold text-slate-600">
-                      {Number(p.unitPriceAed || 0).toFixed(2)}
-                    </td>
-                    <td className="py-2.5 px-3 text-right font-mono font-bold text-slate-900">
-                      {Number(p.totalPriceAed || (p.quantity * (p.unitPriceAed || 0))).toFixed(2)}
-                    </td>
-                    {!isReadOnly && !isCompleted && (
-                      <td className="py-2.5 px-3 text-right">
-                        <div className="flex items-center justify-end space-x-1.5">
+
+                      {!isReadOnly && !isCompleted && (
+                        <div className="flex items-center space-x-1 shrink-0">
                           <button
                             type="button"
                             onClick={() => {
                               setEditPartItem(p);
                               setEditQty(p.quantity);
                             }}
-                            className="p-1 text-slate-500 hover:text-slate-900 hover:bg-slate-100 rounded transition-colors"
+                            className="p-1 text-slate-500 hover:text-slate-900 rounded"
                             title="Edit Quantity"
                           >
                             <Edit2 className="h-3.5 w-3.5" />
@@ -334,31 +400,43 @@ export function JobSparePartsSection({ job, isReadOnly = false }: JobSparePartsS
                           <button
                             type="button"
                             onClick={() => setDeletePartItem(p)}
-                            className="p-1 text-rose-500 hover:text-rose-700 hover:bg-rose-50 rounded transition-colors"
+                            className="p-1 text-rose-500 hover:text-rose-700 rounded"
                             title="Remove Part"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
                           </button>
                         </div>
-                      </td>
+                      )}
+                    </div>
+
+                    {p.description && (
+                      <p className="text-[10px] text-slate-500 line-clamp-2">{p.description}</p>
                     )}
-                  </tr>
+
+                    <div className="flex items-center justify-between text-xs pt-1 border-t border-slate-100/60">
+                      <div className="text-[11px] text-slate-500 font-mono">
+                        <span className="font-bold text-slate-800">{p.quantity}x</span> @ {unitPrice.toFixed(2)} AED
+                      </div>
+                      <div className="font-black text-slate-900 font-mono text-xs">
+                        {lineTotal.toFixed(2)} AED
+                      </div>
+                    </div>
+                  </div>
                 );
               })}
-            </tbody>
-            <tfoot>
-              <tr className="border-t-2 border-slate-200 bg-slate-50 font-bold text-slate-900 text-xs">
-                <td colSpan={isReadOnly || isCompleted ? 3 : 4} className="py-3 px-3 text-right uppercase tracking-wider text-[11px] text-slate-500">
-                  Parts Subtotal:
-                </td>
-                <td className="py-3 px-3 text-right font-mono text-sm text-[#0B132B]">
-                  {Number(partsSubtotal).toFixed(2)} AED
-                </td>
-                {!isReadOnly && !isCompleted && <td></td>}
-              </tr>
-            </tfoot>
-          </table>
-        </div>
+            </div>
+
+            {/* Mobile Subtotal Bar */}
+            <div className="flex items-center justify-between p-3 rounded-lg bg-slate-50 border border-slate-200/80 text-xs font-bold">
+              <span className="uppercase tracking-wider text-[10px] text-slate-500 font-bold">
+                Parts Subtotal:
+              </span>
+              <span className="font-mono text-slate-900 font-black">
+                {Number(partsSubtotal).toFixed(2)} AED
+              </span>
+            </div>
+          </div>
+        </>
       ) : (
         <div className="py-8 text-center bg-slate-50 border border-slate-100 rounded-lg space-y-2">
           <Package className="h-8 w-8 text-slate-300 mx-auto" />

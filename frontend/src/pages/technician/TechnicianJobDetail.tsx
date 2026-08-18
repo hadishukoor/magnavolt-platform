@@ -143,7 +143,7 @@ export function TechnicianJobDetail() {
       />
 
       {/* Header Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white border border-slate-200 p-6 rounded-xl shadow-sm">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200">
         <div className="flex items-center space-x-3">
           <Link
             to="/tech/jobs"
@@ -253,7 +253,7 @@ export function TechnicianJobDetail() {
         {/* Left 2 Cols: Details & Diagnostic Logs */}
         <div className="lg:col-span-2 space-y-4 sm:space-y-6">
           {/* Customer & Facility Information Bar */}
-          <div className="bg-white border border-slate-200 rounded-xl p-4 sm:p-6 shadow-xs">
+          <div className="bg-white sm:border sm:border-slate-200 sm:rounded-xl p-4 sm:p-6 sm:shadow-xs rounded-none border-x-0 border-t-0 border-b border-slate-200">
             <h2 className="text-xs font-black text-slate-400 uppercase tracking-wider mb-3 flex items-center justify-between">
               <span>Customer & Facility Information</span>
               {job.customerId ? (
@@ -351,7 +351,7 @@ export function TechnicianJobDetail() {
           </div>
 
           {/* Machinery Issue & Scope */}
-          <div className="bg-white border border-slate-200 rounded-xl p-4 sm:p-6 shadow-xs space-y-3">
+          <div className="bg-white sm:border sm:border-slate-200 sm:rounded-xl p-4 sm:p-6 sm:shadow-xs rounded-none border-x-0 border-t-0 border-b border-slate-200 space-y-3">
             <h2 className="text-xs font-black text-slate-400 uppercase tracking-wider">
               Reported Machinery Fault
             </h2>
@@ -368,7 +368,7 @@ export function TechnicianJobDetail() {
           </div>
 
           {/* Diagnostic Findings Section */}
-          <div className="bg-white border border-slate-200 rounded-xl p-4 sm:p-6 shadow-xs space-y-3">
+          <div className="bg-white sm:border sm:border-slate-200 sm:rounded-xl p-4 sm:p-6 sm:shadow-xs rounded-none border-x-0 border-t-0 border-b border-slate-200 space-y-3">
             <div className="flex items-center justify-between">
               <h2 className="text-xs font-black text-slate-400 uppercase tracking-wider flex items-center space-x-1.5">
                 <Stethoscope className="h-4 w-4 text-purple-600" />
@@ -452,7 +452,7 @@ export function TechnicianJobDetail() {
         {/* Right Col: Service Completion Checklist & Commercial Documents */}
         <div className="space-y-4 sm:space-y-6">
           {/* Service Completion Checklist Card */}
-          <div className="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 shadow-xs space-y-3">
+          <div className="bg-white sm:border sm:border-slate-200 sm:rounded-xl p-4 sm:p-5 sm:shadow-xs rounded-none border-x-0 border-t-0 border-b border-slate-200 space-y-3">
             <div className="flex items-center justify-between">
               <h3 className="text-xs font-black text-slate-400 uppercase tracking-wider flex items-center space-x-1.5">
                 <ClipboardCheck className="h-4 w-4 text-emerald-600" />
@@ -563,7 +563,7 @@ export function TechnicianJobDetail() {
           </div>
 
           {/* Commercial Actions Box */}
-          <div className="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 shadow-xs space-y-3">
+          <div className="bg-white sm:border sm:border-slate-200 sm:rounded-xl p-4 sm:p-5 sm:shadow-xs rounded-none border-x-0 border-t-0 border-b border-slate-200 space-y-3">
             <h2 className="text-xs font-black text-slate-400 uppercase tracking-wider">
               Commercial Operations
             </h2>
@@ -586,7 +586,7 @@ export function TechnicianJobDetail() {
           </div>
 
           {/* Linked Quotations */}
-          <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-xs space-y-2.5">
+          <div className="bg-white sm:border sm:border-slate-200 sm:rounded-xl p-4 sm:shadow-xs rounded-none border-x-0 border-t-0 border-b border-slate-200 space-y-2.5">
             <h3 className="text-xs font-black text-slate-400 uppercase tracking-wider flex items-center space-x-1.5">
               <FileText className="h-3.5 w-3.5 text-[#E09C47]" />
               <span>Linked Quotations ({linkedQuotations.length})</span>
@@ -617,7 +617,7 @@ export function TechnicianJobDetail() {
           </div>
 
           {/* Linked Invoices */}
-          <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-xs space-y-2.5">
+          <div className="bg-white sm:border sm:border-slate-200 sm:rounded-xl p-4 sm:shadow-xs rounded-none border-x-0 border-t-0 border-b border-slate-200 space-y-2.5">
             <h3 className="text-xs font-black text-slate-400 uppercase tracking-wider flex items-center space-x-1.5">
               <Receipt className="h-3.5 w-3.5 text-emerald-600" />
               <span>Linked Invoices ({linkedInvoices.length})</span>

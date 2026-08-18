@@ -236,7 +236,7 @@ export function TechnicianQuickFix() {
       />
 
       {/* Header Banner */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white border border-slate-200/80 p-5 sm:p-6 rounded-xl shadow-xs">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200">
         <div className="flex items-center space-x-3.5">
           <Link
             to="/tech/jobs"
@@ -262,7 +262,7 @@ export function TechnicianQuickFix() {
       {/* Main Execution Form */}
       <form onSubmit={handleSubmit} className="space-y-6">
         {/* Section 1: Customer & Corporate Account Details */}
-        <div className="bg-white border border-slate-200/80 rounded-xl p-5 sm:p-6 shadow-xs space-y-4">
+        <div className="bg-white sm:border sm:border-slate-200/80 sm:rounded-xl sm:shadow-xs p-4 sm:p-6 rounded-none border-x-0 border-t-0 border-b border-slate-200/80 space-y-4">
           <h2 className="text-xs font-bold text-slate-900 uppercase tracking-wider mb-4 border-b border-slate-100 pb-2.5 flex items-center space-x-2">
             <User className="h-4 w-4 text-[#E09C47]" />
             <span>1. Customer & Account Details</span>
@@ -337,7 +337,7 @@ export function TechnicianQuickFix() {
         </div>
 
         {/* Section 2: Scope of Work & Labor Charge */}
-        <div className="bg-white border border-slate-200/80 rounded-xl p-5 sm:p-6 shadow-xs space-y-4">
+        <div className="bg-white sm:border sm:border-slate-200/80 sm:rounded-xl sm:shadow-xs p-4 sm:p-6 rounded-none border-x-0 border-t-0 border-b border-slate-200/80 space-y-4">
           <h2 className="text-xs font-bold text-slate-900 uppercase tracking-wider mb-4 border-b border-slate-100 pb-2.5 flex items-center space-x-2">
             <Wrench className="h-4 w-4 text-[#E09C47]" />
             <span>2. Scope of Work & Labor Charge</span>
@@ -392,7 +392,7 @@ export function TechnicianQuickFix() {
         </div>
 
         {/* Section 3: Catalog Spare Parts */}
-        <div className="bg-white border border-slate-200/80 rounded-xl p-5 sm:p-6 shadow-xs space-y-4">
+        <div className="bg-white sm:border sm:border-slate-200/80 sm:rounded-xl sm:shadow-xs p-4 sm:p-6 rounded-none border-x-0 border-t-0 border-b border-slate-200/80 space-y-4">
           <div className="flex items-center justify-between border-b border-slate-100 pb-2.5 mb-4">
             <h2 className="text-xs font-bold text-slate-900 uppercase tracking-wider flex items-center space-x-2">
               <Package className="h-4 w-4 text-[#E09C47]" />
@@ -504,7 +504,7 @@ export function TechnicianQuickFix() {
         </div>
 
         {/* Section 4: Commercial Breakdown & Payment Terms */}
-        <div className="bg-white border border-slate-200/80 rounded-xl p-5 sm:p-6 shadow-xs space-y-4">
+        <div className="bg-white sm:border sm:border-slate-200/80 sm:rounded-xl sm:shadow-xs p-4 sm:p-6 rounded-none border-x-0 border-t-0 border-b border-slate-200/80 space-y-4">
           <h2 className="text-xs font-bold text-slate-900 uppercase tracking-wider mb-4 border-b border-slate-100 pb-2.5 flex items-center space-x-2">
             <Receipt className="h-4 w-4 text-[#E09C47]" />
             <span>4. Commercial Terms & Settlement</span>

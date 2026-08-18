@@ -82,7 +82,7 @@ export function TechnicianQuotationsList() {
       <Breadcrumbs items={[{ label: 'Field Operations', path: '/tech/jobs' }, { label: 'Commercial Quotations' }]} />
 
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white border border-slate-200 p-4 sm:p-6 rounded-xl shadow-sm">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200">
         <div>
           <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight flex items-center space-x-2.5 mb-1">
             <FileText className="h-6 w-6 text-[#E09C47] flex-shrink-0" />

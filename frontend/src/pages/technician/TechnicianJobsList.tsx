@@ -63,13 +63,13 @@ export function TechnicianJobsList() {
       />
 
       {/* Header & Quick Action */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white border border-slate-200 p-4 sm:p-6 rounded-xl shadow-xs">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200">
         <div>
           <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight flex items-center space-x-2.5 mb-1">
             <Wrench className="h-6 w-6 text-[#E09C47] shrink-0" />
             <span>My Assigned Service Jobs</span>
           </h1>
-          <p className="text-xs text-slate-500 hidden md:block">
+          <p className="text-xs text-slate-500 hidden sm:block">
             Real-time field work orders, diagnostic records, and on-site task supervision.
           </p>
         </div>

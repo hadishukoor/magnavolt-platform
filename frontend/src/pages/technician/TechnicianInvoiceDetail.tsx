@@ -222,7 +222,7 @@ export function TechnicianInvoiceDetail() {
       />
 
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white border border-slate-200 p-6 rounded-xl shadow-sm">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200">
         <div className="flex items-center space-x-3">
           <Link
             to="/tech/invoices"
@@ -286,21 +286,21 @@ export function TechnicianInvoiceDetail() {
 
       {/* Financial Status Summary */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <div className="bg-white border border-slate-200 p-4 sm:p-5 rounded-xl shadow-xs">
+        <div className="bg-white sm:border sm:border-slate-200 p-4 sm:p-5 sm:rounded-xl sm:shadow-xs rounded-none border-x-0 border-t-0 border-b border-slate-200">
           <div className="text-[11px] text-slate-500 font-bold uppercase tracking-wider">Grand Total (Inc VAT)</div>
           <div className="text-xl font-black text-slate-900 font-mono mt-1">
             {invoice.totalAmountAed?.toFixed(2)} AED
           </div>
         </div>
 
-        <div className="bg-white border border-slate-200 p-4 sm:p-5 rounded-xl shadow-xs">
+        <div className="bg-white sm:border sm:border-slate-200 p-4 sm:p-5 sm:rounded-xl sm:shadow-xs rounded-none border-x-0 border-t-0 border-b border-slate-200">
           <div className="text-[11px] text-slate-500 font-bold uppercase tracking-wider">Amount Settled</div>
           <div className="text-xl font-black text-emerald-700 font-mono mt-1">
             {invoice.amountPaidAed?.toFixed(2) || '0.00'} AED
           </div>
         </div>
 
-        <div className="bg-white border border-slate-200 p-4 sm:p-5 rounded-xl shadow-xs">
+        <div className="bg-white sm:border sm:border-slate-200 p-4 sm:p-5 sm:rounded-xl sm:shadow-xs rounded-none border-x-0 border-t-0 border-b border-slate-200">
           <div className="text-[11px] text-slate-500 font-bold uppercase tracking-wider">Balance Due</div>
           <div className="text-xl font-black text-[#E09C47] font-mono mt-1">
             {invoice.balanceDueAed?.toFixed(2)} AED
@@ -309,7 +309,7 @@ export function TechnicianInvoiceDetail() {
       </div>
 
       {/* Invoice Line Items (Editable if Draft, Read-only if Issued) */}
-      <div className="bg-white border border-slate-200 rounded-xl p-4 sm:p-6 shadow-xs space-y-4">
+      <div className="bg-white sm:border sm:border-slate-200 sm:rounded-xl p-4 sm:p-6 sm:shadow-xs rounded-none border-x-0 border-t-0 border-b border-slate-200 space-y-4">
         <div className="flex items-center justify-between border-b border-slate-100 pb-2">
           <h2 className="text-xs font-black text-slate-900 uppercase tracking-wider flex items-center space-x-2">
             <Receipt className="h-4 w-4 text-[#E09C47]" />
@@ -459,7 +459,7 @@ export function TechnicianInvoiceDetail() {
       </div>
 
       {/* Recorded Payments History */}
-      <div className="bg-white border border-slate-200 rounded-xl p-4 sm:p-6 shadow-xs space-y-3">
+      <div className="bg-white sm:border sm:border-slate-200 sm:rounded-xl p-4 sm:p-6 sm:shadow-xs rounded-none border-x-0 border-t-0 border-b border-slate-200 space-y-3">
         <h2 className="text-xs font-black text-slate-900 uppercase tracking-wider flex items-center space-x-2 border-b border-slate-100 pb-2">
           <CreditCard className="h-4 w-4 text-emerald-600" />
           <span>Settlement Records ({invoice.payments?.length || 0})</span>

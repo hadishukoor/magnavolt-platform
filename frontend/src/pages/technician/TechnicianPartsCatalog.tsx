@@ -76,8 +76,8 @@ export function TechnicianPartsCatalog() {
       <Breadcrumbs items={[{ label: 'Field Operations', path: '/tech/jobs' }, { label: 'Spare Parts Catalog' }]} />
 
       {/* Header */}
-      <div className="bg-white border border-slate-200 p-6 rounded-xl shadow-sm">
-        <h1 className="text-2xl font-bold text-slate-900 tracking-tight flex items-center space-x-2.5 mb-1">
+      <div className="pb-4 border-b border-slate-200">
+        <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight flex items-center space-x-2.5 mb-1">
           <Package className="h-6 w-6 text-[#E09C47]" />
           <span>Spare Parts Catalog & Inventory Lookup</span>
         </h1>

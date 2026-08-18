@@ -49,6 +49,7 @@ import {
   Receipt,
   Calendar,
   ShieldAlert,
+  MapPin,
 } from 'lucide-react';
 import { ServiceRequestDto } from '../../types/serviceRequest.types';
 import {
@@ -692,8 +693,9 @@ export function ServiceRequestDetail() {
                   {request.serviceAddress || request.serviceLocation || 'Dubai, UAE'}
                 </p>
                 {request.landmarkNotes && (
-                  <p className="text-[11px] text-slate-500 font-mono mt-1 bg-slate-50 p-2 rounded border border-slate-200">
-                    📍 <strong>Landmark / Access:</strong> {request.landmarkNotes}
+                  <p className="text-[11px] text-slate-500 font-mono mt-1 bg-slate-50 p-2 rounded border border-slate-200 flex items-start space-x-1">
+                    <MapPin className="h-3 w-3 text-slate-400 shrink-0 mt-0.5" />
+                    <span><strong>Landmark / Access:</strong> {request.landmarkNotes}</span>
                   </p>
                 )}
               </div>

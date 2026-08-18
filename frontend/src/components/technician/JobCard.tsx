@@ -9,6 +9,7 @@ import {
   FileText,
   Receipt,
   Package,
+  MapPin,
 } from 'lucide-react';
 import { ServiceRequestDto } from '../../types/serviceRequest.types';
 import {
@@ -125,8 +126,8 @@ export function JobCard({ job }: JobCardProps) {
         </div>
 
         {/* 4. Service Location */}
-        <div className="text-xs text-slate-600 mb-3 flex items-start space-x-1">
-          <span className="shrink-0">📍</span>
+        <div className="text-xs text-slate-600 mb-3 flex items-start space-x-1.5">
+          <MapPin className="h-3.5 w-3.5 text-slate-400 shrink-0 mt-0.5" />
           <span className="line-clamp-1 font-medium">
             {job.serviceAddress || job.serviceLocation || 'Dubai, UAE'}
           </span>

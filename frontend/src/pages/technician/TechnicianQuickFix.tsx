@@ -231,7 +231,7 @@ export function TechnicianQuickFix() {
         items={[
           { label: 'Technician Workspace', path: '/tech/jobs' },
           { label: 'Assigned Jobs Feed', path: '/tech/jobs' },
-          { label: '⚡ Quick Fix Emergency Work' },
+          { label: 'Quick Fix Emergency Work', icon: Zap },
         ]}
       />
 
@@ -687,7 +687,7 @@ export function TechnicianQuickFix() {
 
             <div>
               <h3 className="text-lg font-black text-slate-900">
-                ✓ Quick Fix Completed Successfully
+                Quick Fix Completed Successfully
               </h3>
               <p className="text-xs text-slate-500 mt-1">
                 Direct service ticket and commercial tax invoice generated with zero delay.

@@ -30,6 +30,7 @@ import {
   ClipboardCheck,
   Edit3,
   ShieldAlert,
+  MapPin,
 } from 'lucide-react';
 import {
   formatPreferredVisitDate,
@@ -286,13 +287,15 @@ export function TechnicianJobDetail() {
 
             {/* Service Location & Landmark Notes */}
             <div className="bg-slate-50/80 p-3 rounded-lg border border-slate-200/80 mb-3 text-xs space-y-1">
-              <div className="text-slate-500 text-[11px] font-semibold flex items-center space-x-1">
-                <span>📍 Service Address:</span>
+              <div className="text-slate-500 text-[11px] font-semibold flex items-center space-x-1.5">
+                <MapPin className="h-3.5 w-3.5 text-slate-400 shrink-0" />
+                <span>Service Address:</span>
                 <strong className="text-slate-900 font-bold">{job.serviceAddress || job.serviceLocation || 'Dubai, UAE'}</strong>
               </div>
               {job.landmarkNotes && (
-                <div className="text-[11px] text-slate-600 font-mono bg-white p-2 rounded border border-slate-200 mt-1">
-                  <strong>Access / Landmark:</strong> {job.landmarkNotes}
+                <div className="text-[11px] text-slate-600 font-mono bg-white p-2 rounded border border-slate-200 mt-1 flex items-start space-x-1">
+                  <span className="font-bold shrink-0">Access / Landmark:</span>
+                  <span>{job.landmarkNotes}</span>
                 </div>
               )}
             </div>

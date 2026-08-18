@@ -590,7 +590,7 @@ export function InvoiceDetail() {
                       {invoice.quotationNumber}
                     </Link>
                   ) : (
-                    <span className="font-bold text-amber-700 font-mono">⚡ Quick Fix Direct</span>
+                    <QuickFixBadge size="xs" />
                   )}
                 </div>
                 <div className="flex justify-between items-center">

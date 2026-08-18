@@ -22,8 +22,8 @@ import {
   DollarSign,
   CreditCard,
   AlertCircle,
-  Zap,
 } from 'lucide-react';
+import { QuickFixBadge } from '../../components/common/QuickFixBadge';
 
 export function TechnicianInvoiceDetail() {
   const { id } = useParams<{ id: string }>();
@@ -238,12 +238,9 @@ export function TechnicianInvoiceDetail() {
               <span className="px-2.5 py-0.5 rounded-md text-[10px] font-extrabold bg-emerald-50 text-emerald-700 border border-emerald-200">
                 {String(invoice.status).toUpperCase()}
               </span>
-              {invoice.invoiceType === 'QuickFix' || invoice.invoiceType === 1 ? (
-                <span className="inline-flex items-center space-x-1 px-2 py-0.5 rounded-md text-[10px] font-extrabold bg-amber-50 text-amber-900 border border-amber-200">
-                  <Zap className="h-2.5 w-2.5 fill-current text-[#E09C47]" />
-                  <span>QUICK FIX</span>
-                </span>
-              ) : null}
+              {(invoice.invoiceType === 'QuickFix' || invoice.invoiceType === 2 || invoice.invoiceType === 1 || !invoice.quotationNumber) && (
+                <QuickFixBadge size="xs" />
+              )}
             </div>
             <h1 className="text-2xl font-bold text-slate-900 mt-1">
               {invoice.companyName || invoice.customerName}

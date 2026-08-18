@@ -27,7 +27,6 @@ import {
   AlertCircle,
   Building,
   CheckCircle2,
-  Zap,
 } from 'lucide-react';
 
 export function InvoicesList() {
@@ -221,15 +220,7 @@ export function InvoicesList() {
                   {filteredInvoices.map((inv) => (
                     <tr key={inv.id} className="hover:bg-slate-50/80 transition-colors">
                       <td className="py-3 px-4 whitespace-nowrap">
-                        <div className="flex items-center space-x-1.5">
-                          <span className="font-mono font-bold text-slate-900">{inv.invoiceNumber}</span>
-                          {!inv.quotationNumber && (
-                            <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-black bg-amber-500/15 text-amber-800 border border-amber-500/30">
-                              <Zap className="h-2 w-2 fill-amber-500 text-amber-500 mr-0.5" />
-                              FIX
-                            </span>
-                          )}
-                        </div>
+                        <span className="font-mono font-bold text-slate-900">{inv.invoiceNumber}</span>
                       </td>
                       <td className="py-3 px-3 font-mono text-slate-600 whitespace-nowrap">
                         {inv.quotationNumber ? (

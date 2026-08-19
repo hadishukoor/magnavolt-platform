@@ -61,3 +61,16 @@
 - **Client Presentation**: Explicit timezone conversion via `Intl.DateTimeFormat` configured with `timeZone: 'Asia/Dubai'` in `frontend/src/utils/dateUtils.ts`.
 - **Date & Time Column**: Admin Service Requests table and Technician portal feeds display structured Date + UAE Time (e.g. `18 Aug 2026 \n 06:30 PM VISIT` or `19 Aug 2026 \n 03:57 AM · Logged`).
 
+---
+
+## 5. Authentication Security & Login State Governance
+
+### A. Strict Zero Pre-filled Credentials Policy
+- **Initial Form State**: The production login form opens with strictly empty strings (`username: ''`, `password: ''`).
+- **No Hardcoded Defaults**: Hardcoded demo credentials, default passwords, and pre-populated state are strictly forbidden in client-side code bundles.
+- **Browser Password Manager Interoperability**: Form elements provide canonical `autoComplete="username"` and `autoComplete="current-password"` attributes, allowing user-managed password managers to operate without application pre-population.
+
+### B. Storage & Memory Hygiene
+- **No Plaintext Password Storage**: Plaintext passwords are never persisted in Zustand stores, `localStorage`, `sessionStorage`, cookies, or console telemetry logs.
+- **Session Purge on Logout**: Upon logout, `clearTabSession()` immediately purges active session tokens and encryption keys from browser memory. Returning to `/login` maintains completely empty input fields.
+

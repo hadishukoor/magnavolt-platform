@@ -40,8 +40,8 @@ export function Login() {
   } = useForm<LoginFormData>({
     resolver: zodResolver(loginSchema),
     defaultValues: {
-      username: 'admin',
-      password: 'admin123',
+      username: '',
+      password: '',
     },
   });
 
@@ -179,11 +179,13 @@ export function Login() {
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
             {/* Username / Email Field */}
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                Email Address
+              <label htmlFor="login-username" className="block text-sm font-medium text-gray-700 mb-1">
+                Email Address or Username
               </label>
               <input
+                id="login-username"
                 type="text"
+                autoComplete="username"
                 className="w-full border border-gray-300 rounded-md px-4 py-3 text-gray-900 bg-white placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-[#df9f4b] focus:border-[#df9f4b] transition-colors text-sm"
                 placeholder="name@magnavolt.ae or username"
                 {...register('username')}
@@ -198,13 +200,15 @@ export function Login() {
             {/* Password Field */}
             <div>
               <div className="flex items-center justify-between mb-1">
-                <label className="block text-sm font-medium text-gray-700">
+                <label htmlFor="login-password" className="block text-sm font-medium text-gray-700">
                   Password
                 </label>
               </div>
               <div className="relative">
                 <input
+                  id="login-password"
                   type={showPassword ? 'text' : 'password'}
+                  autoComplete="current-password"
                   className="w-full border border-gray-300 rounded-md px-4 py-3 pr-11 text-gray-900 bg-white placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-[#df9f4b] focus:border-[#df9f4b] transition-colors text-sm"
                   placeholder="••••••••"
                   {...register('password')}
@@ -212,9 +216,10 @@ export function Login() {
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 focus:outline-none transition-colors p-1"
+                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 focus:outline-none transition-colors p-1 cursor-pointer"
                   tabIndex={-1}
                   aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  title={showPassword ? 'Hide password' : 'Show password'}
                 >
                   {showPassword ? (
                     <EyeOff className="h-4 w-4" />

@@ -14,12 +14,16 @@ and mathematically reconciled client demonstration dataset covering:
 9. SR-2026-0009: QUICK FIX (Direct Rapid Service -> Invoice -> Immediate Cash Settlement, NO Quotation)
 """
 
+import os
 import sys
 import json
 import urllib.request
 import urllib.error
-import subprocess
 from datetime import datetime, timezone
+
+# Add backend/tools directory to sys.path to allow direct import
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from clean_transactional_data import clean_transactional_data
 
 BASE_URL = "http://localhost:5042"
 
@@ -54,11 +58,7 @@ def main():
 
     # 1. Clean current transactional database state
     print("\n--- STEP 1: Executing Safe Transactional Cleanup ---")
-    clean_proc = subprocess.run([sys.executable, "backend/tools/clean_transactional_data.py"], capture_output=True, text=True)
-    if clean_proc.returncode != 0:
-        print("❌ Transactional cleanup failed:", clean_proc.stderr, file=sys.stderr)
-        sys.exit(1)
-    print(clean_proc.stdout.strip())
+    clean_transactional_data()
     print("✓ Transactional data cleaned. Auto-increments reset to baseline.")
 
     # 2. Authenticate as Admin & Technician

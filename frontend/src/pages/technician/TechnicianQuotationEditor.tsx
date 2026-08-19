@@ -6,6 +6,7 @@ import { useParts } from '../../features/parts/hooks/useParts';
 import { quotationService } from '../../services/quotationService';
 import { useToastStore } from '../../store/useToastStore';
 import { Breadcrumbs } from '../../components/common/Breadcrumbs';
+import { WhatsAppIcon } from '../../components/common/WhatsAppIcon';
 import {
   ChevronLeft,
   FileText,
@@ -343,6 +344,30 @@ export function TechnicianQuotationEditor() {
     }
   };
 
+  const handleWhatsApp = async () => {
+    if (!existingQuotation) return;
+    const phone = (existingQuotation as any).customerPhone || (existingQuotation as any).phoneSnapshot || srDetail?.customerPhone || srDetail?.whatsAppNumber;
+    if (phone !== undefined && (!phone || phone.replace(/[^0-9]/g, '').length < 7)) {
+      addToast({ type: 'warning', title: 'Customer Phone Unavailable', description: 'Customer WhatsApp number is not available.' });
+      return;
+    }
+    try {
+      const res = await quotationService.getWhatsAppUrl(existingQuotation.id);
+      if (res?.whatsAppUrl) {
+        window.open(res.whatsAppUrl, '_blank');
+      } else {
+        addToast({ type: 'warning', title: 'Customer Phone Unavailable', description: 'Customer WhatsApp number is not available.' });
+      }
+    } catch (err: any) {
+      const errMsg = err?.response?.data?.message || err?.message || '';
+      if (errMsg.toLowerCase().includes('phone')) {
+        addToast({ type: 'warning', title: 'Customer Phone Unavailable', description: 'Customer WhatsApp number is not available.' });
+      } else {
+        addToast({ type: 'error', title: 'WhatsApp Sharing Failed', description: 'Could not generate WhatsApp link.' });
+      }
+    }
+  };
+
   if (!isNew && isLoadingQuotation) {
     return <div className="py-20 text-center text-slate-400 text-xs font-medium">Loading quotation proposal...</div>;
   }
@@ -362,7 +387,7 @@ export function TechnicianQuotationEditor() {
       />
 
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white border border-slate-200 p-5 sm:p-6 rounded-xl shadow-xs">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200">
         <div className="flex items-center space-x-3">
           <Link
             to={backLink}
@@ -382,13 +407,24 @@ export function TechnicianQuotationEditor() {
         </div>
 
         {!isNew && (
-          <button
-            onClick={handleDownloadPdf}
-            className="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center space-x-1.5 transition-colors shadow-xs shrink-0 self-start sm:self-auto"
-          >
-            <Download className="h-4 w-4" />
-            <span>Download PDF</span>
-          </button>
+          <div className="flex items-center gap-2 shrink-0 self-start sm:self-auto">
+            <button
+              type="button"
+              onClick={handleDownloadPdf}
+              className="px-3.5 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 font-bold text-xs flex items-center space-x-1.5 transition-colors"
+            >
+              <Download className="h-4 w-4" />
+              <span>Download PDF</span>
+            </button>
+            <button
+              type="button"
+              onClick={handleWhatsApp}
+              className="px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center space-x-1.5 transition-colors shadow-xs"
+            >
+              <WhatsAppIcon className="h-4 w-4" />
+              <span>Share via WhatsApp</span>
+            </button>
+          </div>
         )}
       </div>
 

@@ -33,13 +33,17 @@ public class WhatsAppUrlService : IWhatsAppUrlService
         var customer = quotation.ServiceRequest?.Customer;
         var rawPhone = customer?.Phone ?? quotation.PhoneSnapshot ?? string.Empty;
         var cleanPhone = CleanPhoneNumber(rawPhone);
+
+        if (string.IsNullOrWhiteSpace(cleanPhone) || cleanPhone.Length < 7)
+        {
+            return Result.Failure<WhatsAppUrlResponseDto>(new Error("Customer.MissingPhone", "Customer WhatsApp phone number is not available. Please update the customer record with a valid phone number."));
+        }
+
         var customerName = !string.IsNullOrWhiteSpace(quotation.CustomerNameSnapshot)
             ? quotation.CustomerNameSnapshot
             : (customer != null ? $"{customer.FirstName} {customer.LastName}".Trim() : "Valued Customer");
 
-        var srRef = quotation.ServiceRequest != null ? $"\nService Ticket: {quotation.ServiceRequest.ReferenceCode}" : string.Empty;
-
-        var message = $"Dear {customerName},\n\nPlease find your commercial quotation {quotation.QuotationNumber} from MAGNAVOLT Technical Services.{srRef}\nTotal Amount: AED {quotation.GrandTotal:N2}\n\nPlease contact us if you have any questions.";
+        var message = $"Hello {customerName},\n\nYour MAGNAVOLT commercial quotation {quotation.QuotationNumber} has been prepared for AED {quotation.GrandTotal:N2}.\n\nPlease find the quotation PDF attached.\n\nThank you,\nMAGNAVOLT Technical Services L.L.C - S.P.C";
 
         var encodedMessage = HttpUtility.UrlEncode(message);
         var url = $"https://wa.me/{cleanPhone}?text={encodedMessage}";
@@ -84,15 +88,19 @@ public class WhatsAppUrlService : IWhatsAppUrlService
         var rawPhone = customer?.Phone ?? invoice.PhoneSnapshot ?? string.Empty;
         var cleanPhone = CleanPhoneNumber(rawPhone);
 
+        if (string.IsNullOrWhiteSpace(cleanPhone) || cleanPhone.Length < 7)
+        {
+            return Result.Failure<WhatsAppUrlResponseDto>(new Error("Customer.MissingPhone", "Customer WhatsApp phone number is not available. Please update the customer record with a valid phone number."));
+        }
+
         var customerName = !string.IsNullOrWhiteSpace(invoice.CustomerNameSnapshot)
             ? invoice.CustomerNameSnapshot
             : (customer != null ? $"{customer.FirstName} {customer.LastName}".Trim() : "Valued Customer");
 
-        var quoteRef = invoice.Quotation != null
-            ? $"\nQuotation Reference: {invoice.Quotation.QuotationNumber}"
-            : (invoice.ServiceRequest != null ? $"\nService Ticket: {invoice.ServiceRequest.ReferenceCode}" : string.Empty);
+        var isQuickFix = invoice.Quotation == null || invoice.InvoiceType == Magnavolt.Core.Enums.InvoiceType.QuickFix;
+        var docDescription = isQuickFix ? "Quick Fix service invoice" : "invoice";
 
-        var message = $"Dear {customerName},\n\nPlease find your commercial invoice {invoice.InvoiceNumber} from MAGNAVOLT Technical Services.{quoteRef}\nPayment Terms: {invoice.PaymentTerms}\nAmount Payable: AED {invoice.GrandTotal:N2}\n\nPlease contact us if you have any questions.";
+        var message = $"Hello {customerName},\n\nYour MAGNAVOLT {docDescription} {invoice.InvoiceNumber} has been generated for AED {invoice.GrandTotal:N2}.\n\nPlease find the invoice PDF attached.\n\nThank you,\nMAGNAVOLT Technical Services L.L.C - S.P.C";
 
         var encodedMessage = HttpUtility.UrlEncode(message);
         var url = $"https://wa.me/{cleanPhone}?text={encodedMessage}";

@@ -24,6 +24,7 @@ import {
   AlertCircle,
 } from 'lucide-react';
 import { QuickFixBadge } from '../../components/common/QuickFixBadge';
+import { WhatsAppIcon } from '../../components/common/WhatsAppIcon';
 
 export function TechnicianInvoiceDetail() {
   const { id } = useParams<{ id: string }>();
@@ -193,6 +194,30 @@ export function TechnicianInvoiceDetail() {
     }
   };
 
+  const handleWhatsApp = async () => {
+    if (!invoice) return;
+    const phone = (invoice as any).customerPhone || (invoice as any).phoneSnapshot;
+    if (phone !== undefined && (!phone || phone.replace(/[^0-9]/g, '').length < 7)) {
+      addToast({ type: 'warning', title: 'Customer Phone Unavailable', description: 'Customer WhatsApp number is not available.' });
+      return;
+    }
+    try {
+      const res = await invoiceService.getWhatsAppUrl(invoice.id);
+      if (res?.whatsAppUrl) {
+        window.open(res.whatsAppUrl, '_blank');
+      } else {
+        addToast({ type: 'warning', title: 'Customer Phone Unavailable', description: 'Customer WhatsApp number is not available.' });
+      }
+    } catch (err: any) {
+      const errMsg = err?.response?.data?.message || err?.message || '';
+      if (errMsg.toLowerCase().includes('phone')) {
+        addToast({ type: 'warning', title: 'Customer Phone Unavailable', description: 'Customer WhatsApp number is not available.' });
+      } else {
+        addToast({ type: 'error', title: 'WhatsApp Sharing Failed', description: 'Could not generate WhatsApp share link.' });
+      }
+    }
+  };
+
   if (isLoading) {
     return <div className="py-20 text-center text-slate-400 text-xs font-medium">Loading invoice details...</div>;
   }
@@ -256,6 +281,14 @@ export function TechnicianInvoiceDetail() {
           >
             <Download className="h-4 w-4" />
             <span>PDF</span>
+          </button>
+
+          <button
+            onClick={handleWhatsApp}
+            className="px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center space-x-1.5 transition-colors shadow-xs"
+          >
+            <WhatsAppIcon className="h-4 w-4" />
+            <span>Share via WhatsApp</span>
           </button>
 
           {isDraft && (

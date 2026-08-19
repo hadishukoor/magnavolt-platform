@@ -129,11 +129,25 @@ export function QuotationsList() {
   };
 
   const handleWhatsApp = async (q: QuotationDto) => {
+    const phone = q.customerPhone || (q as any).phoneSnapshot;
+    if (phone !== undefined && (!phone || phone.replace(/[^0-9]/g, '').length < 7)) {
+      addToast({ type: 'warning', title: 'Customer Phone Unavailable', description: 'Customer WhatsApp number is not available.' });
+      return;
+    }
     try {
       const res = await quotationService.getWhatsAppUrl(q.id);
-      window.open(res.whatsAppUrl, '_blank');
-    } catch {
-      addToast({ type: 'error', title: 'WhatsApp Sharing Failed', description: 'Could not generate WhatsApp share URL.' });
+      if (res?.whatsAppUrl) {
+        window.open(res.whatsAppUrl, '_blank');
+      } else {
+        addToast({ type: 'warning', title: 'Customer Phone Unavailable', description: 'Customer WhatsApp number is not available.' });
+      }
+    } catch (err: any) {
+      const errMsg = err?.response?.data?.message || err?.message || '';
+      if (errMsg.toLowerCase().includes('phone')) {
+        addToast({ type: 'warning', title: 'Customer Phone Unavailable', description: 'Customer WhatsApp number is not available.' });
+      } else {
+        addToast({ type: 'error', title: 'WhatsApp Sharing Failed', description: 'Could not generate WhatsApp share URL.' });
+      }
     }
   };
 

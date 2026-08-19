@@ -206,6 +206,15 @@ export function TechnicianQuickFix() {
   };
 
   const handleWhatsAppCustomer = async (data: QuickFixResultDto) => {
+    const rawPhone = customerPhone || data.serviceRequest?.customerPhone;
+    if (!rawPhone || !rawPhone.trim() || rawPhone.replace(/[^0-9]/g, '').length < 7) {
+      addToast({
+        type: 'warning',
+        title: 'Customer Phone Unavailable',
+        description: 'Customer WhatsApp number is not available.',
+      });
+      return;
+    }
     try {
       const res = await invoiceService.getWhatsAppUrl(data.invoice.id);
       if (res?.whatsAppUrl) {
@@ -214,14 +223,12 @@ export function TechnicianQuickFix() {
       }
     } catch {
       // Fallback wa.me direct link
-      const cleanPhone = (customerPhone || '').replace(/[^0-9]/g, '');
-      const clientName = customerName.trim() || 'Valued Customer';
-      const isPaid = data.invoice.status === 3 || String(data.invoice.status).toLowerCase() === 'paid';
-      const isPartiallyPaid = data.invoice.status === 2 || String(data.invoice.status).toLowerCase() === 'partiallypaid';
-      const statusLabel = isPaid ? 'PAID' : isPartiallyPaid ? 'PARTIALLY PAID' : 'UNPAID';
-      const msg = `Dear ${clientName},\n\nYour MAGNAVOLT invoice ${data.invoice.invoiceNumber} for AED ${data.invoice.totalAmountAed?.toFixed(2)} is ready.\n\nService Ticket: ${data.serviceRequest.referenceCode}\nSettlement Status: ${statusLabel}\n\nThank you for choosing MAGNAVOLT Technical Services.`;
-      window.open(`https://wa.me/${cleanPhone}?text=${encodeURIComponent(msg)}`, '_blank');
     }
+    const cleanPhone = (rawPhone || '').replace(/[^0-9]/g, '');
+    const clientName = customerName.trim() || data.serviceRequest?.customerName || 'Valued Customer';
+    const amount = (data.invoice.totalAmountAed || 0).toFixed(2);
+    const msg = `Hello ${clientName},\n\nYour MAGNAVOLT Quick Fix service invoice ${data.invoice.invoiceNumber} has been generated for AED ${amount}.\n\nPlease find the invoice PDF attached.\n\nThank you,\nMAGNAVOLT Technical Services L.L.C - S.P.C`;
+    window.open(`https://wa.me/${cleanPhone}?text=${encodeURIComponent(msg)}`, '_blank');
   };
 
   return (

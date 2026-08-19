@@ -12,6 +12,7 @@ import { ServiceRequestDto, ServicePriority } from '../../types/serviceRequest.t
 import { PriorityBadge } from '../../components/common/PriorityBadge';
 import { QuickFixBadge } from '../../components/common/QuickFixBadge';
 import { getServiceRequestOperationalInfo } from '../../utils/serviceRequestWorkflowUtils';
+import { formatUaeDateAndStackedTime } from '../../utils/dateUtils';
 import { AdminPageHeader } from '../../components/layout/AdminPageHeader';
 import { Card, CardHeader, CardTitle, CardContent } from '../../components/ui/Card';
 import { Badge } from '../../components/ui/Badge';
@@ -31,6 +32,7 @@ import {
   User,
   Building,
   MapPin,
+  Clock,
   X,
 } from 'lucide-react';
 
@@ -376,18 +378,18 @@ export function ServiceRequestsList() {
             </div>
           ) : filteredRequests.length > 0 ? (
             <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse text-xs">
+              <table className="w-full text-left border-collapse text-xs table-fixed min-w-[980px]">
                 <thead>
                   <tr className="border-y border-slate-200 bg-slate-50/75 text-[10px] font-bold uppercase tracking-wider text-slate-500">
-                    <th className="py-2.5 px-3 w-[110px]">Ticket Ref</th>
-                    <th className="py-2.5 px-3 max-w-[190px]">Client / Facility</th>
-                    <th className="py-2.5 px-3 max-w-[150px]">Location</th>
-                    <th className="py-2.5 px-2.5 w-[85px]">Priority</th>
-                    <th className="py-2.5 px-3 w-[160px]">Technician</th>
-                    <th className="py-2.5 px-3 w-[160px]">Operational Stage</th>
-                    <th className="py-2.5 px-3 max-w-[180px]">Next Action</th>
-                    <th className="py-2.5 px-3 w-[140px]">Visit Schedule / Created</th>
-                    <th className="py-2.5 px-3 w-[90px] text-right">Actions</th>
+                    <th className="py-2.5 px-2.5 w-[100px]">Ticket Ref</th>
+                    <th className="py-2.5 px-2.5 w-[160px]">Client / Facility</th>
+                    <th className="py-2.5 px-2.5 w-[110px]">Location</th>
+                    <th className="py-2.5 px-2 w-[75px]">Priority</th>
+                    <th className="py-2.5 px-2.5 w-[140px]">Technician</th>
+                    <th className="py-2.5 px-2.5 w-[130px]">Operational Stage</th>
+                    <th className="py-2.5 px-2.5 w-[150px]">Next Action</th>
+                    <th className="py-2.5 px-2.5 w-[135px]">Visit / Created</th>
+                    <th className="py-2.5 px-2.5 w-[80px] text-right">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 font-medium text-slate-700">
@@ -474,20 +476,31 @@ export function ServiceRequestsList() {
                           </span>
                         </td>
                         <td className="py-2.5 px-3 whitespace-nowrap text-[11px]">
-                          {req.preferredVisitDate ? (
-                            <div className="text-slate-800 font-medium">
-                              <div className="font-semibold text-slate-900">
-                                {new Date(req.preferredVisitDate).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}
+                          {(() => {
+                            const isScheduled = !!req.preferredVisitDate;
+                            const targetDate = req.preferredVisitDate || req.createdAt;
+                            const { dateText, timeText } = formatUaeDateAndStackedTime(targetDate);
+
+                            return (
+                              <div className="text-slate-800 font-medium">
+                                <div className="font-semibold text-slate-900 flex items-center space-x-1.5">
+                                  <span>{dateText}</span>
+                                  {isScheduled && (
+                                    <span className="text-[9px] font-bold text-amber-800 bg-amber-50 px-1 py-0.2 rounded border border-amber-200">
+                                      VISIT
+                                    </span>
+                                  )}
+                                </div>
+                                <div className="text-[10px] text-slate-500 font-mono flex items-center space-x-1 mt-0.5">
+                                  <Clock className="h-2.5 w-2.5 text-slate-400 shrink-0" />
+                                  <span>{timeText}</span>
+                                  {!isScheduled && (
+                                    <span className="text-[9px] text-slate-400 font-sans">· Logged</span>
+                                  )}
+                                </div>
                               </div>
-                              <div className="text-[10px] text-slate-400 font-mono">
-                                {new Date(req.preferredVisitDate).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}
-                              </div>
-                            </div>
-                          ) : (
-                            <span className="text-slate-400 text-[10px]">
-                              {new Date(req.createdAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}
-                            </span>
-                          )}
+                            );
+                          })()}
                         </td>
                         <td className="py-2.5 px-3 text-right whitespace-nowrap">
                           <Link to={`/admin/servicerequests/${req.id}`}>

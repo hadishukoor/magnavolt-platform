@@ -56,6 +56,7 @@ import {
   formatPreferredVisitDate,
   formatPreferredVisitTime,
   formatPersistedTimestamp,
+  formatUaeDateTime,
 } from '../../utils/dateUtils';
 import { WhatsAppIcon } from '../../components/common/WhatsAppIcon';
 import { QuickFixBadge } from '../../components/common/QuickFixBadge';
@@ -327,7 +328,7 @@ export function ServiceRequestDetail() {
       {/* Header */}
       <AdminPageHeader
         title={`Ticket ${request.referenceCode}`}
-        subtitle={`Logged on ${new Date(request.createdAt).toLocaleDateString()} for ${request.customerName}`}
+        subtitle={`Logged on ${formatUaeDateTime(request.createdAt)} for ${request.customerName}`}
         action={
           <div className="flex items-center space-x-2">
             <Link to={`/admin/quotations?serviceRequestId=${request.id}`}>

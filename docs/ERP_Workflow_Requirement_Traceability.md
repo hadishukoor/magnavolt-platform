@@ -39,3 +39,25 @@
 1. **Intake Tier vs. Operational ERP Tier**: Public intake forms capture customer problem reports without exposing internal ERP status mechanics.
 2. **Snapshot Immutability**: All financial transactions (Spare Parts Orders, Invoices) lock prices and terms permanently at issuance time.
 3. **Traceable Entity Chain**: `ServiceRequest` ➔ `Quotation` ➔ `Invoice` ➔ `Payment` ➔ `EquipmentServiceHistory`.
+
+---
+
+## 4. V1 Document Sharing & Timezone Governance
+
+### A. V1 WhatsApp Document Sharing Workflow (Manual Attachment)
+- **Workflow Philosophy**: Strictly human-in-the-loop manual process.
+- **Step 1**: User clicks `[ Download PDF ]` (Official Quotation / Tax Invoice PDF downloaded locally).
+- **Step 2**: User clicks `[ WhatsApp ]` or `[ Share via WhatsApp ]` (Opens customer WhatsApp chat with preformatted message).
+- **Step 3**: User manually attaches the downloaded PDF and clicks send.
+- **Missing Phone Protection**: If customer WhatsApp number is missing or invalid, system surfaces a clear warning toast: *"Customer WhatsApp number is not available."*
+- **Message Templates**:
+  - *Quotation*: `Hello {customerName},\n\nYour MAGNAVOLT commercial quotation {quotationNumber} has been prepared for AED {amount}.\n\nPlease find the quotation PDF attached.\n\nThank you,\nMAGNAVOLT Technical Services L.L.C - S.P.C`
+  - *Standard Invoice*: `Hello {customerName},\n\nYour MAGNAVOLT invoice {invoiceNumber} has been generated for AED {amount}.\n\nPlease find the invoice PDF attached.\n\nThank you,\nMAGNAVOLT Technical Services L.L.C - S.P.C`
+  - *Quick Fix Invoice*: `Hello {customerName},\n\nYour MAGNAVOLT Quick Fix service invoice {invoiceNumber} has been generated for AED {amount}.\n\nPlease find the invoice PDF attached.\n\nThank you,\nMAGNAVOLT Technical Services L.L.C - S.P.C`
+
+### B. UAE Timezone Presentation Standard
+- **Timezone Identifier**: `Asia/Dubai` (UTC+04:00).
+- **Storage Standard**: Canonical UTC timestamps stored in database (`DateTime.UtcNow`).
+- **Client Presentation**: Explicit timezone conversion via `Intl.DateTimeFormat` configured with `timeZone: 'Asia/Dubai'` in `frontend/src/utils/dateUtils.ts`.
+- **Date & Time Column**: Admin Service Requests table and Technician portal feeds display structured Date + UAE Time (e.g. `18 Aug 2026 \n 06:30 PM VISIT` or `19 Aug 2026 \n 03:57 AM · Logged`).
+

@@ -313,6 +313,7 @@ export function ServiceRequestDetail() {
   }
 
   const operationalInfo = getServiceRequestOperationalInfo(request, allQuotations, allInvoices);
+  const isCompleted = String(request.status).toLowerCase() === 'completed' || String(request.status) === '6';
 
   return (
     <div className="space-y-6">
@@ -412,7 +413,7 @@ export function ServiceRequestDetail() {
 
           <div className="flex flex-wrap items-center gap-2 shrink-0">
             {/* Primary Action Buttons */}
-            {!request.assignedStaffMemberId && (
+            {!isCompleted && !request.assignedStaffMemberId && (
               <Button
                 size="sm"
                 onClick={() => setIsAssignOpen(true)}
@@ -423,7 +424,7 @@ export function ServiceRequestDetail() {
               </Button>
             )}
 
-            {request.assignedStaffMemberId && !request.diagnosticFindings && (
+            {!isCompleted && request.assignedStaffMemberId && !request.diagnosticFindings && (
               <Button
                 size="sm"
                 onClick={() => setIsDiagnosisOpen(true)}
@@ -434,7 +435,7 @@ export function ServiceRequestDetail() {
               </Button>
             )}
 
-            {request.diagnosticFindings && linkedQuotations.length === 0 && (
+            {!isCompleted && request.diagnosticFindings && linkedQuotations.length === 0 && (
               <Button
                 size="sm"
                 onClick={() => setIsCreateQuotationOpen(true)}
@@ -458,8 +459,20 @@ export function ServiceRequestDetail() {
               </Link>
             )}
 
+            {isCompleted && linkedInvoices.length > 0 && (
+              <Link to={`/admin/invoices/${linkedInvoices[0].id}`}>
+                <Button
+                  size="sm"
+                  className="bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold text-xs uppercase tracking-wider px-4"
+                >
+                  <Receipt className="w-4 h-4 mr-1 text-white" />
+                  VIEW TAX INVOICE #{linkedInvoices[0].invoiceNumber}
+                </Button>
+              </Link>
+            )}
+
             {/* In Progress / Repair Completion Button */}
-            {request.assignedStaffMemberId && (String(request.status).toLowerCase() === 'inprogress' || String(request.status) === '4' || String(request.status).toLowerCase() === 'inrepair' || String(request.status) === '5') && (
+            {!isCompleted && request.assignedStaffMemberId && (String(request.status).toLowerCase() === 'inprogress' || String(request.status) === '4' || String(request.status).toLowerCase() === 'inrepair' || String(request.status) === '5') && (
               <Button
                 size="sm"
                 onClick={() => {

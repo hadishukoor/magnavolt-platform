@@ -284,51 +284,59 @@ export function TechnicianJobDetail() {
       />
 
       {/* Header Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200">
-        <div className="flex items-center space-x-3">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-slate-200">
+        <div className="flex items-start sm:items-center space-x-3 min-w-0">
           <Link
             to="/tech/jobs"
-            className="p-2 rounded-lg bg-slate-100 text-slate-600 hover:text-slate-900 hover:bg-slate-200 transition-colors"
+            className="p-2 rounded-lg bg-slate-100 text-slate-600 hover:text-slate-900 hover:bg-slate-200 transition-colors shrink-0 mt-0.5 sm:mt-0"
+            title="Back to Assigned Jobs"
           >
             <ChevronLeft className="h-5 w-5" />
           </Link>
-          <div>
-            <div className="flex items-center space-x-2">
-              <span className="font-mono font-bold text-sm text-slate-900 bg-slate-100 px-2.5 py-0.5 rounded border border-slate-200">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="font-mono font-bold text-xs text-slate-900 bg-slate-100 px-2.5 py-0.5 rounded border border-slate-200">
                 {job.referenceCode}
               </span>
               {isQuickFixJob(job) && <QuickFixBadge size="xs" />}
               <PriorityBadge priority={job.priority} size="xs" />
+
+              {/* Status Badge */}
+              {isCompleted ? (
+                <span className="inline-flex items-center space-x-1 px-2.5 py-0.5 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] font-black uppercase tracking-wide">
+                  <CheckCircle2 className="h-3 w-3 text-emerald-600 shrink-0" />
+                  <span>Work Completed</span>
+                </span>
+              ) : isInProgress ? (
+                <span className="inline-flex items-center space-x-1 px-2.5 py-0.5 rounded-md bg-amber-50 border border-amber-300 text-amber-900 text-[11px] font-black uppercase tracking-wide">
+                  <Zap className="h-3 w-3 text-brand-orange fill-current shrink-0" />
+                  <span>Work in Progress</span>
+                </span>
+              ) : (
+                <span className="inline-flex items-center space-x-1 px-2.5 py-0.5 rounded-md bg-slate-100 border border-slate-200 text-slate-700 text-[11px] font-bold uppercase tracking-wide">
+                  <span>Pending Start</span>
+                </span>
+              )}
             </div>
-            <h1 className="text-2xl font-bold text-slate-900 mt-1">
+            <h1 className="text-xl sm:text-2xl font-bold text-slate-900 mt-1 truncate">
               {job.companyName || job.customerName}
             </h1>
           </div>
         </div>
 
         {/* Action Controls */}
-        <div className="flex flex-wrap items-center gap-2">
-          {isCompleted ? (
-            <div className="flex items-center space-x-1.5 px-3.5 py-2 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-black uppercase tracking-wider">
-              <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-              <span>Work Completed</span>
-            </div>
-          ) : !isInProgress ? (
+        <div className="flex items-center gap-2 shrink-0 flex-wrap sm:flex-nowrap">
+          {isCompleted ? null : !isInProgress ? (
             <button
               onClick={() => startWorkMutation.mutate(jobId)}
               disabled={startWorkMutation.isPending}
-              className="px-4 py-2 rounded-lg bg-brand-orange hover:bg-[#c98b3c] text-white font-black text-xs flex items-center space-x-1.5 transition-colors shadow-xs active:scale-98 disabled:opacity-50 cursor-pointer"
+              className="w-full sm:w-auto px-4 py-2 rounded-lg bg-brand-orange hover:bg-[#c98b3c] text-white font-black text-xs inline-flex items-center justify-center space-x-1.5 transition-colors shadow-xs active:scale-98 disabled:opacity-50 cursor-pointer whitespace-nowrap"
             >
-              <Play className="h-4 w-4 fill-current" />
+              <Play className="h-4 w-4 fill-current shrink-0" />
               <span>{startWorkMutation.isPending ? 'Starting Work...' : 'START WORK'}</span>
             </button>
           ) : (
             <>
-              <div className="flex items-center space-x-1.5 px-3 py-2 rounded-lg bg-amber-500/10 border border-amber-300 text-amber-950 text-xs font-black uppercase tracking-wider">
-                <Zap className="h-4 w-4 text-brand-orange fill-current" />
-                <span>Work in Progress</span>
-              </div>
-
               <button
                 onClick={() => {
                   setDiagnosticFindings(job.diagnosticFindings || '');
@@ -336,9 +344,9 @@ export function TechnicianJobDetail() {
                   setRecommendedScope(job.recommendedScope || '');
                   setDiagnosisOpen(true);
                 }}
-                className="px-3.5 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 font-bold text-xs flex items-center space-x-1.5 transition-colors cursor-pointer"
+                className="px-3 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 font-bold text-xs inline-flex items-center space-x-1.5 transition-colors cursor-pointer shrink-0 whitespace-nowrap"
               >
-                <Stethoscope className="h-4 w-4 text-purple-600" />
+                <Stethoscope className="h-3.5 w-3.5 text-purple-600 shrink-0" />
                 <span>{job.diagnosedAt ? 'Update Diagnosis' : 'Log Diagnosis'}</span>
               </button>
 
@@ -347,18 +355,18 @@ export function TechnicianJobDetail() {
                 onClick={handleOpenCompleteInvoiceModal}
                 disabled={!canComplete || completeAndInvoiceMutation.isPending}
                 title={!canComplete ? "Complete on-site diagnosis and recommended scope before generating invoice & completing" : undefined}
-                className={`px-4 py-2 rounded-lg font-black text-xs flex items-center space-x-1.5 transition-all shadow-xs ${
+                className={`px-3.5 py-2 rounded-lg font-black text-xs inline-flex items-center space-x-1.5 transition-all shadow-xs shrink-0 whitespace-nowrap ${
                   canComplete
                     ? "bg-emerald-600 hover:bg-emerald-700 text-white shadow-emerald-700/20 active:scale-98 cursor-pointer"
                     : "bg-slate-100 border border-slate-200 text-slate-400 cursor-not-allowed opacity-60"
                 }`}
               >
                 {completeAndInvoiceMutation.isPending ? (
-                  <Loader2 className="h-4 w-4 animate-spin text-white" />
+                  <Loader2 className="h-3.5 w-3.5 animate-spin text-white shrink-0" />
                 ) : (
-                  <Receipt className="h-4 w-4 text-white" />
+                  <Receipt className="h-3.5 w-3.5 text-white shrink-0" />
                 )}
-                <span>{completeAndInvoiceMutation.isPending ? 'CREATING INVOICE & COMPLETING...' : 'CREATE FINAL INVOICE & COMPLETE JOB'}</span>
+                <span>{completeAndInvoiceMutation.isPending ? 'CREATING INVOICE...' : 'CREATE FINAL INVOICE & COMPLETE JOB'}</span>
               </button>
             </>
           )}

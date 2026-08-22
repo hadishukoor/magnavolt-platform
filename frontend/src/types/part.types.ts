@@ -42,3 +42,31 @@ export interface UpdatePartDto {
 export interface UpdateStockQuantityDto {
   newStockQuantity: number;
 }
+
+export interface BulkCreatePartItemDto {
+  rowNumber: number;
+  partNumber: string;
+  partName: string;
+  category: string;
+  description?: string;
+  stockQuantity: number;
+  minimumStockQuantity: number;
+  defaultSellingPriceAed: number;
+  imageUrl?: string;
+}
+
+export interface BulkCreatePartsDto {
+  items: BulkCreatePartItemDto[];
+}
+
+export interface BulkImportErrorDto {
+  rowNumber: number;
+  partNumber?: string;
+  errorMessage: string;
+}
+
+export interface BulkImportResultDto {
+  success: boolean;
+  totalImported: number;
+  errors: BulkImportErrorDto[];
+}

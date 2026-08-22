@@ -1,6 +1,11 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { partService } from '../../../services/partService';
-import { CreatePartDto, UpdatePartDto, UpdateStockQuantityDto } from '../../../types/part.types';
+import {
+  CreatePartDto,
+  UpdatePartDto,
+  UpdateStockQuantityDto,
+  BulkCreatePartsDto,
+} from '../../../types/part.types';
 import { useToastStore } from '../../../store/useToastStore';
 
 export function useParts() {
@@ -37,6 +42,30 @@ export function useCreatePart() {
     onError: (error: any) => {
       const msg = error.response?.data?.message || 'Failed to create spare part.';
       addToast({ type: 'error', title: 'Part Creation Failed', description: msg });
+    },
+  });
+}
+
+export function useBulkImportParts() {
+  const queryClient = useQueryClient();
+  const { addToast } = useToastStore();
+
+  return useMutation({
+    mutationFn: (data: BulkCreatePartsDto) => partService.bulkImport(data),
+    onSuccess: (res) => {
+      if (res.success) {
+        queryClient.invalidateQueries({ queryKey: ['parts'] });
+        queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+        addToast({
+          type: 'success',
+          title: 'Catalog Import Succeeded',
+          description: `Successfully imported ${res.totalImported} new spare parts to the inventory catalog.`,
+        });
+      }
+    },
+    onError: (error: any) => {
+      const msg = error.response?.data?.message || 'Failed to bulk import spare parts.';
+      addToast({ type: 'error', title: 'Bulk Import Failed', description: msg });
     },
   });
 }

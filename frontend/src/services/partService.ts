@@ -1,5 +1,12 @@
 import { apiClient } from './apiClient';
-import { PartDto, CreatePartDto, UpdatePartDto, UpdateStockQuantityDto } from '../types/part.types';
+import {
+  PartDto,
+  CreatePartDto,
+  UpdatePartDto,
+  UpdateStockQuantityDto,
+  BulkCreatePartsDto,
+  BulkImportResultDto,
+} from '../types/part.types';
 
 export const partService = {
   getAll: async (): Promise<PartDto[]> => {
@@ -24,6 +31,11 @@ export const partService = {
 
   updateStock: async (id: number, data: UpdateStockQuantityDto): Promise<PartDto> => {
     const response = await apiClient.patch<PartDto>(`/api/parts/${id}/stock`, data);
+    return response.data;
+  },
+
+  bulkImport: async (data: BulkCreatePartsDto): Promise<BulkImportResultDto> => {
+    const response = await apiClient.post<BulkImportResultDto>('/api/parts/bulk-import', data);
     return response.data;
   },
 

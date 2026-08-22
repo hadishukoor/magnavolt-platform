@@ -801,4 +801,18 @@ The platform's core strength lies in its **robust, server-authoritative commerci
 4. **SLA Feature Scope**: Should SLA contracts and automated response-time countdown timers be formally implemented as a domain module in the next phase?
 
 ---
-*Report compiled autonomously following strict read-only codebase discovery and verification.*
+
+## 17. BULK SPARE PARTS CATALOG EXCEL IMPORT SYSTEM (V1)
+
+| Specification | Implementation & Architecture |
+| :--- | :--- |
+| **Capability** | Standardized Excel (`.xlsx`) bulk intake for commercial machinery spare parts into the master `parts` inventory catalog. |
+| **Single Source of Truth** | All imported products are inserted directly into the core MySQL `parts` table, immediately available across Admin Catalog (`/admin/parts`), Technician Workflows (`/tech/parts`, Job Cards, Quotations, Quick Fix), and the Public Website Catalog (`/spare-parts`). |
+| **Excel Template Columns** | 1. `Part Number *` (Unique SKU, max 50 chars)<br>2. `Part Name *` (Descriptive title, max 150 chars)<br>3. `Category *` (Classification, max 50 chars, required)<br>4. `Description` (Optional specs)<br>5. `Selling Price (AED) *` (Decimal >= 0.00)<br>6. `Initial Stock Quantity *` (Integer >= 0)<br>7. `Minimum Stock Threshold *` (Integer >= 0, default 5)<br>8. `Image URL` (Optional URL or relative path) |
+| **Multi-Sheet Template** | • Sheet 1: `Spare Parts Import` (Data table with headers and example rows)<br>• Sheet 2: `Instructions` (Full data constraints, required field rules, and duplicate policy) |
+| **Two-Stage Validation Flow** | • **Stage A (Client-Side Preview)**: Drag-and-drop file analysis, header verification, data type validation, live error list with row numbers, and duplicate detection.<br>• **Stage B (Server-Side Authoritative)**: `POST /api/parts/bulk-import` re-validates all rows and intra-batch/database uniqueness within an isolated EF Core transaction. |
+| **V1 Duplicate & Overwrite Policy** | **Strict Create-Only Mode**: Duplicate part numbers (in DB or duplicated inside the spreadsheet) are rejected. No existing product records, stock quantities, or pricing are ever overwritten in V1. |
+| **Transactional Import Policy** | **All-or-Nothing**: If any row has a validation error or duplicate part number, the entire batch is rejected with structured row-by-row error diagnostics to prevent corrupt partial imports. |
+
+---
+*Report compiled autonomously following strict codebase verification.*

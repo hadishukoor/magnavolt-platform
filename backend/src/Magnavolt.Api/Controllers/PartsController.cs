@@ -50,6 +50,19 @@ public class PartsController : ControllerBase
         return CreatedAtAction(nameof(GetById), new { id = result.Value.Id }, result.Value);
     }
 
+    [HttpPost("bulk-import")]
+    [Authorize(Policy = "RequireAdmin")]
+    public async Task<IActionResult> BulkImport([FromBody] BulkCreatePartsDto request, CancellationToken cancellationToken)
+    {
+        var result = await _partService.BulkImportAsync(request, cancellationToken);
+        if (result.IsFailure)
+        {
+            return BadRequest(new { error = result.Error.Code, message = result.Error.Message });
+        }
+
+        return Ok(result.Value);
+    }
+
     [HttpPut("{id:long}")]
     [Authorize(Policy = "RequireAdmin")]
     public async Task<IActionResult> Update(long id, [FromBody] UpdatePartDto request, CancellationToken cancellationToken)

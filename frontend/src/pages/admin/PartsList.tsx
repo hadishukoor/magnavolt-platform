@@ -14,6 +14,8 @@ import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
 import { Dialog } from '../../components/ui/Dialog';
 import { SkeletonTable } from '../../components/ui/Skeleton';
+import { downloadSparePartsTemplate } from '../../utils/partTemplateExport';
+import { ImportPartsModal } from '../../components/parts/ImportPartsModal';
 import {
   Search,
   Filter,
@@ -24,6 +26,8 @@ import {
   Edit,
   Trash2,
   Sliders,
+  Download,
+  FileSpreadsheet,
 } from 'lucide-react';
 
 export function PartsList() {
@@ -38,6 +42,7 @@ export function PartsList() {
 
   // Dialog States
   const [isCreateOpen, setIsCreateOpen] = useState(false);
+  const [isImportOpen, setIsImportOpen] = useState(false);
   const [editTarget, setEditTarget] = useState<PartDto | null>(null);
   const [stockTarget, setStockTarget] = useState<PartDto | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<PartDto | null>(null);
@@ -182,9 +187,37 @@ export function PartsList() {
         title="Spare Parts Inventory Catalog"
         subtitle="Commercial Laundry Machinery OEM Spare Parts & Stock Thresholds Ledger"
         action={
-          <Button onClick={() => setIsCreateOpen(true)} variant="accent" size="sm">
-            <Plus className="h-4 w-4 mr-1.5" /> Catalog New Part
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={downloadSparePartsTemplate}
+              className="border-slate-300 bg-white text-slate-700 hover:bg-slate-50 font-bold shadow-xs flex items-center space-x-1.5 cursor-pointer"
+            >
+              <Download className="h-4 w-4 text-slate-500" />
+              <span>Download Template</span>
+            </Button>
+
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setIsImportOpen(true)}
+              className="border-slate-300 bg-white text-slate-700 hover:bg-slate-50 font-bold shadow-xs flex items-center space-x-1.5 cursor-pointer"
+            >
+              <FileSpreadsheet className="h-4 w-4 text-emerald-600" />
+              <span>Import Catalog</span>
+            </Button>
+
+            <Button
+              onClick={() => setIsCreateOpen(true)}
+              size="sm"
+              className="bg-brand-orange hover:bg-[#c98b3c] text-white font-bold cursor-pointer"
+            >
+              <Plus className="h-4 w-4 mr-1.5" /> Catalog New Part
+            </Button>
+          </div>
         }
       />
 
@@ -645,6 +678,13 @@ export function PartsList() {
           </div>
         </div>
       </Dialog>
+
+      {/* Modal 5: Excel Bulk Import Catalog Modal */}
+      <ImportPartsModal
+        isOpen={isImportOpen}
+        onClose={() => setIsImportOpen(false)}
+        existingParts={parts || []}
+      />
     </div>
   );
 }

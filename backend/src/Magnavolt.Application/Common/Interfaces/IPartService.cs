@@ -10,5 +10,6 @@ public interface IPartService
     Task<Result<PartDto>> UpdateStockQuantityAsync(long id, UpdateStockQuantityDto request, CancellationToken cancellationToken = default);
     Task<Result<PartDto>> GetByIdAsync(long id, CancellationToken cancellationToken = default);
     Task<Result<IReadOnlyList<PartDto>>> GetAllAsync(PartFilterDto filter, CancellationToken cancellationToken = default);
+    Task<Result<BulkImportResultDto>> BulkImportAsync(BulkCreatePartsDto request, CancellationToken cancellationToken = default);
     Task<Result> DeleteAsync(long id, CancellationToken cancellationToken = default);
 }

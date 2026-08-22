@@ -1,5 +1,6 @@
 import React from 'react';
 import { X } from 'lucide-react';
+import { cn } from '../../lib/utils';
 
 interface DialogProps {
   isOpen: boolean;
@@ -7,14 +8,15 @@ interface DialogProps {
   title: string;
   description?: string;
   children: React.ReactNode;
+  className?: string;
 }
 
-export function Dialog({ isOpen, onClose, title, description, children }: DialogProps) {
+export function Dialog({ isOpen, onClose, title, description, children, className }: DialogProps) {
   if (!isOpen) return null;
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4 animate-in fade-in duration-200">
-      <div className="relative w-full max-w-lg rounded-xl bg-white p-6 shadow-xl border border-slate-200/90">
+      <div className={cn("relative w-full max-w-lg rounded-xl bg-white p-6 shadow-xl border border-slate-200/90", className)}>
         <button
           onClick={onClose}
           className="absolute right-4 top-4 rounded-lg p-1 text-slate-400 opacity-80 transition-all hover:bg-slate-100 hover:text-slate-700 hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-slate-900"
@@ -29,4 +31,3 @@ export function Dialog({ isOpen, onClose, title, description, children }: Dialog
     </div>
   );
 }
-

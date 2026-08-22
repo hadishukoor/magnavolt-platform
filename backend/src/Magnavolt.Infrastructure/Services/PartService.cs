@@ -194,6 +194,142 @@ public class PartService : IPartService
         return Result.Success();
     }
 
+    public async Task<Result<BulkImportResultDto>> BulkImportAsync(BulkCreatePartsDto request, CancellationToken cancellationToken = default)
+    {
+        if (request?.Items == null || request.Items.Count == 0)
+        {
+            return Result.Failure<BulkImportResultDto>(new Error("Part.EmptyImport", "No spare part items were provided for import."));
+        }
+
+        var errors = new List<BulkImportErrorDto>();
+        var seenPartNumbers = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+
+        // Pre-query database for any existing part numbers in this batch
+        var candidatePartNumbers = request.Items
+            .Where(i => !string.IsNullOrWhiteSpace(i.PartNumber))
+            .Select(i => i.PartNumber.Trim())
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        var existingDbPartNumbers = await _dbContext.Parts
+            .AsNoTracking()
+            .Where(p => candidatePartNumbers.Contains(p.PartNumber))
+            .Select(p => p.PartNumber)
+            .ToListAsync(cancellationToken);
+
+        var existingDbSet = new HashSet<string>(existingDbPartNumbers, StringComparer.OrdinalIgnoreCase);
+
+        // Authoritative row-by-row server-side validation
+        foreach (var item in request.Items)
+        {
+            var row = item.RowNumber > 0 ? item.RowNumber : 1;
+            var pn = item.PartNumber?.Trim() ?? string.Empty;
+
+            // 1. Part Number Validation
+            if (string.IsNullOrWhiteSpace(pn))
+            {
+                errors.Add(new BulkImportErrorDto(row, null, "Part Number is required."));
+            }
+            else
+            {
+                if (pn.Length > 50)
+                {
+                    errors.Add(new BulkImportErrorDto(row, pn, "Part Number cannot exceed 50 characters."));
+                }
+
+                if (seenPartNumbers.TryGetValue(pn, out var prevRow))
+                {
+                    errors.Add(new BulkImportErrorDto(row, pn, $"Duplicate Part Number inside spreadsheet (first appeared on row {prevRow})."));
+                }
+                else
+                {
+                    seenPartNumbers[pn] = row;
+                }
+
+                if (existingDbSet.Contains(pn))
+                {
+                    errors.Add(new BulkImportErrorDto(row, pn, $"Part Number '{pn}' already exists in the catalog database."));
+                }
+            }
+
+            // 2. Part Name Validation
+            if (string.IsNullOrWhiteSpace(item.PartName))
+            {
+                errors.Add(new BulkImportErrorDto(row, pn, "Part Name is required."));
+            }
+            else if (item.PartName.Trim().Length > 150)
+            {
+                errors.Add(new BulkImportErrorDto(row, pn, "Part Name cannot exceed 150 characters."));
+            }
+
+            // 3. Category Validation (Required for V1, no silent fallback)
+            if (string.IsNullOrWhiteSpace(item.Category))
+            {
+                errors.Add(new BulkImportErrorDto(row, pn, "Category is required."));
+            }
+            else if (item.Category.Trim().Length > 50)
+            {
+                errors.Add(new BulkImportErrorDto(row, pn, "Category cannot exceed 50 characters."));
+            }
+
+            // 4. Selling Price Validation
+            if (item.DefaultSellingPriceAed < 0)
+            {
+                errors.Add(new BulkImportErrorDto(row, pn, "Selling Price (AED) cannot be negative."));
+            }
+
+            // 5. Stock Quantity Validation
+            if (item.StockQuantity < 0)
+            {
+                errors.Add(new BulkImportErrorDto(row, pn, "Initial Stock Quantity cannot be negative."));
+            }
+
+            // 6. Minimum Stock Threshold Validation
+            if (item.MinimumStockQuantity < 0)
+            {
+                errors.Add(new BulkImportErrorDto(row, pn, "Minimum Stock Threshold cannot be negative."));
+            }
+        }
+
+        // All-or-Nothing V1 Policy: If any error exists, reject entire batch
+        if (errors.Count > 0)
+        {
+            return Result.Success(new BulkImportResultDto(false, 0, errors));
+        }
+
+        // Transactional Batch Insert
+        using var transaction = await _dbContext.Database.BeginTransactionAsync(cancellationToken);
+        try
+        {
+            var entities = request.Items.Select(i => new Part
+            {
+                PartNumber = i.PartNumber.Trim(),
+                PartName = i.PartName.Trim(),
+                Category = i.Category.Trim(),
+                Description = string.IsNullOrWhiteSpace(i.Description) ? null : i.Description.Trim(),
+                StockQuantity = i.StockQuantity,
+                MinimumStockQuantity = i.MinimumStockQuantity > 0 ? i.MinimumStockQuantity : 5,
+                DefaultSellingPrice = i.DefaultSellingPriceAed,
+                StockStatus = DeriveStockStatus(i.StockQuantity),
+                ImageUrl = string.IsNullOrWhiteSpace(i.ImageUrl) ? null : i.ImageUrl.Trim(),
+                IsActive = true,
+                CreatedAt = DateTime.UtcNow,
+                UpdatedAt = DateTime.UtcNow
+            }).ToList();
+
+            _dbContext.Parts.AddRange(entities);
+            await _dbContext.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+
+            return Result.Success(new BulkImportResultDto(true, entities.Count, Array.Empty<BulkImportErrorDto>()));
+        }
+        catch (Exception ex)
+        {
+            await transaction.RollbackAsync(cancellationToken);
+            return Result.Failure<BulkImportResultDto>(new Error("Part.BulkImportFailed", $"Database transactional import failed: {ex.Message}"));
+        }
+    }
+
     private static PartStockStatus DeriveStockStatus(int quantity)
     {
         return quantity > 0 ? PartStockStatus.InStock : PartStockStatus.OutOfStock;

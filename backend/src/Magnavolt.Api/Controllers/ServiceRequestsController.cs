@@ -9,6 +9,7 @@ namespace Magnavolt.Api.Controllers;
 
 [ApiController]
 [Route("api/servicerequests")]
+[Route("api/service-requests")]
 [Authorize]
 public class ServiceRequestsController : ControllerBase
 {

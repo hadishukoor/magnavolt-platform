@@ -209,6 +209,8 @@ public class ServiceRequestService : IServiceRequestService
             .Include(s => s.Equipment)
             .Include(s => s.AssignedStaffMember)
             .Include(s => s.Attachments)
+            .Include(s => s.RequiredParts)
+                .ThenInclude(p => p.Part)
             .FirstOrDefaultAsync(s => s.Id == id, cancellationToken);
 
         if (sr is null)
@@ -237,7 +239,6 @@ public class ServiceRequestService : IServiceRequestService
         }
 
         // Tenancy check for Technician
-        // Tenancy check for Technician
         if (isTechnician)
         {
             var isAssigned = sr.AssignedStaffMemberId == _currentUserService.StaffMemberId 
@@ -252,41 +253,94 @@ public class ServiceRequestService : IServiceRequestService
             return Result.Failure<ServiceRequestDto>(new Error("Auth.Forbidden", "Unauthorized access."));
         }
 
-        var oldStatus = sr.Status;
-        sr.Status = request.Status;
-        sr.UpdatedAt = DateTime.UtcNow;
-
-        if (request.Status == ServiceRequestStatus.Completed)
+        using var transaction = await _dbContext.Database.BeginTransactionAsync(cancellationToken);
+        try
         {
-            sr.ClosedAt = request.ClosedAt ?? DateTime.UtcNow;
+            var oldStatus = sr.Status;
+            sr.Status = request.Status;
+            sr.UpdatedAt = DateTime.UtcNow;
+
+            if (request.Status == ServiceRequestStatus.Completed)
+            {
+                sr.ClosedAt = request.ClosedAt ?? DateTime.UtcNow;
+            }
+
+            var performerName = _currentUserService.Username ?? (isAdmin ? "Administrator" : "Technician");
+
+            // Idempotent Cancellation Stock Return: If transitioning to Cancelled from non-cancelled status, restore stock
+            if (request.Status == ServiceRequestStatus.Cancelled && oldStatus != ServiceRequestStatus.Cancelled)
+            {
+                foreach (var srp in sr.RequiredParts.Where(p => p.Part != null && p.Quantity > 0))
+                {
+                    var part = srp.Part!;
+                    await _dbContext.Database.ExecuteSqlRawAsync(
+                        "UPDATE `parts` SET `stock_quantity` = `stock_quantity` + {0}, `updated_at` = UTC_TIMESTAMP() WHERE `id` = {1}",
+                        new object[] { srp.Quantity, part.Id },
+                        cancellationToken);
+
+                    await _dbContext.Entry(part).ReloadAsync(cancellationToken);
+                    part.StockStatus = part.StockQuantity > 0 ? PartStockStatus.InStock : PartStockStatus.OutOfStock;
+                    var newStock = part.StockQuantity;
+                    var oldStock = newStock - srp.Quantity;
+
+                    var returnMovement = new StockMovement
+                    {
+                        PartId = part.Id,
+                        MovementType = "JobCancellationReturn",
+                        QuantityBefore = oldStock,
+                        QuantityDelta = srp.Quantity,
+                        QuantityAfter = newStock,
+                        ReferenceType = "ServiceRequest",
+                        ReferenceId = sr.Id,
+                        ReferenceCode = sr.ReferenceCode,
+                        Reason = $"Restored inventory due to cancellation of {sr.ReferenceCode}",
+                        PerformedByUserId = _currentUserService.UserId,
+                        PerformedByUserName = performerName,
+                        CreatedAt = DateTime.UtcNow
+                    };
+                    _dbContext.StockMovements.Add(returnMovement);
+                }
+            }
+
+            var auditLog = new AuditLog
+            {
+                EntityName = "ServiceRequest",
+                EntityId = sr.Id,
+                Action = $"Status updated to {request.Status} on {sr.ReferenceCode} by {performerName}.",
+                PerformedByUserId = _currentUserService.UserId ?? 1,
+                CreatedAt = DateTime.UtcNow
+            };
+            _dbContext.AuditLogs.Add(auditLog);
+
+            await _dbContext.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+
+            if (isTechnician)
+            {
+                // Notify Admins
+                try
+                {
+                    await _notificationService.CreateNotificationForAdminsAsync(
+                        "ServiceRequestStatusUpdated",
+                        "Service Request Status Updated",
+                        $"{sr.ReferenceCode} status was updated to {request.Status} by {performerName}.",
+                        "ServiceRequest",
+                        sr.Id,
+                        cancellationToken);
+                }
+                catch
+                {
+                    // Non-blocking notification
+                }
+            }
+
+            return Result.Success(MapToDto(sr, sr.Customer, sr.Equipment, sr.AssignedStaffMember));
         }
-
-        var performerName = _currentUserService.Username ?? (isAdmin ? "Administrator" : "Technician");
-        var auditLog = new AuditLog
+        catch (Exception ex)
         {
-            EntityName = "ServiceRequest",
-            EntityId = sr.Id,
-            Action = $"Status updated to {request.Status} on {sr.ReferenceCode} by {performerName}.",
-            PerformedByUserId = _currentUserService.UserId ?? 1,
-            CreatedAt = DateTime.UtcNow
-        };
-        _dbContext.AuditLogs.Add(auditLog);
-
-        await _dbContext.SaveChangesAsync(cancellationToken);
-
-        if (isTechnician)
-        {
-            // Notify Admins
-            await _notificationService.CreateNotificationForAdminsAsync(
-                "ServiceRequestStatusUpdated",
-                "Service Request Status Updated",
-                $"{sr.ReferenceCode} status was updated to {request.Status} by {performerName}.",
-                "ServiceRequest",
-                sr.Id,
-                cancellationToken);
+            await transaction.RollbackAsync(cancellationToken);
+            return Result.Failure<ServiceRequestDto>(new Error("ServiceRequest.StatusUpdateFailed", $"Failed to update service request status: {ex.Message}"));
         }
-
-        return Result.Success(MapToDto(sr, sr.Customer, sr.Equipment, sr.AssignedStaffMember));
     }
 
     public async Task<Result<ServiceRequestDto>> AssignStaffAsync(long id, AssignStaffDto request, CancellationToken cancellationToken = default)
@@ -1091,125 +1145,65 @@ public class ServiceRequestService : IServiceRequestService
 
         ServiceRequestPart srp;
 
-        if (isExternal)
+        using var transaction = await _dbContext.Database.BeginTransactionAsync(cancellationToken);
+        try
         {
-            var partName = (request.PartName ?? string.Empty).Trim();
-            if (string.IsNullOrWhiteSpace(partName))
+            if (isExternal)
             {
-                return Result.Failure<ServiceRequestPartDto>(new Error("ServiceRequestPart.PartNameRequired", "Part name is required for external/custom spare parts."));
-            }
-
-            var unitPrice = request.UnitPrice ?? request.UnitPriceOverride ?? 0.00m;
-            if (unitPrice < 0)
-            {
-                return Result.Failure<ServiceRequestPartDto>(new Error("ServiceRequestPart.InvalidPrice", "Unit price must be non-negative."));
-            }
-
-            var partNumber = !string.IsNullOrWhiteSpace(request.PartNumber) ? request.PartNumber.Trim() : "CUSTOM";
-
-            // If technician explicitly requested to save to Master Catalog
-            long? savedCatalogPartId = null;
-            if (request.SaveToMasterCatalog)
-            {
-                var existingCatalogPart = await _dbContext.Parts.FirstOrDefaultAsync(p => p.PartName == partName || (partNumber != "CUSTOM" && p.PartNumber == partNumber), cancellationToken);
-                if (existingCatalogPart != null)
+                var partName = (request.PartName ?? string.Empty).Trim();
+                if (string.IsNullOrWhiteSpace(partName))
                 {
-                    savedCatalogPartId = existingCatalogPart.Id;
+                    return Result.Failure<ServiceRequestPartDto>(new Error("ServiceRequestPart.PartNameRequired", "Part name is required for external/custom spare parts."));
                 }
-                else
+
+                var unitPrice = request.UnitPrice ?? request.UnitPriceOverride ?? 0.00m;
+                if (unitPrice < 0)
                 {
-                    var newCatalogPart = new Part
+                    return Result.Failure<ServiceRequestPartDto>(new Error("ServiceRequestPart.InvalidPrice", "Unit price must be non-negative."));
+                }
+
+                var partNumber = !string.IsNullOrWhiteSpace(request.PartNumber) ? request.PartNumber.Trim() : "CUSTOM";
+
+                // If technician explicitly requested to save to Master Catalog
+                long? savedCatalogPartId = null;
+                if (request.SaveToMasterCatalog)
+                {
+                    var existingCatalogPart = await _dbContext.Parts.FirstOrDefaultAsync(p => p.PartName == partName || (partNumber != "CUSTOM" && p.PartNumber == partNumber), cancellationToken);
+                    if (existingCatalogPart != null)
                     {
-                        PartName = partName,
-                        PartNumber = partNumber != "CUSTOM" ? partNumber : $"SP-EXT-{DateTime.UtcNow.Ticks % 100000:D5}",
-                        Description = request.Description?.Trim(),
-                        DefaultSellingPrice = unitPrice,
-                        Category = "Custom / Field Procured",
-                        StockQuantity = 0,
-                        MinimumStockQuantity = 0,
-                        IsActive = true,
-                        CreatedAt = DateTime.UtcNow,
-                        UpdatedAt = DateTime.UtcNow
-                    };
-                    _dbContext.Parts.Add(newCatalogPart);
-                    await _dbContext.SaveChangesAsync(cancellationToken);
-                    savedCatalogPartId = newCatalogPart.Id;
-                    partNumber = newCatalogPart.PartNumber;
-                }
-            }
-
-            srp = new ServiceRequestPart
-            {
-                ServiceRequestId = sr.Id,
-                PartId = savedCatalogPartId,
-                PartSource = savedCatalogPartId.HasValue ? "Catalog" : "External",
-                PartNumber = partNumber,
-                PartName = partName,
-                Description = request.Description?.Trim(),
-                Supplier = request.Supplier?.Trim(),
-                Quantity = request.Quantity,
-                UnitPrice = unitPrice,
-                TotalPrice = request.Quantity * unitPrice,
-                Notes = request.Notes?.Trim(),
-                CreatedAt = DateTime.UtcNow,
-                UpdatedAt = DateTime.UtcNow
-            };
-            _dbContext.ServiceRequestParts.Add(srp);
-
-            var auditLog = new AuditLog
-            {
-                EntityName = "ServiceRequest",
-                EntityId = sr.Id,
-                Action = $"{actorName} added external spare part: {partName}, Qty: {request.Quantity}, Unit Price: {unitPrice:N2} AED.",
-                PerformedByUserId = _currentUserService.UserId ?? 1,
-                CreatedAt = DateTime.UtcNow
-            };
-            _dbContext.AuditLogs.Add(auditLog);
-        }
-        else
-        {
-            var part = await _dbContext.Parts.FirstOrDefaultAsync(p => p.Id == request.PartId.Value && p.IsActive, cancellationToken);
-            if (part == null)
-            {
-                return Result.Failure<ServiceRequestPartDto>(new Error("Part.NotFound", "The selected spare part does not exist or is inactive."));
-            }
-
-            if (part.StockQuantity < request.Quantity)
-            {
-                return Result.Failure<ServiceRequestPartDto>(new Error("Part.InsufficientStock", $"Insufficient stock for {part.PartName}. Available: {part.StockQuantity}, Requested: {request.Quantity}."));
-            }
-
-            var unitPrice = request.UnitPriceOverride.HasValue && request.UnitPriceOverride.Value >= 0 
-                ? request.UnitPriceOverride.Value 
-                : (request.UnitPrice.HasValue && request.UnitPrice.Value >= 0 ? request.UnitPrice.Value : part.DefaultSellingPrice);
-
-            var existingPart = sr.RequiredParts.FirstOrDefault(p => p.PartId == request.PartId.Value);
-
-            if (existingPart != null)
-            {
-                var newTotalQty = existingPart.Quantity + request.Quantity;
-                if (part.StockQuantity < newTotalQty)
-                {
-                    return Result.Failure<ServiceRequestPartDto>(new Error("Part.InsufficientStock", $"Insufficient stock for {part.PartName}. Total required: {newTotalQty}, Available: {part.StockQuantity}."));
+                        savedCatalogPartId = existingCatalogPart.Id;
+                    }
+                    else
+                    {
+                        var newCatalogPart = new Part
+                        {
+                            PartName = partName,
+                            PartNumber = partNumber != "CUSTOM" ? partNumber : $"SP-EXT-{DateTime.UtcNow.Ticks % 100000:D5}",
+                            Description = request.Description?.Trim(),
+                            DefaultSellingPrice = unitPrice,
+                            Category = "Custom / Field Procured",
+                            StockQuantity = 0,
+                            MinimumStockQuantity = 0,
+                            IsActive = true,
+                            CreatedAt = DateTime.UtcNow,
+                            UpdatedAt = DateTime.UtcNow
+                        };
+                        _dbContext.Parts.Add(newCatalogPart);
+                        await _dbContext.SaveChangesAsync(cancellationToken);
+                        savedCatalogPartId = newCatalogPart.Id;
+                        partNumber = newCatalogPart.PartNumber;
+                    }
                 }
 
-                existingPart.Quantity = newTotalQty;
-                existingPart.UnitPrice = unitPrice;
-                existingPart.TotalPrice = existingPart.Quantity * existingPart.UnitPrice;
-                if (!string.IsNullOrWhiteSpace(request.Notes)) existingPart.Notes = request.Notes.Trim();
-                existingPart.UpdatedAt = DateTime.UtcNow;
-                srp = existingPart;
-            }
-            else
-            {
                 srp = new ServiceRequestPart
                 {
                     ServiceRequestId = sr.Id,
-                    PartId = part.Id,
-                    PartSource = "Catalog",
-                    PartNumber = part.PartNumber,
-                    PartName = part.PartName,
-                    Description = part.Description,
+                    PartId = savedCatalogPartId,
+                    PartSource = savedCatalogPartId.HasValue ? "Catalog" : "External",
+                    PartNumber = partNumber,
+                    PartName = partName,
+                    Description = request.Description?.Trim(),
+                    Supplier = request.Supplier?.Trim(),
                     Quantity = request.Quantity,
                     UnitPrice = unitPrice,
                     TotalPrice = request.Quantity * unitPrice,
@@ -1218,48 +1212,154 @@ public class ServiceRequestService : IServiceRequestService
                     UpdatedAt = DateTime.UtcNow
                 };
                 _dbContext.ServiceRequestParts.Add(srp);
+
+                var auditLog = new AuditLog
+                {
+                    EntityName = "ServiceRequest",
+                    EntityId = sr.Id,
+                    Action = $"{actorName} added external spare part: {partName}, Qty: {request.Quantity}, Unit Price: {unitPrice:N2} AED.",
+                    PerformedByUserId = _currentUserService.UserId ?? 1,
+                    CreatedAt = DateTime.UtcNow
+                };
+                _dbContext.AuditLogs.Add(auditLog);
+            }
+            else
+            {
+                var part = await _dbContext.Parts.AsNoTracking().FirstOrDefaultAsync(p => p.Id == request.PartId.Value && p.IsActive, cancellationToken);
+                if (part == null)
+                {
+                    return Result.Failure<ServiceRequestPartDto>(new Error("Part.NotFound", "The selected spare part does not exist or is inactive."));
+                }
+
+                // Database-Authoritative Atomic Conditional Stock Deduction
+                var rowsAffected = await _dbContext.Database.ExecuteSqlRawAsync(
+                    "UPDATE `parts` SET `stock_quantity` = `stock_quantity` - {0}, `updated_at` = UTC_TIMESTAMP() WHERE `id` = {1} AND `stock_quantity` >= {0} AND `is_active` = 1",
+                    new object[] { request.Quantity, part.Id },
+                    cancellationToken);
+
+                if (rowsAffected == 0)
+                {
+                    return Result.Failure<ServiceRequestPartDto>(new Error("Part.InsufficientStock", $"Insufficient stock for {part.PartName}. Available inventory was allocated or is insufficient."));
+                }
+
+                var updatedPart = await _dbContext.Parts.FirstOrDefaultAsync(p => p.Id == part.Id, cancellationToken);
+                if (updatedPart != null)
+                {
+                    await _dbContext.Entry(updatedPart).ReloadAsync(cancellationToken);
+                    updatedPart.StockStatus = updatedPart.StockQuantity > 0 ? PartStockStatus.InStock : PartStockStatus.OutOfStock;
+                }
+                var newStock = updatedPart?.StockQuantity ?? 0;
+                var oldStock = newStock + request.Quantity;
+
+                var unitPrice = request.UnitPriceOverride.HasValue && request.UnitPriceOverride.Value >= 0 
+                    ? request.UnitPriceOverride.Value 
+                    : (request.UnitPrice.HasValue && request.UnitPrice.Value >= 0 ? request.UnitPrice.Value : part.DefaultSellingPrice);
+
+                var existingPart = sr.RequiredParts.FirstOrDefault(p => p.PartId == request.PartId.Value);
+
+                if (existingPart != null)
+                {
+                    var newTotalQty = existingPart.Quantity + request.Quantity;
+                    existingPart.Quantity = newTotalQty;
+                    existingPart.UnitPrice = unitPrice;
+                    existingPart.TotalPrice = existingPart.Quantity * existingPart.UnitPrice;
+                    if (!string.IsNullOrWhiteSpace(request.Notes)) existingPart.Notes = request.Notes.Trim();
+                    existingPart.UpdatedAt = DateTime.UtcNow;
+                    srp = existingPart;
+                }
+                else
+                {
+                    srp = new ServiceRequestPart
+                    {
+                        ServiceRequestId = sr.Id,
+                        PartId = part.Id,
+                        PartSource = "Catalog",
+                        PartNumber = part.PartNumber,
+                        PartName = part.PartName,
+                        Description = part.Description,
+                        Quantity = request.Quantity,
+                        UnitPrice = unitPrice,
+                        TotalPrice = request.Quantity * unitPrice,
+                        Notes = request.Notes?.Trim(),
+                        CreatedAt = DateTime.UtcNow,
+                        UpdatedAt = DateTime.UtcNow
+                    };
+                    _dbContext.ServiceRequestParts.Add(srp);
+                }
+
+                // Append-only stock movement ledger
+                var movement = new StockMovement
+                {
+                    PartId = part.Id,
+                    MovementType = "JobConsumption",
+                    QuantityBefore = oldStock,
+                    QuantityDelta = -request.Quantity,
+                    QuantityAfter = newStock,
+                    ReferenceType = "ServiceRequest",
+                    ReferenceId = sr.Id,
+                    ReferenceCode = sr.ReferenceCode,
+                    Reason = $"Installed on {sr.ReferenceCode} by {actorName}",
+                    Notes = request.Notes?.Trim(),
+                    PerformedByUserId = _currentUserService.UserId,
+                    PerformedByUserName = actorName,
+                    CreatedAt = DateTime.UtcNow
+                };
+                _dbContext.StockMovements.Add(movement);
+
+                var auditLog = new AuditLog
+                {
+                    EntityName = "ServiceRequest",
+                    EntityId = sr.Id,
+                    Action = $"{actorName} added spare part: {part.PartName}, Qty: {request.Quantity}, Unit Price: {unitPrice:N2} AED.",
+                    PerformedByUserId = _currentUserService.UserId ?? 1,
+                    CreatedAt = DateTime.UtcNow
+                };
+                _dbContext.AuditLogs.Add(auditLog);
             }
 
-            var auditLog = new AuditLog
+            sr.UpdatedAt = DateTime.UtcNow;
+            await _dbContext.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+
+            // Notify Admins if technician added parts
+            if (_currentUserService.IsAuthenticated && _currentUserService.IsTechnician)
             {
-                EntityName = "ServiceRequest",
-                EntityId = sr.Id,
-                Action = $"{actorName} added spare part: {part.PartName}, Qty: {request.Quantity}, Unit Price: {unitPrice:N2} AED.",
-                PerformedByUserId = _currentUserService.UserId ?? 1,
-                CreatedAt = DateTime.UtcNow
-            };
-            _dbContext.AuditLogs.Add(auditLog);
+                try
+                {
+                    await _notificationService.CreateNotificationForAdminsAsync(
+                        "SparePartAdded",
+                        "Spare Part Added to Service Request",
+                        $"Technician {actorName} added {request.Quantity}x {srp.PartName} to {sr.ReferenceCode}.",
+                        "ServiceRequest",
+                        sr.Id,
+                        cancellationToken);
+                }
+                catch
+                {
+                    // Non-blocking notification
+                }
+            }
+
+            return Result.Success(new ServiceRequestPartDto(
+                srp.Id,
+                srp.ServiceRequestId,
+                srp.PartId,
+                srp.PartSource,
+                srp.PartNumber,
+                srp.PartName,
+                srp.Quantity,
+                srp.UnitPrice,
+                srp.TotalPrice,
+                srp.Notes,
+                srp.Description,
+                srp.Supplier
+            ));
         }
-
-        sr.UpdatedAt = DateTime.UtcNow;
-        await _dbContext.SaveChangesAsync(cancellationToken);
-
-        // Notify Admins if technician added parts
-        if (_currentUserService.IsAuthenticated && _currentUserService.IsTechnician)
+        catch (Exception ex)
         {
-            await _notificationService.CreateNotificationForAdminsAsync(
-                "SparePartAdded",
-                "Spare Part Added to Service Request",
-                $"Technician {actorName} added {request.Quantity}x {srp.PartName} to {sr.ReferenceCode}.",
-                "ServiceRequest",
-                sr.Id,
-                cancellationToken);
+            await transaction.RollbackAsync(cancellationToken);
+            return Result.Failure<ServiceRequestPartDto>(new Error("ServiceRequestPart.AddFailed", $"Failed to add part to service request: {ex.Message}"));
         }
-
-        return Result.Success(new ServiceRequestPartDto(
-            srp.Id,
-            srp.ServiceRequestId,
-            srp.PartId,
-            srp.PartSource,
-            srp.PartNumber,
-            srp.PartName,
-            srp.Quantity,
-            srp.UnitPrice,
-            srp.TotalPrice,
-            srp.Notes,
-            srp.Description,
-            srp.Supplier
-        ));
     }
 
     public async Task<Result<ServiceRequestPartDto>> UpdatePartAsync(long id, long partItemId, UpdateServiceRequestPartDto request, CancellationToken cancellationToken = default)
@@ -1301,49 +1401,128 @@ public class ServiceRequestService : IServiceRequestService
             return Result.Failure<ServiceRequestPartDto>(new Error("ServiceRequestPart.NotFound", "The requested service request part item was not found."));
         }
 
-        if (srp.Part != null && srp.Part.StockQuantity < request.Quantity)
-        {
-            return Result.Failure<ServiceRequestPartDto>(new Error("Part.InsufficientStock", $"Insufficient stock for {srp.PartName}. Available: {srp.Part.StockQuantity}, Requested: {request.Quantity}."));
-        }
-
         var oldQty = srp.Quantity;
-        srp.Quantity = request.Quantity;
-        if (request.UnitPriceOverride.HasValue && request.UnitPriceOverride.Value >= 0)
-        {
-            srp.UnitPrice = request.UnitPriceOverride.Value;
-        }
-        srp.TotalPrice = srp.Quantity * srp.UnitPrice;
-        if (request.Notes != null) srp.Notes = request.Notes.Trim();
-        srp.UpdatedAt = DateTime.UtcNow;
-        sr.UpdatedAt = DateTime.UtcNow;
-
+        var newQty = request.Quantity;
+        var delta = newQty - oldQty;
         var actorName = _currentUserService.Username ?? "Technician";
-        var auditLog = new AuditLog
+
+        using var transaction = await _dbContext.Database.BeginTransactionAsync(cancellationToken);
+        try
         {
-            EntityName = "ServiceRequest",
-            EntityId = sr.Id,
-            Action = $"Spare part '{srp.PartName}' quantity updated from {oldQty} to {srp.Quantity} on {sr.ReferenceCode} by {actorName}.",
-            PerformedByUserId = _currentUserService.UserId ?? 1,
-            CreatedAt = DateTime.UtcNow
-        };
-        _dbContext.AuditLogs.Add(auditLog);
+            if (srp.Part != null && delta != 0)
+            {
+                var part = srp.Part;
+                if (delta > 0)
+                {
+                    // Increasing quantity: atomic conditional deduction
+                    var rowsAffected = await _dbContext.Database.ExecuteSqlRawAsync(
+                        "UPDATE `parts` SET `stock_quantity` = `stock_quantity` - {0}, `updated_at` = UTC_TIMESTAMP() WHERE `id` = {1} AND `stock_quantity` >= {0} AND `is_active` = 1",
+                        new object[] { delta, part.Id },
+                        cancellationToken);
 
-        await _dbContext.SaveChangesAsync(cancellationToken);
+                    if (rowsAffected == 0)
+                    {
+                        return Result.Failure<ServiceRequestPartDto>(new Error("Part.InsufficientStock", $"Insufficient additional stock for {srp.PartName}. Available inventory was allocated or is insufficient."));
+                    }
 
-        return Result.Success(new ServiceRequestPartDto(
-            srp.Id,
-            srp.ServiceRequestId,
-            srp.PartId,
-            srp.PartSource,
-            srp.PartNumber,
-            srp.PartName,
-            srp.Quantity,
-            srp.UnitPrice,
-            srp.TotalPrice,
-            srp.Notes,
-            srp.Description,
-            srp.Supplier
-        ));
+                    await _dbContext.Entry(part).ReloadAsync(cancellationToken);
+                    part.StockStatus = part.StockQuantity > 0 ? PartStockStatus.InStock : PartStockStatus.OutOfStock;
+                    var newStock = part.StockQuantity;
+                    var oldStock = newStock + delta;
+
+                    _dbContext.StockMovements.Add(new StockMovement
+                    {
+                        PartId = part.Id,
+                        MovementType = "JobConsumption",
+                        QuantityBefore = oldStock,
+                        QuantityDelta = -delta,
+                        QuantityAfter = newStock,
+                        ReferenceType = "ServiceRequest",
+                        ReferenceId = sr.Id,
+                        ReferenceCode = sr.ReferenceCode,
+                        Reason = $"Increased part quantity on {sr.ReferenceCode} from {oldQty} to {newQty}",
+                        Notes = request.Notes?.Trim(),
+                        PerformedByUserId = _currentUserService.UserId,
+                        PerformedByUserName = actorName,
+                        CreatedAt = DateTime.UtcNow
+                    });
+                }
+                else
+                {
+                    // Decreasing quantity: atomic restoration to stock
+                    var returnQty = Math.Abs(delta);
+                    await _dbContext.Database.ExecuteSqlRawAsync(
+                        "UPDATE `parts` SET `stock_quantity` = `stock_quantity` + {0}, `updated_at` = UTC_TIMESTAMP() WHERE `id` = {1}",
+                        new object[] { returnQty, part.Id },
+                        cancellationToken);
+
+                    await _dbContext.Entry(part).ReloadAsync(cancellationToken);
+                    part.StockStatus = part.StockQuantity > 0 ? PartStockStatus.InStock : PartStockStatus.OutOfStock;
+                    var newStock = part.StockQuantity;
+                    var oldStock = newStock - returnQty;
+
+                    _dbContext.StockMovements.Add(new StockMovement
+                    {
+                        PartId = part.Id,
+                        MovementType = "JobPartAdjustment",
+                        QuantityBefore = oldStock,
+                        QuantityDelta = returnQty,
+                        QuantityAfter = newStock,
+                        ReferenceType = "ServiceRequest",
+                        ReferenceId = sr.Id,
+                        ReferenceCode = sr.ReferenceCode,
+                        Reason = $"Decreased part quantity on {sr.ReferenceCode} from {oldQty} to {newQty}",
+                        Notes = request.Notes?.Trim(),
+                        PerformedByUserId = _currentUserService.UserId,
+                        PerformedByUserName = actorName,
+                        CreatedAt = DateTime.UtcNow
+                    });
+                }
+            }
+
+            srp.Quantity = request.Quantity;
+            if (request.UnitPriceOverride.HasValue && request.UnitPriceOverride.Value >= 0)
+            {
+                srp.UnitPrice = request.UnitPriceOverride.Value;
+            }
+            srp.TotalPrice = srp.Quantity * srp.UnitPrice;
+            if (request.Notes != null) srp.Notes = request.Notes.Trim();
+            srp.UpdatedAt = DateTime.UtcNow;
+            sr.UpdatedAt = DateTime.UtcNow;
+
+            var auditLogUpdate = new AuditLog
+            {
+                EntityName = "ServiceRequest",
+                EntityId = sr.Id,
+                Action = $"Spare part '{srp.PartName}' quantity updated from {oldQty} to {srp.Quantity} on {sr.ReferenceCode} by {actorName}.",
+                PerformedByUserId = _currentUserService.UserId ?? 1,
+                CreatedAt = DateTime.UtcNow
+            };
+            _dbContext.AuditLogs.Add(auditLogUpdate);
+
+            await _dbContext.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+
+            return Result.Success(new ServiceRequestPartDto(
+                srp.Id,
+                srp.ServiceRequestId,
+                srp.PartId,
+                srp.PartSource,
+                srp.PartNumber,
+                srp.PartName,
+                srp.Quantity,
+                srp.UnitPrice,
+                srp.TotalPrice,
+                srp.Notes,
+                srp.Description,
+                srp.Supplier
+            ));
+        }
+        catch (Exception ex)
+        {
+            await transaction.RollbackAsync(cancellationToken);
+            return Result.Failure<ServiceRequestPartDto>(new Error("ServiceRequestPart.UpdateFailed", $"Failed to update spare part: {ex.Message}"));
+        }
     }
 
     public async Task<Result> RemovePartAsync(long id, long partItemId, CancellationToken cancellationToken = default)
@@ -1373,29 +1552,70 @@ public class ServiceRequestService : IServiceRequestService
             }
         }
 
-        var srp = await _dbContext.ServiceRequestParts.FirstOrDefaultAsync(p => p.Id == partItemId && p.ServiceRequestId == id, cancellationToken);
+        var srp = await _dbContext.ServiceRequestParts.Include(p => p.Part).FirstOrDefaultAsync(p => p.Id == partItemId && p.ServiceRequestId == id, cancellationToken);
         if (srp == null)
         {
             return Result.Failure(new Error("ServiceRequestPart.NotFound", "The requested service request part item was not found."));
         }
 
-        _dbContext.ServiceRequestParts.Remove(srp);
-        sr.UpdatedAt = DateTime.UtcNow;
-
         var actorName = _currentUserService.Username ?? "Technician";
-        var auditLog = new AuditLog
+
+        using var transaction = await _dbContext.Database.BeginTransactionAsync(cancellationToken);
+        try
         {
-            EntityName = "ServiceRequest",
-            EntityId = sr.Id,
-            Action = $"Spare part '{srp.PartName}' (Qty: {srp.Quantity}) removed from {sr.ReferenceCode} by {actorName}.",
-            PerformedByUserId = _currentUserService.UserId ?? 1,
-            CreatedAt = DateTime.UtcNow
-        };
-        _dbContext.AuditLogs.Add(auditLog);
+            if (srp.Part != null && srp.Quantity > 0)
+            {
+                var part = srp.Part;
+                await _dbContext.Database.ExecuteSqlRawAsync(
+                    "UPDATE `parts` SET `stock_quantity` = `stock_quantity` + {0}, `updated_at` = UTC_TIMESTAMP() WHERE `id` = {1}",
+                    new object[] { srp.Quantity, part.Id },
+                    cancellationToken);
 
-        await _dbContext.SaveChangesAsync(cancellationToken);
+                await _dbContext.Entry(part).ReloadAsync(cancellationToken);
+                part.StockStatus = part.StockQuantity > 0 ? PartStockStatus.InStock : PartStockStatus.OutOfStock;
+                var newStock = part.StockQuantity;
+                var oldStock = newStock - srp.Quantity;
 
-        return Result.Success();
+                _dbContext.StockMovements.Add(new StockMovement
+                {
+                    PartId = part.Id,
+                    MovementType = "JobPartRemoved",
+                    QuantityBefore = oldStock,
+                    QuantityDelta = srp.Quantity,
+                    QuantityAfter = newStock,
+                    ReferenceType = "ServiceRequest",
+                    ReferenceId = sr.Id,
+                    ReferenceCode = sr.ReferenceCode,
+                    Reason = $"Removed spare part {srp.PartName} (Qty: {srp.Quantity}) from {sr.ReferenceCode}",
+                    PerformedByUserId = _currentUserService.UserId,
+                    PerformedByUserName = actorName,
+                    CreatedAt = DateTime.UtcNow
+                });
+            }
+
+            _dbContext.ServiceRequestParts.Remove(srp);
+            sr.UpdatedAt = DateTime.UtcNow;
+
+            var auditLog = new AuditLog
+            {
+                EntityName = "ServiceRequest",
+                EntityId = sr.Id,
+                Action = $"Spare part '{srp.PartName}' (Qty: {srp.Quantity}) removed from {sr.ReferenceCode} by {actorName}.",
+                PerformedByUserId = _currentUserService.UserId ?? 1,
+                CreatedAt = DateTime.UtcNow
+            };
+            _dbContext.AuditLogs.Add(auditLog);
+
+            await _dbContext.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+
+            return Result.Success();
+        }
+        catch (Exception ex)
+        {
+            await transaction.RollbackAsync(cancellationToken);
+            return Result.Failure(new Error("ServiceRequestPart.RemoveFailed", $"Failed to remove spare part: {ex.Message}"));
+        }
     }
 
     private static ServiceRequestDto MapToDto(ServiceRequest sr, Customer? customer, Equipment? equipment, StaffMember? assignedStaff)

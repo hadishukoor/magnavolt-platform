@@ -11,10 +11,12 @@ namespace Magnavolt.Infrastructure.Services;
 public class PartService : IPartService
 {
     private readonly MagnavoltDbContext _dbContext;
+    private readonly ICurrentUserService _currentUserService;
 
-    public PartService(MagnavoltDbContext dbContext)
+    public PartService(MagnavoltDbContext dbContext, ICurrentUserService currentUserService)
     {
         _dbContext = dbContext;
+        _currentUserService = currentUserService;
     }
 
     public async Task<Result<PartDto>> CreateAsync(CreatePartDto request, CancellationToken cancellationToken = default)
@@ -65,20 +67,45 @@ public class PartService : IPartService
             UpdatedAt = DateTime.UtcNow
         };
 
-        _dbContext.Parts.Add(part);
-        await _dbContext.SaveChangesAsync(cancellationToken);
+        using var transaction = await _dbContext.Database.BeginTransactionAsync(cancellationToken);
+        try
+        {
+            _dbContext.Parts.Add(part);
+            await _dbContext.SaveChangesAsync(cancellationToken);
 
-        return Result.Success(MapToDto(part));
+            // Immutable Movement Ledger: Trace initial inventory balance
+            if (part.StockQuantity > 0)
+            {
+                var movement = new StockMovement
+                {
+                    PartId = part.Id,
+                    MovementType = "InitialStock",
+                    QuantityBefore = 0,
+                    QuantityDelta = part.StockQuantity,
+                    QuantityAfter = part.StockQuantity,
+                    ReferenceType = "Manual",
+                    ReferenceCode = part.PartNumber,
+                    Reason = "Initial manual product cataloging",
+                    PerformedByUserId = _currentUserService.UserId,
+                    PerformedByUserName = _currentUserService.Username ?? "Administrator",
+                    CreatedAt = DateTime.UtcNow
+                };
+                _dbContext.StockMovements.Add(movement);
+                await _dbContext.SaveChangesAsync(cancellationToken);
+            }
+
+            await transaction.CommitAsync(cancellationToken);
+            return Result.Success(MapToDto(part));
+        }
+        catch (Exception ex)
+        {
+            await transaction.RollbackAsync(cancellationToken);
+            return Result.Failure<PartDto>(new Error("Part.CreationFailed", $"Failed to create spare part: {ex.Message}"));
+        }
     }
 
     public async Task<Result<PartDto>> UpdateAsync(long id, UpdatePartDto request, CancellationToken cancellationToken = default)
     {
-        var part = await _dbContext.Parts.FirstOrDefaultAsync(p => p.Id == id, cancellationToken);
-        if (part is null)
-        {
-            return Result.Failure<PartDto>(new Error("Part.NotFound", $"Part with ID {id} was not found."));
-        }
-
         if (string.IsNullOrWhiteSpace(request.PartName))
         {
             return Result.Failure<PartDto>(new Error("Part.InvalidPartName", "Part name is required."));
@@ -94,42 +121,161 @@ public class PartService : IPartService
             return Result.Failure<PartDto>(new Error("Part.InvalidSellingPrice", "Default selling price cannot be negative."));
         }
 
-        part.PartName = request.PartName.Trim();
-        part.Category = request.Category?.Trim() ?? part.Category;
-        part.Description = request.Description?.Trim();
-        part.StockQuantity = request.StockQuantity;
-        part.MinimumStockQuantity = request.MinimumStockQuantity > 0 ? request.MinimumStockQuantity : part.MinimumStockQuantity;
-        part.DefaultSellingPrice = request.DefaultSellingPriceAed;
-        part.StockStatus = DeriveStockStatus(request.StockQuantity);
-        part.ImageUrl = request.ImageUrl?.Trim();
-        part.IsActive = request.IsActive;
-        part.UpdatedAt = DateTime.UtcNow;
+        using var transaction = await _dbContext.Database.BeginTransactionAsync(cancellationToken);
+        try
+        {
+            var part = await _dbContext.Parts
+                .FromSqlRaw("SELECT * FROM `parts` WHERE `id` = {0} FOR UPDATE", id)
+                .FirstOrDefaultAsync(cancellationToken);
 
-        await _dbContext.SaveChangesAsync(cancellationToken);
+            if (part is null)
+            {
+                return Result.Failure<PartDto>(new Error("Part.NotFound", $"Part with ID {id} was not found."));
+            }
 
-        return Result.Success(MapToDto(part));
+            var oldStock = part.StockQuantity;
+            var delta = request.StockQuantity - oldStock;
+
+            part.PartName = request.PartName.Trim();
+            part.Category = request.Category?.Trim() ?? part.Category;
+            part.Description = request.Description?.Trim();
+            part.StockQuantity = request.StockQuantity;
+            part.MinimumStockQuantity = request.MinimumStockQuantity > 0 ? request.MinimumStockQuantity : part.MinimumStockQuantity;
+            part.DefaultSellingPrice = request.DefaultSellingPriceAed;
+            part.StockStatus = DeriveStockStatus(request.StockQuantity);
+            part.ImageUrl = request.ImageUrl?.Trim();
+            part.IsActive = request.IsActive;
+            part.UpdatedAt = DateTime.UtcNow;
+
+            if (delta != 0)
+            {
+                var movement = new StockMovement
+                {
+                    PartId = part.Id,
+                    MovementType = "ManualAdjustment",
+                    QuantityBefore = oldStock,
+                    QuantityDelta = delta,
+                    QuantityAfter = request.StockQuantity,
+                    ReferenceType = "ManualEdit",
+                    ReferenceCode = part.PartNumber,
+                    Reason = "Manual product edit form adjustment",
+                    PerformedByUserId = _currentUserService.UserId,
+                    PerformedByUserName = _currentUserService.Username ?? "Administrator",
+                    CreatedAt = DateTime.UtcNow
+                };
+                _dbContext.StockMovements.Add(movement);
+            }
+
+            await _dbContext.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+
+            return Result.Success(MapToDto(part));
+        }
+        catch (Exception ex)
+        {
+            await transaction.RollbackAsync(cancellationToken);
+            return Result.Failure<PartDto>(new Error("Part.UpdateFailed", $"Failed to update spare part: {ex.Message}"));
+        }
     }
 
     public async Task<Result<PartDto>> UpdateStockQuantityAsync(long id, UpdateStockQuantityDto request, CancellationToken cancellationToken = default)
     {
-        var part = await _dbContext.Parts.FirstOrDefaultAsync(p => p.Id == id, cancellationToken);
-        if (part is null)
-        {
-            return Result.Failure<PartDto>(new Error("Part.NotFound", $"Part with ID {id} was not found."));
-        }
-
         if (request.StockQuantity < 0)
         {
             return Result.Failure<PartDto>(new Error("Part.InvalidStockQuantity", "Stock quantity cannot be negative."));
         }
 
-        part.StockQuantity = request.StockQuantity;
-        part.StockStatus = DeriveStockStatus(request.StockQuantity);
-        part.UpdatedAt = DateTime.UtcNow;
+        if (string.IsNullOrWhiteSpace(request.Reason))
+        {
+            return Result.Failure<PartDto>(new Error("Part.ReasonRequired", "Reason for stock adjustment is required."));
+        }
 
-        await _dbContext.SaveChangesAsync(cancellationToken);
+        using var transaction = await _dbContext.Database.BeginTransactionAsync(cancellationToken);
+        try
+        {
+            var part = await _dbContext.Parts
+                .FromSqlRaw("SELECT * FROM `parts` WHERE `id` = {0} FOR UPDATE", id)
+                .FirstOrDefaultAsync(cancellationToken);
 
-        return Result.Success(MapToDto(part));
+            if (part is null)
+            {
+                return Result.Failure<PartDto>(new Error("Part.NotFound", $"Part with ID {id} was not found."));
+            }
+
+            var oldStock = part.StockQuantity;
+            var delta = request.StockQuantity - oldStock;
+
+            part.StockQuantity = request.StockQuantity;
+            part.StockStatus = DeriveStockStatus(request.StockQuantity);
+            part.UpdatedAt = DateTime.UtcNow;
+
+            if (delta != 0)
+            {
+                var movement = new StockMovement
+                {
+                    PartId = part.Id,
+                    MovementType = "ManualAdjustment",
+                    QuantityBefore = oldStock,
+                    QuantityDelta = delta,
+                    QuantityAfter = request.StockQuantity,
+                    ReferenceType = "ManualAdjustment",
+                    ReferenceCode = part.PartNumber,
+                    Reason = request.Reason.Trim(),
+                    Notes = string.IsNullOrWhiteSpace(request.Notes) ? null : request.Notes.Trim(),
+                    PerformedByUserId = _currentUserService.UserId,
+                    PerformedByUserName = _currentUserService.Username ?? "Administrator",
+                    CreatedAt = DateTime.UtcNow
+                };
+                _dbContext.StockMovements.Add(movement);
+
+                _dbContext.AuditLogs.Add(new AuditLog
+                {
+                    EntityName = "Part",
+                    EntityId = part.Id,
+                    Action = $"Stock adjusted for {part.PartNumber} ({part.PartName}) from {oldStock} to {request.StockQuantity} (Delta: {(delta > 0 ? "+" : "")}{delta}). Reason: {request.Reason.Trim()}",
+                    PerformedByUserId = _currentUserService.UserId ?? 1,
+                    CreatedAt = DateTime.UtcNow
+                });
+            }
+
+            await _dbContext.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+
+            return Result.Success(MapToDto(part));
+        }
+        catch (Exception ex)
+        {
+            await transaction.RollbackAsync(cancellationToken);
+            return Result.Failure<PartDto>(new Error("Part.StockAdjustmentFailed", $"Failed to adjust stock: {ex.Message}"));
+        }
+    }
+
+    public async Task<Result<IReadOnlyList<StockMovementDto>>> GetStockMovementsAsync(long partId, CancellationToken cancellationToken = default)
+    {
+        var movements = await _dbContext.StockMovements
+            .AsNoTracking()
+            .Where(sm => sm.PartId == partId)
+            .OrderByDescending(sm => sm.CreatedAt)
+            .ThenByDescending(sm => sm.Id)
+            .Select(sm => new StockMovementDto(
+                sm.Id,
+                sm.PartId,
+                sm.MovementType,
+                sm.QuantityBefore,
+                sm.QuantityDelta,
+                sm.QuantityAfter,
+                sm.ReferenceType,
+                sm.ReferenceId,
+                sm.ReferenceCode,
+                sm.Reason,
+                sm.Notes,
+                sm.PerformedByUserId,
+                sm.PerformedByUserName,
+                sm.CreatedAt
+            ))
+            .ToListAsync(cancellationToken);
+
+        return Result.Success<IReadOnlyList<StockMovementDto>>(movements);
     }
 
     public async Task<Result<PartDto>> GetByIdAsync(long id, CancellationToken cancellationToken = default)
@@ -155,9 +301,9 @@ public class PartService : IPartService
             query = query.Where(p => p.IsActive);
         }
 
-        if (!string.IsNullOrWhiteSpace(filter.Category))
+        if (!string.IsNullOrWhiteSpace(filter.Category) && filter.Category != "ALL")
         {
-            query = query.Where(p => p.Category.ToLower() == filter.Category.Trim().ToLower());
+            query = query.Where(p => p.Category == filter.Category);
         }
 
         if (filter.StockStatus.HasValue)
@@ -167,14 +313,21 @@ public class PartService : IPartService
 
         if (!string.IsNullOrWhiteSpace(filter.SearchTerm))
         {
-            var search = filter.SearchTerm.Trim().ToLower();
-            query = query.Where(p => p.PartNumber.ToLower().Contains(search) || p.PartName.ToLower().Contains(search) || (p.Description != null && p.Description.ToLower().Contains(search)));
+            var term = filter.SearchTerm.Trim().ToLower();
+            query = query.Where(p =>
+                p.PartNumber.ToLower().Contains(term) ||
+                p.PartName.ToLower().Contains(term) ||
+                (p.Description != null && p.Description.ToLower().Contains(term)) ||
+                p.Category.ToLower().Contains(term)
+            );
         }
 
-        var parts = await query.OrderBy(p => p.PartName).ToListAsync(cancellationToken);
-        var dtos = parts.Select(MapToDto).ToList();
+        var parts = await query
+            .OrderBy(p => p.PartName)
+            .Select(p => MapToDto(p))
+            .ToListAsync(cancellationToken);
 
-        return Result.Success<IReadOnlyList<PartDto>>(dtos);
+        return Result.Success<IReadOnlyList<PartDto>>(parts);
     }
 
     public async Task<Result> DeleteAsync(long id, CancellationToken cancellationToken = default)
@@ -185,7 +338,6 @@ public class PartService : IPartService
             return Result.Failure(new Error("Part.NotFound", $"Part with ID {id} was not found."));
         }
 
-        // Soft-delete archiving: Never physically delete row!
         part.IsActive = false;
         part.UpdatedAt = DateTime.UtcNow;
 
@@ -204,22 +356,20 @@ public class PartService : IPartService
         var errors = new List<BulkImportErrorDto>();
         var seenPartNumbers = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
 
-        // Pre-query database for any existing part numbers in this batch
-        var candidatePartNumbers = request.Items
+        // Pre-query database for any existing part numbers
+        var incomingPartNumbers = request.Items
             .Where(i => !string.IsNullOrWhiteSpace(i.PartNumber))
             .Select(i => i.PartNumber.Trim())
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToList();
 
-        var existingDbPartNumbers = await _dbContext.Parts
-            .AsNoTracking()
-            .Where(p => candidatePartNumbers.Contains(p.PartNumber))
+        var existingPartNumbers = await _dbContext.Parts
+            .Where(p => incomingPartNumbers.Contains(p.PartNumber))
             .Select(p => p.PartNumber)
             .ToListAsync(cancellationToken);
 
-        var existingDbSet = new HashSet<string>(existingDbPartNumbers, StringComparer.OrdinalIgnoreCase);
+        var existingSet = new HashSet<string>(existingPartNumbers, StringComparer.OrdinalIgnoreCase);
 
-        // Authoritative row-by-row server-side validation
         foreach (var item in request.Items)
         {
             var row = item.RowNumber > 0 ? item.RowNumber : 1;
@@ -237,18 +387,17 @@ public class PartService : IPartService
                     errors.Add(new BulkImportErrorDto(row, pn, "Part Number cannot exceed 50 characters."));
                 }
 
-                if (seenPartNumbers.TryGetValue(pn, out var prevRow))
+                if (existingSet.Contains(pn))
+                {
+                    errors.Add(new BulkImportErrorDto(row, pn, $"Part Number '{pn}' already exists in the system database."));
+                }
+                else if (seenPartNumbers.TryGetValue(pn, out var prevRow))
                 {
                     errors.Add(new BulkImportErrorDto(row, pn, $"Duplicate Part Number inside spreadsheet (first appeared on row {prevRow})."));
                 }
                 else
                 {
                     seenPartNumbers[pn] = row;
-                }
-
-                if (existingDbSet.Contains(pn))
-                {
-                    errors.Add(new BulkImportErrorDto(row, pn, $"Part Number '{pn}' already exists in the catalog database."));
                 }
             }
 
@@ -262,7 +411,7 @@ public class PartService : IPartService
                 errors.Add(new BulkImportErrorDto(row, pn, "Part Name cannot exceed 150 characters."));
             }
 
-            // 3. Category Validation (Required for V1, no silent fallback)
+            // 3. Category Validation
             if (string.IsNullOrWhiteSpace(item.Category))
             {
                 errors.Add(new BulkImportErrorDto(row, pn, "Category is required."));
@@ -319,6 +468,32 @@ public class PartService : IPartService
 
             _dbContext.Parts.AddRange(entities);
             await _dbContext.SaveChangesAsync(cancellationToken);
+
+            // Record InitialStock movements for imported parts
+            var initialMovements = entities
+                .Where(p => p.StockQuantity > 0)
+                .Select(p => new StockMovement
+                {
+                    PartId = p.Id,
+                    MovementType = "InitialStock",
+                    QuantityBefore = 0,
+                    QuantityDelta = p.StockQuantity,
+                    QuantityAfter = p.StockQuantity,
+                    ReferenceType = "ExcelImport",
+                    ReferenceCode = p.PartNumber,
+                    Reason = "Initial bulk catalog import",
+                    PerformedByUserId = _currentUserService.UserId,
+                    PerformedByUserName = _currentUserService.Username ?? "Administrator",
+                    CreatedAt = DateTime.UtcNow
+                })
+                .ToList();
+
+            if (initialMovements.Count > 0)
+            {
+                _dbContext.StockMovements.AddRange(initialMovements);
+                await _dbContext.SaveChangesAsync(cancellationToken);
+            }
+
             await transaction.CommitAsync(cancellationToken);
 
             return Result.Success(new BulkImportResultDto(true, entities.Count, Array.Empty<BulkImportErrorDto>()));
@@ -423,7 +598,6 @@ public class PartService : IPartService
             {
                 if (item.LastUpdatedAt.HasValue)
                 {
-                    // Check if the database was modified after the spreadsheet export timestamp (with 2s clock skew tolerance)
                     var dbUpdatedUtc = DateTime.SpecifyKind(existingPart.UpdatedAt, DateTimeKind.Utc);
                     var sheetUpdatedUtc = DateTime.SpecifyKind(item.LastUpdatedAt.Value, DateTimeKind.Utc);
 
@@ -452,6 +626,7 @@ public class PartService : IPartService
         try
         {
             var newParts = new List<Part>();
+            var movementsToLog = new List<StockMovement>();
             var createdCount = 0;
             var updatedCount = 0;
             var inventoryChangedCount = 0;
@@ -468,7 +643,6 @@ public class PartService : IPartService
                     var cleanImg = string.IsNullOrWhiteSpace(item.ImageUrl) ? null : item.ImageUrl.Trim();
                     var minStock = item.MinimumStockQuantity > 0 ? item.MinimumStockQuantity : 5;
 
-                    // Determine if any field changed
                     var isCatalogChanged = existingPart.PartName != cleanName
                         || existingPart.Category != cleanCategory
                         || (existingPart.Description ?? string.Empty) != (cleanDesc ?? string.Empty)
@@ -478,10 +652,26 @@ public class PartService : IPartService
                         || existingPart.IsActive != item.IsActive;
 
                     var isStockChanged = existingPart.StockQuantity != item.StockQuantity;
+                    var oldStock = existingPart.StockQuantity;
+                    var delta = item.StockQuantity - oldStock;
 
                     if (isStockChanged)
                     {
                         inventoryChangedCount++;
+                        movementsToLog.Add(new StockMovement
+                        {
+                            PartId = existingPart.Id,
+                            MovementType = "CatalogSync",
+                            QuantityBefore = oldStock,
+                            QuantityDelta = delta,
+                            QuantityAfter = item.StockQuantity,
+                            ReferenceType = "ExcelSync",
+                            ReferenceCode = existingPart.PartNumber,
+                            Reason = "Catalog synchronization spreadsheet update",
+                            PerformedByUserId = _currentUserService.UserId,
+                            PerformedByUserName = _currentUserService.Username ?? "Administrator",
+                            CreatedAt = DateTime.UtcNow
+                        });
                     }
 
                     if (isCatalogChanged || isStockChanged)
@@ -530,6 +720,31 @@ public class PartService : IPartService
             if (newParts.Count > 0)
             {
                 _dbContext.Parts.AddRange(newParts);
+                await _dbContext.SaveChangesAsync(cancellationToken);
+
+                // Add InitialStock movements for newly created parts with stock > 0
+                foreach (var np in newParts.Where(p => p.StockQuantity > 0))
+                {
+                    movementsToLog.Add(new StockMovement
+                    {
+                        PartId = np.Id,
+                        MovementType = "InitialStock",
+                        QuantityBefore = 0,
+                        QuantityDelta = np.StockQuantity,
+                        QuantityAfter = np.StockQuantity,
+                        ReferenceType = "ExcelSync",
+                        ReferenceCode = np.PartNumber,
+                        Reason = "Catalog synchronization new product",
+                        PerformedByUserId = _currentUserService.UserId,
+                        PerformedByUserName = _currentUserService.Username ?? "Administrator",
+                        CreatedAt = DateTime.UtcNow
+                    });
+                }
+            }
+
+            if (movementsToLog.Count > 0)
+            {
+                _dbContext.StockMovements.AddRange(movementsToLog);
             }
 
             await _dbContext.SaveChangesAsync(cancellationToken);

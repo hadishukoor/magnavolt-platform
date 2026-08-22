@@ -118,6 +118,14 @@ export function useUpdatePart() {
   });
 }
 
+export function usePartStockMovements(id: number | null) {
+  return useQuery({
+    queryKey: ['parts', id, 'movements'],
+    queryFn: () => (id ? partService.getStockMovements(id) : Promise.resolve([])),
+    enabled: typeof id === 'number' && !isNaN(id) && id > 0,
+  });
+}
+
 export function useUpdateStockQuantity() {
   const queryClient = useQueryClient();
   const { addToast } = useToastStore();
@@ -127,6 +135,7 @@ export function useUpdateStockQuantity() {
     onSuccess: (updatedPart) => {
       queryClient.invalidateQueries({ queryKey: ['parts'] });
       queryClient.invalidateQueries({ queryKey: ['parts', updatedPart.id] });
+      queryClient.invalidateQueries({ queryKey: ['parts', updatedPart.id, 'movements'] });
       queryClient.invalidateQueries({ queryKey: ['dashboard'] });
       addToast({
         type: 'success',

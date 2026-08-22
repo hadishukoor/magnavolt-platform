@@ -38,6 +38,32 @@ using (var scope = app.Services.CreateScope())
         dbContext.Database.EnsureDeleted();
     }
     dbContext.Database.EnsureCreated();
+
+    // Ensure stock_movements table exists for existing databases
+    dbContext.Database.ExecuteSqlRaw(@"
+        CREATE TABLE IF NOT EXISTS `stock_movements` (
+            `id` BIGINT NOT NULL AUTO_INCREMENT,
+            `part_id` BIGINT NOT NULL,
+            `movement_type` VARCHAR(50) NOT NULL,
+            `quantity_before` INT NOT NULL,
+            `quantity_delta` INT NOT NULL,
+            `quantity_after` INT NOT NULL,
+            `reference_type` VARCHAR(50) NULL,
+            `reference_id` BIGINT NULL,
+            `reference_code` VARCHAR(50) NULL,
+            `reason` VARCHAR(255) NOT NULL,
+            `notes` TEXT NULL,
+            `performed_by_user_id` BIGINT NULL,
+            `performed_by_user_name` VARCHAR(100) NULL,
+            `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            PRIMARY KEY (`id`),
+            KEY `IX_stock_movements_part_id` (`part_id`),
+            KEY `IX_stock_movements_created_at` (`created_at`),
+            KEY `IX_stock_movements_movement_type` (`movement_type`),
+            KEY `IX_stock_movements_reference_code` (`reference_code`),
+            CONSTRAINT `FK_stock_movements_parts_part_id` FOREIGN KEY (`part_id`) REFERENCES `parts` (`id`) ON DELETE RESTRICT
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+    ");
 }
 
 // Configure Middleware Pipeline

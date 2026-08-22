@@ -17,6 +17,7 @@ import { SkeletonTable } from '../../components/ui/Skeleton';
 import { exportCurrentPartsCatalog } from '../../utils/partTemplateExport';
 import { ImportPartsModal } from '../../components/parts/ImportPartsModal';
 import { SyncPartsModal } from '../../components/parts/SyncPartsModal';
+import { StockMovementHistoryModal } from '../../components/parts/StockMovementHistoryModal';
 import {
   Search,
   Filter,
@@ -30,6 +31,7 @@ import {
   Download,
   FileSpreadsheet,
   RefreshCw,
+  History,
 } from 'lucide-react';
 
 export function PartsList() {
@@ -48,7 +50,12 @@ export function PartsList() {
   const [isSyncOpen, setIsSyncOpen] = useState(false);
   const [editTarget, setEditTarget] = useState<PartDto | null>(null);
   const [stockTarget, setStockTarget] = useState<PartDto | null>(null);
+  const [historyTarget, setHistoryTarget] = useState<PartDto | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<PartDto | null>(null);
+
+  const [stockReason, setStockReason] = useState<string>('Physical Stock Count Reconciliation');
+  const [customReason, setCustomReason] = useState<string>('');
+  const [stockNotes, setStockNotes] = useState<string>('');
 
   // Form State
   const [createForm, setCreateForm] = useState({
@@ -171,9 +178,15 @@ export function PartsList() {
   const handleStockSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!stockTarget) return;
+    const effectiveReason = stockReason === 'Other' ? customReason.trim() : stockReason.trim();
+    if (!effectiveReason) return;
     await updateStockMutation.mutateAsync({
       id: stockTarget.id,
-      data: { newStockQuantity: Number(newStockQty) },
+      data: {
+        stockQuantity: Number(newStockQty),
+        reason: effectiveReason,
+        notes: stockNotes.trim() || undefined,
+      },
     });
     setStockTarget(null);
   };
@@ -325,9 +338,21 @@ export function PartsList() {
                         <Button
                           size="sm"
                           variant="ghost"
+                          onClick={() => setHistoryTarget(p)}
+                          className="h-8 px-2 text-indigo-600 hover:bg-indigo-50"
+                          title="View Stock Movement History"
+                        >
+                          <History className="h-3.5 w-3.5" />
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="ghost"
                           onClick={() => {
                             setStockTarget(p);
                             setNewStockQty(p.stockQuantity);
+                            setStockReason('Physical Stock Count Reconciliation');
+                            setCustomReason('');
+                            setStockNotes('');
                           }}
                           className="h-8 px-2 text-amber-600 hover:bg-amber-50"
                           title="Adjust Stock Quantity"
@@ -652,25 +677,105 @@ export function PartsList() {
       {/* Modal 3: Adjust Stock Quantity */}
       <Dialog isOpen={!!stockTarget} onClose={() => setStockTarget(null)} title={`Adjust Stock Quantity — ${stockTarget?.partNumber || ''}`}>
         <form onSubmit={handleStockSubmit} className="space-y-4 pt-2">
-          <p className="text-xs text-slate-600">
-            Current Stock Quantity: <strong className="font-mono text-slate-900">{stockTarget?.stockQuantity} units</strong>. Update total inventory on hand.
-          </p>
+          {stockTarget && (
+            <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 grid grid-cols-3 gap-2 text-center text-xs">
+              <div>
+                <span className="text-slate-400 block font-medium">Current Stock</span>
+                <span className="text-sm font-bold font-mono text-slate-700">{stockTarget.stockQuantity}</span>
+              </div>
+              <div>
+                <span className="text-slate-400 block font-medium">New Stock</span>
+                <span className="text-sm font-bold font-mono text-slate-900">{newStockQty}</span>
+              </div>
+              <div>
+                <span className="text-slate-400 block font-medium">Difference</span>
+                {(() => {
+                  const delta = Number(newStockQty) - stockTarget.stockQuantity;
+                  return (
+                    <span
+                      className={`text-sm font-bold font-mono ${
+                        delta > 0
+                          ? 'text-emerald-600'
+                          : delta < 0
+                          ? 'text-rose-600'
+                          : 'text-slate-500'
+                      }`}
+                    >
+                      {delta > 0 ? `+${delta}` : delta}
+                    </span>
+                  );
+                })()}
+              </div>
+            </div>
+          )}
+
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">New Stock Quantity On-Hand</label>
+            <label className="block text-xs font-semibold text-slate-700 mb-1">
+              New Stock Quantity On-Hand <span className="text-rose-500">*</span>
+            </label>
             <Input
               type="number"
               min={0}
+              required
               value={newStockQty}
               onChange={(e) => setNewStockQty(Number(e.target.value))}
               className="h-9 text-xs font-mono font-bold"
             />
           </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 mb-1">
+              Reason for Adjustment <span className="text-rose-500">*</span>
+            </label>
+            <select
+              value={stockReason}
+              onChange={(e) => setStockReason(e.target.value)}
+              className="w-full h-9 rounded-md border border-slate-300 bg-white px-3 text-xs text-slate-900 shadow-xs focus:outline-none focus:ring-1 focus:ring-navy-500"
+            >
+              <option value="Physical Stock Count Reconciliation">Physical Stock Count Reconciliation</option>
+              <option value="Supplier Delivery Received">Supplier Delivery Received</option>
+              <option value="Damaged / Defective Stock Scrapped">Damaged / Defective Stock Scrapped</option>
+              <option value="Returned Item from Field Job">Returned Item from Field Job</option>
+              <option value="Inventory Audit Correction">Inventory Audit Correction</option>
+              <option value="Other">Other (Custom Reason)</option>
+            </select>
+          </div>
+
+          {stockReason === 'Other' && (
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">
+                Custom Reason Description <span className="text-rose-500">*</span>
+              </label>
+              <Input
+                type="text"
+                required
+                placeholder="Specify reason for manual adjustment..."
+                value={customReason}
+                onChange={(e) => setCustomReason(e.target.value)}
+                className="h-9 text-xs"
+              />
+            </div>
+          )}
+
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 mb-1">
+              Additional Notes (Optional)
+            </label>
+            <Input
+              type="text"
+              placeholder="e.g. Verified by Storekeeper, Bin A4"
+              value={stockNotes}
+              onChange={(e) => setStockNotes(e.target.value)}
+              className="h-9 text-xs"
+            />
+          </div>
+
           <div className="flex justify-end space-x-2 pt-2">
             <Button type="button" variant="outline" size="sm" onClick={() => setStockTarget(null)}>
               Cancel
             </Button>
-            <Button type="submit" size="sm" className="bg-magnavolt-accent hover:bg-amber-600 text-white" isLoading={updateStockMutation.isPending}>
-              Adjust Inventory
+            <Button type="submit" size="sm" className="bg-magnavolt-accent hover:bg-amber-600 text-white font-bold" isLoading={updateStockMutation.isPending}>
+              Record Stock Adjustment
             </Button>
           </div>
         </form>
@@ -705,6 +810,13 @@ export function PartsList() {
         isOpen={isSyncOpen}
         onClose={() => setIsSyncOpen(false)}
         existingParts={parts || []}
+      />
+
+      {/* Modal 7: Stock Movement History Modal */}
+      <StockMovementHistoryModal
+        isOpen={!!historyTarget}
+        onClose={() => setHistoryTarget(null)}
+        part={historyTarget}
       />
     </div>
   );

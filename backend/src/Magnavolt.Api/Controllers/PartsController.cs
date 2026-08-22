@@ -102,6 +102,19 @@ public class PartsController : ControllerBase
         return Ok(result.Value);
     }
 
+    [HttpGet("{id:long}/movements")]
+    [Authorize(Policy = "RequireAdmin")]
+    public async Task<IActionResult> GetStockMovements(long id, CancellationToken cancellationToken)
+    {
+        var result = await _partService.GetStockMovementsAsync(id, cancellationToken);
+        if (result.IsFailure)
+        {
+            return BadRequest(new { error = result.Error.Code, message = result.Error.Message });
+        }
+
+        return Ok(result.Value);
+    }
+
     [HttpDelete("{id:long}")]
     [Authorize(Policy = "RequireAdmin")]
     public async Task<IActionResult> Delete(long id, CancellationToken cancellationToken)

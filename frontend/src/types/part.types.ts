@@ -40,7 +40,26 @@ export interface UpdatePartDto {
 }
 
 export interface UpdateStockQuantityDto {
-  newStockQuantity: number;
+  stockQuantity: number;
+  reason: string;
+  notes?: string;
+}
+
+export interface StockMovementDto {
+  id: number;
+  partId: number;
+  movementType: string;
+  quantityBefore: number;
+  quantityDelta: number;
+  quantityAfter: number;
+  referenceType?: string | null;
+  referenceId?: number | null;
+  referenceCode?: string | null;
+  reason: string;
+  notes?: string | null;
+  performedByUserId?: number | null;
+  performedByUserName?: string | null;
+  createdAt: string;
 }
 
 export interface BulkCreatePartItemDto {

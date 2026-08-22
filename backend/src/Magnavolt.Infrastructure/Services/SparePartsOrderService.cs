@@ -13,13 +13,16 @@ public class SparePartsOrderService : ISparePartsOrderService
 {
     private readonly MagnavoltDbContext _dbContext;
     private readonly INotificationService _notificationService;
+    private readonly ICurrentUserService _currentUserService;
 
     public SparePartsOrderService(
         MagnavoltDbContext dbContext,
-        INotificationService notificationService)
+        INotificationService notificationService,
+        ICurrentUserService currentUserService)
     {
         _dbContext = dbContext;
         _notificationService = notificationService;
+        _currentUserService = currentUserService;
     }
 
     public async Task<Result<PublicPartsOrderResultDto>> CreatePublicSparePartsOrderAsync(
@@ -27,156 +30,236 @@ public class SparePartsOrderService : ISparePartsOrderService
         CancellationToken cancellationToken = default)
     {
         // 1. Validate Part
-        var part = await _dbContext.Parts.FirstOrDefaultAsync(p => p.Id == request.PartId && p.IsActive, cancellationToken);
+        var part = await _dbContext.Parts.AsNoTracking().FirstOrDefaultAsync(p => p.Id == request.PartId && p.IsActive, cancellationToken);
         if (part == null)
         {
             return Result<PublicPartsOrderResultDto>.Failure<PublicPartsOrderResultDto>(
                 new Error("Part.NotFound", $"Spare part with ID {request.PartId} was not found or is inactive."));
         }
 
-        // 2. Associate or Create Customer & Company
-        Customer? customer = await _dbContext.Customers
-            .Include(c => c.Company)
-            .FirstOrDefaultAsync(c => c.Email.ToLower() == request.Email.ToLower() || c.Phone == request.Phone, cancellationToken);
+        int qty = Math.Max(1, request.Quantity);
 
-        Company? company = null;
-        if (!string.IsNullOrWhiteSpace(request.CompanyName))
+        if (string.IsNullOrWhiteSpace(request.FirstName) || string.IsNullOrWhiteSpace(request.LastName))
         {
-            company = await _dbContext.Companies
-                .FirstOrDefaultAsync(c => c.CompanyName.ToLower() == request.CompanyName.ToLower(), cancellationToken);
+            return Result<PublicPartsOrderResultDto>.Failure<PublicPartsOrderResultDto>(
+                new Error("SparePartsOrder.InvalidCustomerName", "Customer first name and last name are required."));
+        }
 
-            if (company == null)
+        if (string.IsNullOrWhiteSpace(request.Phone))
+        {
+            return Result<PublicPartsOrderResultDto>.Failure<PublicPartsOrderResultDto>(
+                new Error("SparePartsOrder.InvalidPhone", "Contact phone number is required."));
+        }
+
+        if (string.IsNullOrWhiteSpace(request.DeliveryAddress))
+        {
+            return Result<PublicPartsOrderResultDto>.Failure<PublicPartsOrderResultDto>(
+                new Error("SparePartsOrder.InvalidDeliveryAddress", "Delivery address is required."));
+        }
+
+        using var transaction = await _dbContext.Database.BeginTransactionAsync(cancellationToken);
+        try
+        {
+            // 2. Database-Authoritative Atomic Conditional Stock Deduction
+            var rowsAffected = await _dbContext.Database.ExecuteSqlRawAsync(
+                "UPDATE `parts` SET `stock_quantity` = `stock_quantity` - {0}, `updated_at` = UTC_TIMESTAMP() WHERE `id` = {1} AND `stock_quantity` >= {0} AND `is_active` = 1",
+                new object[] { qty, part.Id },
+                cancellationToken);
+
+            if (rowsAffected == 0)
             {
-                company = new Company
+                await transaction.RollbackAsync(cancellationToken);
+                return Result<PublicPartsOrderResultDto>.Failure<PublicPartsOrderResultDto>(
+                    new Error("Part.InsufficientStock", $"Insufficient stock for {part.PartName}. Available inventory was allocated by a concurrent order or is out of stock."));
+            }
+
+            // Sync updated part in EF tracking context
+            var updatedPart = await _dbContext.Parts.FirstOrDefaultAsync(p => p.Id == part.Id, cancellationToken);
+            if (updatedPart != null)
+            {
+                updatedPart.StockStatus = updatedPart.StockQuantity > 0 ? PartStockStatus.InStock : PartStockStatus.OutOfStock;
+            }
+            var newStock = updatedPart?.StockQuantity ?? 0;
+            var oldStock = newStock + qty;
+
+            // 3. Resolve Customer & Company
+            Company? company = null;
+            if (!string.IsNullOrWhiteSpace(request.CompanyName))
+            {
+                var compName = request.CompanyName.Trim();
+                company = await _dbContext.Companies
+                    .FirstOrDefaultAsync(c => c.CompanyName.ToLower() == compName.ToLower(), cancellationToken);
+
+                if (company == null)
                 {
-                    CompanyName = request.CompanyName.Trim(),
-                    City = request.City,
-                    ContactPhone = request.Phone,
-                    ContactEmail = request.Email,
+                    company = new Company
+                    {
+                        CompanyName = compName,
+                        City = string.IsNullOrWhiteSpace(request.City) ? "Dubai" : request.City.Trim(),
+                        CreatedAt = DateTime.UtcNow,
+                        UpdatedAt = DateTime.UtcNow
+                    };
+                    _dbContext.Companies.Add(company);
+                    await _dbContext.SaveChangesAsync(cancellationToken);
+                }
+            }
+
+            var customer = await _dbContext.Customers
+                .FirstOrDefaultAsync(c => c.Email.ToLower() == request.Email.Trim().ToLower() || c.Phone == request.Phone.Trim(), cancellationToken);
+
+            if (customer == null)
+            {
+                customer = new Customer
+                {
+                    FirstName = request.FirstName.Trim(),
+                    LastName = request.LastName.Trim(),
+                    Email = request.Email.Trim(),
+                    Phone = request.Phone.Trim(),
+                    CompanyId = company?.Id,
                     CreatedAt = DateTime.UtcNow,
                     UpdatedAt = DateTime.UtcNow
                 };
-                _dbContext.Companies.Add(company);
+                _dbContext.Customers.Add(customer);
                 await _dbContext.SaveChangesAsync(cancellationToken);
             }
-        }
 
-        if (customer == null)
-        {
-            customer = new Customer
+            // 4. Generate Reference Code (e.g. PO-2026-0001)
+            var currentYear = DateTime.UtcNow.Year;
+            var existingCount = await _dbContext.SparePartsOrders
+                .CountAsync(o => o.CreatedAt.Year == currentYear, cancellationToken);
+            var referenceCode = $"PO-{currentYear}-{(existingCount + 1):D4}";
+            while (await _dbContext.SparePartsOrders.AnyAsync(o => o.OrderReference == referenceCode, cancellationToken))
             {
-                FirstName = request.FirstName.Trim(),
-                LastName = request.LastName.Trim(),
-                Email = request.Email.Trim(),
-                Phone = request.Phone.Trim(),
-                CompanyId = company?.Id,
-                CreatedAt = DateTime.UtcNow,
-                UpdatedAt = DateTime.UtcNow
-            };
-            _dbContext.Customers.Add(customer);
-            await _dbContext.SaveChangesAsync(cancellationToken);
-        }
-
-        // 3. Generate Reference Code (e.g. PO-2026-0001)
-        var currentYear = DateTime.UtcNow.Year;
-        var existingCount = await _dbContext.SparePartsOrders
-            .CountAsync(o => o.CreatedAt.Year == currentYear, cancellationToken);
-        var referenceCode = $"PO-{currentYear}-{(existingCount + 1):D4}";
-
-        // 4. Commercial Price Snapshot & Calculations
-        decimal unitPrice = part.DefaultSellingPrice;
-        int qty = Math.Max(1, request.Quantity);
-        decimal subtotal = unitPrice * qty;
-        decimal totalAmount = subtotal; // No discount initially
-
-        var order = new SparePartsOrder
-        {
-            OrderReference = referenceCode,
-            CreatedAt = DateTime.UtcNow,
-            UpdatedAt = DateTime.UtcNow,
-            Source = "Public Website",
-            CustomerId = customer.Id,
-            CompanyId = company?.Id,
-            CustomerName = $"{request.FirstName.Trim()} {request.LastName.Trim()}",
-            CustomerEmail = request.Email.Trim(),
-            CustomerPhone = request.Phone.Trim(),
-            CompanyName = company?.CompanyName ?? request.CompanyName,
-            DeliveryAddress = request.DeliveryAddress.Trim(),
-            City = string.IsNullOrWhiteSpace(request.City) ? "Dubai" : request.City.Trim(),
-            DeliveryArea = request.DeliveryArea?.Trim(),
-            DeliveryNotes = request.DeliveryNotes?.Trim(),
-            Status = SparePartsOrderStatus.New,
-            PaymentStatus = SparePartsPaymentStatus.Pending,
-            Subtotal = subtotal,
-            DiscountAmount = 0.00m,
-            TotalAmount = totalAmount,
-            AmountReceived = 0.00m,
-            BalanceDue = totalAmount,
-            Items = new List<SparePartsOrderItem>
-            {
-                new SparePartsOrderItem
-                {
-                    PartId = part.Id,
-                    PartName = part.PartName,
-                    PartNumber = part.PartNumber,
-                    Quantity = qty,
-                    UnitPrice = unitPrice, // Price Snapshot
-                    LineTotal = subtotal,
-                    TechnicalSpecifications = request.TechnicalSpecifications
-                }
+                existingCount++;
+                referenceCode = $"PO-{currentYear}-{(existingCount + 1):D4}";
             }
-        };
 
-        _dbContext.SparePartsOrders.Add(order);
+            // 5. Commercial Price Snapshot & Calculations
+            decimal unitPrice = part.DefaultSellingPrice;
+            decimal subtotal = unitPrice * qty;
+            decimal totalAmount = subtotal; // No discount initially
 
-        // System Audit Log
-        _dbContext.AuditLogs.Add(new AuditLog
-        {
-            EntityName = "SparePartsOrder",
-            EntityId = 0,
-            Action = $"Public Spare Parts Order {referenceCode} created for part {part.PartNumber} ({part.PartName})",
-            PerformedByUserId = 1,
-            CreatedAt = DateTime.UtcNow
-        });
+            var order = new SparePartsOrder
+            {
+                OrderReference = referenceCode,
+                CreatedAt = DateTime.UtcNow,
+                UpdatedAt = DateTime.UtcNow,
+                Source = "Public Website",
+                CustomerId = customer.Id,
+                CompanyId = company?.Id,
+                CustomerName = $"{request.FirstName.Trim()} {request.LastName.Trim()}",
+                CustomerEmail = request.Email.Trim(),
+                CustomerPhone = request.Phone.Trim(),
+                CompanyName = company?.CompanyName ?? request.CompanyName,
+                DeliveryAddress = request.DeliveryAddress.Trim(),
+                City = string.IsNullOrWhiteSpace(request.City) ? "Dubai" : request.City.Trim(),
+                DeliveryArea = request.DeliveryArea?.Trim(),
+                DeliveryNotes = request.DeliveryNotes?.Trim(),
+                Status = SparePartsOrderStatus.New,
+                PaymentStatus = SparePartsPaymentStatus.Pending,
+                Subtotal = subtotal,
+                DiscountAmount = 0.00m,
+                TotalAmount = totalAmount,
+                AmountReceived = 0.00m,
+                BalanceDue = totalAmount,
+                Items = new List<SparePartsOrderItem>
+                {
+                    new SparePartsOrderItem
+                    {
+                        PartId = part.Id,
+                        PartName = part.PartName,
+                        PartNumber = part.PartNumber,
+                        Quantity = qty,
+                        UnitPrice = unitPrice, // Price Snapshot
+                        LineTotal = subtotal,
+                        TechnicalSpecifications = request.TechnicalSpecifications
+                    }
+                }
+            };
 
-        await _dbContext.SaveChangesAsync(cancellationToken);
+            _dbContext.SparePartsOrders.Add(order);
+            await _dbContext.SaveChangesAsync(cancellationToken);
 
-        // Emit Persistent Admin Notification (Non-blocking transaction isolation)
-        try
-        {
-            var siteName = company != null ? company.CompanyName : order.CustomerName;
-            var notifMsg = $"{referenceCode} — {siteName}";
-            await _notificationService.CreateNotificationForAdminsAsync(
-                "NewSparePartsOrder",
-                "NEW SPARE PARTS ORDER",
-                notifMsg,
-                "SparePartsOrder",
-                order.Id,
-                cancellationToken);
+            var buyerName = $"{request.FirstName.Trim()} {request.LastName.Trim()}";
+            var performerId = _currentUserService.IsAuthenticated ? _currentUserService.UserId : null;
+            var performerName = _currentUserService.IsAuthenticated && !string.IsNullOrWhiteSpace(_currentUserService.Username)
+                ? _currentUserService.Username
+                : $"{buyerName} (Public Customer)";
+
+            // 6. Record StockMovement
+            var movement = new StockMovement
+            {
+                PartId = part.Id,
+                MovementType = "PublicOrderSale",
+                QuantityBefore = oldStock,
+                QuantityDelta = -qty,
+                QuantityAfter = newStock,
+                ReferenceType = "SparePartsOrder",
+                ReferenceId = order.Id,
+                ReferenceCode = referenceCode,
+                Reason = $"Public website spare parts order {referenceCode}",
+                PerformedByUserId = performerId,
+                PerformedByUserName = performerName,
+                CreatedAt = DateTime.UtcNow
+            };
+            _dbContext.StockMovements.Add(movement);
+
+            // System Audit Log
+            _dbContext.AuditLogs.Add(new AuditLog
+            {
+                EntityName = "SparePartsOrder",
+                EntityId = order.Id,
+                Action = $"Public Spare Parts Order {referenceCode} created for part {part.PartNumber} ({part.PartName}), Qty: {qty}",
+                PerformedByUserId = performerId ?? 1,
+                CreatedAt = DateTime.UtcNow
+            });
+
+            await _dbContext.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+
+            // Emit Persistent Admin Notification (Non-blocking transaction isolation)
+            try
+            {
+                var siteName = company != null ? company.CompanyName : order.CustomerName;
+                var notifMsg = $"{referenceCode} — {siteName}";
+                await _notificationService.CreateNotificationForAdminsAsync(
+                    "NewSparePartsOrder",
+                    "NEW SPARE PARTS ORDER",
+                    notifMsg,
+                    "SparePartsOrder",
+                    order.Id,
+                    cancellationToken);
+            }
+            catch
+            {
+                // Business transaction isolation: notification failure must never rollback SparePartsOrder creation
+            }
+
+            var resultDto = new PublicPartsOrderResultDto
+            {
+                OrderReference = order.OrderReference,
+                CreatedAt = order.CreatedAt,
+                Status = order.Status.ToString(),
+                PaymentStatus = order.PaymentStatus.ToString(),
+                PartName = part.PartName,
+                PartNumber = part.PartNumber,
+                Quantity = qty,
+                UnitPrice = unitPrice,
+                TotalAmount = totalAmount,
+                CustomerName = order.CustomerName,
+                DeliveryAddress = order.DeliveryAddress,
+                City = order.City,
+                Message = "ORDER RECEIVED. Thank you. Your spare parts order has been received. Our team will review your request and contact you regarding confirmation, pricing, payment, and delivery."
+            };
+
+            return Result<PublicPartsOrderResultDto>.Success(resultDto);
         }
-        catch
+        catch (Exception ex)
         {
-            // Business transaction isolation: notification failure must never rollback SparePartsOrder creation
+            await transaction.RollbackAsync(cancellationToken);
+            return Result<PublicPartsOrderResultDto>.Failure<PublicPartsOrderResultDto>(
+                new Error("SparePartsOrder.CreationFailed", $"Failed to process spare parts order: {ex.Message}"));
         }
-
-        var resultDto = new PublicPartsOrderResultDto
-        {
-            OrderReference = order.OrderReference,
-            CreatedAt = order.CreatedAt,
-            Status = order.Status.ToString(),
-            PaymentStatus = order.PaymentStatus.ToString(),
-            PartName = part.PartName,
-            PartNumber = part.PartNumber,
-            Quantity = qty,
-            UnitPrice = unitPrice,
-            TotalAmount = totalAmount,
-            CustomerName = order.CustomerName,
-            DeliveryAddress = order.DeliveryAddress,
-            City = order.City,
-            Message = "ORDER RECEIVED. Thank you. Your spare parts order has been received. Our team will review your request and contact you regarding confirmation, pricing, payment, and delivery."
-        };
-
-        return Result<PublicPartsOrderResultDto>.Success(resultDto);
     }
 
     public async Task<Result<IReadOnlyList<SparePartsOrderDto>>> GetAdminSparePartsOrdersAsync(
@@ -263,6 +346,15 @@ public class SparePartsOrderService : ISparePartsOrderService
         UpdateSparePartsOrderStatusDto request, 
         CancellationToken cancellationToken = default)
     {
+        var performerId = _currentUserService.UserId;
+        var performerName = _currentUserService.Username;
+
+        if (performerId == null || string.IsNullOrWhiteSpace(performerName))
+        {
+            return Result<SparePartsOrderDetailDto>.Failure<SparePartsOrderDetailDto>(
+                new Error("Auth.Forbidden", "Authenticated administrative credentials are required to update order status."));
+        }
+
         var order = await _dbContext.SparePartsOrders
             .Include(o => o.Items)
             .Include(o => o.Payments)
@@ -280,24 +372,74 @@ public class SparePartsOrderService : ISparePartsOrderService
                 new Error("SparePartsOrder.InvalidStatus", $"Invalid order status '{request.Status}'."));
         }
 
-        order.Status = newStatus;
-        if (!string.IsNullOrWhiteSpace(request.AdminNotes))
+        var oldStatus = order.Status;
+
+        using var transaction = await _dbContext.Database.BeginTransactionAsync(cancellationToken);
+        try
         {
-            order.AdminNotes = request.AdminNotes.Trim();
+            order.Status = newStatus;
+            if (!string.IsNullOrWhiteSpace(request.AdminNotes))
+            {
+                order.AdminNotes = request.AdminNotes.Trim();
+            }
+            order.UpdatedAt = DateTime.UtcNow;
+
+            // Idempotent Cancellation Stock Return: If transitioning to Cancelled from non-cancelled status, restore stock
+            if (newStatus == SparePartsOrderStatus.Cancelled && oldStatus != SparePartsOrderStatus.Cancelled)
+            {
+                foreach (var item in order.Items)
+                {
+                    // Atomic SQL Stock Restoration
+                    await _dbContext.Database.ExecuteSqlRawAsync(
+                        "UPDATE `parts` SET `stock_quantity` = `stock_quantity` + {0}, `updated_at` = UTC_TIMESTAMP() WHERE `id` = {1}",
+                        new object[] { item.Quantity, item.PartId },
+                        cancellationToken);
+
+                    var part = await _dbContext.Parts.FirstOrDefaultAsync(p => p.Id == item.PartId, cancellationToken);
+                    if (part != null)
+                    {
+                        part.StockStatus = part.StockQuantity > 0 ? PartStockStatus.InStock : PartStockStatus.OutOfStock;
+
+                        var returnMovement = new StockMovement
+                        {
+                            PartId = part.Id,
+                            MovementType = "OrderCancellationReturn",
+                            QuantityBefore = part.StockQuantity - item.Quantity,
+                            QuantityDelta = item.Quantity,
+                            QuantityAfter = part.StockQuantity,
+                            ReferenceType = "SparePartsOrder",
+                            ReferenceId = order.Id,
+                            ReferenceCode = order.OrderReference,
+                            Reason = $"Restored inventory due to cancellation of Order {order.OrderReference}",
+                            PerformedByUserId = performerId,
+                            PerformedByUserName = performerName,
+                            CreatedAt = DateTime.UtcNow
+                        };
+                        _dbContext.StockMovements.Add(returnMovement);
+                    }
+                }
+            }
+
+            _dbContext.AuditLogs.Add(new AuditLog
+            {
+                EntityName = "SparePartsOrder",
+                EntityId = order.Id,
+                Action = $"Order {order.OrderReference} status updated from {oldStatus} to {newStatus} by {performerName}",
+                PerformedByUserId = performerId.Value,
+                CreatedAt = DateTime.UtcNow
+            });
+
+            await _dbContext.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+
+            return Result<SparePartsOrderDetailDto>.Success(MapToDetailDto(order));
         }
-        order.UpdatedAt = DateTime.UtcNow;
-
-        _dbContext.AuditLogs.Add(new AuditLog
+        catch (Exception ex)
         {
-            EntityName = "SparePartsOrder",
-            EntityId = order.Id,
-            Action = $"Order {order.OrderReference} status updated to {newStatus}",
-            PerformedByUserId = 1,
-            CreatedAt = DateTime.UtcNow
-        });
-
-        await _dbContext.SaveChangesAsync(cancellationToken);
-        return Result<SparePartsOrderDetailDto>.Success(MapToDetailDto(order));
+            await transaction.RollbackAsync(cancellationToken);
+            return Result<SparePartsOrderDetailDto>.Failure<SparePartsOrderDetailDto>(
+                new Error("SparePartsOrder.StatusUpdateFailed", $"Failed to update order status: {ex.Message}"));
+        }
     }
 
     public async Task<Result<SparePartsOrderDetailDto>> RecordSparePartsPaymentAsync(
@@ -305,6 +447,15 @@ public class SparePartsOrderService : ISparePartsOrderService
         RecordSparePartsPaymentDto request, 
         CancellationToken cancellationToken = default)
     {
+        var performerId = _currentUserService.UserId;
+        var performerName = _currentUserService.Username;
+
+        if (performerId == null || string.IsNullOrWhiteSpace(performerName))
+        {
+            return Result<SparePartsOrderDetailDto>.Failure<SparePartsOrderDetailDto>(
+                new Error("Auth.Forbidden", "Authenticated administrative credentials are required to record payments."));
+        }
+
         var order = await _dbContext.SparePartsOrders
             .Include(o => o.Items)
             .Include(o => o.Payments)
@@ -347,8 +498,8 @@ public class SparePartsOrderService : ISparePartsOrderService
         {
             EntityName = "SparePartsOrder",
             EntityId = order.Id,
-            Action = $"Recorded payment of AED {payment.Amount:N2} via {payment.PaymentMethod} for Order {order.OrderReference}. Payment status: {order.PaymentStatus}",
-            PerformedByUserId = 1,
+            Action = $"Recorded payment of AED {payment.Amount:N2} via {payment.PaymentMethod} for Order {order.OrderReference} by {performerName}. Payment status: {order.PaymentStatus}",
+            PerformedByUserId = performerId.Value,
             CreatedAt = DateTime.UtcNow
         });
 

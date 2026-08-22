@@ -24,7 +24,7 @@ public class PartConfiguration : IEntityTypeConfiguration<Part>
         builder.Property(p => p.DefaultSellingPrice).HasColumnName("default_selling_price").HasPrecision(12, 2).HasDefaultValue(0.00m).IsRequired();
         builder.Property(p => p.StockStatus).HasColumnName("stock_status").HasMaxLength(20).HasConversion<string>().HasDefaultValue(Magnavolt.Core.Enums.PartStockStatus.InStock).IsRequired();
         builder.Property(p => p.IsActive).HasColumnName("is_active").HasDefaultValue(true).IsRequired();
-        builder.Property(p => p.CreatedAt).HasColumnName("created_at").HasColumnType("datetime").HasDefaultValueSql("CURRENT_TIMESTAMP").IsRequired();
-        builder.Property(p => p.UpdatedAt).HasColumnName("updated_at").HasColumnType("datetime").HasDefaultValueSql("CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP").IsRequired();
+        builder.Property(p => p.CreatedAt).HasColumnName("created_at").HasColumnType("datetime(6)").HasDefaultValueSql("CURRENT_TIMESTAMP(6)").IsRequired();
+        builder.Property(p => p.UpdatedAt).HasColumnName("updated_at").HasColumnType("datetime(6)").HasDefaultValueSql("CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6)").IsRequired();
     }
 }

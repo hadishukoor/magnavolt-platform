@@ -7,6 +7,8 @@ import {
   AssignStaffDto,
   RecordDiagnosisDto,
   CompleteServiceRequestDto,
+  CompleteAndInvoiceServiceRequestDto,
+  ServiceRequestCompletionResultDto,
   ServiceRequestActivityDto,
   ServiceRequestPartDto,
   AddServiceRequestPartDto,
@@ -46,6 +48,11 @@ export const serviceRequestService = {
 
   recordDiagnosis: async (id: number, data: RecordDiagnosisDto): Promise<ServiceRequestDto> => {
     const response = await apiClient.post<ServiceRequestDto>(`/api/servicerequests/${id}/diagnosis`, data);
+    return response.data;
+  },
+
+  completeAndInvoice: async (id: number, data: CompleteAndInvoiceServiceRequestDto): Promise<ServiceRequestCompletionResultDto> => {
+    const response = await apiClient.post<ServiceRequestCompletionResultDto>(`/api/servicerequests/${id}/complete-and-invoice`, data);
     return response.data;
   },
 

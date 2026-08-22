@@ -19,7 +19,7 @@ public class InvoiceConfiguration : IEntityTypeConfiguration<Invoice>
         builder.Property(i => i.QuotationId).HasColumnName("quotation_id").IsRequired(false);
         builder.HasIndex(i => i.QuotationId);
         builder.Property(i => i.ServiceRequestId).HasColumnName("service_request_id").IsRequired(false);
-        builder.HasIndex(i => i.ServiceRequestId);
+        builder.HasIndex(i => i.ServiceRequestId).IsUnique();
         builder.Property(i => i.InvoiceType).HasColumnName("invoice_type").HasMaxLength(20).HasConversion<string>().HasDefaultValue(Magnavolt.Core.Enums.InvoiceType.Standard).IsRequired();
         builder.Property(i => i.Status).HasColumnName("status").HasMaxLength(20).HasConversion<string>().HasDefaultValue(Magnavolt.Core.Enums.InvoiceStatus.Draft).IsRequired();
         builder.HasIndex(i => i.Status);

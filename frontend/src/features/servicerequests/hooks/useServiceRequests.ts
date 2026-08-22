@@ -7,6 +7,7 @@ import {
   AssignStaffDto,
   RecordDiagnosisDto,
   CompleteServiceRequestDto,
+  CompleteAndInvoiceServiceRequestDto,
   ServiceRequestActivityDto,
 } from '../../../types/serviceRequest.types';
 import { useToastStore } from '../../../store/useToastStore';
@@ -233,6 +234,39 @@ export function useRecordDiagnosis() {
       addToast({
         type: 'error',
         title: 'Diagnosis Failed',
+        description: msg,
+      });
+    },
+  });
+}
+
+export function useCompleteAndInvoiceServiceRequest() {
+  const queryClient = useQueryClient();
+  const { addToast } = useToastStore();
+
+  return useMutation({
+    mutationFn: ({ id, data }: { id: number; data: CompleteAndInvoiceServiceRequestDto }) =>
+      serviceRequestService.completeAndInvoice(id, data),
+    onSuccess: (result, { id }) => {
+      queryClient.invalidateQueries({ queryKey: ['serviceRequests'] });
+      queryClient.invalidateQueries({ queryKey: ['serviceRequests', id] });
+      queryClient.invalidateQueries({ queryKey: ['serviceRequestActivities', id] });
+      queryClient.invalidateQueries({ queryKey: ['invoices'] });
+      queryClient.invalidateQueries({ queryKey: ['quotations'] });
+      queryClient.invalidateQueries({ queryKey: ['staff'] });
+      queryClient.invalidateQueries({ queryKey: ['equipment'] });
+      queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+      addToast({
+        type: 'success',
+        title: 'Job Completed & Invoiced!',
+        description: `Service Ticket ${result.serviceRequest.referenceCode} and Invoice ${result.invoice.invoiceNumber} created.`,
+      });
+    },
+    onError: (error: any) => {
+      const msg = error.response?.data?.message || error.response?.data?.error || 'Failed to complete and invoice service request.';
+      addToast({
+        type: 'error',
+        title: 'Completion Failed',
         description: msg,
       });
     },

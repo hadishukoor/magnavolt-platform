@@ -1,3 +1,5 @@
+import { InvoiceDto } from './invoice.types';
+
 export type ServicePriority = 'Low' | 'Medium' | 'High' | 'Emergency' | number;
 
 export enum AdminOverrideAction {
@@ -159,6 +161,25 @@ export interface CompleteServiceRequestDto {
   overrideReason?: string;
 }
 
+export interface CompleteAndInvoiceServiceRequestDto {
+  quotationId?: number | null;
+  laborCharge: number;
+  discountAmount: number;
+  isVatApplied: boolean;
+  vatRate?: number | null;
+  paymentTerms: string;
+  immediatePayment?: {
+    amount: number;
+    paymentMethod: string;
+    paymentReference?: string;
+    notes?: string;
+  } | null;
+  completionNotes: string;
+  warrantyDescription?: string;
+  warrantyDuration?: number;
+  warrantyUnit?: string;
+}
+
 export interface ServiceRequestActivityDto {
   id: number;
   action: string;
@@ -168,3 +189,9 @@ export interface ServiceRequestActivityDto {
   overrideReason?: string | null;
   createdAt: string;
 }
+
+export interface ServiceRequestCompletionResultDto {
+  serviceRequest: ServiceRequestDto;
+  invoice: InvoiceDto;
+}
+

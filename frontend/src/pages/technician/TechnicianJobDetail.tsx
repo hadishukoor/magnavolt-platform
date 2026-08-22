@@ -1,23 +1,20 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import {
   useServiceRequestDetail,
   useServiceRequestActivities,
   useRecordDiagnosis,
-  useCompleteServiceRequest,
   useStartWork,
-  useFinishWork,
+  useCompleteAndInvoiceServiceRequest,
 } from '../../features/servicerequests/hooks/useServiceRequests';
 import { useQuotations } from '../../features/quotations/hooks/useQuotations';
 import { useInvoices } from '../../features/invoices/hooks/useInvoices';
+import { invoiceService } from '../../services/invoiceService';
 import { Breadcrumbs } from '../../components/common/Breadcrumbs';
 import {
   ChevronLeft,
-  Wrench,
   Building,
   User,
-  Phone,
-  Clock,
   CheckCircle2,
   Stethoscope,
   Plus,
@@ -26,60 +23,124 @@ import {
   AlertCircle,
   Zap,
   Play,
-  Calendar,
-  ClipboardCheck,
-  Edit3,
+  Download,
+  Loader2,
   ShieldAlert,
   MapPin,
+  Package,
 } from 'lucide-react';
 import {
-  formatPreferredVisitDate,
-  formatPreferredVisitTime,
   formatPersistedTimestamp,
   formatUaeDate,
 } from '../../utils/dateUtils';
 import { PriorityBadge } from '../../components/common/PriorityBadge';
 import { ServiceRequestHistoryCard } from '../../components/common/ServiceRequestHistoryCard';
 import { JobSparePartsSection } from '../../components/technician/JobSparePartsSection';
-import { useAuthStore } from '../../store/useAuthStore';
 import { WhatsAppIcon } from '../../components/common/WhatsAppIcon';
 import { QuickFixBadge } from '../../components/common/QuickFixBadge';
 import { isQuickFixJob } from '../../utils/quickFixUtils';
+import { useToastStore } from '../../store/useToastStore';
+import { ServiceRequestCompletionResultDto } from '../../types/serviceRequest.types';
 
 export function TechnicianJobDetail() {
   const { id } = useParams<{ id: string }>();
   const jobId = Number(id);
 
-  const { user } = useAuthStore();
-  const isAdmin = user?.role === 'Admin';
+  const { addToast } = useToastStore();
 
   const { data: job, isLoading, isError } = useServiceRequestDetail(jobId);
   const { data: activities } = useServiceRequestActivities(jobId);
   const recordDiagnosisMutation = useRecordDiagnosis();
-  const completeMutation = useCompleteServiceRequest();
   const startWorkMutation = useStartWork();
-  const finishWorkMutation = useFinishWork();
-  const { data: allQuotations } = useQuotations({ enabled: isAdmin });
-  const { data: allInvoices } = useInvoices({ enabled: isAdmin });
+  const completeAndInvoiceMutation = useCompleteAndInvoiceServiceRequest();
+  const { data: allQuotations } = useQuotations();
+  const { data: allInvoices } = useInvoices();
 
-  // Dialog State
+  // Diagnosis Modal State
   const [diagnosisOpen, setDiagnosisOpen] = useState(false);
   const [diagnosticFindings, setDiagnosticFindings] = useState('');
   const [estimatedHours, setEstimatedHours] = useState('');
   const [recommendedScope, setRecommendedScope] = useState('');
 
-  const [completeOpen, setCompleteOpen] = useState(false);
+  // Complete & Invoice Modal State
+  const [completeInvoiceOpen, setCompleteInvoiceOpen] = useState(false);
+  const [selectedQuotationId, setSelectedQuotationId] = useState<number | null>(null);
+  const [laborCharge, setLaborCharge] = useState<number>(150);
+  const [discountAmount, setDiscountAmount] = useState<number>(0);
+  const [isVatApplied, setIsVatApplied] = useState<boolean>(true);
+  const [paymentTerms, setPaymentTerms] = useState<string>('Immediate Cash');
+  const [isPaidImmediate, setIsPaidImmediate] = useState<boolean>(false);
+  const [paymentMethod, setPaymentMethod] = useState<string>('Cash');
+  const [paymentReference, setPaymentReference] = useState<string>('');
   const [completionNotes, setCompletionNotes] = useState('');
+  const [warrantyDuration, setWarrantyDuration] = useState<number>(90);
+  const [warrantyUnit, setWarrantyUnit] = useState<string>('Days');
+  const [warrantyDescription, setWarrantyDescription] = useState<string>(
+    'Commercial warranty on OEM spare parts & workmanship'
+  );
 
-  // Filter linked documents
-  const linkedQuotations = allQuotations?.filter((q) => q.serviceRequestId === jobId) || [];
-  const linkedInvoices = allInvoices?.filter((inv) => inv.serviceRequestId === jobId) || [];
+  // Success Result State for Post-Completion Modal
+  const [resultData, setResultData] = useState<ServiceRequestCompletionResultDto | null>(null);
+
+  // Memoize linked documents
+  const linkedQuotations = useMemo(
+    () => allQuotations?.filter((q) => q.serviceRequestId === jobId) || [],
+    [allQuotations, jobId]
+  );
+  const linkedInvoices = useMemo(
+    () => allInvoices?.filter((inv) => inv.serviceRequestId === jobId) || [],
+    [allInvoices, jobId]
+  );
 
   // Identify any active Admin Overrides on this job
   const overrideActivities = (activities || []).filter(
     (a) => a.isOverride || (a.action && a.action.toUpperCase().includes('ADMIN OVERRIDE'))
   );
   const latestOverride = overrideActivities.length > 0 ? overrideActivities[0] : null;
+
+  // Financial Calculations for Complete & Invoice
+  const selectedQuotation = useMemo(() => {
+    if (!selectedQuotationId) return null;
+    return linkedQuotations.find((q) => q.id === selectedQuotationId) || null;
+  }, [selectedQuotationId, linkedQuotations]);
+
+  const partsSubtotal = useMemo(() => {
+    return (job?.requiredParts || []).reduce(
+      (acc, p) => acc + (p.totalPriceAed ?? p.quantity * p.unitPriceAed),
+      0
+    );
+  }, [job?.requiredParts]);
+
+  const grossSubtotal = useMemo(() => {
+    if (selectedQuotation) {
+      return selectedQuotation.subtotalAed ?? selectedQuotation.totalAmountAed;
+    }
+    return Number(laborCharge || 0) + partsSubtotal;
+  }, [selectedQuotation, laborCharge, partsSubtotal]);
+
+  const activeDiscount = useMemo(() => {
+    if (selectedQuotation) {
+      return selectedQuotation.discountAmountAed ?? 0;
+    }
+    return Number(discountAmount || 0);
+  }, [selectedQuotation, discountAmount]);
+
+  const taxableSubtotal = useMemo(() => {
+    return Math.max(0, grossSubtotal - activeDiscount);
+  }, [grossSubtotal, activeDiscount]);
+
+  const vatAmount = useMemo(() => {
+    if (selectedQuotation) {
+      return selectedQuotation.isVatApplied
+        ? Math.round(taxableSubtotal * ((selectedQuotation.vatRate || 5) / 100) * 100) / 100
+        : 0;
+    }
+    return isVatApplied ? Math.round(taxableSubtotal * 0.05 * 100) / 100 : 0;
+  }, [selectedQuotation, taxableSubtotal, isVatApplied]);
+
+  const grandTotal = useMemo(() => {
+    return Math.round((taxableSubtotal + vatAmount) * 100) / 100;
+  }, [taxableSubtotal, vatAmount]);
 
   const handleSaveDiagnosis = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -96,17 +157,96 @@ export function TechnicianJobDetail() {
     setDiagnosisOpen(false);
   };
 
-  const handleCompleteJob = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!completionNotes.trim()) return;
+  const handleOpenCompleteInvoiceModal = () => {
+    if (!job) return;
+    setCompletionNotes(job.recommendedScope ? `Completed service: ${job.recommendedScope}` : '');
+    const calculatedLabor = job.estimatedLaborHours ? Number(job.estimatedLaborHours) * 100 : 150;
+    setLaborCharge(calculatedLabor);
+    if (linkedQuotations.length > 0) {
+      setSelectedQuotationId(linkedQuotations[0].id);
+    } else {
+      setSelectedQuotationId(null);
+    }
+    setCompleteInvoiceOpen(true);
+  };
 
-    await finishWorkMutation.mutateAsync({
-      id: jobId,
-      data: {
-        completionNotes,
-      },
-    });
-    setCompleteOpen(false);
+  const handleCompleteAndInvoice = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!completionNotes.trim()) {
+      addToast({
+        type: 'error',
+        title: 'Missing Completion Notes',
+        description: 'Please describe the work performed and completion summary.',
+      });
+      return;
+    }
+
+    try {
+      const result = await completeAndInvoiceMutation.mutateAsync({
+        id: jobId,
+        data: {
+          quotationId: selectedQuotationId || undefined,
+          laborCharge: Number(laborCharge || 0),
+          discountAmount: Number(discountAmount || 0),
+          isVatApplied,
+          vatRate: 5.0,
+          paymentTerms,
+          immediatePayment:
+            isPaidImmediate && paymentTerms !== 'Credit Sale'
+              ? {
+                  amount: grandTotal,
+                  paymentMethod,
+                  paymentReference: paymentReference.trim() || undefined,
+                  notes: 'Immediate on-site settlement upon service completion.',
+                }
+              : undefined,
+          completionNotes: completionNotes.trim(),
+          warrantyDuration: Number(warrantyDuration || 90),
+          warrantyUnit,
+          warrantyDescription,
+        },
+      });
+
+      setCompleteInvoiceOpen(false);
+      setResultData(result);
+    } catch {
+      // Error handled by mutation toast
+    }
+  };
+
+  const handleDownloadPdf = async (invoiceId: number, invoiceNum: string) => {
+    try {
+      const blob = await invoiceService.downloadPdf(invoiceId);
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Invoice-${invoiceNum}.pdf`;
+      document.body.appendChild(a);
+      a.click();
+      window.URL.revokeObjectURL(url);
+      document.body.removeChild(a);
+    } catch {
+      addToast({
+        type: 'error',
+        title: 'PDF Download Failed',
+        description: 'Could not generate official invoice PDF document.',
+      });
+    }
+  };
+
+  const handleWhatsAppCustomer = (res: ServiceRequestCompletionResultDto) => {
+    const phone = res.serviceRequest.customerPhone || job?.customerPhone;
+    if (!phone) return;
+    const cleanPhone = phone.replace(/[^0-9]/g, '');
+    const text = encodeURIComponent(
+      `Hello ${res.serviceRequest.contactPerson || res.serviceRequest.customerName},\n\n` +
+      `Your service request ${res.serviceRequest.referenceCode} has been successfully completed by MAGNAVOLT Technical Services.\n\n` +
+      `Official Tax Invoice: ${res.invoice.invoiceNumber}\n` +
+      `Total Amount: AED ${res.invoice.totalAmountAed?.toFixed(2)}\n` +
+      `Status: ${res.invoice.balanceDueAed === 0 ? 'PAID' : 'ISSUED / BALANCE DUE'}\n\n` +
+      `Thank you for choosing MAGNAVOLT Commercial Laundry & Kitchen Machinery Technical Services LLC-SPC.`
+    );
+    window.open(`https://wa.me/${cleanPhone}?text=${text}`, '_blank');
   };
 
   if (isLoading) {
@@ -177,7 +317,7 @@ export function TechnicianJobDetail() {
             <button
               onClick={() => startWorkMutation.mutate(jobId)}
               disabled={startWorkMutation.isPending}
-              className="px-4 py-2 rounded-lg bg-brand-orange hover:bg-[#c98b3c] text-white font-black text-xs flex items-center space-x-1.5 transition-colors shadow-xs active:scale-98 disabled:opacity-50"
+              className="px-4 py-2 rounded-lg bg-brand-orange hover:bg-[#c98b3c] text-white font-black text-xs flex items-center space-x-1.5 transition-colors shadow-xs active:scale-98 disabled:opacity-50 cursor-pointer"
             >
               <Play className="h-4 w-4 fill-current" />
               <span>{startWorkMutation.isPending ? 'Starting Work...' : 'START WORK'}</span>
@@ -196,27 +336,29 @@ export function TechnicianJobDetail() {
                   setRecommendedScope(job.recommendedScope || '');
                   setDiagnosisOpen(true);
                 }}
-                className="px-3.5 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 font-bold text-xs flex items-center space-x-1.5 transition-colors"
+                className="px-3.5 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 font-bold text-xs flex items-center space-x-1.5 transition-colors cursor-pointer"
               >
                 <Stethoscope className="h-4 w-4 text-purple-600" />
                 <span>{job.diagnosedAt ? 'Update Diagnosis' : 'Log Diagnosis'}</span>
               </button>
 
+              {/* UNIFIED FINAL INVOICE & COMPLETE ACTION */}
               <button
-                onClick={() => {
-                  if (!canComplete) return;
-                  setCompleteOpen(true);
-                }}
-                disabled={!canComplete || completeMutation.isPending || finishWorkMutation.isPending}
-                title={!canComplete ? "Complete on-site diagnosis and recommended scope before closing" : undefined}
-                className={`px-3.5 py-2 rounded-lg font-black text-xs flex items-center space-x-1.5 transition-colors shadow-xs ${
+                onClick={handleOpenCompleteInvoiceModal}
+                disabled={!canComplete || completeAndInvoiceMutation.isPending}
+                title={!canComplete ? "Complete on-site diagnosis and recommended scope before generating invoice & completing" : undefined}
+                className={`px-4 py-2 rounded-lg font-black text-xs flex items-center space-x-1.5 transition-all shadow-xs ${
                   canComplete
                     ? "bg-emerald-600 hover:bg-emerald-700 text-white shadow-emerald-700/20 active:scale-98 cursor-pointer"
                     : "bg-slate-100 border border-slate-200 text-slate-400 cursor-not-allowed opacity-60"
                 }`}
               >
-                <CheckCircle2 className="h-4 w-4" />
-                <span>COMPLETE SERVICE JOB</span>
+                {completeAndInvoiceMutation.isPending ? (
+                  <Loader2 className="h-4 w-4 animate-spin text-white" />
+                ) : (
+                  <Receipt className="h-4 w-4 text-white" />
+                )}
+                <span>{completeAndInvoiceMutation.isPending ? 'CREATING INVOICE & COMPLETING...' : 'CREATE FINAL INVOICE & COMPLETE JOB'}</span>
               </button>
             </>
           )}
@@ -300,183 +442,81 @@ export function TechnicianJobDetail() {
                 </div>
               )}
             </div>
-
-            {/* Visit Schedule & Timing */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 bg-slate-50/90 p-3 rounded-lg border border-slate-200/80 mb-4 text-xs">
-              <div>
-                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">Scheduled Visit Date</span>
-                <div className="font-bold text-slate-900 flex items-center space-x-1.5 mt-0.5">
-                  <Calendar className="h-3.5 w-3.5 text-[#E09C47]" />
-                  <span>{formatPreferredVisitDate(job.preferredVisitDate)}</span>
-                </div>
-              </div>
-
-              <div>
-                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">Scheduled Time</span>
-                <div className="font-bold text-slate-900 flex items-center space-x-1.5 mt-0.5">
-                  <Clock className="h-3.5 w-3.5 text-slate-500" />
-                  <span>{formatPreferredVisitTime(job.preferredVisitDate).timeText}</span>
-                </div>
-              </div>
-
-              <div>
-                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">Ticket Logged</span>
-                <div className="font-medium text-slate-600 mt-0.5 text-[11px]">
-                  {formatPersistedTimestamp(job.createdAt, true)}
-                </div>
-              </div>
-            </div>
-
-            {/* Direct 1-Click Action Contact Buttons */}
-            {job.customerPhone && (
-              <div className="flex flex-wrap gap-2 pt-3 border-t border-slate-100">
-                <a
-                  href={`tel:${job.customerPhone.replace(/[^\d+]/g, '')}`}
-                  className="flex-1 min-w-[140px] py-2.5 px-3 rounded-lg bg-slate-50 hover:bg-slate-100 text-slate-800 border border-slate-200 font-bold text-xs flex items-center justify-center space-x-2 transition-colors active:scale-98"
-                >
-                  <Phone className="h-3.5 w-3.5 text-slate-700" />
-                  <span>Call {job.customerPhone}</span>
-                </a>
-
-                <a
-                  href={`https://wa.me/${(job.whatsAppNumber || job.customerPhone).replace(/[^0-9]/g, '')}?text=Hello%20${encodeURIComponent(job.contactPerson || job.customerName)},%20this%20is%20MAGNAVOLT%20Technical%20Services%20regarding%20work%20order%20${encodeURIComponent(job.referenceCode)}.`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex-1 min-w-[140px] py-2.5 px-3 rounded-lg bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-700 font-bold text-xs flex items-center justify-center space-x-2 transition-colors active:scale-98"
-                >
-                  <WhatsAppIcon className="h-3.5 w-3.5 text-emerald-600" />
-                  <span>WhatsApp Updates</span>
-                </a>
-              </div>
-            )}
           </div>
 
-          {/* Machinery Issue & Scope */}
-          <div className="bg-white sm:border sm:border-slate-200 sm:rounded-xl p-4 sm:p-6 sm:shadow-xs rounded-none border-x-0 border-t-0 border-b border-slate-200 space-y-3">
-            <h2 className="text-xs font-black text-slate-400 uppercase tracking-wider">
-              Reported Machinery Fault
-            </h2>
-
-            <div className="bg-slate-50 border border-slate-100 rounded-lg p-3.5 space-y-2">
-              <div className="flex items-center space-x-2 text-xs font-bold text-slate-900">
-                <Wrench className="h-4 w-4 text-[#E09C47]" />
-                <span>{job.equipmentSummary || (job.equipmentType ? `${job.equipmentType} ${job.equipmentModel || ''}`.trim() : 'Commercial Machinery')}</span>
-              </div>
-              <p className="text-xs text-slate-600 leading-relaxed">
-                {job.problemDescription}
+          {/* Problem & Diagnostics Panel */}
+          <div className="bg-white sm:border sm:border-slate-200 sm:rounded-xl p-4 sm:p-6 sm:shadow-xs rounded-none border-x-0 border-t-0 border-b border-slate-200 space-y-4">
+            <div>
+              <h2 className="text-xs font-black text-slate-400 uppercase tracking-wider mb-1">
+                Reported Issue & Client Problem Description
+              </h2>
+              <p className="text-xs text-slate-700 bg-slate-50 p-3.5 rounded-lg border border-slate-200/80 leading-relaxed font-mono">
+                {job.problemDescription || 'No problem description recorded.'}
               </p>
             </div>
-          </div>
 
-          {/* Diagnostic Findings Section */}
-          <div className="bg-white sm:border sm:border-slate-200 sm:rounded-xl p-4 sm:p-6 sm:shadow-xs rounded-none border-x-0 border-t-0 border-b border-slate-200 space-y-3">
-            <div className="flex items-center justify-between">
-              <h2 className="text-xs font-black text-slate-400 uppercase tracking-wider flex items-center space-x-1.5">
-                <Stethoscope className="h-4 w-4 text-purple-600" />
-                <span>On-Site Diagnostic Findings</span>
-              </h2>
-              {job.diagnosedAt && (
-                <span className="text-[10px] text-slate-500 font-medium">
-                  Diagnosed on {formatPersistedTimestamp(job.diagnosedAt, true)}
-                </span>
+            {/* Diagnostics Logs */}
+            <div className="space-y-3 pt-2">
+              <div className="flex items-center justify-between">
+                <h3 className="text-xs font-black text-slate-400 uppercase tracking-wider flex items-center space-x-1.5">
+                  <Stethoscope className="h-3.5 w-3.5 text-purple-600" />
+                  <span>On-Site Diagnostics & Technical Scope</span>
+                </h3>
+                {job.diagnosedAt && (
+                  <span className="text-[10px] text-purple-700 bg-purple-50 px-2 py-0.5 rounded font-mono font-bold">
+                    Diagnosed: {formatPersistedTimestamp(job.diagnosedAt, true)}
+                  </span>
+                )}
+              </div>
+
+              {job.diagnosticFindings ? (
+                <div className="p-4 bg-purple-50/50 border border-purple-100 rounded-xl space-y-3 text-xs">
+                  <div>
+                    <span className="font-black text-purple-900 uppercase text-[10px] block mb-1">Root Cause Findings:</span>
+                    <p className="text-slate-800 leading-relaxed bg-white/80 p-3 rounded-lg border border-purple-100">
+                      {job.diagnosticFindings}
+                    </p>
+                  </div>
+                  <div>
+                    <span className="font-black text-purple-900 uppercase text-[10px] block mb-1">Recommended Scope:</span>
+                    <p className="text-slate-800 leading-relaxed bg-white/80 p-3 rounded-lg border border-purple-100">
+                      {job.recommendedScope}
+                    </p>
+                  </div>
+                  {job.estimatedLaborHours !== undefined && job.estimatedLaborHours > 0 && (
+                    <div className="text-[11px] text-purple-900 font-medium">
+                      Estimated Labor: <strong className="font-bold">{job.estimatedLaborHours} Hours</strong>
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <div className="p-4 bg-slate-50 border border-dashed border-slate-200 rounded-xl text-center text-xs text-slate-400">
+                  No on-site diagnosis recorded yet. Click <strong>LOG DIAGNOSIS</strong> to record inspection findings.
+                </div>
               )}
             </div>
-
-            {job.diagnosticFindings ? (
-              <div className="bg-purple-50/60 border border-purple-200/80 rounded-lg p-4 space-y-2.5">
-                <p className="text-xs text-slate-800 leading-relaxed font-medium">
-                  {job.diagnosticFindings}
-                </p>
-                {job.estimatedLaborHours && (
-                  <div className="text-[11px] text-purple-700 font-bold flex items-center space-x-1 pt-1">
-                    <Clock className="h-3.5 w-3.5" />
-                    <span>Estimated Labor: {job.estimatedLaborHours} Hours</span>
-                  </div>
-                )}
-                {job.recommendedScope && (
-                  <div className="pt-2 border-t border-purple-200 text-[11px] text-slate-600">
-                    <span className="font-bold text-slate-900">Recommended Scope: </span>
-                    {job.recommendedScope}
-                  </div>
-                )}
-
-                {/* EDIT DIAGNOSIS ACTION */}
-                {!isCompleted && (
-                  <div className="pt-2.5 border-t border-purple-200/80 flex justify-end">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setDiagnosticFindings(job.diagnosticFindings || '');
-                        setEstimatedHours(job.estimatedLaborHours ? String(job.estimatedLaborHours) : '');
-                        setRecommendedScope(job.recommendedScope || '');
-                        setDiagnosisOpen(true);
-                      }}
-                      className="px-3 py-1.5 rounded-lg bg-white border border-purple-200 hover:border-purple-300 text-purple-800 text-xs font-bold flex items-center space-x-1.5 transition-colors shadow-2xs hover:bg-purple-50"
-                    >
-                      <Edit3 className="h-3.5 w-3.5 text-purple-600" />
-                      <span>EDIT DIAGNOSIS</span>
-                    </button>
-                  </div>
-                )}
-              </div>
-            ) : (
-              <div className="py-8 text-center bg-slate-50 border border-slate-100 rounded-lg">
-                <p className="text-xs text-slate-500 mb-2 font-medium">No on-site diagnosis logged yet.</p>
-                {isInProgress ? (
-                  <button
-                    onClick={() => {
-                      setDiagnosticFindings('');
-                      setEstimatedHours('');
-                      setRecommendedScope('');
-                      setDiagnosisOpen(true);
-                    }}
-                    className="px-3.5 py-1.5 rounded-lg bg-[#df9f4b] hover:bg-[#c98b3c] text-xs font-bold text-white shadow-xs"
-                  >
-                    Log Diagnostic Findings Now
-                  </button>
-                ) : (
-                  <p className="text-[11px] text-amber-700 font-semibold">
-                    Click START WORK above before logging diagnostic findings.
-                  </p>
-                )}
-              </div>
-            )}
           </div>
 
-          {/* Spare Parts Used & Replaced Section */}
-          <JobSparePartsSection job={job} isReadOnly={isCompleted} />
+          {/* Spare Parts Inventory Ledger for Job */}
+          <JobSparePartsSection
+            job={job}
+            isReadOnly={isCompleted}
+          />
 
-          {/* Audit Trail & Job Activity Timeline */}
+          {/* Service Request History */}
           <ServiceRequestHistoryCard serviceRequestId={jobId} />
         </div>
 
-        {/* Right Col: Service Completion Checklist & Commercial Documents */}
+        {/* Right Col: Commercials, Quotations, Invoices & Summary */}
         <div className="space-y-4 sm:space-y-6">
-          {/* Service Completion Checklist Card */}
+          {/* Progress Prerequisites Card */}
           <div className="bg-white sm:border sm:border-slate-200 sm:rounded-xl p-4 sm:p-5 sm:shadow-xs rounded-none border-x-0 border-t-0 border-b border-slate-200 space-y-3">
-            <div className="flex items-center justify-between">
-              <h3 className="text-xs font-black text-slate-400 uppercase tracking-wider flex items-center space-x-1.5">
-                <ClipboardCheck className="h-4 w-4 text-emerald-600" />
-                <span>Service Completion Checklist</span>
-              </h3>
-              {isCompleted ? (
-                <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200 flex items-center space-x-1">
-                  <CheckCircle2 className="h-3 w-3" />
-                  <span>Closed</span>
-                </span>
-              ) : isInProgress ? (
-                <span className="text-[10px] font-bold text-amber-800 bg-amber-50 px-2 py-0.5 rounded border border-amber-200">
-                  In Progress
-                </span>
-              ) : (
-                <span className="text-[10px] font-bold text-slate-600 bg-slate-100 px-2 py-0.5 rounded border border-slate-200">
-                  Start Required
-                </span>
-              )}
-            </div>
+            <h2 className="text-xs font-black text-slate-400 uppercase tracking-wider">
+              Workflow Lifecycle Prerequisite Checklist
+            </h2>
 
-            <div className="space-y-2 pt-1">
-              {/* Step 1: Work Started */}
+            <div className="space-y-2">
+              {/* Step 1: Start Work */}
               <div className="flex items-center justify-between p-2.5 rounded-lg bg-slate-50 border border-slate-100 text-xs">
                 <div className="flex items-center space-x-2.5">
                   {isInProgress || isCompleted ? (
@@ -489,11 +529,11 @@ export function TechnicianJobDetail() {
                     </div>
                   )}
                   <span className={isInProgress || isCompleted ? "font-bold text-slate-800" : "font-medium text-slate-500"}>
-                    Field Work Started
+                    Start Work Order
                   </span>
                 </div>
                 <span className="text-[10px] font-semibold text-slate-400">
-                  {isInProgress || isCompleted ? 'Started' : 'Pending Start'}
+                  {isInProgress || isCompleted ? 'In Progress' : 'Pending'}
                 </span>
               </div>
 
@@ -538,6 +578,27 @@ export function TechnicianJobDetail() {
                   {hasScope ? 'Recorded' : 'Required'}
                 </span>
               </div>
+
+              {/* Step 4: Final Invoicing & Completion */}
+              <div className="flex items-center justify-between p-2.5 rounded-lg bg-slate-50 border border-slate-100 text-xs">
+                <div className="flex items-center space-x-2.5">
+                  {isCompleted ? (
+                    <div className="h-5 w-5 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center font-bold shrink-0">
+                      ✓
+                    </div>
+                  ) : (
+                    <div className="h-5 w-5 rounded-full bg-slate-200 text-slate-500 flex items-center justify-center font-bold text-[11px] shrink-0">
+                      4
+                    </div>
+                  )}
+                  <span className={isCompleted ? "font-bold text-slate-800" : "font-medium text-slate-500"}>
+                    Final Invoice & Close Ticket
+                  </span>
+                </div>
+                <span className="text-[10px] font-semibold text-slate-400">
+                  {isCompleted ? 'Invoiced & Closed' : 'Closing Step'}
+                </span>
+              </div>
             </div>
 
             {/* Completion Gate Helper / Status Banner */}
@@ -551,12 +612,12 @@ export function TechnicianJobDetail() {
                 ) : !canComplete ? (
                   <div className="p-2.5 rounded-lg bg-purple-50 border border-purple-200 text-[11px] text-purple-900 font-medium leading-relaxed flex items-center space-x-1.5">
                     <FileText className="w-3.5 h-3.5 text-purple-600 shrink-0" />
-                    <span>Record on-site diagnostic findings & recommended scope to unlock service completion.</span>
+                    <span>Record on-site diagnostic findings & recommended scope to unlock final invoice generation and completion.</span>
                   </div>
                 ) : (
                   <div className="p-2.5 rounded-lg bg-emerald-50 border border-emerald-200 text-[11px] text-emerald-900 font-medium leading-relaxed flex items-center space-x-1.5">
                     <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                    <span>All completion prerequisites satisfied.</span>
+                    <span>Prerequisites satisfied. Click <strong>CREATE FINAL INVOICE & COMPLETE JOB</strong> to generate the commercial tax invoice and close this work order.</span>
                   </div>
                 )}
               </div>
@@ -566,7 +627,7 @@ export function TechnicianJobDetail() {
           {/* Commercial Actions Box */}
           <div className="bg-white sm:border sm:border-slate-200 sm:rounded-xl p-4 sm:p-5 sm:shadow-xs rounded-none border-x-0 border-t-0 border-b border-slate-200 space-y-3">
             <h2 className="text-xs font-black text-slate-400 uppercase tracking-wider">
-              Commercial Operations
+              Commercial Operations (Pre-Bill & Quick Fix)
             </h2>
 
             <Link
@@ -574,7 +635,7 @@ export function TechnicianJobDetail() {
               className="w-full py-2.5 px-3 rounded-lg bg-[#df9f4b] hover:bg-[#c98b3c] text-white font-bold text-xs flex items-center justify-center space-x-2 transition-all shadow-xs active:scale-98"
             >
               <Plus className="h-4 w-4 text-white" />
-              <span>Create Commercial Proposal</span>
+              <span>Create Commercial Proposal / Pre-Bill</span>
             </Link>
 
             <Link
@@ -594,7 +655,7 @@ export function TechnicianJobDetail() {
             </h3>
 
             {linkedQuotations.length === 0 ? (
-              <p className="text-[11px] text-slate-400 py-2">No quotations created yet.</p>
+              <p className="text-[11px] text-slate-400 py-2">No quotations created yet (Quotations are optional pre-bills).</p>
             ) : (
               <div className="space-y-2">
                 {linkedQuotations.map((q) => (
@@ -625,7 +686,7 @@ export function TechnicianJobDetail() {
             </h3>
 
             {linkedInvoices.length === 0 ? (
-              <p className="text-[11px] text-slate-400 py-2">No invoices issued yet.</p>
+              <p className="text-[11px] text-slate-400 py-2">No invoices issued yet. Invoice is created upon job completion.</p>
             ) : (
               <div className="space-y-2">
                 {linkedInvoices.map((inv) => {
@@ -744,7 +805,7 @@ export function TechnicianJobDetail() {
                 <button
                   type="submit"
                   disabled={recordDiagnosisMutation.isPending}
-                  className="px-4 py-2 rounded-lg bg-purple-600 hover:bg-purple-700 text-white font-bold disabled:opacity-50"
+                  className="px-4 py-2 rounded-lg bg-purple-600 hover:bg-purple-700 text-white font-bold disabled:opacity-50 cursor-pointer"
                 >
                   {recordDiagnosisMutation.isPending ? 'Saving Changes...' : (hasDiagnosis ? 'SAVE CHANGES' : 'Save Diagnosis')}
                 </button>
@@ -754,65 +815,407 @@ export function TechnicianJobDetail() {
         </div>
       )}
 
-      {/* Complete Work Order Modal */}
-      {completeOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
-          <div className="bg-white border border-slate-200 rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-2xl font-sans">
+      {/* CREATE FINAL INVOICE & COMPLETE JOB MODAL */}
+      {completeInvoiceOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/70 backdrop-blur-xs overflow-y-auto font-sans">
+          <div className="bg-white border border-slate-200 rounded-2xl max-w-2xl w-full p-6 space-y-5 shadow-2xl text-slate-900 my-8">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <h3 className="text-sm font-extrabold text-slate-900 flex items-center space-x-2">
-                <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-                <span>Complete & Close Work Order</span>
-              </h3>
+              <div className="flex items-center space-x-2.5">
+                <div className="h-8 w-8 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center">
+                  <Receipt className="h-4 w-4" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-extrabold text-slate-900">
+                    Create Final Tax Invoice & Complete Service Job
+                  </h3>
+                  <p className="text-[11px] text-slate-500">
+                    Finalizes work order {job.referenceCode}, archives equipment service history, and issues the official tax invoice.
+                  </p>
+                </div>
+              </div>
               <button
-                onClick={() => setCompleteOpen(false)}
+                onClick={() => setCompleteInvoiceOpen(false)}
                 className="text-slate-400 hover:text-slate-600 text-xs font-bold p-1 rounded-md"
               >
                 ✕
               </button>
             </div>
 
-            <form onSubmit={handleCompleteJob} className="space-y-4 text-xs">
-              <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-lg text-emerald-900 space-y-1">
-                <div className="font-bold flex items-center space-x-1.5">
-                  <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
-                  <span>Prerequisites Verified</span>
+            <form onSubmit={handleCompleteAndInvoice} className="space-y-4 text-xs">
+              {/* Linked Quotation Selector (if quotations exist) */}
+              {linkedQuotations.length > 0 && (
+                <div className="p-3 bg-amber-500/10 border border-amber-300 rounded-xl space-y-1.5">
+                  <label className="block font-bold text-amber-950 text-[10px] uppercase tracking-wider">
+                    Commercial Proposal / Pre-Bill Linking (Optional)
+                  </label>
+                  <select
+                    value={selectedQuotationId || ''}
+                    onChange={(e) => setSelectedQuotationId(e.target.value ? Number(e.target.value) : null)}
+                    className="w-full px-3 py-2 bg-white border border-amber-300 rounded-lg text-slate-900 text-xs font-medium focus:ring-2 focus:ring-[#df9f4b]"
+                  >
+                    <option value="">Direct On-Site Calculation (Logged Parts + Labor Charge)</option>
+                    {linkedQuotations.map((q) => (
+                      <option key={q.id} value={q.id}>
+                        {q.quotationNumber} — AED {q.totalAmountAed?.toFixed(2)} ({q.items?.length || 0} items)
+                      </option>
+                    ))}
+                  </select>
+                  <p className="text-[10px] text-amber-800">
+                    Selecting a quotation imports its approved items and marks the quotation as Invoiced upon completion.
+                  </p>
                 </div>
-                <p className="text-[11px] text-emerald-800">
-                  Field work was started and diagnostic findings have been logged. Submitting this record will mark the ticket as <strong>Completed</strong> and archive the equipment service history.
-                </p>
+              )}
+
+              {/* Logged Parts Review */}
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between">
+                  <label className="font-bold text-slate-700 text-[10px] uppercase tracking-wider flex items-center space-x-1.5">
+                    <Package className="h-3.5 w-3.5 text-slate-500" />
+                    <span>Logged Spare Parts On Job Card ({job.requiredParts?.length || 0})</span>
+                  </label>
+                  <span className="text-[10px] text-emerald-700 font-bold bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
+                    Allocated from Inventory (No Re-deduction)
+                  </span>
+                </div>
+
+                {job.requiredParts && job.requiredParts.length > 0 ? (
+                  <div className="border border-slate-200 rounded-lg divide-y divide-slate-100 max-h-36 overflow-y-auto bg-slate-50/50">
+                    {job.requiredParts.map((p) => (
+                      <div key={p.id} className="p-2.5 flex items-center justify-between text-xs">
+                        <div className="min-w-0 pr-2">
+                          <div className="font-bold text-slate-900 truncate">{p.partName}</div>
+                          <div className="text-[10px] font-mono text-slate-500">{p.partNumber} × {p.quantity}</div>
+                        </div>
+                        <div className="text-right shrink-0 font-mono font-bold text-slate-900">
+                          {(p.totalPriceAed ?? p.quantity * p.unitPriceAed).toFixed(2)} AED
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="p-2.5 bg-slate-50 border border-slate-200 rounded-lg text-slate-500 text-[11px]">
+                    No spare parts logged on this job. Invoice will be generated based on technical labor service charge.
+                  </div>
+                )}
               </div>
 
+              {/* Commercials: Labor & Discount */}
+              {!selectedQuotation && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block font-bold text-slate-700 mb-1 uppercase tracking-wider text-[10px]">
+                      Labor & Technical Service Charge (AED) *
+                    </label>
+                    <input
+                      type="number"
+                      step="10"
+                      min="0"
+                      value={laborCharge}
+                      onChange={(e) => setLaborCharge(Number(e.target.value))}
+                      className="w-full px-3 py-2 border border-slate-200 rounded-lg text-slate-900 font-mono focus:ring-2 focus:ring-emerald-600"
+                      required
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block font-bold text-slate-700 mb-1 uppercase tracking-wider text-[10px]">
+                      Discount Amount (AED)
+                    </label>
+                    <input
+                      type="number"
+                      step="5"
+                      min="0"
+                      value={discountAmount}
+                      onChange={(e) => setDiscountAmount(Number(e.target.value))}
+                      className="w-full px-3 py-2 border border-slate-200 rounded-lg text-slate-900 font-mono focus:ring-2 focus:ring-emerald-600"
+                    />
+                  </div>
+                </div>
+              )}
+
+              {/* VAT & Payment Terms */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1 uppercase tracking-wider text-[10px]">
+                    Payment Terms
+                  </label>
+                  <select
+                    value={paymentTerms}
+                    onChange={(e) => setPaymentTerms(e.target.value)}
+                    className="w-full px-3 py-2 border border-slate-200 rounded-lg text-slate-900 focus:ring-2 focus:ring-emerald-600"
+                  >
+                    <option value="Immediate Cash">Immediate Cash</option>
+                    <option value="Net 30 Days">Net 30 Days</option>
+                    <option value="Net 15 Days">Net 15 Days</option>
+                    <option value="Credit Card">Credit Card</option>
+                    <option value="Bank Transfer">Bank Transfer</option>
+                    <option value="Credit Sale">Credit Sale (Commercial Account)</option>
+                  </select>
+                </div>
+
+                <div className="flex items-center justify-between p-3 bg-slate-50 border border-slate-200 rounded-lg mt-auto">
+                  <div>
+                    <span className="font-bold text-slate-900 block text-xs">Apply UAE Standard VAT (5%)</span>
+                    <span className="text-[10px] text-slate-500">Federal Tax Authority compliance</span>
+                  </div>
+                  <input
+                    type="checkbox"
+                    checked={isVatApplied}
+                    onChange={(e) => setIsVatApplied(e.target.checked)}
+                    className="h-4 w-4 text-emerald-600 rounded focus:ring-emerald-500"
+                  />
+                </div>
+              </div>
+
+              {/* Immediate Field Settlement Toggle */}
+              <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-2">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <span className="font-bold text-slate-900 block text-xs">Collect Immediate Field Payment</span>
+                    <span className="text-[10px] text-slate-500">Records instant payment receipt on-site</span>
+                  </div>
+                  <input
+                    type="checkbox"
+                    checked={isPaidImmediate}
+                    onChange={(e) => setIsPaidImmediate(e.target.checked)}
+                    className="h-4 w-4 text-emerald-600 rounded focus:ring-emerald-500"
+                  />
+                </div>
+
+                {isPaidImmediate && (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-slate-200">
+                    <div>
+                      <label className="block font-bold text-slate-700 mb-1 text-[10px] uppercase">Payment Method</label>
+                      <select
+                        value={paymentMethod}
+                        onChange={(e) => setPaymentMethod(e.target.value)}
+                        className="w-full px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs"
+                      >
+                        <option value="Cash">Cash</option>
+                        <option value="Credit Card">Credit Card POS</option>
+                        <option value="Bank Transfer">Bank Transfer / Cheque</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block font-bold text-slate-700 mb-1 text-[10px] uppercase">Transaction / Reference #</label>
+                      <input
+                        type="text"
+                        value={paymentReference}
+                        onChange={(e) => setPaymentReference(e.target.value)}
+                        placeholder="e.g. POS-9841 / Receipt #04"
+                        className="w-full px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-mono"
+                      />
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Completion Notes / Work Summary */}
               <div>
                 <label className="block font-bold text-slate-700 mb-1 uppercase tracking-wider text-[10px]">
                   Completion Notes / Work Performed Summary *
                 </label>
                 <textarea
-                  rows={4}
+                  rows={3}
                   value={completionNotes}
                   onChange={(e) => setCompletionNotes(e.target.value)}
-                  placeholder="Describe parts replaced, tests conducted, calibration results, client handover..."
-                  className="w-full px-3 py-2 border border-slate-200 rounded-lg text-slate-900 focus:outline-hidden focus:ring-2 focus:ring-emerald-600"
+                  placeholder="Detail all repairs executed, parts installed, pressure & electrical testing results, client signoff..."
+                  className="w-full px-3 py-2 border border-slate-200 rounded-lg text-slate-900 focus:ring-2 focus:ring-emerald-600"
                   required
                 />
+              </div>
+
+              {/* Warranty Details */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1 uppercase tracking-wider text-[10px]">
+                    Warranty Duration
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    value={warrantyDuration}
+                    onChange={(e) => setWarrantyDuration(Number(e.target.value))}
+                    className="w-full px-3 py-1.5 border border-slate-200 rounded-lg text-slate-900 font-mono text-xs focus:ring-2 focus:ring-emerald-600"
+                  />
+                </div>
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1 uppercase tracking-wider text-[10px]">
+                    Unit
+                  </label>
+                  <select
+                    value={warrantyUnit}
+                    onChange={(e) => setWarrantyUnit(e.target.value)}
+                    className="w-full px-3 py-1.5 border border-slate-200 rounded-lg text-slate-900 text-xs focus:ring-2 focus:ring-emerald-600"
+                  >
+                    <option value="Days">Days</option>
+                    <option value="Months">Months</option>
+                    <option value="Years">Years</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1 uppercase tracking-wider text-[10px]">
+                    Warranty Terms
+                  </label>
+                  <input
+                    type="text"
+                    value={warrantyDescription}
+                    onChange={(e) => setWarrantyDescription(e.target.value)}
+                    className="w-full px-3 py-1.5 border border-slate-200 rounded-lg text-slate-900 text-xs focus:ring-2 focus:ring-emerald-600"
+                  />
+                </div>
+              </div>
+
+              {/* Financial Calculation Bar */}
+              <div className="p-3.5 bg-emerald-50/70 border border-emerald-200 rounded-xl space-y-1.5 text-xs font-mono">
+                <div className="flex justify-between text-slate-600">
+                  <span>Gross Subtotal (Labor + Parts):</span>
+                  <span className="font-bold">{grossSubtotal.toFixed(2)} AED</span>
+                </div>
+                {activeDiscount > 0 && (
+                  <div className="flex justify-between text-rose-600">
+                    <span>Discount:</span>
+                    <span className="font-bold">- {activeDiscount.toFixed(2)} AED</span>
+                  </div>
+                )}
+                <div className="flex justify-between text-slate-600">
+                  <span>Taxable Subtotal:</span>
+                  <span className="font-bold">{taxableSubtotal.toFixed(2)} AED</span>
+                </div>
+                <div className="flex justify-between text-slate-600">
+                  <span>VAT ({isVatApplied ? '5%' : '0%'}):</span>
+                  <span className="font-bold">{vatAmount.toFixed(2)} AED</span>
+                </div>
+                <div className="flex justify-between text-emerald-950 font-extrabold text-sm pt-1 border-t border-emerald-200">
+                  <span>Final Invoice Grand Total:</span>
+                  <span className="text-emerald-700">{grandTotal.toFixed(2)} AED</span>
+                </div>
               </div>
 
               <div className="flex justify-end space-x-2 pt-2 border-t border-slate-100">
                 <button
                   type="button"
-                  onClick={() => setCompleteOpen(false)}
-                  className="px-4 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold"
+                  onClick={() => setCompleteInvoiceOpen(false)}
+                  className="px-4 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  disabled={finishWorkMutation.isPending}
-                  className="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold disabled:opacity-50"
+                  disabled={completeAndInvoiceMutation.isPending}
+                  className="px-5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-black flex items-center space-x-2 disabled:opacity-50 cursor-pointer shadow-xs"
                 >
-                  {finishWorkMutation.isPending ? 'Closing...' : 'Complete & Close Ticket'}
+                  {completeAndInvoiceMutation.isPending ? (
+                    <>
+                      <Loader2 className="h-4 w-4 animate-spin text-white" />
+                      <span>CREATING INVOICE & CLOSING...</span>
+                    </>
+                  ) : (
+                    <>
+                      <CheckCircle2 className="h-4 w-4" />
+                      <span>GENERATE FINAL INVOICE & CLOSE TICKET</span>
+                    </>
+                  )}
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* SUCCESS / COMPLETION POPUP MODAL (Quick Fix Style) */}
+      {resultData && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/70 backdrop-blur-xs font-sans">
+          <div className="bg-white border border-slate-200 rounded-2xl max-w-md w-full p-6 space-y-5 shadow-2xl text-center">
+            <div className="h-16 w-16 bg-emerald-50 text-emerald-600 rounded-full flex items-center justify-center mx-auto border border-emerald-200">
+              <CheckCircle2 className="h-8 w-8" />
+            </div>
+
+            <div>
+              <h3 className="text-lg font-black text-slate-900">
+                Service Job Completed Successfully
+              </h3>
+              <p className="text-xs text-slate-500 mt-1">
+                Final tax invoice created and service ticket archived to equipment history.
+              </p>
+            </div>
+
+            {/* Details Box */}
+            <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 text-xs text-left space-y-2">
+              <div className="flex justify-between items-center">
+                <span className="text-slate-500 font-medium">Service Ticket:</span>
+                <span className="font-mono font-bold text-slate-900">
+                  {resultData.serviceRequest.referenceCode}
+                </span>
+              </div>
+              <div className="flex justify-between items-center">
+                <span className="text-slate-500 font-medium">Final Invoice Number:</span>
+                <span className="font-mono font-bold text-emerald-700">
+                  {resultData.invoice.invoiceNumber}
+                </span>
+              </div>
+              <div className="flex justify-between items-center">
+                <span className="text-slate-500 font-medium">Grand Total:</span>
+                <span className="font-mono font-black text-slate-900 text-sm">
+                  {resultData.invoice.totalAmountAed?.toFixed(2)} AED
+                </span>
+              </div>
+              <div className="flex justify-between items-center pt-1 border-t border-slate-200/60">
+                <span className="text-slate-500 font-medium">Settlement Status:</span>
+                <span className={`px-2 py-0.5 rounded font-black text-[10px] uppercase tracking-wider ${
+                  resultData.invoice.status === 3 || String(resultData.invoice.status).toLowerCase() === 'paid'
+                    ? 'bg-emerald-100 text-emerald-800'
+                    : resultData.invoice.status === 2 || String(resultData.invoice.status).toLowerCase() === 'partiallypaid'
+                    ? 'bg-amber-100 text-amber-800'
+                    : 'bg-rose-100 text-rose-800'
+                }`}>
+                  {resultData.invoice.status === 3 || String(resultData.invoice.status).toLowerCase() === 'paid'
+                    ? 'PAID'
+                    : resultData.invoice.status === 2 || String(resultData.invoice.status).toLowerCase() === 'partiallypaid'
+                    ? 'PARTIALLY PAID'
+                    : 'ISSUED / UNPAID'}
+                </span>
+              </div>
+            </div>
+
+            {/* Action Buttons */}
+            <div className="space-y-2 pt-1">
+              <button
+                type="button"
+                onClick={() =>
+                  handleDownloadPdf(resultData.invoice.id, resultData.invoice.invoiceNumber)
+                }
+                className="w-full py-3 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs flex items-center justify-center space-x-2 transition-colors shadow-xs cursor-pointer"
+              >
+                <Download className="h-4 w-4" />
+                <span>Download Official Invoice PDF</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => handleWhatsAppCustomer(resultData)}
+                className="w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center justify-center space-x-2 transition-colors shadow-xs cursor-pointer"
+              >
+                <WhatsAppIcon className="h-4 w-4" />
+                <span>WhatsApp Customer</span>
+              </button>
+
+              <div className="grid grid-cols-2 gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => setResultData(null)}
+                  className="py-2.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs transition-colors cursor-pointer"
+                >
+                  View Job Details
+                </button>
+                <Link
+                  to="/tech/jobs"
+                  className="py-2.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-900 font-bold text-xs flex items-center justify-center transition-colors"
+                >
+                  View All Jobs
+                </Link>
+              </div>
+            </div>
           </div>
         </div>
       )}

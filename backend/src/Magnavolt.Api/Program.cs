@@ -64,6 +64,16 @@ using (var scope = app.Services.CreateScope())
             CONSTRAINT `FK_stock_movements_parts_part_id` FOREIGN KEY (`part_id`) REFERENCES `parts` (`id`) ON DELETE RESTRICT
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
     ");
+
+    // Ensure UNIQUE index on invoices.service_request_id to prevent duplicate invoices per service request
+    try
+    {
+        dbContext.Database.ExecuteSqlRaw(@"
+            CREATE UNIQUE INDEX `UX_invoices_service_request_id` 
+            ON `invoices` (`service_request_id`);
+        ");
+    }
+    catch { /* Index already exists or managed by EF Core */ }
 }
 
 // Configure Middleware Pipeline

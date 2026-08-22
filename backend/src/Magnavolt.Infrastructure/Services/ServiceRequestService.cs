@@ -221,9 +221,13 @@ public class ServiceRequestService : IServiceRequestService
         var isAdmin = _currentUserService.IsAuthenticated && _currentUserService.IsAdmin;
         var isTechnician = _currentUserService.IsAuthenticated && _currentUserService.IsTechnician;
 
-        // Validate Lifecycle Transitions: Completed requires strict prerequisite fulfillment
+        // Validate Lifecycle Transitions: Completed requires final invoice workflow
         if (request.Status == ServiceRequestStatus.Completed)
         {
+            if (!isAdmin)
+            {
+                return Result.Failure<ServiceRequestDto>(new Error("ServiceRequest.InvoiceRequired", "Normal service requests must be completed through the Create Final Invoice & Complete Job workflow."));
+            }
             if (sr.Status != ServiceRequestStatus.InProgress)
             {
                 return Result.Failure<ServiceRequestDto>(new Error("ServiceRequest.NotStarted", "Service request must be started before it can be marked as completed."));
@@ -628,6 +632,343 @@ public class ServiceRequestService : IServiceRequestService
         return Result.Success(MapToDto(sr, sr.Customer, sr.Equipment, sr.AssignedStaffMember));
     }
 
+    public async Task<Result<ServiceRequestCompletionResultDto>> CompleteAndInvoiceAsync(long id, CompleteAndInvoiceServiceRequestDto request, CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(request.CompletionNotes))
+        {
+            return Result.Failure<ServiceRequestCompletionResultDto>(new Error("ServiceRequest.CompletionNotesRequired", "Completion notes / work performed summary is required to complete and invoice the job."));
+        }
+
+        var sr = await _dbContext.ServiceRequests
+            .Include(s => s.Customer)
+                .ThenInclude(c => c.Company)
+            .Include(s => s.Equipment)
+            .Include(s => s.AssignedStaffMember)
+            .Include(s => s.Attachments)
+            .Include(s => s.RequiredParts)
+                .ThenInclude(p => p.Part)
+            .Include(s => s.Quotations)
+                .ThenInclude(q => q.Items)
+            .FirstOrDefaultAsync(s => s.Id == id, cancellationToken);
+
+        if (sr is null)
+        {
+            return Result.Failure<ServiceRequestCompletionResultDto>(new Error("ServiceRequest.NotFound", $"Service Request with ID {id} was not found."));
+        }
+
+        var isAdmin = _currentUserService.IsAuthenticated && _currentUserService.IsAdmin;
+        var isTechnician = _currentUserService.IsAuthenticated && _currentUserService.IsTechnician;
+
+        // Tenancy Check
+        if (isTechnician)
+        {
+            var isAssigned = sr.AssignedStaffMemberId == _currentUserService.StaffMemberId 
+                          || (sr.AssignedStaffMember != null && sr.AssignedStaffMember.UserId == _currentUserService.UserId);
+            if (!isAssigned)
+            {
+                return Result.Failure<ServiceRequestCompletionResultDto>(new Error("Auth.Forbidden", "You are not authorized to complete this service request."));
+            }
+        }
+        else if (!isAdmin)
+        {
+            return Result.Failure<ServiceRequestCompletionResultDto>(new Error("Auth.Forbidden", "Unauthorized access."));
+        }
+
+        // Validate Status & Lifecycle Prerequisites
+        if (sr.Status == ServiceRequestStatus.Completed)
+        {
+            return Result.Failure<ServiceRequestCompletionResultDto>(new Error("ServiceRequest.AlreadyCompleted", "This service request is already completed."));
+        }
+        if (sr.Status != ServiceRequestStatus.InProgress)
+        {
+            return Result.Failure<ServiceRequestCompletionResultDto>(new Error("ServiceRequest.NotStarted", "Service request must be started before creating the final invoice and completing."));
+        }
+        if (string.IsNullOrWhiteSpace(sr.DiagnosticFindings) || string.IsNullOrWhiteSpace(sr.RecommendedScope))
+        {
+            return Result.Failure<ServiceRequestCompletionResultDto>(new Error("ServiceRequest.DiagnosisRequired", "On-site diagnostic findings and recommended scope must be recorded before completing this service request."));
+        }
+
+        // Database Authoritative Duplicate Invoice Protection
+        var existingInvoice = await _dbContext.Invoices
+            .AnyAsync(i => i.ServiceRequestId == id, cancellationToken);
+        if (existingInvoice)
+        {
+            return Result.Failure<ServiceRequestCompletionResultDto>(new Error("ServiceRequest.AlreadyInvoiced", "A final invoice has already been generated for this service request."));
+        }
+
+        using var transaction = await _dbContext.Database.BeginTransactionAsync(cancellationToken);
+        try
+        {
+            var primaryCompany = await _dbContext.Companies.AsNoTracking().FirstOrDefaultAsync(c => c.Id == 1, cancellationToken);
+            Quotation? quotation = null;
+            var invoiceItems = new List<InvoiceItem>();
+            decimal grossSubtotal = 0.00m;
+            decimal discountAmount = Math.Max(0.00m, request.DiscountAmount);
+            bool isVatApplied = request.IsVatApplied;
+            decimal vatRate = isVatApplied ? (request.VatRate.HasValue && request.VatRate.Value > 0 ? request.VatRate.Value : (primaryCompany?.DefaultVatRate ?? 5.00m)) : 0.00m;
+
+            if (request.QuotationId.HasValue)
+            {
+                quotation = sr.Quotations.FirstOrDefault(q => q.Id == request.QuotationId.Value);
+                if (quotation is null)
+                {
+                    quotation = await _dbContext.Quotations
+                        .Include(q => q.Items)
+                        .FirstOrDefaultAsync(q => q.Id == request.QuotationId.Value, cancellationToken);
+                }
+
+                if (quotation is null)
+                {
+                    await transaction.RollbackAsync(cancellationToken);
+                    return Result.Failure<ServiceRequestCompletionResultDto>(new Error("Invoice.QuotationNotFound", $"Linked quotation with ID {request.QuotationId.Value} was not found."));
+                }
+
+                if (quotation.Status == QuotationStatus.Rejected)
+                {
+                    await transaction.RollbackAsync(cancellationToken);
+                    return Result.Failure<ServiceRequestCompletionResultDto>(new Error("Invoice.QuotationRejected", "Cannot generate final invoice from a rejected quotation."));
+                }
+
+                if (quotation.Items is null || quotation.Items.Count == 0)
+                {
+                    await transaction.RollbackAsync(cancellationToken);
+                    return Result.Failure<ServiceRequestCompletionResultDto>(new Error("Invoice.EmptyQuotationItems", "Linked quotation has no line items."));
+                }
+
+                // Map quotation items to invoice items
+                foreach (var qi in quotation.Items)
+                {
+                    invoiceItems.Add(new InvoiceItem
+                    {
+                        PartId = qi.PartId,
+                        ItemDescription = qi.ItemDescription,
+                        Quantity = qi.Quantity,
+                        UnitPrice = qi.UnitPrice,
+                        TotalPrice = qi.TotalPrice
+                    });
+                }
+
+                grossSubtotal = quotation.Subtotal;
+                discountAmount = quotation.DiscountAmount;
+                isVatApplied = quotation.IsVatApplied;
+                vatRate = quotation.VatRate;
+                quotation.Status = QuotationStatus.Invoiced;
+            }
+            else
+            {
+                // Direct on-site Service Invoicing from parts + labor
+                var laborCharge = Math.Max(0.00m, request.LaborCharge);
+                if (laborCharge > 0)
+                {
+                    invoiceItems.Add(new InvoiceItem
+                    {
+                        PartId = null,
+                        ItemDescription = "Labor & Field Technical Service Charge",
+                        Quantity = 1,
+                        UnitPrice = laborCharge,
+                        TotalPrice = laborCharge
+                    });
+                }
+
+                // Consumed parts from ServiceRequest (Zero re-deduction: already consumed upon addition)
+                foreach (var srp in sr.RequiredParts.Where(p => p.Quantity > 0))
+                {
+                    invoiceItems.Add(new InvoiceItem
+                    {
+                        PartId = srp.PartId,
+                        ItemDescription = !string.IsNullOrWhiteSpace(srp.PartName) ? $"{srp.PartName} ({srp.PartNumber})" : srp.Description,
+                        Quantity = srp.Quantity,
+                        UnitPrice = srp.UnitPrice,
+                        TotalPrice = srp.TotalPrice
+                    });
+                }
+
+                if (invoiceItems.Count == 0)
+                {
+                    await transaction.RollbackAsync(cancellationToken);
+                    return Result.Failure<ServiceRequestCompletionResultDto>(new Error("Invoice.EmptyItems", "Cannot create invoice with zero labor and zero spare parts. Please specify labor charge or add parts."));
+                }
+
+                grossSubtotal = invoiceItems.Sum(i => i.TotalPrice);
+            }
+
+            if (discountAmount > grossSubtotal)
+            {
+                await transaction.RollbackAsync(cancellationToken);
+                return Result.Failure<ServiceRequestCompletionResultDto>(new Error("Invoice.DiscountTooLarge", "Discount amount cannot exceed gross subtotal."));
+            }
+
+            var taxableSubtotal = Math.Max(0.00m, grossSubtotal - discountAmount);
+            var vatAmount = isVatApplied ? Math.Round(taxableSubtotal * (vatRate / 100m), 2) : 0.00m;
+            var grandTotal = taxableSubtotal + vatAmount;
+
+            var currentYear = DateTime.UtcNow.Year;
+            var countThisYear = await _dbContext.Invoices.CountAsync(i => i.CreatedAt.Year == currentYear, cancellationToken);
+            var invoiceNumber = $"INV-{currentYear}-{(countThisYear + 1):D4}";
+
+            var issuedAt = DateTime.UtcNow;
+            var dueDate = issuedAt.AddDays(30);
+
+            var customerNameSnap = quotation?.CustomerNameSnapshot ?? sr.ContactPerson ?? (sr.Customer != null ? $"{sr.Customer.FirstName} {sr.Customer.LastName}".Trim() : sr.BusinessName);
+            var companyNameSnap = quotation?.CompanyNameSnapshot ?? sr.BusinessName ?? sr.Customer?.Company?.CompanyName;
+            var phoneSnap = quotation?.PhoneSnapshot ?? sr.CustomerPhone ?? sr.Customer?.Phone;
+            var addressSnap = quotation?.ServiceAddressSnapshot ?? sr.ServiceAddress ?? sr.Customer?.Company?.Address;
+            var equipSnap = quotation?.EquipmentSummarySnapshot ?? (sr.Equipment != null 
+                ? $"{sr.Equipment.Brand} {sr.Equipment.Model} ({sr.Equipment.SerialNumber})" 
+                : (!string.IsNullOrWhiteSpace(sr.EquipmentType) ? $"{sr.EquipmentType} {sr.EquipmentModel}".Trim() : null));
+            var techSnap = quotation?.TechnicianNameSnapshot ?? sr.AssignedStaffMember?.StaffName;
+
+            var performerName = _currentUserService.Username ?? (isAdmin ? "Administrator" : "Technician");
+
+            var invoice = new Invoice
+            {
+                InvoiceNumber = invoiceNumber,
+                QuotationId = quotation?.Id,
+                ServiceRequestId = sr.Id,
+                InvoiceType = InvoiceType.Standard,
+                Status = InvoiceStatus.Issued,
+                PaymentTerms = !string.IsNullOrWhiteSpace(request.PaymentTerms) ? request.PaymentTerms : (quotation?.PaymentTerms ?? "Immediate Cash"),
+                CurrencyCode = quotation?.CurrencyCode ?? "AED",
+                Subtotal = grossSubtotal,
+                DiscountAmount = discountAmount,
+                TaxableSubtotal = taxableSubtotal,
+                IsVatApplied = isVatApplied,
+                VatRate = vatRate,
+                VatAmount = vatAmount,
+                GrandTotal = grandTotal,
+                AmountPaid = 0.00m,
+                BalanceDue = grandTotal,
+                IssuedAt = issuedAt,
+                DueDate = dueDate,
+                FinalizedAt = null,
+                WarrantyDuration = request.WarrantyDuration ?? quotation?.WarrantyDuration ?? 90,
+                WarrantyUnit = !string.IsNullOrWhiteSpace(request.WarrantyUnit) ? request.WarrantyUnit : (quotation?.WarrantyUnit ?? "Days"),
+                WarrantyDescription = !string.IsNullOrWhiteSpace(request.WarrantyDescription) ? request.WarrantyDescription : (quotation?.WarrantyDescription ?? "Commercial warranty on OEM spare parts & workmanship"),
+                ScopeSummary = request.CompletionNotes,
+                Notes = quotation?.Notes ?? $"Field service completed on {sr.ReferenceCode}.",
+
+                CreatedByUserId = _currentUserService.UserId ?? 1,
+                CreatedByName = performerName,
+                IssuedByUserId = _currentUserService.UserId ?? 1,
+                IssuedByName = performerName,
+                ApprovedByUserId = quotation?.ApprovedByUserId,
+                ApprovedByName = quotation?.ApprovedByName,
+                ApprovedAt = quotation?.ApprovedAt,
+                SignatoryName = quotation?.SignatoryName,
+                SignatoryDesignation = quotation?.SignatoryDesignation,
+
+                CustomerNameSnapshot = customerNameSnap,
+                CompanyNameSnapshot = companyNameSnap,
+                PhoneSnapshot = phoneSnap,
+                ServiceAddressSnapshot = addressSnap,
+                EquipmentSummarySnapshot = equipSnap,
+                TechnicianNameSnapshot = techSnap,
+
+                PreparedByStaffId = quotation?.PreparedByStaffId ?? sr.AssignedStaffMemberId ?? _currentUserService.StaffMemberId,
+                ReviewedByStaffId = quotation?.ReviewedByStaffId,
+                ApprovedByStaffId = quotation?.ApprovedByStaffId,
+
+                CreatedAt = issuedAt,
+                Items = invoiceItems
+            };
+
+            // Immediate on-site payment processing
+            if (request.ImmediatePayment != null && request.ImmediatePayment.Amount > 0)
+            {
+                var payAmount = Math.Min(grandTotal, request.ImmediatePayment.Amount);
+                var paymentMethod = !string.IsNullOrWhiteSpace(request.ImmediatePayment.PaymentMethod) ? request.ImmediatePayment.PaymentMethod : "Cash";
+
+                var payment = new InvoicePayment
+                {
+                    Amount = payAmount,
+                    PaymentMethod = paymentMethod,
+                    PaymentDate = request.ImmediatePayment.PaymentDate ?? DateTime.UtcNow,
+                    PaymentReference = request.ImmediatePayment.PaymentReference,
+                    Notes = request.ImmediatePayment.Notes ?? "Immediate field settlement upon job completion.",
+                    CreatedAt = DateTime.UtcNow
+                };
+
+                invoice.Payments.Add(payment);
+                invoice.AmountPaid = payAmount;
+                invoice.BalanceDue = Math.Max(0.00m, grandTotal - payAmount);
+                invoice.Status = invoice.BalanceDue == 0.00m ? InvoiceStatus.Paid : InvoiceStatus.PartiallyPaid;
+            }
+
+            _dbContext.Invoices.Add(invoice);
+
+            // Record Equipment Service History if equipment present
+            if (sr.EquipmentId.HasValue)
+            {
+                var historyExists = await _dbContext.EquipmentServiceHistories
+                    .AnyAsync(esh => esh.ServiceRequestId == sr.Id, cancellationToken);
+
+                if (!historyExists)
+                {
+                    var serviceHistory = new EquipmentServiceHistory
+                    {
+                        EquipmentId = sr.EquipmentId.Value,
+                        ServiceRequestId = sr.Id,
+                        PerformedByUserId = _currentUserService.UserId ?? 1,
+                        VisitDate = DateTime.UtcNow,
+                        WorkSummary = request.CompletionNotes
+                    };
+                    _dbContext.EquipmentServiceHistories.Add(serviceHistory);
+                }
+            }
+
+            // Transition Service Request to Completed
+            sr.Status = ServiceRequestStatus.Completed;
+            sr.ClosedAt = DateTime.UtcNow;
+            sr.UpdatedAt = DateTime.UtcNow;
+
+            // Audit Logs
+            var invoiceAuditLog = new AuditLog
+            {
+                EntityName = "Invoice",
+                EntityId = invoice.Id,
+                Action = $"Final Invoice {invoiceNumber} created and linked to completed Service Request {sr.ReferenceCode} with total AED {grandTotal:F2} by {performerName}.",
+                PerformedByUserId = _currentUserService.UserId ?? 1,
+                CreatedAt = DateTime.UtcNow
+            };
+            _dbContext.AuditLogs.Add(invoiceAuditLog);
+
+            var srAuditLog = new AuditLog
+            {
+                EntityName = "ServiceRequest",
+                EntityId = sr.Id,
+                Action = $"Service Request {sr.ReferenceCode} completed with final invoice {invoiceNumber} by {performerName}.",
+                PerformedByUserId = _currentUserService.UserId ?? 1,
+                CreatedAt = DateTime.UtcNow
+            };
+            _dbContext.AuditLogs.Add(srAuditLog);
+
+            await _dbContext.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+
+            // Notifications
+            if (isTechnician)
+            {
+                await _notificationService.CreateNotificationForAdminsAsync(
+                    "ServiceJobCompletedAndInvoiced",
+                    "Job Completed & Invoiced",
+                    $"{performerName} completed {sr.ReferenceCode} and created invoice {invoiceNumber} (AED {grandTotal:F2}).",
+                    "ServiceRequest",
+                    sr.Id,
+                    cancellationToken);
+            }
+
+            var mappedSr = MapToDto(sr, sr.Customer, sr.Equipment, sr.AssignedStaffMember);
+            var mappedInvoice = InvoiceService.MapToDto(invoice, primaryCompany);
+
+            return Result.Success(new ServiceRequestCompletionResultDto(mappedSr, mappedInvoice));
+        }
+        catch (Exception ex)
+        {
+            await transaction.RollbackAsync(cancellationToken);
+            return Result.Failure<ServiceRequestCompletionResultDto>(new Error("ServiceRequest.CompletionFailed", $"An unexpected error occurred while completing and invoicing the service request: {ex.Message}"));
+        }
+    }
+
     public async Task<Result<ServiceRequestDto>> CompleteAsync(long id, CompleteServiceRequestDto request, CancellationToken cancellationToken = default)
     {
         return await FinishWorkAsync(id, request, cancellationToken);
@@ -635,124 +976,8 @@ public class ServiceRequestService : IServiceRequestService
 
     public async Task<Result<ServiceRequestDto>> FinishWorkAsync(long id, CompleteServiceRequestDto? request = null, CancellationToken cancellationToken = default)
     {
-        var sr = await _dbContext.ServiceRequests
-            .Include(s => s.Customer)
-                .ThenInclude(c => c.Company)
-            .Include(s => s.Equipment)
-            .Include(s => s.AssignedStaffMember)
-            .Include(s => s.Attachments)
-            .FirstOrDefaultAsync(s => s.Id == id, cancellationToken);
-
-        if (sr is null)
-        {
-            return Result.Failure<ServiceRequestDto>(new Error("ServiceRequest.NotFound", $"Service Request with ID {id} was not found."));
-        }
-
-        var isAdmin = _currentUserService.IsAuthenticated && _currentUserService.IsAdmin;
-        var isTechnician = _currentUserService.IsAuthenticated && _currentUserService.IsTechnician;
-
-        // Ownership Enforcement: Technician can only finish their own assigned jobs
-        if (isTechnician)
-        {
-            var isAssigned = sr.AssignedStaffMemberId == _currentUserService.StaffMemberId 
-                          || (sr.AssignedStaffMember != null && sr.AssignedStaffMember.UserId == _currentUserService.UserId);
-            if (!isAssigned)
-            {
-                return Result.Failure<ServiceRequestDto>(new Error("Auth.Forbidden", "You are not authorized to complete this service request."));
-            }
-        }
-        else if (!isAdmin)
-        {
-            return Result.Failure<ServiceRequestDto>(new Error("Auth.Forbidden", "Unauthorized access."));
-        }
-
-        // Idempotent guard: If already completed, return success
-        if (sr.Status == ServiceRequestStatus.Completed)
-        {
-            return Result.Success(MapToDto(sr, sr.Customer, sr.Equipment, sr.AssignedStaffMember));
-        }
-
-        // STRICT COMPLETION GATE:
-        // 1. Must be in InProgress state (started)
-        if (sr.Status != ServiceRequestStatus.InProgress)
-        {
-            return Result.Failure<ServiceRequestDto>(new Error("ServiceRequest.NotStarted", "Service request must be started before it can be completed."));
-        }
-
-        // 2. Must have recorded on-site diagnostic findings & recommended scope
-        if (string.IsNullOrWhiteSpace(sr.DiagnosticFindings) || string.IsNullOrWhiteSpace(sr.RecommendedScope))
-        {
-            return Result.Failure<ServiceRequestDto>(new Error("ServiceRequest.DiagnosisRequired", "On-site diagnostic findings and recommended scope must be recorded before completing this service request."));
-        }
-
-        sr.Status = ServiceRequestStatus.Completed;
-        sr.ClosedAt = DateTime.UtcNow;
-        sr.UpdatedAt = DateTime.UtcNow;
-
-        var notes = request?.CompletionNotes?.Trim() ?? "Field service completed successfully.";
-
-        // Record Equipment Service History if equipment present
-        if (sr.EquipmentId.HasValue)
-        {
-            var historyExists = await _dbContext.EquipmentServiceHistories
-                .AnyAsync(esh => esh.ServiceRequestId == sr.Id, cancellationToken);
-
-            if (!historyExists)
-            {
-                var serviceHistory = new EquipmentServiceHistory
-                {
-                    EquipmentId = sr.EquipmentId.Value,
-                    ServiceRequestId = sr.Id,
-                    PerformedByUserId = _currentUserService.UserId ?? 1,
-                    VisitDate = DateTime.UtcNow,
-                    WorkSummary = notes
-                };
-                _dbContext.EquipmentServiceHistories.Add(serviceHistory);
-            }
-        }
-
-        var performerName = _currentUserService.Username ?? (isAdmin ? "Administrator" : "Technician");
-        var auditLog = new AuditLog
-        {
-            EntityName = "ServiceRequest",
-            EntityId = sr.Id,
-            Action = $"Field work completed on {sr.ReferenceCode} by {performerName}. Status updated to Completed.",
-            PerformedByUserId = _currentUserService.UserId ?? 1,
-            CreatedAt = DateTime.UtcNow
-        };
-        _dbContext.AuditLogs.Add(auditLog);
-
-        await _dbContext.SaveChangesAsync(cancellationToken);
-
-        // Notify
-        if (isAdmin)
-        {
-            // Notify assigned technician
-            if (sr.AssignedStaffMember?.UserId.HasValue == true)
-            {
-                await _notificationService.CreateNotificationForUserAsync(
-                    sr.AssignedStaffMember.UserId.Value,
-                    "AdminOverride",
-                    "⚠️ Admin Completed Your Service Job",
-                    $"An administrator marked {sr.ReferenceCode} as Completed.",
-                    "ServiceRequest",
-                    sr.Id,
-                    cancellationToken);
-            }
-        }
-        else
-        {
-            // Notify Admins that work has been completed
-            await _notificationService.CreateNotificationForAdminsAsync(
-                "ServiceJobCompleted",
-                "Service Job Completed",
-                $"{performerName} completed work on {sr.ReferenceCode}.",
-                "ServiceRequest",
-                sr.Id,
-                cancellationToken);
-        }
-
-        return Result.Success(MapToDto(sr, sr.Customer, sr.Equipment, sr.AssignedStaffMember));
+        // Normal service requests MUST complete through the Create Final Invoice & Complete Job workflow
+        return Result.Failure<ServiceRequestDto>(new Error("ServiceRequest.InvoiceRequired", "Normal service requests must be completed through the Create Final Invoice & Complete Job workflow."));
     }
 
     public async Task<Result<IReadOnlyList<ServiceRequestActivityDto>>> GetActivitiesAsync(long id, CancellationToken cancellationToken = default)

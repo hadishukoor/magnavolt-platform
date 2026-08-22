@@ -140,6 +140,17 @@ public class ServiceRequestsController : ControllerBase
         return Ok(result.Value);
     }
 
+    [HttpPost("{id:long}/complete-and-invoice")]
+    public async Task<IActionResult> CompleteAndInvoice(long id, [FromBody] CompleteAndInvoiceServiceRequestDto request, CancellationToken cancellationToken)
+    {
+        var result = await _serviceRequestService.CompleteAndInvoiceAsync(id, request, cancellationToken);
+        if (result.IsFailure)
+        {
+            return HandleErrorResult(result.Error);
+        }
+        return Ok(result.Value);
+    }
+
     [HttpPost("{id:long}/complete")]
     public async Task<IActionResult> Complete(long id, [FromBody] CompleteServiceRequestDto request, CancellationToken cancellationToken)
     {

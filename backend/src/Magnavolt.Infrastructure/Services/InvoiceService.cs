@@ -676,7 +676,7 @@ public class InvoiceService : IInvoiceService
         return (grossSubtotal, items);
     }
 
-    private static InvoiceDto MapToDto(Invoice invoice, Company? primaryCompany)
+    public static InvoiceDto MapToDto(Invoice invoice, Company? primaryCompany)
     {
         var sr = invoice.ServiceRequest ?? invoice.Quotation?.ServiceRequest;
         var quotation = invoice.Quotation;

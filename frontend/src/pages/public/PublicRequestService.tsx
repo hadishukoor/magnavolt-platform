@@ -493,7 +493,7 @@ export const PublicRequestService: React.FC = () => {
                       }`}
                     >
                       <div className="uppercase">EMERGENCY</div>
-                      <div className="text-[10px] font-bold text-white/90 pt-0.5">Equipment breakdown requiring urgent attention</div>
+                      <div className="text-[10px] font-normal opacity-80 pt-0.5">Equipment breakdown requiring urgent attention</div>
                     </button>
                   </div>
                 </div>

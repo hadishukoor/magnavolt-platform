@@ -98,14 +98,14 @@ export function PartsList() {
 
   const getStockStatusBadge = (p: PartDto) => {
     const status = typeof p.stockStatus === 'string' ? p.stockStatus : String(p.stockStatus);
-    if (p.stockQuantity <= 0 || status === 'Critical' || status === '0') {
+    if (p.stockQuantity <= 0 || status === 'Critical' || status === 'OutOfStock' || status === '3') {
       return (
         <Badge variant="destructive" className="flex items-center space-x-1">
           <AlertCircle className="h-3 w-3 mr-1" /> Critical Out of Stock
         </Badge>
       );
     }
-    if (p.stockQuantity <= p.minimumStockQuantity || status === 'LowStock' || status === '1') {
+    if (p.stockQuantity <= p.minimumStockQuantity || status === 'LowStock') {
       return (
         <Badge variant="warning" className="flex items-center space-x-1">
           <AlertTriangle className="h-3 w-3 mr-1" /> Low Stock Warning
@@ -334,7 +334,7 @@ export function PartsList() {
                         {p.defaultSellingPriceAed.toFixed(2)} AED
                       </td>
                       <td className="py-3 px-4 text-center whitespace-nowrap">{getStockStatusBadge(p)}</td>
-                      <td className="py-3 px-4 text-right space-x-1">
+                      <td className="py-3 px-4 text-right whitespace-nowrap space-x-0.5">
                         <Button
                           size="sm"
                           variant="ghost"

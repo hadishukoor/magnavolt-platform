@@ -41,6 +41,7 @@ import { ServiceRequestHistoryCard } from '../../components/common/ServiceReques
 import { JobSparePartsSection } from '../../components/technician/JobSparePartsSection';
 import { WhatsAppIcon } from '../../components/common/WhatsAppIcon';
 import { QuickFixBadge } from '../../components/common/QuickFixBadge';
+import { CommercialTraceabilityChain } from '../../components/common/CommercialTraceabilityChain';
 import { isQuickFixJob } from '../../utils/quickFixUtils';
 import { useToastStore } from '../../store/useToastStore';
 import { ServiceRequestCompletionResultDto } from '../../types/serviceRequest.types';
@@ -95,6 +96,8 @@ export function TechnicianJobDetail() {
     () => allInvoices?.filter((inv) => inv.serviceRequestId === jobId) || [],
     [allInvoices, jobId]
   );
+  const primaryQuotation = linkedQuotations.length > 0 ? linkedQuotations[0] : null;
+  const primaryInvoice = linkedInvoices.length > 0 ? linkedInvoices[0] : null;
 
   // Identify any active Admin Overrides on this job
   const overrideActivities = (activities || []).filter(
@@ -419,6 +422,27 @@ export function TechnicianJobDetail() {
           )}
         </div>
       </div>
+
+      {/* Commercial Traceability Chain Bar */}
+      <CommercialTraceabilityChain
+        serviceRequestId={job.id}
+        serviceRequestReference={job.referenceCode}
+        serviceRequestStatus={job.status}
+        customerName={job.customerName || job.contactPerson}
+        companyName={job.companyName || job.businessName}
+        quotationId={primaryQuotation?.id}
+        quotationNumber={primaryQuotation?.quotationNumber}
+        quotationStatus={primaryQuotation?.status}
+        quotationTotalAed={primaryQuotation?.totalAmountAed}
+        invoiceId={primaryInvoice?.id}
+        invoiceNumber={primaryInvoice?.invoiceNumber}
+        invoiceStatus={primaryInvoice?.status}
+        invoiceTotalAed={primaryInvoice?.totalAmountAed}
+        amountPaidAed={primaryInvoice?.amountPaidAed}
+        balanceDueAed={primaryInvoice?.balanceDueAed}
+        isQuickFix={isQuickFixJob(job)}
+        rolePrefix="tech"
+      />
 
       {/* ADMIN OVERRIDE SYNCHRONIZATION BANNER (If Admin Intervened) */}
       {latestOverride && (

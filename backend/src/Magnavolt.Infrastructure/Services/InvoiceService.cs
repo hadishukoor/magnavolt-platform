@@ -167,6 +167,32 @@ public class InvoiceService : IInvoiceService
         _dbContext.Invoices.Add(invoice);
         quotation.Status = QuotationStatus.Invoiced;
 
+        // Atomically complete the originating Service Request if linked
+        if (quotation.ServiceRequest != null)
+        {
+            quotation.ServiceRequest.Status = ServiceRequestStatus.Completed;
+            quotation.ServiceRequest.ClosedAt = DateTime.UtcNow;
+
+            if (quotation.ServiceRequest.EquipmentId.HasValue)
+            {
+                var historyExists = await _dbContext.EquipmentServiceHistories
+                    .AnyAsync(esh => esh.ServiceRequestId == quotation.ServiceRequest.Id, cancellationToken);
+
+                if (!historyExists)
+                {
+                    var serviceHistory = new EquipmentServiceHistory
+                    {
+                        EquipmentId = quotation.ServiceRequest.EquipmentId.Value,
+                        ServiceRequestId = quotation.ServiceRequest.Id,
+                        PerformedByUserId = _currentUserService.UserId ?? 1,
+                        VisitDate = DateTime.UtcNow,
+                        WorkSummary = !string.IsNullOrWhiteSpace(quotation.ScopeSummary) ? quotation.ScopeSummary : $"Final commercial tax invoice {invoiceNumber} issued from quotation {quotation.QuotationNumber}."
+                    };
+                    _dbContext.EquipmentServiceHistories.Add(serviceHistory);
+                }
+            }
+        }
+
         // Audit Trail
         var auditLog = new AuditLog
         {

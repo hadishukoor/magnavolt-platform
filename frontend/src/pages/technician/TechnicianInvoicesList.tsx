@@ -10,7 +10,6 @@ import {
   Download,
   ChevronRight,
   CheckCircle2,
-  Zap,
   Calendar,
 } from 'lucide-react';
 import { formatPersistedTimestamp } from '../../utils/dateUtils';
@@ -38,10 +37,12 @@ export function TechnicianInvoicesList() {
       if (!searchTerm) return true;
       const term = searchTerm.toLowerCase();
       const num = (inv.invoiceNumber || '').toLowerCase();
+      const srRef = (inv.serviceRequestReference || (inv.serviceRequestId ? `sr-${inv.serviceRequestId}` : '')).toLowerCase();
+      const quoteNum = (inv.quotationNumber || (inv.quotationId ? `qt-${inv.quotationId}` : '')).toLowerCase();
       const cust = (inv.customerName || '').toLowerCase();
       const comp = (inv.companyName || '').toLowerCase();
 
-      return num.includes(term) || cust.includes(term) || comp.includes(term);
+      return num.includes(term) || srRef.includes(term) || quoteNum.includes(term) || cust.includes(term) || comp.includes(term);
     });
   }, [invoices, statusFilter, searchTerm]);
 
@@ -99,20 +100,12 @@ export function TechnicianInvoicesList() {
             <span>Field Invoices & Settlements</span>
           </h1>
           <p className="text-xs text-slate-500">
-            Commercial bills, payment collections, and official VAT tax invoices.
+            Authoritative commercial tax invoices, immediate field payments, and accounts receivable settlements.
           </p>
         </div>
-
-        <Link
-          to="/tech/quick-fix"
-          className="inline-flex items-center justify-center space-x-2 px-4 py-2.5 rounded-lg bg-[#df9f4b] hover:bg-[#c98b3c] text-white font-bold text-xs transition-all shadow-sm hover:shadow-md active:scale-95"
-        >
-          <Zap className="h-4 w-4 fill-current text-white flex-shrink-0" />
-          <span>Quick Fix Invoicing</span>
-        </Link>
       </div>
 
-      {/* Filter & Search */}
+      {/* Search Bar & Filters */}
       <div className="flex flex-col sm:flex-row gap-3">
         <div className="relative flex-1">
           <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
@@ -120,12 +113,12 @@ export function TechnicianInvoicesList() {
             type="text"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            placeholder="Search invoice #, customer, company..."
-            className="w-full pl-10 pr-4 py-2 bg-white border border-slate-300 rounded-md text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900 focus:border-slate-900 shadow-sm transition-colors"
+            placeholder="Search invoice #, SR-XXXX, QT-XXXX, customer..."
+            className="w-full pl-10 pr-4 py-2 bg-white border border-slate-300 rounded-lg text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900 shadow-2xs font-medium"
           />
         </div>
 
-        <div className="flex items-center space-x-1.5 overflow-x-auto pb-1 sm:pb-0">
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0">
           {[
             { label: 'All Invoices', value: 'ALL' },
             { label: 'Draft', value: 'Draft' },
@@ -179,13 +172,36 @@ export function TechnicianInvoicesList() {
               className="bg-white border border-slate-200 hover:border-slate-300 rounded-xl p-5 flex flex-col justify-between transition-all shadow-sm hover:shadow-md group"
             >
               <div>
-                <div className="flex items-center justify-between mb-2">
-                  <div className="flex items-center space-x-2">
+                <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+                  <div className="flex flex-wrap items-center gap-1.5">
                     <span className="font-mono font-black text-sm text-slate-900 bg-slate-100 px-2 py-0.5 rounded border border-slate-200">
                       {inv.invoiceNumber}
                     </span>
-                    {(inv.invoiceType === 'QuickFix' || inv.invoiceType === 2 || inv.invoiceType === 1 || !inv.quotationNumber) && (
+                    {inv.serviceRequestId && (
+                      <Link
+                        to={`/tech/jobs/${inv.serviceRequestId}`}
+                        onClick={(e) => e.stopPropagation()}
+                        className="font-mono font-bold text-[10px] text-purple-900 bg-purple-50 hover:bg-purple-100 px-2 py-0.5 rounded border border-purple-200 transition-colors"
+                        title="View linked service job"
+                      >
+                        {inv.serviceRequestReference || `SR-${String(inv.serviceRequestId).padStart(4, '0')}`}
+                      </Link>
+                    )}
+                    {inv.quotationId ? (
+                      <Link
+                        to={`/tech/quotations/${inv.quotationId}`}
+                        onClick={(e) => e.stopPropagation()}
+                        className="font-mono font-bold text-[10px] text-amber-900 bg-amber-50 hover:bg-amber-100 px-2 py-0.5 rounded border border-amber-200 transition-colors"
+                        title="View source commercial quotation"
+                      >
+                        {inv.quotationNumber || `QT-${inv.quotationId}`}
+                      </Link>
+                    ) : (inv.invoiceType === 'QuickFix' || inv.invoiceType === 2 || inv.invoiceType === 1) ? (
                       <QuickFixBadge size="xs" />
+                    ) : (
+                      <span className="text-[10px] font-medium text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded">
+                        Direct Completion
+                      </span>
                     )}
                   </div>
                   <div>{getStatusBadge(inv.status)}</div>

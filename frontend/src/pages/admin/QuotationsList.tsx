@@ -89,10 +89,12 @@ export function QuotationsList() {
   };
 
   const filteredQuotations = (quotations || []).filter((q) => {
+    const term = searchTerm.toLowerCase();
     const matchesSearch =
-      q.quotationNumber.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      q.customerName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      (q.companyName && q.companyName.toLowerCase().includes(searchTerm.toLowerCase()));
+      q.quotationNumber.toLowerCase().includes(term) ||
+      (q.serviceRequestReference || `sr-${q.serviceRequestId}`).toLowerCase().includes(term) ||
+      q.customerName.toLowerCase().includes(term) ||
+      (q.companyName && q.companyName.toLowerCase().includes(term));
 
     const s = typeof q.status === 'string' ? q.status.toLowerCase() : String(q.status);
     let matchesStatus = statusFilter === 'ALL';
@@ -195,7 +197,7 @@ export function QuotationsList() {
             <Search className="absolute left-3.5 top-3 h-4 w-4 text-slate-400" />
             <Input
               type="text"
-              placeholder="Search quotation #, customer, company..."
+              placeholder="Search quotation #, SR-XXXX, customer, company..."
               className="pl-9 h-10 text-sm"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
@@ -254,7 +256,17 @@ export function QuotationsList() {
                 <tbody className="divide-y divide-slate-100 font-medium">
                   {filteredQuotations.map((q) => (
                     <tr key={q.id} className="hover:bg-slate-50/80 transition-colors">
-                      <td className="py-3 px-4 font-mono font-bold text-slate-900 whitespace-nowrap">{q.quotationNumber}</td>
+                      <td className="py-3 px-4 whitespace-nowrap">
+                        <div className="font-mono font-bold text-slate-900">{q.quotationNumber}</div>
+                        {q.serviceRequestId && (
+                          <Link
+                            to={`/admin/service-requests/${q.serviceRequestId}`}
+                            className="font-mono text-[10px] text-purple-700 hover:text-purple-900 hover:underline font-bold block mt-0.5"
+                          >
+                            {q.serviceRequestReference || `SR-${String(q.serviceRequestId).padStart(4, '0')}`}
+                          </Link>
+                        )}
+                      </td>
                       <td className="py-3 px-3 text-center font-mono font-bold whitespace-nowrap">v{q.revisionNumber}</td>
                       <td className="py-3 px-4">
                         <div className="flex flex-col">

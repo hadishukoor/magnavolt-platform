@@ -748,10 +748,23 @@ public class ServiceRequestService : IServiceRequestService
                     });
                 }
 
-                grossSubtotal = quotation.Subtotal;
-                discountAmount = quotation.DiscountAmount;
-                isVatApplied = quotation.IsVatApplied;
-                vatRate = quotation.VatRate;
+                // Allow adding an extra/adjusted labor charge if technician specified one and quotation didn't already include it
+                if (request.LaborCharge > 0 && !quotation.Items.Any(i => i.PartId == null && (i.ItemDescription.Contains("Labor", StringComparison.OrdinalIgnoreCase) || i.ItemDescription.Contains("Service", StringComparison.OrdinalIgnoreCase))))
+                {
+                    invoiceItems.Add(new InvoiceItem
+                    {
+                        PartId = null,
+                        ItemDescription = "Labor & Field Technical Service Charge",
+                        Quantity = 1,
+                        UnitPrice = request.LaborCharge,
+                        TotalPrice = request.LaborCharge
+                    });
+                }
+
+                grossSubtotal = invoiceItems.Sum(i => i.TotalPrice);
+                discountAmount = request.DiscountAmount > 0 ? request.DiscountAmount : quotation.DiscountAmount;
+                isVatApplied = request.IsVatApplied;
+                vatRate = isVatApplied ? (request.VatRate.HasValue && request.VatRate.Value > 0 ? request.VatRate.Value : quotation.VatRate) : 0.00m;
                 quotation.Status = QuotationStatus.Invoiced;
             }
             else

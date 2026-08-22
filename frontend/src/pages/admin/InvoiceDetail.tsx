@@ -23,6 +23,7 @@ import { useToastStore } from '../../store/useToastStore';
 import { MagnavoltLogo } from '../../components/common/MagnavoltLogo';
 import { WhatsAppIcon } from '../../components/common/WhatsAppIcon';
 import { QuickFixBadge } from '../../components/common/QuickFixBadge';
+import { CommercialTraceabilityChain } from '../../components/common/CommercialTraceabilityChain';
 import { formatUaeDate } from '../../utils/dateUtils';
 import {
   ArrowLeft,
@@ -433,7 +434,9 @@ export function InvoiceDetail() {
           <ArrowLeft className="h-3.5 w-3.5 mr-1" /> Back to Invoices Ledger
         </Link>
         <div className="flex items-center space-x-2">
-          {!invoice.quotationNumber && <QuickFixBadge size="sm" />}
+          {(invoice.invoiceType === 'QuickFix' || invoice.invoiceType === 2 || invoice.invoiceType === 1) && (
+            <QuickFixBadge size="sm" />
+          )}
           {isDraft ? (
             <Badge variant="warning" className="flex items-center bg-amber-100 text-amber-900 border-amber-300">
               <FileEdit className="h-3 w-3 mr-1" /> Draft Mode — Modifiable
@@ -446,6 +449,24 @@ export function InvoiceDetail() {
           {getStatusBadge(invoice.status, invoice.paymentTerms)}
         </div>
       </div>
+
+      {/* Commercial Traceability Chain Bar */}
+      <CommercialTraceabilityChain
+        serviceRequestId={invoice.serviceRequestId}
+        serviceRequestReference={invoice.serviceRequestReference}
+        customerName={invoice.customerName}
+        companyName={invoice.companyName}
+        quotationId={invoice.quotationId}
+        quotationNumber={invoice.quotationNumber}
+        invoiceId={invoice.id}
+        invoiceNumber={invoice.invoiceNumber}
+        invoiceStatus={invoice.status}
+        invoiceTotalAed={invoice.totalAmountAed}
+        amountPaidAed={invoice.amountPaidAed}
+        balanceDueAed={invoice.balanceDueAed}
+        isQuickFix={invoice.invoiceType === 'QuickFix' || invoice.invoiceType === 2 || invoice.invoiceType === 1}
+        rolePrefix="admin"
+      />
 
       {/* DRAFT NOTIFICATION BANNER */}
       {isDraft && (

@@ -88,11 +88,13 @@ export function InvoicesList() {
   };
 
   const filteredInvoices = (invoices || []).filter((inv) => {
+    const term = searchTerm.toLowerCase();
     const matchesSearch =
-      inv.invoiceNumber.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      (inv.quotationNumber || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
-      inv.customerName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      (inv.companyName && inv.companyName.toLowerCase().includes(searchTerm.toLowerCase()));
+      inv.invoiceNumber.toLowerCase().includes(term) ||
+      (inv.serviceRequestReference || (inv.serviceRequestId ? `sr-${inv.serviceRequestId}` : '')).toLowerCase().includes(term) ||
+      (inv.quotationNumber || (inv.quotationId ? `qt-${inv.quotationId}` : '')).toLowerCase().includes(term) ||
+      inv.customerName.toLowerCase().includes(term) ||
+      (inv.companyName && inv.companyName.toLowerCase().includes(term));
 
     const sStatus = String(inv.status).toLowerCase();
     const matchesStatus =
@@ -233,7 +235,7 @@ export function InvoicesList() {
             <Search className="absolute left-3.5 top-3 h-4 w-4 text-slate-400" />
             <Input
               type="text"
-              placeholder="Search invoice #, quotation #, customer..."
+              placeholder="Search invoice #, SR-XXXX, QT-XXXX, customer..."
               className="pl-9 h-10 text-sm"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
@@ -296,13 +298,30 @@ export function InvoicesList() {
                   {filteredInvoices.map((inv) => (
                     <tr key={inv.id} className="hover:bg-slate-50/80 transition-colors">
                       <td className="py-3 px-4 whitespace-nowrap">
-                        <span className="font-mono font-bold text-slate-900">{inv.invoiceNumber}</span>
+                        <div className="font-mono font-bold text-slate-900">{inv.invoiceNumber}</div>
+                        {inv.serviceRequestId && (
+                          <Link
+                            to={`/admin/service-requests/${inv.serviceRequestId}`}
+                            className="font-mono text-[10px] text-purple-700 hover:text-purple-900 hover:underline font-bold block mt-0.5"
+                          >
+                            {inv.serviceRequestReference || `SR-${String(inv.serviceRequestId).padStart(4, '0')}`}
+                          </Link>
+                        )}
                       </td>
-                      <td className="py-3 px-3 font-mono text-slate-600 whitespace-nowrap">
+                      <td className="py-3 px-3 font-mono whitespace-nowrap">
                         {inv.quotationNumber ? (
-                          <span className="text-magnavolt-navy font-semibold">{inv.quotationNumber}</span>
-                        ) : (
+                          <Link
+                            to={`/admin/quotations/${inv.quotationId}`}
+                            className="text-amber-800 hover:text-amber-900 hover:underline font-bold"
+                          >
+                            {inv.quotationNumber}
+                          </Link>
+                        ) : (inv.invoiceType === 'QuickFix' || inv.invoiceType === 2 || inv.invoiceType === 1) ? (
                           <QuickFixBadge size="xs" />
+                        ) : (
+                          <span className="text-[10px] font-medium text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded">
+                            Direct Service
+                          </span>
                         )}
                       </td>
                       <td className="py-3 px-4">

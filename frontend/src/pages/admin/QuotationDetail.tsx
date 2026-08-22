@@ -32,6 +32,7 @@ import {
 } from 'lucide-react';
 import { MagnavoltLogo } from '../../components/common/MagnavoltLogo';
 import { WhatsAppIcon } from '../../components/common/WhatsAppIcon';
+import { CommercialTraceabilityChain } from '../../components/common/CommercialTraceabilityChain';
 import { formatUaeDate } from '../../utils/dateUtils';
 
 export function QuotationDetail() {
@@ -341,6 +342,26 @@ export function QuotationDetail() {
           {getStatusBadge(quotation.status)}
         </div>
       </div>
+
+      {/* Commercial Traceability Chain Bar */}
+      <CommercialTraceabilityChain
+        serviceRequestId={quotation.serviceRequestId}
+        serviceRequestReference={quotation.serviceRequestReference}
+        customerName={quotation.customerName}
+        companyName={quotation.companyName}
+        quotationId={quotation.id}
+        quotationNumber={quotation.quotationNumber}
+        quotationStatus={quotation.status}
+        quotationTotalAed={quotation.totalAmountAed}
+        invoiceId={linkedInvoice?.id}
+        invoiceNumber={linkedInvoice?.invoiceNumber}
+        invoiceStatus={linkedInvoice?.status}
+        invoiceTotalAed={linkedInvoice?.totalAmountAed}
+        amountPaidAed={linkedInvoice?.amountPaidAed}
+        balanceDueAed={linkedInvoice?.balanceDueAed}
+        rolePrefix="admin"
+      />
+
       {/* Official Enterprise Letterhead Document Viewer */}
       <Card className="border border-slate-200/80 shadow-sm bg-white overflow-hidden text-slate-900 rounded-xl print:shadow-none print:border-none">
         {/* Top Header: Enterprise SaaS 2-Column Layout */}

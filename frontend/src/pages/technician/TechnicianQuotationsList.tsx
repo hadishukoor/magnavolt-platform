@@ -24,12 +24,13 @@ export function TechnicianQuotationsList() {
     if (!quotations) return [];
     if (!searchTerm.trim()) return quotations;
     const term = searchTerm.toLowerCase();
-    return quotations.filter(
-      (q) =>
-        q.quotationNumber.toLowerCase().includes(term) ||
-        (q.customerName || '').toLowerCase().includes(term) ||
-        (q.companyName || '').toLowerCase().includes(term)
-    );
+    return quotations.filter((q) => {
+      const num = q.quotationNumber.toLowerCase();
+      const srRef = (q.serviceRequestReference || `sr-${q.serviceRequestId}`).toLowerCase();
+      const cust = (q.customerName || '').toLowerCase();
+      const comp = (q.companyName || '').toLowerCase();
+      return num.includes(term) || srRef.includes(term) || cust.includes(term) || comp.includes(term);
+    });
   }, [quotations, searchTerm]);
 
   const handleDownloadPdf = async (e: React.MouseEvent, id: number, quoteNum: string) => {
@@ -89,13 +90,13 @@ export function TechnicianQuotationsList() {
             <span>Commercial Quotations</span>
           </h1>
           <p className="text-xs text-slate-500">
-            Technical repair proposals and commercial quotations for assigned tickets.
+            Technical repair proposals and pre-bills linked to assigned field service tickets.
           </p>
         </div>
 
         <Link
           to="/tech/quotations/new"
-          className="inline-flex items-center justify-center space-x-2 px-4 py-2.5 rounded-lg bg-[#df9f4b] hover:bg-[#c98b3c] text-white font-bold text-xs transition-all shadow-sm hover:shadow-md active:scale-95"
+          className="inline-flex items-center justify-center space-x-2 px-4 py-2.5 rounded-lg bg-[#df9f4b] hover:bg-[#c98b3c] text-white font-bold text-xs transition-all shadow-sm hover:shadow-md active:scale-95 cursor-pointer"
         >
           <Plus className="h-4 w-4 text-white" />
           <span>New Quotation</span>
@@ -109,7 +110,7 @@ export function TechnicianQuotationsList() {
           type="text"
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
-          placeholder="Search quotation #, customer, company..."
+          placeholder="Search quotation #, SR-XXXX, customer, company..."
           className="w-full pl-10 pr-4 py-2 bg-white border border-slate-300 rounded-md text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900 focus:border-slate-900 shadow-sm transition-colors"
         />
       </div>
@@ -146,9 +147,21 @@ export function TechnicianQuotationsList() {
             >
               <div>
                 <div className="flex items-center justify-between mb-2">
-                  <span className="font-mono font-black text-sm text-slate-900 bg-slate-100 px-2 py-0.5 rounded border border-slate-200">
-                    {q.quotationNumber}
-                  </span>
+                  <div className="flex items-center space-x-2">
+                    <span className="font-mono font-black text-sm text-slate-900 bg-slate-100 px-2 py-0.5 rounded border border-slate-200">
+                      {q.quotationNumber}
+                    </span>
+                    {q.serviceRequestId && (
+                      <Link
+                        to={`/tech/jobs/${q.serviceRequestId}`}
+                        onClick={(e) => e.stopPropagation()}
+                        className="font-mono font-bold text-[10px] text-purple-900 bg-purple-50 hover:bg-purple-100 px-2 py-0.5 rounded border border-purple-200 transition-colors flex items-center space-x-1"
+                        title="View linked service request job card"
+                      >
+                        <span>{q.serviceRequestReference || `SR-${String(q.serviceRequestId).padStart(4, '0')}`}</span>
+                      </Link>
+                    )}
+                  </div>
                   {getStatusBadge(q.status)}
                 </div>
 

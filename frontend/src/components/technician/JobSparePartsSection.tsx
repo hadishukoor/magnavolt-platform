@@ -226,9 +226,9 @@ export function JobSparePartsSection({ job, isReadOnly = false }: JobSparePartsS
     <div className="bg-white sm:border sm:border-slate-200 sm:rounded-xl p-4 sm:p-6 sm:shadow-xs rounded-none border-x-0 border-t-0 border-b border-slate-200 space-y-4">
       {/* Header Row */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3">
-        <div>
+        <div className="min-w-0">
           <h2 className="text-xs font-black text-slate-400 uppercase tracking-wider flex items-center space-x-1.5">
-            <Package className="h-4 w-4 text-[#E09C47]" />
+            <Package className="h-4 w-4 text-[#E09C47] shrink-0" />
             <span>Spare Parts Used & Replaced</span>
           </h2>
           <p className="text-[11px] text-slate-500 mt-0.5">
@@ -237,16 +237,16 @@ export function JobSparePartsSection({ job, isReadOnly = false }: JobSparePartsS
         </div>
 
         {!isReadOnly && !isCompleted && (
-          <div className="flex items-center space-x-2">
+          <div className="flex items-center gap-2 shrink-0 flex-wrap sm:flex-nowrap">
             <button
               type="button"
               onClick={() => {
                 setCatalogSearch('');
                 setCatalogModalOpen(true);
               }}
-              className="px-3 py-1.5 rounded-lg border border-slate-200 hover:border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold flex items-center space-x-1.5 transition-colors shadow-xs"
+              className="inline-flex items-center space-x-1.5 px-3 py-2 rounded-lg border border-slate-200 hover:border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold transition-colors shadow-2xs shrink-0 whitespace-nowrap cursor-pointer"
             >
-              <BookOpen className="h-3.5 w-3.5 text-slate-500" />
+              <BookOpen className="h-3.5 w-3.5 text-slate-500 shrink-0" />
               <span>View Spare Parts Catalog</span>
             </button>
 
@@ -257,10 +257,10 @@ export function JobSparePartsSection({ job, isReadOnly = false }: JobSparePartsS
                 setActiveTab('catalog');
                 setAddModalOpen(true);
               }}
-              className="px-3 py-1.5 rounded-lg bg-[#df9f4b] hover:bg-[#c98b3c] text-white text-xs font-bold flex items-center space-x-1.5 transition-colors shadow-xs"
+              className="inline-flex items-center space-x-1.5 px-3.5 py-2 rounded-lg bg-[#df9f4b] hover:bg-[#c98b3c] text-white text-xs font-bold transition-all shadow-2xs shrink-0 whitespace-nowrap cursor-pointer active:scale-98"
             >
-              <Plus className="h-3.5 w-3.5" />
-              <span>+ Add Spare Part</span>
+              <Plus className="h-3.5 w-3.5 shrink-0" />
+              <span>Add Spare Part</span>
             </button>
           </div>
         )}

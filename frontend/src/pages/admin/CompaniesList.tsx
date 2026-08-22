@@ -87,11 +87,11 @@ export function CompaniesList() {
       {/* Search Bar */}
       <Card className="border-slate-200/90 shadow-xs bg-white">
         <CardContent className="p-4 flex items-center justify-between">
-          <div className="relative w-full md:w-96">
+          <div className="relative w-full sm:w-96 md:w-[420px]">
             <Search className="absolute left-3.5 top-3 h-4 w-4 text-slate-400" />
             <Input
               type="text"
-              placeholder="Search company name, contact person, phone, location..."
+              placeholder="Search company, contact, phone, location..."
               className="pl-9 h-10 text-sm"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
@@ -127,7 +127,7 @@ export function CompaniesList() {
                     <th className="py-3 px-4">Phone / WhatsApp</th>
                     <th className="py-3 px-4">Operating Location</th>
                     <th className="py-3 px-3 text-center">Linked Service Jobs</th>
-                    <th className="py-3 px-4 text-right">Account Status</th>
+                    <th className="py-3 px-4 text-right whitespace-nowrap">Account Status</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 font-medium">
@@ -155,13 +155,13 @@ export function CompaniesList() {
                           {comp.locationArea}
                         </span>
                       </td>
-                      <td className="py-3 px-3 text-center">
-                        <Badge variant="neutral" className="font-mono">
+                      <td className="py-3 px-3 text-center whitespace-nowrap">
+                        <Badge variant="neutral" className="font-mono whitespace-nowrap text-[10px] px-2 py-0.5">
                           <FileText className="h-3 w-3 mr-1" /> {comp.totalServiceTickets} Active
                         </Badge>
                       </td>
-                      <td className="py-3 px-4 text-right">
-                        <Badge variant="info" className="inline-flex items-center">
+                      <td className="py-3 px-4 text-right whitespace-nowrap">
+                        <Badge variant="info" className="inline-flex items-center whitespace-nowrap text-[10px] font-bold px-2 py-0.5 tracking-wider uppercase">
                           Active Client
                         </Badge>
                       </td>

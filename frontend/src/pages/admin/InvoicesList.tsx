@@ -18,6 +18,7 @@ import { useToastStore } from '../../store/useToastStore';
 import { WhatsAppIcon } from '../../components/common/WhatsAppIcon';
 import { QuickFixBadge } from '../../components/common/QuickFixBadge';
 import { formatUaeDate } from '../../utils/dateUtils';
+import { exportInvoicesToExcel } from '../../utils/excelExport';
 import {
   Search,
   Filter,
@@ -28,6 +29,8 @@ import {
   AlertCircle,
   Building,
   CheckCircle2,
+  FileSpreadsheet,
+  Loader2,
 } from 'lucide-react';
 
 export function InvoicesList() {
@@ -38,6 +41,7 @@ export function InvoicesList() {
 
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('ALL');
+  const [isExporting, setIsExporting] = useState(false);
 
   // Modals
   const [statusTarget, setStatusTarget] = useState<InvoiceDto | null>(null);
@@ -163,11 +167,63 @@ export function InvoicesList() {
     setOverrideEmail('');
   };
 
+  const handleExportExcel = () => {
+    if (!filteredInvoices || filteredInvoices.length === 0) {
+      addToast({
+        type: 'warning',
+        title: 'No Invoices to Export',
+        description: 'There are no invoices matching your current search and filters.',
+      });
+      return;
+    }
+
+    try {
+      setIsExporting(true);
+      const today = new Date().toISOString().slice(0, 10);
+      const filename = `magnavolt-invoices-${today}.xlsx`;
+      exportInvoicesToExcel(filteredInvoices, filename);
+      addToast({
+        type: 'success',
+        title: 'Excel Export Complete',
+        description: `Successfully exported ${filteredInvoices.length} invoice(s) to ${filename}`,
+      });
+    } catch (error) {
+      addToast({
+        type: 'error',
+        title: 'Export Failed',
+        description: error instanceof Error ? error.message : 'An error occurred while generating the Excel spreadsheet.',
+      });
+    } finally {
+      setIsExporting(false);
+    }
+  };
+
   return (
     <div className="space-y-6">
       <AdminPageHeader
         title="Billing Invoices Ledger"
         subtitle="100% Immutable Snapshot Financial Invoices & Payment Ledger"
+        action={
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={handleExportExcel}
+            disabled={isExporting || isLoading || filteredInvoices.length === 0}
+            className="border-slate-300 bg-white text-slate-700 hover:bg-slate-50 hover:text-slate-900 font-bold shadow-xs flex items-center space-x-1.5 cursor-pointer"
+          >
+            {isExporting ? (
+              <>
+                <Loader2 className="h-4 w-4 animate-spin text-[#E09C47]" />
+                <span>Exporting...</span>
+              </>
+            ) : (
+              <>
+                <FileSpreadsheet className="h-4 w-4 text-emerald-600" />
+                <span>Download Excel</span>
+              </>
+            )}
+          </Button>
+        }
       />
 
       {/* Filter Bar */}

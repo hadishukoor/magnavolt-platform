@@ -4,6 +4,7 @@ import {
   useCreateStaff,
   useUpdateStaff,
   useDeleteStaff,
+  useRevokeStaffSessions,
 } from '../../features/staff/hooks/useStaff';
 import { StaffMemberDto } from '../../types/staff.types';
 import { AdminPageHeader } from '../../components/layout/AdminPageHeader';
@@ -30,6 +31,8 @@ import {
   Eye,
   EyeOff,
   Lock,
+  LogOut,
+  AlertTriangle,
 } from 'lucide-react';
 
 export function StaffList() {
@@ -37,6 +40,7 @@ export function StaffList() {
   const createMutation = useCreateStaff();
   const updateMutation = useUpdateStaff();
   const deleteMutation = useDeleteStaff();
+  const revokeSessionsMutation = useRevokeStaffSessions();
 
   const [searchTerm, setSearchTerm] = useState('');
 
@@ -44,6 +48,7 @@ export function StaffList() {
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [editTarget, setEditTarget] = useState<StaffMemberDto | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<StaffMemberDto | null>(null);
+  const [revokeTarget, setRevokeTarget] = useState<StaffMemberDto | null>(null);
 
   // Password Visibility States
   const [showCreatePassword, setShowCreatePassword] = useState(false);
@@ -295,6 +300,17 @@ export function StaffList() {
                         )}
                       </td>
                       <td className="py-3 px-4 text-right space-x-1">
+                        {s.hasAccount && s.username && (
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => setRevokeTarget(s)}
+                            className="h-8 px-2 text-amber-700 hover:bg-amber-50"
+                            title="Revoke all active sessions for this technician"
+                          >
+                            <KeyRound className="h-3.5 w-3.5" />
+                          </Button>
+                        )}
                         <Button
                           size="sm"
                           variant="ghost"
@@ -681,6 +697,53 @@ export function StaffList() {
             </Button>
             <Button variant="destructive" size="sm" onClick={handleDeleteSubmit} isLoading={deleteMutation.isPending}>
               Deactivate Engineer
+            </Button>
+          </div>
+        </div>
+      </Dialog>
+
+      {/* Modal 4: Revoke Active Sessions */}
+      <Dialog
+        isOpen={!!revokeTarget}
+        onClose={() => setRevokeTarget(null)}
+        title={`Revoke Active Sessions — ${revokeTarget?.staffName || ''}`}
+      >
+        <div className="space-y-4 pt-2 text-xs">
+          <div className="p-3.5 bg-amber-50 border border-amber-200 rounded-xl flex items-start space-x-3 text-amber-900">
+            <AlertTriangle className="h-5 w-5 text-[#E09C47] shrink-0 mt-0.5" />
+            <div>
+              <p className="font-bold">Force Remote Logout</p>
+              <p className="mt-1 leading-relaxed">
+                This will immediately invalidate all active mobile and browser sessions for <strong>{revokeTarget?.staffName}</strong> (username: <code className="font-mono bg-white px-1 py-0.5 rounded border border-amber-200">{revokeTarget?.username}</code>).
+              </p>
+              <p className="mt-1 text-[11px] text-amber-800">
+                The technician will be required to re-authenticate with their password on their device.
+              </p>
+            </div>
+          </div>
+
+          <div className="flex justify-end space-x-2 pt-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setRevokeTarget(null)}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              onClick={async () => {
+                if (revokeTarget) {
+                  await revokeSessionsMutation.mutateAsync(revokeTarget.id);
+                  setRevokeTarget(null);
+                }
+              }}
+              isLoading={revokeSessionsMutation.isPending}
+              className="bg-amber-600 hover:bg-amber-700 text-white font-bold"
+            >
+              <LogOut className="h-3.5 w-3.5 mr-1" /> Revoke Sessions Now
             </Button>
           </div>
         </div>

@@ -346,9 +346,9 @@ public class InvoiceService : IInvoiceService
             return Result.Failure<InvoiceDto>(new Error("Invoice.NotFound", $"Invoice with ID {id} was not found."));
         }
 
-        if (invoice.Status == InvoiceStatus.Paid)
+        if (invoice.FinalizedAt != null || invoice.Status == InvoiceStatus.Paid)
         {
-            return Result.Failure<InvoiceDto>(new Error("Invoice.Locked", "Paid invoices cannot be modified."));
+            return Result.Failure<InvoiceDto>(new Error("Invoice.Locked", "Finalized or paid invoices cannot be modified."));
         }
 
         if (request.Items != null && request.Items.Count > 0)

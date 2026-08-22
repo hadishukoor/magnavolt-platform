@@ -16,6 +16,7 @@ import { Dialog } from '../../components/ui/Dialog';
 import { SkeletonTable } from '../../components/ui/Skeleton';
 import { CreateQuotationModal } from '../../components/quotations/CreateQuotationModal';
 import { useToastStore } from '../../store/useToastStore';
+import { formatUaeDate } from '../../utils/dateUtils';
 import {
   Plus,
   Search,
@@ -271,7 +272,7 @@ export function QuotationsList() {
                       </td>
                       <td className="py-3 px-3 text-center whitespace-nowrap">{getStatusBadge(q.status)}</td>
                       <td className="py-3 px-4 text-slate-600 font-mono whitespace-nowrap">
-                        {new Date(q.validUntil).toLocaleDateString()}
+                        {formatUaeDate(q.validUntil)}
                       </td>
                       <td className="py-3 px-4 text-right space-x-1">
                         <Link to={`/admin/quotations/${q.id}`}>

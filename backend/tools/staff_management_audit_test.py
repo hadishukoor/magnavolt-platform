@@ -4,6 +4,7 @@ import urllib.request
 import urllib.error
 import urllib.parse
 import time
+import uuid
 
 BASE_URL = "http://localhost:5042"
 
@@ -48,6 +49,9 @@ def run_suite():
     print(f"[01] PASS: Admin authenticated (Role: {admin_auth['role']})")
 
     # 2. Register New Staff Engineer with Technician Login Account
+    uid = uuid.uuid4().hex[:4]
+    tech_username = f"tech.tariq_{uid}"
+    tech_email = f"tariq_{uid}@magnavolt.ae"
     new_tech_payload = {
         "staffName": "Eng. Tariq Al-Mansoori",
         "phoneNumber": "+971 50 999 1122",
@@ -55,15 +59,15 @@ def run_suite():
         "remarks": "Senior Field Specialist for Northern Emirates",
         "isActive": True,
         "createTechnicianAccount": True,
-        "username": "tech.tariq",
-        "email": "tariq.mansoori@magnavolt.ae",
+        "username": tech_username,
+        "email": tech_email,
         "password": "tariqPassword123"
     }
     status, created_staff = request("POST", "/api/staff", data=new_tech_payload, token=admin_token)
     assert status in (200, 201), f"Staff creation failed: {status}, {created_staff}"
     tariq_staff_id = created_staff["id"]
     tariq_user_id = created_staff["userId"]
-    assert created_staff["username"] == "tech.tariq"
+    assert created_staff["username"] == tech_username
     assert created_staff["userRole"] == "Technician"
     assert created_staff["hasAccount"] == True
     print(f"[02] PASS: Registered Staff Member #{tariq_staff_id} with linked User #{tariq_user_id} (Role: Technician)")
@@ -71,27 +75,27 @@ def run_suite():
     # 3. Duplicate Username Validation
     status, dup_err = request("POST", "/api/staff", data=new_tech_payload, token=admin_token)
     assert status == 400, f"Duplicate username should be rejected with 400, got: {status}"
-    print(f"[03] PASS: Duplicate username 'tech.tariq' rejected (HTTP 400: {dup_err.get('message', '')})")
+    print(f"[03] PASS: Duplicate username '{tech_username}' rejected (HTTP 400: {dup_err.get('message', '')})")
 
     # 4. Short Password Validation (< 6 chars)
     invalid_pw_payload = dict(new_tech_payload)
-    invalid_pw_payload["username"] = "tech.shortpw"
+    invalid_pw_payload["username"] = f"tech.short_{uid}"
     invalid_pw_payload["password"] = "123"
     status, pw_err = request("POST", "/api/staff", data=invalid_pw_payload, token=admin_token)
     assert status == 400, f"Short password should be rejected with 400, got: {status}"
     print("[04] PASS: Short password (<6 chars) rejected (HTTP 400)")
 
     # 5. New Technician Login Verification
-    status, tariq_auth = login("tech.tariq", "tariqPassword123")
+    status, tariq_auth = login(tech_username, "tariqPassword123")
     assert status == 200, f"Tariq login failed: {status}, {tariq_auth}"
     tariq_token = tariq_auth["token"]
     assert tariq_auth["role"] == "Technician"
     assert tariq_auth["staffMemberId"] == tariq_staff_id
-    print(f"[05] PASS: Technician 'tech.tariq' successfully logged in (Role: {tariq_auth['role']}, Staff ID: {tariq_auth['staffMemberId']})")
+    print(f"[05] PASS: Technician '{tech_username}' successfully logged in (Role: {tariq_auth['role']}, Staff ID: {tariq_auth['staffMemberId']})")
 
     # 6. Verify Identity Claims on /api/auth/me
     status, me = request("GET", "/api/auth/me", token=tariq_token)
-    assert status == 200 and me["role"] == "Technician" and me["username"] == "tech.tariq"
+    assert status == 200 and me["role"] == "Technician" and me["username"] == tech_username
     print(f"[06] PASS: /api/auth/me confirmed role: {me['role']}, user: {me['username']}")
 
     # 7. Security & RBAC: Technician attempting Admin endpoints
@@ -117,7 +121,7 @@ def run_suite():
     print("[08] PASS: Admin updated technician profile successfully (Profile name & expertise updated)")
 
     # 9. Password blank on edit -> original password continues to work
-    status, tariq_auth_after_edit = login("tech.tariq", "tariqPassword123")
+    status, tariq_auth_after_edit = login(tech_username, "tariqPassword123")
     assert status == 200, f"Original password should remain valid when left blank, got: {status}"
     print("[09] PASS: Blank password update preserved existing credentials")
 
@@ -128,10 +132,10 @@ def run_suite():
     assert status == 200, f"Password reset failed: {status}"
 
     # Verify old password fails
-    status, old_pw_res = login("tech.tariq", "tariqPassword123")
+    status, old_pw_res = login(tech_username, "tariqPassword123")
     assert status == 401, f"Old password should fail with 401, got: {status}"
     # Verify new password succeeds
-    status, new_pw_res = login("tech.tariq", "tariqNewSecurePass2026")
+    status, new_pw_res = login(tech_username, "tariqNewSecurePass2026")
     assert status == 200, f"New password login failed: {status}"
     tariq_token = new_pw_res["token"]
     print("[10] PASS: Password reset verified: Old password rejected (401), New password accepted (200)")
@@ -142,7 +146,7 @@ def run_suite():
     status, disabled_res = request("PUT", f"/api/staff/{tariq_staff_id}", data=disable_payload, token=admin_token)
     assert status == 200
     # Authentication attempt must fail
-    status, disabled_login = login("tech.tariq", "tariqNewSecurePass2026")
+    status, disabled_login = login(tech_username, "tariqNewSecurePass2026")
     assert status == 401, f"Disabled technician should be rejected at login, got: {status}"
     print("[11] PASS: Disabled technician account rejected at login (HTTP 401)")
 
@@ -151,7 +155,7 @@ def run_suite():
     enable_payload["isUserActive"] = True
     status, enabled_res = request("PUT", f"/api/staff/{tariq_staff_id}", data=enable_payload, token=admin_token)
     assert status == 200
-    status, enabled_login = login("tech.tariq", "tariqNewSecurePass2026")
+    status, enabled_login = login(tech_username, "tariqNewSecurePass2026")
     assert status == 200
     print("[12] PASS: Re-enabled technician account successfully authenticates (HTTP 200)")
 
@@ -160,7 +164,7 @@ def run_suite():
     assert status == 204 or status == 200
     status, staff_detail = request("GET", f"/api/staff/{tariq_staff_id}", token=admin_token)
     assert status == 200 and staff_detail["isActive"] == False
-    status, deact_login = login("tech.tariq", "tariqNewSecurePass2026")
+    status, deact_login = login(tech_username, "tariqNewSecurePass2026")
     assert status == 401, f"Deactivated staff member's login must be rejected, got: {status}"
     print("[13] PASS: Soft deactivation preserves staff record & disables login account (HTTP 401 on login)")
 

@@ -36,6 +36,7 @@ import {
   formatPreferredVisitDate,
   formatPreferredVisitTime,
   formatPersistedTimestamp,
+  formatUaeDate,
 } from '../../utils/dateUtils';
 import { PriorityBadge } from '../../components/common/PriorityBadge';
 import { ServiceRequestHistoryCard } from '../../components/common/ServiceRequestHistoryCard';
@@ -608,7 +609,7 @@ export function TechnicianJobDetail() {
                     </div>
                     <div className="text-[10px] text-slate-500 mt-1 flex items-center justify-between font-medium">
                       <span>Status: {q.status}</span>
-                      <span>{new Date(q.createdAt).toLocaleDateString('en-GB')}</span>
+                      <span>{formatUaeDate(q.createdAt)}</span>
                     </div>
                   </Link>
                 ))}

@@ -17,6 +17,7 @@ import { SkeletonTable } from '../../components/ui/Skeleton';
 import { useToastStore } from '../../store/useToastStore';
 import { WhatsAppIcon } from '../../components/common/WhatsAppIcon';
 import { QuickFixBadge } from '../../components/common/QuickFixBadge';
+import { formatUaeDate } from '../../utils/dateUtils';
 import {
   Search,
   Filter,
@@ -89,10 +90,16 @@ export function InvoicesList() {
       inv.customerName.toLowerCase().includes(searchTerm.toLowerCase()) ||
       (inv.companyName && inv.companyName.toLowerCase().includes(searchTerm.toLowerCase()));
 
+    const sStatus = String(inv.status).toLowerCase();
     const matchesStatus =
       statusFilter === 'ALL' ||
-      (statusFilter === 'CreditSale' && (inv.paymentTerms || '').toLowerCase().includes('credit')) ||
-      String(inv.status).toLowerCase() === statusFilter.toLowerCase();
+      sStatus === statusFilter.toLowerCase() ||
+      (statusFilter === 'Draft' && (sStatus === '0' || sStatus === 'draft')) ||
+      (statusFilter === 'Issued' && (sStatus === '1' || sStatus === 'issued' || sStatus === 'unpaid')) ||
+      (statusFilter === 'PartiallyPaid' && (sStatus === '2' || sStatus === 'partiallypaid')) ||
+      (statusFilter === 'Paid' && (sStatus === '3' || sStatus === 'paid')) ||
+      (statusFilter === 'Overdue' && (sStatus === '4' || sStatus === 'overdue')) ||
+      (statusFilter === 'Cancelled' && (sStatus === '5' || sStatus === 'cancelled'));
 
     return matchesSearch && matchesStatus;
   });
@@ -190,7 +197,6 @@ export function InvoicesList() {
               <option value="Issued">Issued (Unpaid)</option>
               <option value="PartiallyPaid">Partially Paid</option>
               <option value="Paid">Paid (Settled)</option>
-              <option value="CreditSale">Credit Sale (Deferred AR)</option>
               <option value="Overdue">Overdue</option>
               <option value="Cancelled">Cancelled</option>
             </select>
@@ -271,7 +277,7 @@ export function InvoicesList() {
                         {getStatusBadge(inv.status, inv.paymentTerms)}
                       </td>
                       <td className="py-3 px-4 text-slate-600 font-mono whitespace-nowrap">
-                        {new Date(inv.issuedAt).toLocaleDateString()}
+                        {formatUaeDate(inv.issuedAt)}
                       </td>
                       <td className="py-3 px-4 text-right space-x-1 whitespace-nowrap">
                         <Link to={`/admin/invoices/${inv.id}`}>
@@ -311,7 +317,15 @@ export function InvoicesList() {
                           variant="ghost"
                           onClick={() => {
                             setStatusTarget(inv);
-                            setNewStatusValue(typeof inv.status === 'number' ? inv.status : 0);
+                            let currentVal = 1;
+                            const st = typeof inv.status === 'string' ? inv.status.toLowerCase() : String(inv.status);
+                            if (st === 'draft' || st === '0') currentVal = 0;
+                            else if (st === 'issued' || st === 'unpaid' || st === '1') currentVal = 1;
+                            else if (st === 'partiallypaid' || st === '2') currentVal = 2;
+                            else if (st === 'paid' || st === '3') currentVal = 3;
+                            else if (st === 'overdue' || st === '4') currentVal = 4;
+                            else if (st === 'cancelled' || st === '5') currentVal = 5;
+                            setNewStatusValue(currentVal);
                           }}
                           className="h-8 px-2 text-amber-600 hover:bg-amber-50"
                           title="Update Payment Status"
@@ -343,10 +357,11 @@ export function InvoicesList() {
               onChange={(e) => setNewStatusValue(Number(e.target.value))}
               className="w-full h-10 px-3 border border-slate-300 rounded-lg text-xs font-medium focus:ring-2 focus:ring-slate-900"
             >
-              <option value={0}>Unpaid</option>
-              <option value={1}>Paid</option>
-              <option value={2}>Overdue</option>
-              <option value={3}>Cancelled</option>
+              <option value={1}>Issued (Unpaid)</option>
+              <option value={2}>Partially Paid</option>
+              <option value={3}>Paid (Settled)</option>
+              <option value={4}>Overdue</option>
+              <option value={5}>Cancelled</option>
             </select>
           </div>
           <div className="flex justify-end space-x-2 pt-2">

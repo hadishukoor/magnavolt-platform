@@ -18,22 +18,24 @@ export function PriorityBadge({
   const info = getPriorityInfo(priority);
 
   const sizeClasses = {
-    xs: 'px-2.5 py-0.5 text-[10px] space-x-1.5',
+    xs: 'px-2 py-0.5 text-[9.5px] space-x-1',
     sm: 'px-3 py-1 text-xs space-x-1.5',
     md: 'px-3.5 py-1.5 text-xs space-x-2',
   }[size];
+
+  const iconClass = size === 'xs' ? 'w-3 h-3 shrink-0' : 'w-3.5 h-3.5 shrink-0';
 
   const renderIcon = () => {
     if (!showIcon) return null;
     switch (info.level) {
       case 'EMERGENCY':
-        return <ShieldAlert className="w-3.5 h-3.5 text-rose-600 shrink-0" />;
+        return <ShieldAlert className={`${iconClass} text-rose-600`} />;
       case 'HIGH':
-        return <AlertTriangle className="w-3.5 h-3.5 text-amber-700 shrink-0" />;
+        return <AlertTriangle className={`${iconClass} text-amber-700`} />;
       case 'MEDIUM':
-        return <Clock className="w-3.5 h-3.5 text-sky-600 shrink-0" />;
+        return <Clock className={`${iconClass} text-sky-600`} />;
       case 'LOW':
-        return <Clock className="w-3.5 h-3.5 text-emerald-600 shrink-0" />;
+        return <Clock className={`${iconClass} text-emerald-600`} />;
     }
   };
 

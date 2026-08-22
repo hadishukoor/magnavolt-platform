@@ -1,15 +1,16 @@
 import axios from 'axios';
 import { apiClient } from './apiClient';
-import { LoginResponse } from '../types/auth.types';
+import { LoginResponse, ActiveSessionDto } from '../types/auth.types';
 import { LoginFormData } from '../features/auth/schemas/loginSchema';
 
 const BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5042';
 
 export const authService = {
-  login: async (credentials: LoginFormData, sessionId?: string): Promise<LoginResponse> => {
+  login: async (credentials: LoginFormData & { requiredRole?: string }, sessionId?: string): Promise<LoginResponse> => {
     const response = await apiClient.post<LoginResponse>('/api/auth/login', {
       ...credentials,
       sessionId,
+      requiredRole: credentials.requiredRole,
     });
     return response.data;
   },
@@ -40,5 +41,20 @@ export const authService = {
     } catch {
       // Best effort remote revocation
     }
+  },
+
+  getActiveSessions: async (): Promise<ActiveSessionDto[]> => {
+    const response = await apiClient.get<ActiveSessionDto[]>('/api/auth/admin/sessions');
+    return response.data;
+  },
+
+  revokeSession: async (sessionId: string): Promise<{ message: string }> => {
+    const response = await apiClient.post<{ message: string }>(`/api/auth/admin/sessions/${encodeURIComponent(sessionId)}/revoke`);
+    return response.data;
+  },
+
+  revokeUserSessions: async (userId: number): Promise<{ message: string }> => {
+    const response = await apiClient.post<{ message: string }>(`/api/auth/admin/users/${userId}/revoke-sessions`);
+    return response.data;
   },
 };

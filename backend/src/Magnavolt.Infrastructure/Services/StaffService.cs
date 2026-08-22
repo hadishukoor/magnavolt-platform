@@ -12,11 +12,13 @@ public class StaffService : IStaffService
 {
     private readonly MagnavoltDbContext _context;
     private readonly IPasswordHasher _passwordHasher;
+    private readonly ICurrentUserService _currentUserService;
 
-    public StaffService(MagnavoltDbContext context, IPasswordHasher passwordHasher)
+    public StaffService(MagnavoltDbContext context, IPasswordHasher passwordHasher, ICurrentUserService currentUserService)
     {
         _context = context;
         _passwordHasher = passwordHasher;
+        _currentUserService = currentUserService;
     }
 
     public async Task<Result<StaffMemberDto>> CreateAsync(CreateStaffMemberDto request, CancellationToken cancellationToken = default)
@@ -265,6 +267,49 @@ public class StaffService : IStaffService
         await _context.SaveChangesAsync(cancellationToken);
 
         return Result.Success(true);
+    }
+
+    public async Task<Result> RevokeStaffSessionsAsync(long staffId, string? ipAddress = null, CancellationToken cancellationToken = default)
+    {
+        var staffMember = await _context.StaffMembers
+            .Include(s => s.User)
+            .FirstOrDefaultAsync(s => s.Id == staffId, cancellationToken);
+
+        if (staffMember == null)
+        {
+            return Result.Failure(new Error("Staff.NotFound", $"Staff member with ID {staffId} was not found."));
+        }
+
+        var linkedUser = staffMember.User ?? await _context.Users.FirstOrDefaultAsync(u => u.StaffMemberId == staffMember.Id, cancellationToken);
+        if (linkedUser == null)
+        {
+            return Result.Failure(new Error("Staff.NoAccount", "This staff member does not have a linked login account."));
+        }
+
+        var activeTokens = await _context.RefreshTokens
+            .Where(r => r.UserId == linkedUser.Id && r.RevokedAt == null)
+            .ToListAsync(cancellationToken);
+
+        var adminUser = _currentUserService.Username ?? "Administrator";
+        var adminUserId = _currentUserService.UserId ?? 1;
+
+        foreach (var t in activeTokens)
+        {
+            t.RevokedAt = DateTime.UtcNow;
+            t.RevokedByIp = ipAddress;
+        }
+
+        _context.AuditLogs.Add(new AuditLog
+        {
+            EntityName = "StaffMember",
+            EntityId = staffMember.Id,
+            Action = $"Admin '{adminUser}' remotely revoked ALL ({activeTokens.Count}) active sessions for Technician '{staffMember.StaffName}' ({linkedUser.Username}).",
+            PerformedByUserId = adminUserId,
+            CreatedAt = DateTime.UtcNow
+        });
+
+        await _context.SaveChangesAsync(cancellationToken);
+        return Result.Success();
     }
 
     private static string GetStageName(ServiceRequest sr)

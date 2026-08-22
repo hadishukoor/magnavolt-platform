@@ -80,4 +80,38 @@ public class AuthController : ControllerBase
         var userDto = new UserDto(userId, username ?? string.Empty, email ?? string.Empty, role ?? string.Empty, staffMemberId);
         return Ok(userDto);
     }
+
+    [HttpGet("admin/sessions")]
+    [Authorize(Policy = "RequireAdmin")]
+    public async Task<IActionResult> GetActiveSessions(CancellationToken cancellationToken)
+    {
+        var result = await _authService.GetActiveSessionsAsync(cancellationToken);
+        return Ok(result.Value);
+    }
+
+    [HttpPost("admin/sessions/{sessionId}/revoke")]
+    [Authorize(Policy = "RequireAdmin")]
+    public async Task<IActionResult> RevokeSession(string sessionId, CancellationToken cancellationToken)
+    {
+        var ipAddress = HttpContext.Connection.RemoteIpAddress?.ToString();
+        var result = await _authService.RevokeSessionAsync(sessionId, ipAddress, cancellationToken);
+        if (result.IsFailure)
+        {
+            return BadRequest(new { error = result.Error.Code, message = result.Error.Message });
+        }
+        return Ok(new { message = $"Session '{sessionId}' revoked successfully." });
+    }
+
+    [HttpPost("admin/users/{userId:long}/revoke-sessions")]
+    [Authorize(Policy = "RequireAdmin")]
+    public async Task<IActionResult> RevokeUserSessions(long userId, CancellationToken cancellationToken)
+    {
+        var ipAddress = HttpContext.Connection.RemoteIpAddress?.ToString();
+        var result = await _authService.RevokeUserSessionsAsync(userId, ipAddress, cancellationToken);
+        if (result.IsFailure)
+        {
+            return BadRequest(new { error = result.Error.Code, message = result.Error.Message });
+        }
+        return Ok(new { message = $"All active sessions for user ID {userId} have been revoked." });
+    }
 }

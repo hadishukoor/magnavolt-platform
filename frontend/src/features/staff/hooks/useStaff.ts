@@ -87,3 +87,25 @@ export function useDeleteStaff() {
     },
   });
 }
+
+export function useRevokeStaffSessions() {
+  const queryClient = useQueryClient();
+  const { addToast } = useToastStore();
+
+  return useMutation({
+    mutationFn: (id: number) => staffService.revokeSessions(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['staff'] });
+      queryClient.invalidateQueries({ queryKey: ['activeSessions'] });
+      addToast({
+        type: 'success',
+        title: 'Active Sessions Revoked',
+        description: 'All mobile and browser sessions for this technician were terminated.',
+      });
+    },
+    onError: (error: any) => {
+      const msg = error.response?.data?.message || error.response?.data?.error || 'Failed to revoke technician sessions.';
+      addToast({ type: 'error', title: 'Revocation Failed', description: msg });
+    },
+  });
+}

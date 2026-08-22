@@ -10,17 +10,19 @@ import {
   Search,
   Building,
   MapPin,
-  ShieldCheck,
   FileText,
   AlertCircle,
+  Phone,
+  User,
 } from 'lucide-react';
 
 interface CompanySummary {
   id: number;
   companyName: string;
-  trnNumber: string;
-  tradeLicense: string;
-  branchCity: string;
+  contactPerson: string;
+  phone: string;
+  locationArea: string;
+  serviceAddress: string;
   totalServiceTickets: number;
 }
 
@@ -36,20 +38,28 @@ export function CompaniesList() {
   const companyMap = new Map<string, CompanySummary>();
 
   (serviceRequests || []).forEach((sr, idx) => {
-    if (sr.companyName) {
-      const key = sr.companyName.trim();
+    const rawName = sr.companyName || sr.businessName;
+    if (rawName && rawName.trim()) {
+      const key = rawName.trim();
       if (!companyMap.has(key)) {
         companyMap.set(key, {
           id: idx + 1,
           companyName: key,
-          trnNumber: `100${Math.floor(100000000 + Math.random() * 900000000)}00003`,
-          tradeLicense: `CN-${Math.floor(1000000 + Math.random() * 9000000)}`,
-          branchCity: key.toLowerCase().includes('dubai') ? 'Dubai, UAE' : 'Abu Dhabi, UAE',
+          contactPerson: sr.contactPerson || sr.customerName || 'Primary Contact',
+          phone: sr.customerPhone || sr.whatsAppNumber || '—',
+          locationArea: sr.locationArea || 'UAE',
+          serviceAddress: sr.serviceAddress || '',
           totalServiceTickets: 1,
         });
       } else {
         const existing = companyMap.get(key)!;
         existing.totalServiceTickets += 1;
+        if (existing.phone === '—' && (sr.customerPhone || sr.whatsAppNumber)) {
+          existing.phone = sr.customerPhone || sr.whatsAppNumber || '—';
+        }
+        if (existing.locationArea === 'UAE' && sr.locationArea) {
+          existing.locationArea = sr.locationArea;
+        }
       }
     }
   });
@@ -61,17 +71,17 @@ export function CompaniesList() {
     const term = (searchTerm || '').toLowerCase().trim();
     if (!term) return true;
     const name = c.companyName ? String(c.companyName).toLowerCase() : '';
-    const trn = c.trnNumber ? String(c.trnNumber).toLowerCase() : '';
-    const lic = c.tradeLicense ? String(c.tradeLicense).toLowerCase() : '';
-    const city = c.branchCity ? String(c.branchCity).toLowerCase() : '';
-    return name.includes(term) || trn.includes(term) || lic.includes(term) || city.includes(term);
+    const contact = c.contactPerson ? String(c.contactPerson).toLowerCase() : '';
+    const phone = c.phone ? String(c.phone).toLowerCase() : '';
+    const city = c.locationArea ? String(c.locationArea).toLowerCase() : '';
+    return name.includes(term) || contact.includes(term) || phone.includes(term) || city.includes(term);
   });
 
   return (
     <div className="space-y-6">
       <AdminPageHeader
         title="Commercial Company Accounts"
-        subtitle="Corporate UAE Accounts, TRN Tax Registrations & SLA Maintenance Contracts"
+        subtitle="Corporate UAE Client Accounts & Service History Overview"
       />
 
       {/* Search Bar */}
@@ -81,7 +91,7 @@ export function CompaniesList() {
             <Search className="absolute left-3.5 top-3 h-4 w-4 text-slate-400" />
             <Input
               type="text"
-              placeholder="Search company name, TRN tax #, license..."
+              placeholder="Search company name, contact person, phone, location..."
               className="pl-9 h-10 text-sm"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
@@ -109,13 +119,13 @@ export function CompaniesList() {
             </div>
           ) : filteredCompanies.length > 0 ? (
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
+              <table className="w-full text-left text-xs min-w-[700px]">
                 <thead className="bg-slate-50 text-slate-600 font-bold uppercase tracking-wider border-y border-slate-200">
                   <tr>
                     <th className="py-3 px-4">Company Account Name</th>
-                    <th className="py-3 px-4">UAE TRN Tax Registration</th>
-                    <th className="py-3 px-4">Trade License</th>
-                    <th className="py-3 px-4">Operating Branch City</th>
+                    <th className="py-3 px-4">Primary Contact</th>
+                    <th className="py-3 px-4">Phone / WhatsApp</th>
+                    <th className="py-3 px-4">Operating Location</th>
                     <th className="py-3 px-3 text-center">Linked Service Jobs</th>
                     <th className="py-3 px-4 text-right">Account Status</th>
                   </tr>
@@ -124,25 +134,35 @@ export function CompaniesList() {
                   {filteredCompanies.map((comp) => (
                     <tr key={comp.id} className="hover:bg-slate-50/80 transition-colors">
                       <td className="py-3 px-4 font-bold text-slate-900 flex items-center whitespace-nowrap">
-                        <Building className="h-4 w-4 mr-2 text-magnavolt-navy" />
-                        {comp.companyName}
+                        <Building className="h-4 w-4 mr-2 text-magnavolt-navy shrink-0" />
+                        <span>{comp.companyName}</span>
                       </td>
-                      <td className="py-3 px-4 font-mono text-slate-700 font-bold whitespace-nowrap">{comp.trnNumber}</td>
-                      <td className="py-3 px-4 font-mono text-slate-600 whitespace-nowrap">{comp.tradeLicense}</td>
-                      <td className="py-3 px-4 text-slate-600">
+                      <td className="py-3 px-4 text-slate-700 whitespace-nowrap">
+                        <span className="inline-flex items-center">
+                          <User className="h-3.5 w-3.5 mr-1.5 text-slate-400" />
+                          {comp.contactPerson}
+                        </span>
+                      </td>
+                      <td className="py-3 px-4 font-mono text-slate-600 whitespace-nowrap">
+                        <span className="inline-flex items-center">
+                          <Phone className="h-3.5 w-3.5 mr-1.5 text-slate-400" />
+                          {comp.phone}
+                        </span>
+                      </td>
+                      <td className="py-3 px-4 text-slate-600 whitespace-nowrap">
                         <span className="inline-flex items-center">
                           <MapPin className="h-3 w-3 mr-1 text-slate-400" />
-                          {comp.branchCity}
+                          {comp.locationArea}
                         </span>
                       </td>
                       <td className="py-3 px-3 text-center">
-                        <Badge variant="info" className="font-mono">
+                        <Badge variant="neutral" className="font-mono">
                           <FileText className="h-3 w-3 mr-1" /> {comp.totalServiceTickets} Active
                         </Badge>
                       </td>
                       <td className="py-3 px-4 text-right">
-                        <Badge variant="success" className="inline-flex items-center">
-                          <ShieldCheck className="h-3 w-3 mr-1" /> SLA Active
+                        <Badge variant="info" className="inline-flex items-center">
+                          Active Client
                         </Badge>
                       </td>
                     </tr>

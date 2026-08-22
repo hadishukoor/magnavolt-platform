@@ -6,6 +6,7 @@ import { Card, CardHeader, CardTitle, CardContent } from '../../components/ui/Ca
 import { Input } from '../../components/ui/Input';
 import { Badge } from '../../components/ui/Badge';
 import { SkeletonTable } from '../../components/ui/Skeleton';
+import { formatUaeDateTime } from '../../utils/dateUtils';
 import {
   Search,
   History,
@@ -150,14 +151,7 @@ export function AuditLogsList() {
                         <span className="inline-flex items-center">
                           <Clock className="h-3.5 w-3.5 mr-1.5 text-slate-400" />
                           {log.createdAt || log.timestamp
-                            ? new Date(log.createdAt || log.timestamp!).toLocaleString('en-US', {
-                                month: 'short',
-                                day: 'numeric',
-                                year: 'numeric',
-                                hour: '2-digit',
-                                minute: '2-digit',
-                                second: '2-digit',
-                              })
+                            ? formatUaeDateTime(log.createdAt || log.timestamp!)
                             : 'N/A'}
                         </span>
                       </td>

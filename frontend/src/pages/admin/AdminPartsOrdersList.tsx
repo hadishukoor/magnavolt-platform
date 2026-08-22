@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { Search, ShoppingBag, Eye } from 'lucide-react';
 import { SparePartsOrderDto, sparePartsService } from '../../services/sparePartsService';
+import { formatUaeDate } from '../../utils/dateUtils';
 
 export const AdminPartsOrdersList: React.FC = () => {
   const [orders, setOrders] = useState<SparePartsOrderDto[]>([]);
@@ -154,7 +155,7 @@ export const AdminPartsOrdersList: React.FC = () => {
                       <div className="text-[11px] text-slate-500">{order.companyName || 'Commercial Client'}</div>
                     </td>
                     <td className="py-3 px-4 text-slate-500 font-mono">
-                      {new Date(order.createdAt).toLocaleDateString()}
+                      {formatUaeDate(order.createdAt)}
                     </td>
                     <td className="py-3 px-4 text-slate-600">{order.city}</td>
                     <td className="py-3 px-4 text-right font-mono font-extrabold text-slate-900">

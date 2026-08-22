@@ -15,17 +15,20 @@ public class AuthenticationService : IAuthenticationService
     private readonly IPasswordHasher _passwordHasher;
     private readonly IJwtTokenGenerator _jwtTokenGenerator;
     private readonly IConfiguration _configuration;
+    private readonly ICurrentUserService _currentUserService;
 
     public AuthenticationService(
         MagnavoltDbContext dbContext,
         IPasswordHasher passwordHasher,
         IJwtTokenGenerator jwtTokenGenerator,
-        IConfiguration configuration)
+        IConfiguration configuration,
+        ICurrentUserService currentUserService)
     {
         _dbContext = dbContext;
         _passwordHasher = passwordHasher;
         _jwtTokenGenerator = jwtTokenGenerator;
         _configuration = configuration;
+        _currentUserService = currentUserService;
     }
 
     public async Task<Result<AuthResponse>> LoginAsync(LoginRequest request, string? ipAddress = null, CancellationToken cancellationToken = default)
@@ -50,6 +53,18 @@ public class AuthenticationService : IAuthenticationService
             return Result.Failure<AuthResponse>(new Error("Auth.InvalidCredentials", "Invalid username or password."));
         }
 
+        // Server-Side Role Enforcement (if portal requires specific role)
+        if (!string.IsNullOrWhiteSpace(request.RequiredRole))
+        {
+            if (!string.Equals(user.Role, request.RequiredRole.Trim(), StringComparison.OrdinalIgnoreCase))
+            {
+                var roleName = string.Equals(request.RequiredRole, "Admin", StringComparison.OrdinalIgnoreCase) 
+                    ? "System Administrators" 
+                    : "Field Technicians";
+                return Result.Failure<AuthResponse>(new Error("Auth.RoleMismatch", $"Access restricted. This login portal is restricted to {roleName}."));
+            }
+        }
+
         // For Technician role: Must be linked to an active StaffMember
         if (string.Equals(user.Role, "Technician", StringComparison.OrdinalIgnoreCase))
         {
@@ -70,9 +85,8 @@ public class AuthenticationService : IAuthenticationService
 
         var (token, expiresAt) = _jwtTokenGenerator.GenerateToken(user);
 
-        // Generate long-lived Refresh Token
-        var refreshTokenExpiryDays = double.TryParse(_configuration["JwtSettings:RefreshTokenExpiryDays"], out var days) ? days : 14;
-        var refreshTokenExpiresAt = DateTime.UtcNow.AddDays(refreshTokenExpiryDays);
+        // Persistent Session Architecture: No arbitrary 7/14/30-day expiry. Indefinite validity until explicit logout or admin revocation.
+        var refreshTokenExpiresAt = DateTime.UtcNow.AddYears(100);
         var refreshTokenString = GenerateSecureTokenString();
         var sessionId = !string.IsNullOrWhiteSpace(request.SessionId) 
             ? request.SessionId.Trim() 
@@ -89,6 +103,17 @@ public class AuthenticationService : IAuthenticationService
         };
 
         _dbContext.RefreshTokens.Add(refreshTokenEntity);
+
+        // Record Audit Log for Successful Authentication
+        _dbContext.AuditLogs.Add(new AuditLog
+        {
+            EntityName = "User",
+            EntityId = user.Id,
+            Action = $"User '{user.Username}' ({user.Role}) successfully signed in from IP '{ipAddress ?? "unknown"}'. Session '{sessionId}' established.",
+            PerformedByUserId = user.Id,
+            CreatedAt = DateTime.UtcNow
+        });
+
         await _dbContext.SaveChangesAsync(cancellationToken);
 
         var response = new AuthResponse(
@@ -126,12 +151,7 @@ public class AuthenticationService : IAuthenticationService
 
         if (storedToken.IsRevoked)
         {
-            return Result.Failure<AuthResponse>(new Error("Auth.TokenRevoked", "The authentication session has been revoked. Please sign in again."));
-        }
-
-        if (storedToken.IsExpired)
-        {
-            return Result.Failure<AuthResponse>(new Error("Auth.TokenExpired", "The authentication session has expired. Please sign in again."));
+            return Result.Failure<AuthResponse>(new Error("Auth.TokenRevoked", "Your authentication session has been revoked. Please sign in again."));
         }
 
         var user = storedToken.User;
@@ -155,12 +175,11 @@ public class AuthenticationService : IAuthenticationService
             }
         }
 
-        // Generate new JWT Access Token
+        // Generate new short-lived JWT Access Token
         var (newToken, newExpiresAt) = _jwtTokenGenerator.GenerateToken(user);
 
-        // Rotate Refresh Token
-        var refreshTokenExpiryDays = double.TryParse(_configuration["JwtSettings:RefreshTokenExpiryDays"], out var days) ? days : 14;
-        var newRefreshTokenExpiresAt = DateTime.UtcNow.AddDays(refreshTokenExpiryDays);
+        // Rotate Refresh Token while maintaining indefinite persistent session
+        var newRefreshTokenExpiresAt = DateTime.UtcNow.AddYears(100);
         var newRefreshTokenString = GenerateSecureTokenString();
         var sessionId = storedToken.SessionId ?? (!string.IsNullOrWhiteSpace(request.SessionId) ? request.SessionId.Trim() : $"session-{user.Username}-{Guid.NewGuid():N}");
 
@@ -204,15 +223,138 @@ public class AuthenticationService : IAuthenticationService
         }
 
         var token = await _dbContext.RefreshTokens
+            .Include(r => r.User)
             .FirstOrDefaultAsync(r => r.Token == refreshToken.Trim() && r.RevokedAt == null, cancellationToken);
 
         if (token != null)
         {
             token.RevokedAt = DateTime.UtcNow;
             token.RevokedByIp = ipAddress;
+
+            _dbContext.AuditLogs.Add(new AuditLog
+            {
+                EntityName = "User",
+                EntityId = token.UserId,
+                Action = $"User '{token.User?.Username ?? "unknown"}' signed out. Session '{token.SessionId ?? "unknown"}' revoked.",
+                PerformedByUserId = token.UserId,
+                CreatedAt = DateTime.UtcNow
+            });
+
             await _dbContext.SaveChangesAsync(cancellationToken);
         }
 
+        return Result.Success();
+    }
+
+    public async Task<Result<IReadOnlyList<ActiveSessionDto>>> GetActiveSessionsAsync(CancellationToken cancellationToken = default)
+    {
+        // Get all active refresh tokens (not revoked) grouped by SessionId
+        var activeTokens = await _dbContext.RefreshTokens
+            .AsNoTracking()
+            .Include(r => r.User)
+                .ThenInclude(u => u.StaffMember)
+            .Where(r => r.RevokedAt == null && r.User.IsActive)
+            .OrderByDescending(r => r.CreatedAt)
+            .ToListAsync(cancellationToken);
+
+        // Group by SessionId to get one distinct active record per session
+        var grouped = activeTokens
+            .GroupBy(r => !string.IsNullOrWhiteSpace(r.SessionId) ? r.SessionId : r.Token)
+            .Select(g => g.First())
+            .ToList();
+
+        var currentUserId = _currentUserService.UserId;
+
+        var dtos = grouped.Select(r => new ActiveSessionDto(
+            Id: r.Id,
+            UserId: r.UserId,
+            Username: r.User.Username,
+            StaffName: r.User.StaffMember?.StaffName,
+            Role: r.User.Role,
+            SessionId: r.SessionId ?? $"session-{r.Id}",
+            CreatedAt: r.CreatedAt,
+            CreatedByIp: r.CreatedByIp,
+            LastActiveAt: r.CreatedAt,
+            IsCurrent: currentUserId.HasValue && r.UserId == currentUserId.Value
+        )).ToList();
+
+        return Result.Success<IReadOnlyList<ActiveSessionDto>>(dtos);
+    }
+
+    public async Task<Result> RevokeSessionAsync(string sessionId, string? ipAddress = null, CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(sessionId))
+        {
+            return Result.Failure(new Error("Auth.InvalidSession", "Session ID is required for revocation."));
+        }
+
+        var normalizedSessionId = sessionId.Trim();
+        var activeTokens = await _dbContext.RefreshTokens
+            .Include(r => r.User)
+            .Where(r => r.SessionId == normalizedSessionId && r.RevokedAt == null)
+            .ToListAsync(cancellationToken);
+
+        if (activeTokens.Count == 0)
+        {
+            return Result.Failure(new Error("Auth.SessionNotFound", "Active session not found or already revoked."));
+        }
+
+        var adminUser = _currentUserService.Username ?? "Administrator";
+        var adminUserId = _currentUserService.UserId ?? 1;
+
+        foreach (var t in activeTokens)
+        {
+            t.RevokedAt = DateTime.UtcNow;
+            t.RevokedByIp = ipAddress;
+        }
+
+        var targetUser = activeTokens.First().User;
+        _dbContext.AuditLogs.Add(new AuditLog
+        {
+            EntityName = "User",
+            EntityId = targetUser.Id,
+            Action = $"Admin '{adminUser}' remotely revoked active session '{normalizedSessionId}' for user '{targetUser.Username}' ({targetUser.Role}).",
+            PerformedByUserId = adminUserId,
+            CreatedAt = DateTime.UtcNow
+        });
+
+        await _dbContext.SaveChangesAsync(cancellationToken);
+        return Result.Success();
+    }
+
+    public async Task<Result> RevokeUserSessionsAsync(long userId, string? ipAddress = null, CancellationToken cancellationToken = default)
+    {
+        var targetUser = await _dbContext.Users
+            .FirstOrDefaultAsync(u => u.Id == userId, cancellationToken);
+
+        if (targetUser == null)
+        {
+            return Result.Failure(new Error("Auth.UserNotFound", "User not found."));
+        }
+
+        var activeTokens = await _dbContext.RefreshTokens
+            .Where(r => r.UserId == userId && r.RevokedAt == null)
+            .ToListAsync(cancellationToken);
+
+        var adminUser = _currentUserService.Username ?? "Administrator";
+        var adminUserId = _currentUserService.UserId ?? 1;
+
+        foreach (var t in activeTokens)
+        {
+            t.RevokedAt = DateTime.UtcNow;
+            t.RevokedByIp = ipAddress;
+        }
+
+        _dbContext.AuditLogs.Add(new AuditLog
+        {
+            EntityName = "User",
+            EntityId = targetUser.Id,
+            Action = $"Admin '{adminUser}' remotely revoked ALL ({activeTokens.Count}) active sessions for user '{targetUser.Username}' ({targetUser.Role}).",
+            PerformedByUserId = adminUserId,
+            CreatedAt = DateTime.UtcNow
+        });
+
+        await _dbContext.SaveChangesAsync(cancellationToken);
         return Result.Success();
     }
 

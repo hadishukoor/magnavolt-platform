@@ -17,10 +17,13 @@ public class ServiceRequestConfiguration : IEntityTypeConfiguration<ServiceReque
         builder.HasIndex(s => s.ReferenceCode).IsUnique();
 
         builder.Property(s => s.CustomerId).HasColumnName("customer_id").IsRequired(false);
+        builder.HasIndex(s => s.CustomerId);
         builder.Property(s => s.EquipmentId).HasColumnName("equipment_id").IsRequired(false);
         builder.Property(s => s.AssignedStaffMemberId).HasColumnName("assigned_staff_member_id").IsRequired(false);
+        builder.HasIndex(s => s.AssignedStaffMemberId);
         builder.Property(s => s.Priority).HasColumnName("priority").HasMaxLength(20).HasConversion<string>().HasDefaultValue(Magnavolt.Core.Enums.ServicePriority.Normal).IsRequired();
         builder.Property(s => s.Status).HasColumnName("status").HasMaxLength(30).HasConversion<string>().HasDefaultValue(Magnavolt.Core.Enums.ServiceRequestStatus.PendingReview).IsRequired();
+        builder.HasIndex(s => s.Status);
         builder.Property(s => s.ServiceType).HasColumnName("service_type").HasMaxLength(20).HasConversion<string>().HasDefaultValue(Magnavolt.Core.Enums.ServiceRequestType.Standard).IsRequired();
         builder.Property(s => s.PreferredVisitDate).HasColumnName("preferred_visit_date").HasColumnType("datetime").IsRequired(false);
         builder.Property(s => s.ProblemDescription).HasColumnName("problem_description").IsRequired();

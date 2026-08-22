@@ -17,8 +17,11 @@ public class QuotationConfiguration : IEntityTypeConfiguration<Quotation>
         builder.HasIndex(q => q.QuotationNumber).IsUnique();
 
         builder.Property(q => q.ServiceRequestId).HasColumnName("service_request_id").IsRequired();
+        builder.HasIndex(q => q.ServiceRequestId);
         builder.Property(q => q.ParentQuotationId).HasColumnName("parent_quotation_id").IsRequired(false);
+        builder.HasIndex(q => q.ParentQuotationId);
         builder.Property(q => q.Status).HasColumnName("status").HasMaxLength(20).HasConversion<string>().HasDefaultValue(Magnavolt.Core.Enums.QuotationStatus.Draft).IsRequired();
+        builder.HasIndex(q => q.Status);
         builder.Property(q => q.CurrencyCode).HasColumnName("currency_code").HasMaxLength(3).HasDefaultValue("AED").IsRequired();
         builder.Property(q => q.Subtotal).HasColumnName("subtotal").HasPrecision(12, 2).HasDefaultValue(0.00m).IsRequired();
         builder.Property(q => q.DiscountAmount).HasColumnName("discount_amount").HasPrecision(12, 2).HasDefaultValue(0.00m).IsRequired();

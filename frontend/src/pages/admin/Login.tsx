@@ -8,10 +8,11 @@ import { useAuthStore } from '../../store/useAuthStore';
 import { useToastStore } from '../../store/useToastStore';
 import { MagnavoltLogo } from '../../components/common/MagnavoltLogo';
 import { ROUTES } from '../../app/routes';
-import { Lock, Eye, EyeOff, ArrowLeft, Loader2, ShieldCheck, Wrench, FileCheck2 } from 'lucide-react';
+import { Eye, EyeOff, ArrowLeft, Loader2, ShieldCheck, Wrench, ArrowRight, CheckCircle2 } from 'lucide-react';
 
 export function Login() {
   const [showPassword, setShowPassword] = useState(false);
+  const [authError, setAuthError] = useState<string | null>(null);
   const { login, isAuthenticated, isInitializing, user } = useAuthStore();
   const { addToast } = useToastStore();
   const navigate = useNavigate();
@@ -46,6 +47,7 @@ export function Login() {
   });
 
   const onSubmit = async (data: LoginFormData) => {
+    setAuthError(null);
     try {
       const response = await authService.login(data);
       login(response);
@@ -65,211 +67,213 @@ export function Login() {
         }
       }
       navigate(targetUrl, { replace: true });
-    } catch (error: any) {
-      if (error.response) {
-        const message =
-          error.response.status === 401
-            ? 'Invalid username or password.'
-            : error.response.data?.message || error.response.data?.error || 'Authentication failed.';
-
-        addToast({
-          type: 'error',
-          title: 'Authentication Failed',
-          description: message,
-        });
-      }
+    } catch (err: any) {
+      const msg = err.response?.data?.message || err.response?.data?.error || 'Invalid username or password.';
+      setAuthError(msg);
+      addToast({
+        type: 'error',
+        title: 'Authentication Failed',
+        description: msg,
+      });
     }
   };
 
   return (
-    <div className="min-h-screen flex w-full font-sans bg-white">
-      {/* Left Panel (Visual / Brand Container) */}
-      <div className="w-1/2 hidden lg:flex flex-col justify-between bg-[#0B132B] p-12 lg:p-16 relative overflow-hidden text-white border-r border-slate-800">
-        {/* Subtle Background Lighting & Radial Glow */}
-        <div className="absolute inset-0 bg-radial from-slate-800/30 via-transparent to-transparent pointer-events-none" />
-        <div
-          className="absolute -right-24 -bottom-24 w-96 h-96 rounded-full bg-[#df9f4b]/10 blur-3xl pointer-events-none"
-          aria-hidden="true"
-        />
-        <div
-          className="absolute -left-20 top-20 w-80 h-80 rounded-full bg-[#df9f4b]/5 blur-3xl pointer-events-none"
-          aria-hidden="true"
-        />
+    <div className="min-h-screen flex flex-col lg:flex-row bg-white font-sans selection:bg-[#E09C47] selection:text-white">
+      {/* Left Panel (Brand / Visual Showcase) - Hidden on Mobile, Visible on LG+ */}
+      <div className="hidden lg:flex lg:w-1/2 bg-[#0F172A] relative flex-col justify-between p-12 xl:p-16 overflow-hidden">
+        {/* Subtle Background Radial Gradient */}
+        <div className="absolute top-0 right-0 -mr-20 -mt-20 w-96 h-96 bg-[#E09C47]/10 rounded-full blur-3xl pointer-events-none" />
+        <div className="absolute bottom-0 left-0 -ml-20 -mb-20 w-96 h-96 bg-blue-900/10 rounded-full blur-3xl pointer-events-none" />
 
-        {/* Top Header Link */}
+        {/* Brand Logo Header */}
         <div className="relative z-10">
-          <Link
-            to={ROUTES.PUBLIC.HOME}
-            className="inline-flex items-center space-x-2 text-xs font-semibold text-slate-400 hover:text-white transition-colors group"
-          >
-            <ArrowLeft className="h-4 w-4 transition-transform group-hover:-translate-x-1" />
-            <span>Back to Corporate Website</span>
+          <Link to={ROUTES.PUBLIC.HOME} className="inline-block focus:outline-none">
+            <MagnavoltLogo variant="reverse" height={42} />
           </Link>
         </div>
 
-        {/* Center Brand Identity & Operational Highlights */}
-        <div className="relative z-10 my-auto py-8">
-          <div className="mb-6">
-            <MagnavoltLogo variant="primary" height={52} />
+        {/* Hero Copy & Value Props */}
+        <div className="relative z-10 max-w-lg space-y-6 my-auto py-12">
+          <div className="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-slate-800/90 border border-slate-700 text-[#E09C47] text-xs font-semibold tracking-wide">
+            <span>Enterprise Service Gateway</span>
           </div>
 
-          <h2 className="text-2xl lg:text-3xl font-extrabold text-white tracking-tight leading-tight">
-            Commercial ERP & Field Operations Management
-          </h2>
-          <p className="text-sm text-slate-400 mt-3 max-w-md leading-relaxed">
-            Commercial & Industrial Equipment Technical Support Services.
+          <h1 className="text-3xl xl:text-4xl font-extrabold text-white tracking-tight leading-tight">
+            High-precision technical reliability for UAE machinery & industry.
+          </h1>
+
+          <p className="text-sm text-slate-300 leading-relaxed">
+            Welcome to the MAGNAVOLT technical operations platform. Access our centralized ERP suite or mobile field engineer dispatch terminal.
           </p>
 
-          {/* Operational Trust Badges */}
-          <div className="mt-8 space-y-3.5 max-w-md">
-            <div className="flex items-center space-x-3 text-xs text-slate-300">
-              <div className="h-7 w-7 rounded-lg bg-slate-800/80 border border-slate-700/80 flex items-center justify-center flex-shrink-0 text-[#df9f4b]">
-                <Wrench className="h-3.5 w-3.5" />
-              </div>
-              <span>Real-Time Dispatching & On-Site Diagnostics</span>
+          <div className="pt-4 space-y-3">
+            <div className="flex items-center space-x-3 text-xs text-slate-200">
+              <CheckCircle2 className="h-4 w-4 text-[#E09C47] shrink-0" />
+              <span>Dedicated Executive ERP & Field Terminal Portals</span>
             </div>
-
-            <div className="flex items-center space-x-3 text-xs text-slate-300">
-              <div className="h-7 w-7 rounded-lg bg-slate-800/80 border border-slate-700/80 flex items-center justify-center flex-shrink-0 text-[#df9f4b]">
-                <FileCheck2 className="h-3.5 w-3.5" />
-              </div>
-              <span>FTA-Compliant VAT Quotations & Tax Invoices</span>
+            <div className="flex items-center space-x-3 text-xs text-slate-200">
+              <CheckCircle2 className="h-4 w-4 text-[#E09C47] shrink-0" />
+              <span>Multi-User Concurrent Tab & Session Isolation</span>
             </div>
-
-            <div className="flex items-center space-x-3 text-xs text-slate-300">
-              <div className="h-7 w-7 rounded-lg bg-slate-800/80 border border-slate-700/80 flex items-center justify-center flex-shrink-0 text-[#df9f4b]">
-                <ShieldCheck className="h-3.5 w-3.5" />
-              </div>
-              <span>ISO 9001:2015 Certified Commercial Operations</span>
+            <div className="flex items-center space-x-3 text-xs text-slate-200">
+              <CheckCircle2 className="h-4 w-4 text-[#E09C47] shrink-0" />
+              <span>24/7 Service Dispatch, Diagnostic Logs & Spare Parts</span>
             </div>
           </div>
         </div>
 
-        {/* Left Footer Info */}
-        <div className="relative z-10 pt-6 border-t border-slate-800/80 flex items-center justify-between text-xs text-slate-500">
-          <p>© 2026 MAGNAVOLT TECHNICAL SERVICES L.L.C - S.P.C</p>
-          <span>TRN: 100492817200003</span>
+        {/* Legal & Registration Footer */}
+        <div className="relative z-10 text-xs text-slate-400 space-y-1 border-t border-slate-800/80 pt-6">
+          <p className="font-semibold text-slate-300">MAGNAVOLT Technical Services L.L.C - S.P.C</p>
+          <p className="text-[11px]">Dubai & Abu Dhabi, United Arab Emirates • TRN: 100492817200003</p>
         </div>
       </div>
 
-      {/* Right Panel (Form Container) */}
-      <div className="w-full lg:w-1/2 flex items-center justify-center p-6 sm:p-12 md:p-16 bg-white min-h-screen">
-        <div className="w-full max-w-md">
-          {/* Mobile Brand Logo & Tagline */}
-          <div className="lg:hidden mb-8 text-center flex flex-col items-center">
-            <Link to={ROUTES.PUBLIC.HOME} className="inline-block">
-              <MagnavoltLogo variant="reverse" height={36} />
+      {/* Right Panel (Interactive Clean White Form & Portal Cards) */}
+      <div className="w-full lg:w-1/2 bg-white flex flex-col justify-between p-6 sm:p-10 lg:p-16 min-h-screen lg:min-h-0">
+        {/* Top Header: Mobile Logo & Back Link */}
+        <div className="flex items-center justify-between mb-8 lg:mb-0">
+          <div className="lg:hidden">
+            <Link to={ROUTES.PUBLIC.HOME}>
+              <MagnavoltLogo variant="primary" height={34} />
             </Link>
-            <p className="text-sm text-gray-600 mt-4 text-center">
-              Commercial & Industrial Equipment Technical Support Services.
-            </p>
           </div>
+          <Link
+            to={ROUTES.PUBLIC.HOME}
+            className="text-sm text-gray-500 hover:text-gray-900 inline-flex items-center space-x-1 transition-colors ml-auto font-medium"
+          >
+            <ArrowLeft className="h-4 w-4 mr-1" />
+            <span>Corporate Website</span>
+          </Link>
+        </div>
 
-          {/* Welcoming Header */}
-          <div className="mb-8">
-            <h1 className="text-3xl font-bold text-gray-900 mb-2 tracking-tight">
+        {/* Center Card / Form & Selection */}
+        <div className="w-full max-w-md mx-auto my-auto py-6 space-y-6">
+          <div className="space-y-2">
+            <h2 className="text-2xl sm:text-3xl font-bold text-gray-900 tracking-tight">
               Welcome Back
-            </h1>
+            </h2>
             <p className="text-sm text-gray-500">
-              Sign in to your account to continue.
+              Select your designated portal or sign in directly below.
             </p>
           </div>
 
-          {/* Form */}
-          <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
-            {/* Username / Email Field */}
+          {/* Portal Selection Cards Refactored to Clean Light-Themed Cards */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <Link
+              to={ROUTES.AUTH.ADMIN_LOGIN}
+              className="bg-white border-2 border-gray-100 rounded-xl p-5 hover:border-[#E09C47] hover:shadow-md transition-all cursor-pointer flex flex-col items-start group"
+            >
+              <div className="p-2 rounded-lg bg-amber-50 text-[#E09C47] mb-3 group-hover:scale-105 transition-transform">
+                <ShieldCheck className="h-5 w-5" />
+              </div>
+              <div className="text-sm font-bold text-gray-900 group-hover:text-[#E09C47] transition-colors flex items-center justify-between w-full">
+                <span>Admin Portal</span>
+                <ArrowRight className="h-3.5 w-3.5 opacity-0 group-hover:opacity-100 transition-opacity text-[#E09C47]" />
+              </div>
+              <div className="text-xs text-gray-500 mt-0.5">ERP & Management</div>
+            </Link>
+
+            <Link
+              to={ROUTES.AUTH.TECH_LOGIN}
+              className="bg-white border-2 border-gray-100 rounded-xl p-5 hover:border-[#E09C47] hover:shadow-md transition-all cursor-pointer flex flex-col items-start group"
+            >
+              <div className="p-2 rounded-lg bg-amber-50 text-[#E09C47] mb-3 group-hover:scale-105 transition-transform">
+                <Wrench className="h-5 w-5" />
+              </div>
+              <div className="text-sm font-bold text-gray-900 group-hover:text-[#E09C47] transition-colors flex items-center justify-between w-full">
+                <span>Tech Terminal</span>
+                <ArrowRight className="h-3.5 w-3.5 opacity-0 group-hover:opacity-100 transition-opacity text-[#E09C47]" />
+              </div>
+              <div className="text-xs text-gray-500 mt-0.5">Field Jobs & Fix</div>
+            </Link>
+          </div>
+
+          {/* Divider */}
+          <div className="relative flex items-center justify-center py-2">
+            <div className="border-t border-gray-200 w-full" />
+            <span className="bg-white px-3 text-xs font-medium text-gray-400 uppercase tracking-wider shrink-0">
+              Or sign in directly
+            </span>
+            <div className="border-t border-gray-200 w-full" />
+          </div>
+
+          {authError && (
+            <div className="p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs leading-relaxed font-medium">
+              <span className="font-bold block text-rose-900 mb-0.5">Authentication Error</span>
+              {authError}
+            </div>
+          )}
+
+          <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
             <div>
-              <label htmlFor="login-username" className="block text-sm font-medium text-gray-700 mb-1">
+              <label htmlFor="gateway-username" className="block text-sm font-medium text-gray-700 mb-1.5">
                 Email Address or Username
               </label>
               <input
-                id="login-username"
+                id="gateway-username"
                 type="text"
                 autoComplete="username"
-                className="w-full border border-gray-300 rounded-md px-4 py-3 text-gray-900 bg-white placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-[#df9f4b] focus:border-[#df9f4b] transition-colors text-sm"
+                className="w-full border border-gray-300 rounded-lg px-4 py-3 text-sm text-gray-900 bg-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#E09C47] focus:border-transparent transition-colors"
                 placeholder="name@magnavolt.ae or username"
                 {...register('username')}
               />
               {errors.username && (
-                <p className="mt-1.5 text-xs font-medium text-rose-600">
-                  {errors.username.message}
-                </p>
+                <p className="mt-1.5 text-xs font-semibold text-rose-600">{errors.username.message}</p>
               )}
             </div>
 
-            {/* Password Field */}
             <div>
-              <div className="flex items-center justify-between mb-1">
-                <label htmlFor="login-password" className="block text-sm font-medium text-gray-700">
-                  Password
-                </label>
-              </div>
+              <label htmlFor="gateway-password" className="block text-sm font-medium text-gray-700 mb-1.5">
+                Password
+              </label>
               <div className="relative">
                 <input
-                  id="login-password"
+                  id="gateway-password"
                   type={showPassword ? 'text' : 'password'}
                   autoComplete="current-password"
-                  className="w-full border border-gray-300 rounded-md px-4 py-3 pr-11 text-gray-900 bg-white placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-[#df9f4b] focus:border-[#df9f4b] transition-colors text-sm"
+                  className="w-full border border-gray-300 rounded-lg px-4 py-3 pr-11 text-sm text-gray-900 bg-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#E09C47] focus:border-transparent transition-colors"
                   placeholder="••••••••"
                   {...register('password')}
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 focus:outline-none transition-colors p-1 cursor-pointer"
+                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 focus:outline-none p-1"
                   tabIndex={-1}
                   aria-label={showPassword ? 'Hide password' : 'Show password'}
-                  title={showPassword ? 'Hide password' : 'Show password'}
                 >
-                  {showPassword ? (
-                    <EyeOff className="h-4 w-4" />
-                  ) : (
-                    <Eye className="h-4 w-4" />
-                  )}
+                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </button>
               </div>
               {errors.password && (
-                <p className="mt-1.5 text-xs font-medium text-rose-600">
-                  {errors.password.message}
-                </p>
+                <p className="mt-1.5 text-xs font-semibold text-rose-600">{errors.password.message}</p>
               )}
             </div>
 
-            {/* Primary CTA Button */}
             <div className="pt-2">
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="w-full bg-[#df9f4b] hover:bg-[#c98b3c] text-white font-bold py-3 rounded-md transition-all shadow-sm hover:shadow-md active:scale-[0.99] flex items-center justify-center space-x-2 text-sm disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#df9f4b] focus:ring-offset-2"
+                className="w-full bg-[#E09C47] hover:bg-[#c98b3c] active:scale-[0.99] text-white font-bold py-3.5 rounded-lg transition-all shadow-sm flex items-center justify-center text-sm disabled:opacity-60 cursor-pointer"
               >
                 {isSubmitting ? (
                   <>
-                    <Loader2 className="h-4 w-4 animate-spin text-white" />
-                    <span>Signing In...</span>
+                    <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                    <span>Signing in...</span>
                   </>
                 ) : (
                   <span>Sign In</span>
                 )}
               </button>
             </div>
-
-            {/* Minimized Security Footer Note */}
-            <div className="text-xs text-gray-400 flex items-center justify-center space-x-1.5 pt-4">
-              <Lock className="h-3.5 w-3.5 flex-shrink-0 text-gray-400" />
-              <span>Authorized personnel & secure access only</span>
-            </div>
           </form>
+        </div>
 
-          {/* Mobile Back Link */}
-          <div className="lg:hidden mt-8 pt-6 border-t border-gray-100 text-center">
-            <Link
-              to={ROUTES.PUBLIC.HOME}
-              className="inline-flex items-center space-x-1.5 text-xs text-gray-500 hover:text-gray-900 transition-colors"
-            >
-              <ArrowLeft className="h-3.5 w-3.5" />
-              <span>Back to Corporate Website</span>
-            </Link>
-          </div>
+        {/* Bottom Form Footer */}
+        <div className="text-center lg:text-left text-xs text-gray-400 mt-8 pt-4">
+          <p>© 2026 MAGNAVOLT Technical Services L.L.C - S.P.C. All rights reserved.</p>
         </div>
       </div>
     </div>

@@ -10,6 +10,7 @@ import { Card, CardHeader, CardTitle, CardContent } from '../../components/ui/Ca
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { SkeletonCard, SkeletonTable } from '../../components/ui/Skeleton';
+import { formatUaeDateTime } from '../../utils/dateUtils';
 import {
   Wrench,
   FileText,
@@ -30,11 +31,11 @@ export function AdminDashboard() {
   const lowStockQuery = useLowStockParts();
   const activityQuery = useRecentActivity(10);
   const staffQuery = useQuery({
-    queryKey: ['staff'],
-    queryFn: () => staffService.getAll(true),
+    queryKey: ['staff', 'active-count'],
+    queryFn: () => staffService.getAll(),
   });
 
-  const isRefreshing = summaryQuery.isFetching || lowStockQuery.isFetching || activityQuery.isFetching;
+  const isRefreshing = summaryQuery.isFetching || lowStockQuery.isFetching || activityQuery.isFetching || staffQuery.isFetching;
 
   const handleRefresh = () => {
     queryClient.invalidateQueries({ queryKey: ['dashboard'] });
@@ -75,17 +76,7 @@ export function AdminDashboard() {
 
   const formatDate = (isoString: string) => {
     if (!isoString) return 'Just now';
-    try {
-      const date = new Date(isoString);
-      return date.toLocaleString('en-US', {
-        month: 'short',
-        day: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit',
-      });
-    } catch {
-      return isoString;
-    }
+    return formatUaeDateTime(isoString);
   };
 
   const activeStaffCount = staffQuery.data

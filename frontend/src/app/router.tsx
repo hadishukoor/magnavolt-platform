@@ -8,6 +8,8 @@ import { ROUTES } from './routes';
 
 // Admin ERP Pages
 import { Login } from '../pages/admin/Login';
+import { AdminLogin } from '../pages/admin/AdminLogin';
+import { TechnicianLogin } from '../pages/technician/TechnicianLogin';
 import { AdminDashboard } from '../pages/admin/AdminDashboard';
 import { ServiceRequestsList } from '../pages/admin/ServiceRequestsList';
 import { ServiceRequestDetail } from '../pages/admin/ServiceRequestDetail';
@@ -15,6 +17,7 @@ import { QuotationsList } from '../pages/admin/QuotationsList';
 import { QuotationDetail } from '../pages/admin/QuotationDetail';
 import { InvoicesList } from '../pages/admin/InvoicesList';
 import { InvoiceDetail } from '../pages/admin/InvoiceDetail';
+import { AdminSessionsList } from '../pages/admin/AdminSessionsList';
 
 // Internal Management Pages
 import { PartsList } from '../pages/admin/PartsList';
@@ -73,6 +76,8 @@ export const router = createBrowserRouter([
     element: <AuthLayout />,
     children: [
       { path: 'login', element: <Login /> },
+      { path: 'admin/login', element: <AdminLogin /> },
+      { path: 'tech/login', element: <TechnicianLogin /> },
     ],
   },
 
@@ -133,6 +138,7 @@ export const router = createBrowserRouter([
       { path: 'companies', element: <CompaniesList /> },
       { path: 'equipment', element: <EquipmentList /> },
       { path: 'settings', element: <CompanySettingsPage /> },
+      { path: 'sessions', element: <AdminSessionsList /> },
       { path: 'auditlogs', element: <AuditLogsList /> },
     ],
   },

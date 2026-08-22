@@ -3,7 +3,7 @@ import React from 'react';
 export const IndustrialMarquee: React.FC = () => {
   const tickerItems = [
     'COMMERCIAL LAUNDRY REPAIR',
-    'PREVENTIVE MAINTENANCE SLAs',
+    'PREVENTIVE MAINTENANCE CONTRACTS',
     'OEM SPARE PARTS',
     'FLATWORK IRONER CALIBRATION',
     'DRIVE MOTOR REBUILDING',

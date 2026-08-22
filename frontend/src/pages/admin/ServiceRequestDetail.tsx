@@ -103,20 +103,11 @@ function buildTechnicianWhatsAppUrl(sr: ServiceRequestDto): string | null {
   lines.push('');
 
   if (sr.preferredVisitDate) {
-    try {
-      const visitDateFormatted = new Date(sr.preferredVisitDate).toLocaleString('en-AE', {
-        day: '2-digit',
-        month: 'short',
-        year: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit',
-      });
-      lines.push('Preferred Visit:');
-      lines.push(visitDateFormatted);
-      lines.push('');
-    } catch {
-      // Omit if invalid date
-    }
+    const visitDate = formatPreferredVisitDate(sr.preferredVisitDate);
+    const visitTime = formatPreferredVisitTime(sr.preferredVisitDate);
+    lines.push('Preferred Visit:');
+    lines.push(`${visitDate}${visitTime.hasTime ? ` · ${visitTime.timeText}` : ''}`);
+    lines.push('');
   }
 
   if (sr.equipmentSummary) {
@@ -628,7 +619,7 @@ export function ServiceRequestDetail() {
                     <div key={att.id} className="flex items-center justify-between p-3 bg-slate-50 border border-slate-200 rounded-xs font-mono">
                       <div>
                         <span className="font-bold text-slate-900 block">{att.originalFileName}</span>
-                        <span className="text-[10px] text-slate-500">{(att.fileSize / 1024).toFixed(1)} KB • Uploaded {new Date(att.createdAt).toLocaleDateString()}</span>
+                        <span className="text-[10px] text-slate-500">{(att.fileSize / 1024).toFixed(1)} KB • Uploaded {formatPersistedTimestamp(att.createdAt, false)}</span>
                       </div>
                       <a
                         href={`/api/servicerequests/${request.id}/attachments/${att.id}`}

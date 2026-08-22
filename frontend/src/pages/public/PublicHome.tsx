@@ -340,7 +340,7 @@ export const PublicHome: React.FC = () => {
             <div className="pt-4 border-t border-slate-200 flex flex-wrap items-center justify-between gap-4">
               <div className="flex items-center space-x-2 text-xs font-bold text-slate-700">
                 <CheckCircle2 className="w-4 h-4 text-[#E09C47]" />
-                <span>COMMERCIAL SLA CONTRACTS AVAILABLE</span>
+                <span>COMMERCIAL MAINTENANCE CONTRACTS</span>
               </div>
 
               <Link

@@ -166,7 +166,7 @@ export const PublicServices: React.FC = () => {
                 to="/request-service"
                 className="inline-flex items-center bg-[#0B1528] hover:bg-slate-800 active:scale-[0.98] text-white px-6 py-3 rounded-md font-extrabold text-xs uppercase tracking-widest transition-all shadow-sm focus:outline-none focus:ring-2 focus:ring-slate-700"
               >
-                <span>REQUEST SLA QUOTATION</span>
+                <span>REQUEST CONTRACT QUOTATION</span>
                 <ArrowRight className="w-3.5 h-3.5 ml-2 text-[#E09C47]" />
               </Link>
             </div>

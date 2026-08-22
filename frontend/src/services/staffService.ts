@@ -25,4 +25,9 @@ export const staffService = {
   delete: async (id: number): Promise<void> => {
     await apiClient.delete(`/api/staff/${id}`);
   },
+
+  revokeSessions: async (id: number): Promise<{ message: string }> => {
+    const response = await apiClient.post<{ message: string }>(`/api/staff/${id}/revoke-sessions`);
+    return response.data;
+  },
 };

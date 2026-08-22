@@ -20,16 +20,21 @@ public class NotificationsController : ControllerBase
         _currentUserService = currentUserService;
     }
 
-    private long GetAuthenticatedUserId()
+    private long? GetAuthenticatedUserId()
     {
-        return _currentUserService.UserId ?? 1;
+        return _currentUserService.UserId;
     }
 
     [HttpGet]
     public async Task<IActionResult> GetNotifications(CancellationToken cancellationToken)
     {
         var userId = GetAuthenticatedUserId();
-        var result = await _notificationService.GetNotificationsAsync(userId, cancellationToken);
+        if (!userId.HasValue)
+        {
+            return Unauthorized(new { error = "Auth.Unauthorized", message = "Authentication required." });
+        }
+
+        var result = await _notificationService.GetNotificationsAsync(userId.Value, cancellationToken);
         if (result.IsFailure)
         {
             return BadRequest(new { error = result.Error.Code, message = result.Error.Message });
@@ -41,7 +46,12 @@ public class NotificationsController : ControllerBase
     public async Task<IActionResult> GetUnreadCount(CancellationToken cancellationToken)
     {
         var userId = GetAuthenticatedUserId();
-        var result = await _notificationService.GetUnreadCountAsync(userId, cancellationToken);
+        if (!userId.HasValue)
+        {
+            return Unauthorized(new { error = "Auth.Unauthorized", message = "Authentication required." });
+        }
+
+        var result = await _notificationService.GetUnreadCountAsync(userId.Value, cancellationToken);
         if (result.IsFailure)
         {
             return BadRequest(new { error = result.Error.Code, message = result.Error.Message });
@@ -60,8 +70,13 @@ public class NotificationsController : ControllerBase
     public async Task<IActionResult> SavePushSubscription([FromBody] PushSubscriptionDto request, CancellationToken cancellationToken)
     {
         var userId = GetAuthenticatedUserId();
+        if (!userId.HasValue)
+        {
+            return Unauthorized(new { error = "Auth.Unauthorized", message = "Authentication required." });
+        }
+
         var userAgent = Request.Headers["User-Agent"].ToString();
-        var result = await _notificationService.SavePushSubscriptionAsync(userId, request, userAgent, cancellationToken);
+        var result = await _notificationService.SavePushSubscriptionAsync(userId.Value, request, userAgent, cancellationToken);
         if (result.IsFailure)
         {
             return BadRequest(new { error = result.Error.Code, message = result.Error.Message });
@@ -73,7 +88,12 @@ public class NotificationsController : ControllerBase
     public async Task<IActionResult> RemovePushSubscription([FromQuery] string endpoint, CancellationToken cancellationToken)
     {
         var userId = GetAuthenticatedUserId();
-        var result = await _notificationService.RemovePushSubscriptionAsync(userId, endpoint, cancellationToken);
+        if (!userId.HasValue)
+        {
+            return Unauthorized(new { error = "Auth.Unauthorized", message = "Authentication required." });
+        }
+
+        var result = await _notificationService.RemovePushSubscriptionAsync(userId.Value, endpoint, cancellationToken);
         if (result.IsFailure)
         {
             return BadRequest(new { error = result.Error.Code, message = result.Error.Message });
@@ -86,7 +106,12 @@ public class NotificationsController : ControllerBase
     public async Task<IActionResult> MarkAsRead(long id, CancellationToken cancellationToken)
     {
         var userId = GetAuthenticatedUserId();
-        var result = await _notificationService.MarkAsReadAsync(userId, id, cancellationToken);
+        if (!userId.HasValue)
+        {
+            return Unauthorized(new { error = "Auth.Unauthorized", message = "Authentication required." });
+        }
+
+        var result = await _notificationService.MarkAsReadAsync(userId.Value, id, cancellationToken);
         if (result.IsFailure)
         {
             return NotFound(new { error = result.Error.Code, message = result.Error.Message });
@@ -99,7 +124,12 @@ public class NotificationsController : ControllerBase
     public async Task<IActionResult> MarkAllAsRead(CancellationToken cancellationToken)
     {
         var userId = GetAuthenticatedUserId();
-        var result = await _notificationService.MarkAllAsReadAsync(userId, cancellationToken);
+        if (!userId.HasValue)
+        {
+            return Unauthorized(new { error = "Auth.Unauthorized", message = "Authentication required." });
+        }
+
+        var result = await _notificationService.MarkAllAsReadAsync(userId.Value, cancellationToken);
         if (result.IsFailure)
         {
             return BadRequest(new { error = result.Error.Code, message = result.Error.Message });

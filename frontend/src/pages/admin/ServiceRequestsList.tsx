@@ -176,8 +176,27 @@ export function ServiceRequestsList() {
       (req.equipmentSummary && req.equipmentSummary.toLowerCase().includes(searchTerm.toLowerCase())) ||
       req.problemDescription.toLowerCase().includes(searchTerm.toLowerCase());
 
-    const matchesStatus = statusFilter === 'ALL' || String(req.status).toLowerCase() === statusFilter.toLowerCase();
-    const matchesPriority = priorityFilter === 'ALL' || String(req.priority).toLowerCase() === priorityFilter.toLowerCase();
+    const sStatus = String(req.status).toLowerCase();
+    const matchesStatus =
+      statusFilter === 'ALL' ||
+      sStatus === statusFilter.toLowerCase() ||
+      (statusFilter === 'PendingReview' && (sStatus === '1' || sStatus === 'pendingreview')) ||
+      (statusFilter === 'InspectionRequired' && (sStatus === '2' || sStatus === 'inspectionrequired')) ||
+      (statusFilter === 'Quoted' && (sStatus === '3' || sStatus === 'quoted')) ||
+      (statusFilter === 'InProgress' && (sStatus === '4' || sStatus === 'inprogress')) ||
+      (statusFilter === 'OnHold' && (sStatus === '5' || sStatus === 'onhold')) ||
+      (statusFilter === 'Completed' && (sStatus === '6' || sStatus === 'completed')) ||
+      (statusFilter === 'Cancelled' && (sStatus === '7' || sStatus === 'cancelled'));
+
+    const sPriority = String(req.priority).toLowerCase();
+    const matchesPriority =
+      priorityFilter === 'ALL' ||
+      sPriority === priorityFilter.toLowerCase() ||
+      (priorityFilter === 'Normal' && (sPriority === 'medium' || sPriority === '2' || sPriority === 'normal')) ||
+      (priorityFilter === 'Low' && (sPriority === '1' || sPriority === 'low')) ||
+      (priorityFilter === 'High' && (sPriority === '3' || sPriority === 'high')) ||
+      (priorityFilter === 'Emergency' && (sPriority === '4' || sPriority === 'emergency'));
+
     const matchesType =
       typeFilter === 'ALL' ||
       (typeFilter === 'QuickFix' && (String(req.serviceType).toLowerCase() === 'quickfix' || String(req.serviceType) === '2')) ||
@@ -304,11 +323,11 @@ export function ServiceRequestsList() {
                 className="h-10 px-3 rounded-lg border border-slate-300 bg-white text-xs text-slate-700 font-semibold focus:outline-none focus:ring-2 focus:ring-slate-900"
               >
                 <option value="ALL">All Operational Stages</option>
-                <option value="Pending">Awaiting Technician</option>
-                <option value="InspectionAssigned">Technician Assigned</option>
+                <option value="PendingReview">Pending Review</option>
+                <option value="InspectionRequired">Inspection Required</option>
+                <option value="Quoted">Quotation Issued</option>
                 <option value="InProgress">Work In Progress</option>
-                <option value="QuotationPending">Quotation Issued</option>
-                <option value="QuotationApproved">Quotation Approved</option>
+                <option value="OnHold">On Hold</option>
                 <option value="Completed">Completed</option>
                 <option value="Cancelled">Cancelled</option>
               </select>
@@ -322,10 +341,10 @@ export function ServiceRequestsList() {
                 className="h-10 px-3 rounded-lg border border-slate-300 bg-white text-xs text-slate-700 font-semibold focus:outline-none focus:ring-2 focus:ring-slate-900"
               >
                 <option value="ALL">All Priorities</option>
-                <option value="Low">Low</option>
-                <option value="Medium">Medium</option>
-                <option value="High">High</option>
                 <option value="Emergency">Emergency</option>
+                <option value="High">High</option>
+                <option value="Normal">Normal</option>
+                <option value="Low">Low</option>
               </select>
             </div>
 
@@ -350,7 +369,7 @@ export function ServiceRequestsList() {
       </Card>
 
       {/* Main Data Table */}
-      <Card className="border-slate-200 shadow-xs bg-white">
+      <Card className="border-slate-200 shadow-xs bg-white overflow-hidden">
         <CardHeader className="flex flex-row items-center justify-between pb-3">
           <CardTitle className="text-base font-bold text-slate-900">
             {operationalTab === 'ALL'
@@ -378,18 +397,18 @@ export function ServiceRequestsList() {
             </div>
           ) : filteredRequests.length > 0 ? (
             <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse text-xs table-fixed min-w-[980px]">
+              <table className="w-full text-left border-collapse text-xs min-w-[980px]">
                 <thead>
                   <tr className="border-y border-slate-200 bg-slate-50/75 text-[10px] font-bold uppercase tracking-wider text-slate-500">
-                    <th className="py-2.5 px-2.5 w-[100px]">Ticket Ref</th>
-                    <th className="py-2.5 px-2.5 w-[160px]">Client / Facility</th>
-                    <th className="py-2.5 px-2.5 w-[110px]">Location</th>
-                    <th className="py-2.5 px-2 w-[75px]">Priority</th>
-                    <th className="py-2.5 px-2.5 w-[140px]">Technician</th>
-                    <th className="py-2.5 px-2.5 w-[130px]">Operational Stage</th>
-                    <th className="py-2.5 px-2.5 w-[150px]">Next Action</th>
-                    <th className="py-2.5 px-2.5 w-[135px]">Visit / Created</th>
-                    <th className="py-2.5 px-2.5 w-[80px] text-right">Actions</th>
+                    <th className="py-2.5 px-2.5 w-[90px]">Ticket Ref</th>
+                    <th className="py-2.5 px-2.5 w-[140px]">Client / Facility</th>
+                    <th className="py-2.5 px-2.5 w-[95px]">Location</th>
+                    <th className="py-2.5 px-2.5 w-[100px]">Priority</th>
+                    <th className="py-2.5 px-2.5 w-[125px]">Technician</th>
+                    <th className="py-2.5 px-2.5 w-[125px]">Operational Stage</th>
+                    <th className="py-2.5 px-2.5 w-[130px]">Next Action</th>
+                    <th className="py-2.5 px-2.5 w-[115px]">Visit / Created</th>
+                    <th className="py-2.5 px-2.5 w-[85px] text-right">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 font-medium text-slate-700">
@@ -398,7 +417,7 @@ export function ServiceRequestsList() {
 
                     return (
                       <tr key={req.id} className="hover:bg-slate-50/80 transition-colors">
-                        <td className="py-2.5 px-3 font-mono font-bold text-slate-900 whitespace-nowrap">
+                        <td className="py-3 px-2.5 font-mono font-bold text-slate-900 whitespace-nowrap">
                           <Link
                             to={`/admin/servicerequests/${req.id}`}
                             className="text-slate-900 hover:text-brand-orange transition-colors flex items-center space-x-1"
@@ -407,7 +426,7 @@ export function ServiceRequestsList() {
                           </Link>
                           <div className="mt-0.5">{getServiceTypeBadge(req.serviceType)}</div>
                         </td>
-                        <td className="py-2.5 px-3 max-w-[190px]">
+                        <td className="py-3 px-2.5 max-w-[140px]">
                           <div className="font-semibold text-slate-900 truncate" title={req.businessName || req.companyName || req.customerName}>
                             {req.businessName || req.companyName || req.customerName}
                           </div>
@@ -422,87 +441,92 @@ export function ServiceRequestsList() {
                             )}
                           </div>
                         </td>
-                        <td className="py-2.5 px-3 max-w-[150px]">
+                        <td className="py-3 px-2.5 max-w-[95px]">
                           <div className="text-[11px] text-slate-700 font-medium truncate flex items-center space-x-1" title={req.serviceAddress || req.serviceLocation || 'Dubai, UAE'}>
                             <MapPin className="h-3 w-3 text-slate-400 shrink-0" />
                             <span className="truncate">{req.locationArea || req.serviceLocation || 'Dubai'}</span>
                           </div>
                         </td>
-                        <td className="py-2.5 px-2.5 whitespace-nowrap">{getPriorityBadge(req.priority)}</td>
-                        <td className="py-2.5 px-3 whitespace-nowrap">
+                        <td className="py-3 px-2.5 whitespace-nowrap">
+                          <div className="inline-flex">
+                            {getPriorityBadge(req.priority)}
+                          </div>
+                        </td>
+                        <td className="py-3 px-2.5 whitespace-nowrap">
                           {req.assignedStaffName ? (
-                            <div className="space-y-0.5">
+                            <div className="flex flex-col space-y-0.5">
                               <div className="flex items-center space-x-1.5" title={req.assignedStaffName}>
                                 <div className="w-5 h-5 rounded-full bg-slate-100 flex items-center justify-center text-[10px] font-bold text-slate-700 border border-slate-200 shrink-0">
                                   {req.assignedStaffName.charAt(0)}
                                 </div>
-                                <span className="font-bold text-slate-900 text-xs truncate max-w-[120px]">
+                                <span className="font-bold text-slate-900 text-xs truncate max-w-[105px]">
                                   {req.assignedStaffName}
                                 </span>
                               </div>
-                              <span className="text-[10px] text-slate-400 block font-normal">Assigned Tech</span>
+                              <span className="text-[10px] text-slate-400 font-normal pl-6.5">Assigned Tech</span>
                             </div>
                           ) : (
-                            <div className="space-y-1">
-                              <span className="inline-block px-2 py-0.5 rounded text-[10px] font-extrabold bg-rose-50 text-rose-700 border border-rose-200">
-                                UNASSIGNED
+                            <div className="flex flex-col items-start gap-1">
+                              <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200 uppercase tracking-wide">
+                                Unassigned
                               </span>
-                              <div>
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setSelectedStaffId(0);
-                                    setAssignTarget(req);
-                                  }}
-                                  className="inline-flex items-center space-x-1 px-2 py-1 rounded-md text-[10px] font-bold bg-amber-50 text-amber-900 border border-amber-300 hover:bg-amber-100 transition-colors shadow-2xs"
-                                >
-                                  <UserPlus className="h-2.5 w-2.5" />
-                                  <span>ASSIGN</span>
-                                </button>
-                              </div>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setSelectedStaffId(0);
+                                  setAssignTarget(req);
+                                }}
+                                className="inline-flex items-center space-x-1 px-2 py-0.5 rounded text-[10px] font-bold bg-amber-50 text-amber-900 border border-amber-300 hover:bg-amber-100 transition-colors shadow-2xs cursor-pointer"
+                              >
+                                <UserPlus className="h-2.5 w-2.5 shrink-0" />
+                                <span>Assign</span>
+                              </button>
                             </div>
                           )}
                         </td>
-                        <td className="py-2.5 px-3 whitespace-nowrap">
+                        <td className="py-3 px-2.5 whitespace-nowrap">
                           <span
                             className={`inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-extrabold border font-mono tracking-tight ${opInfo.badgeClass}`}
                           >
                             {opInfo.badgeText}
                           </span>
                         </td>
-                        <td className="py-2.5 px-3 max-w-[180px]">
+                        <td className="py-3 px-2.5 max-w-[130px]">
                           <span className="text-[11px] text-slate-600 font-medium truncate block" title={opInfo.nextActionDescription}>
                             {opInfo.nextActionDescription}
                           </span>
                         </td>
-                        <td className="py-2.5 px-3 whitespace-nowrap text-[11px]">
+                        <td className="py-3 px-2.5 whitespace-nowrap text-[11px]">
                           {(() => {
-                            const isScheduled = !!req.preferredVisitDate;
-                            const targetDate = req.preferredVisitDate || req.createdAt;
-                            const { dateText, timeText } = formatUaeDateAndStackedTime(targetDate);
+                            const hasScheduledVisit = !!req.preferredVisitDate;
+                            const targetDateStr = hasScheduledVisit ? req.preferredVisitDate : req.createdAt;
+                            const { dateText, timeText } = formatUaeDateAndStackedTime(targetDateStr);
 
                             return (
-                              <div className="text-slate-800 font-medium">
-                                <div className="font-semibold text-slate-900 flex items-center space-x-1.5">
-                                  <span>{dateText}</span>
-                                  {isScheduled && (
-                                    <span className="text-[9px] font-bold text-amber-800 bg-amber-50 px-1 py-0.2 rounded border border-amber-200">
-                                      VISIT
+                              <div className="flex flex-col space-y-0.5">
+                                <div>
+                                  {hasScheduledVisit ? (
+                                    <span className="inline-flex items-center px-1.5 py-0.2 rounded text-[8.5px] font-extrabold bg-amber-50 text-amber-800 border border-amber-200 tracking-wider uppercase">
+                                      SCHEDULED VISIT
+                                    </span>
+                                  ) : (
+                                    <span className="inline-flex items-center px-1.5 py-0.2 rounded text-[8.5px] font-extrabold bg-slate-100 text-slate-600 border border-slate-200 tracking-wider uppercase">
+                                      CREATED
                                     </span>
                                   )}
                                 </div>
-                                <div className="text-[10px] text-slate-500 font-mono flex items-center space-x-1 mt-0.5">
+                                <div className="text-[11px] font-mono font-bold text-slate-900 leading-tight">
+                                  {dateText}
+                                </div>
+                                <div className="text-[10px] text-slate-500 font-mono flex items-center space-x-1">
                                   <Clock className="h-2.5 w-2.5 text-slate-400 shrink-0" />
                                   <span>{timeText}</span>
-                                  {!isScheduled && (
-                                    <span className="text-[9px] text-slate-400 font-sans">· Logged</span>
-                                  )}
                                 </div>
                               </div>
                             );
                           })()}
                         </td>
-                        <td className="py-2.5 px-3 text-right whitespace-nowrap">
+                        <td className="py-3 px-2.5 text-right whitespace-nowrap">
                           <Link to={`/admin/servicerequests/${req.id}`}>
                             <Button size="xs" variant="outline" className="text-slate-700 hover:text-slate-900 text-[11px] h-6 px-2">
                               <Eye className="h-3 w-3 mr-1" /> View Ticket

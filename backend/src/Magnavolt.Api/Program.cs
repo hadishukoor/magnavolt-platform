@@ -29,11 +29,14 @@ builder.Services.AddSignalR();
 
 var app = builder.Build();
 
-// Recreate database with fresh schema and seed data
+// Initialize database schema safely
 using (var scope = app.Services.CreateScope())
 {
     var dbContext = scope.ServiceProvider.GetRequiredService<MagnavoltDbContext>();
-    dbContext.Database.EnsureDeleted();
+    if (app.Environment.IsDevelopment() && builder.Configuration.GetValue<bool>("ResetDatabaseOnStartup", false))
+    {
+        dbContext.Database.EnsureDeleted();
+    }
     dbContext.Database.EnsureCreated();
 }
 

@@ -64,12 +64,29 @@ def main():
     # 2. Get or Create Quotation to Test WhatsApp URL Generation
     print("\n--- 2. Testing Quotation WhatsApp URL & Message Template ---")
     q_status, quotations = make_request("/quotations", token=admin_token)
-    quote = None
-    if len(quotations) > 0:
-        quote = quotations[0]
-    else:
+    quote = next((q for q in (quotations or []) if q.get("customerPhone")), None)
+    if not quote:
+        # Create service request with customer phone
+        sr_inquiry = {
+            "firstName": "Zubair",
+            "lastName": "Al-Khouri",
+            "phone": "+971501122334",
+            "companyName": "Al-Khouri Laundry Services",
+            "problemDescription": "Steam boiler pressure fluctuation test",
+            "priority": "High"
+        }
+        boundary = "----WebKitFormBoundary7MA4YWxkTrZu0gW"
+        body = []
+        for k, v in sr_inquiry.items():
+            body.append(f"--{boundary}\r\nContent-Disposition: form-data; name=\"{k}\"\r\n\r\n{v}\r\n".encode("utf-8"))
+        body.append(f"--{boundary}--\r\n".encode("utf-8"))
+        
+        req = urllib.request.Request(f"{BASE_URL}/public/inquiry", data=b"".join(body), headers={"Content-Type": f"multipart/form-data; boundary={boundary}"}, method="POST")
+        with urllib.request.urlopen(req) as resp:
+            sr_res = json.loads(resp.read().decode("utf-8"))
+        
         create_q_payload = {
-            "serviceRequestId": sample_sr["id"],
+            "serviceRequestId": sr_res["id"],
             "discountAmountAed": 0,
             "validityDays": 30,
             "notes": "Testing V1 WhatsApp quotation sharing.",
@@ -82,7 +99,7 @@ def main():
             ]
         }
         q_create_status, quote = make_request("/quotations", method="POST", body=create_q_payload, token=admin_token)
-        assert q_create_status == 201, f"Failed to create quotation: {quote}"
+        assert q_create_status in (200, 201), f"Failed to create quotation: {quote}"
 
     print(f"[✓] Quotation {quote['quotationNumber']} (ID: {quote['id']}) for AED {quote.get('grandTotalAed', quote.get('grandTotal', 0))}")
 
@@ -103,13 +120,13 @@ def main():
     # 3. Create or Get Standard Invoice and Test WhatsApp URL
     print("\n--- 3. Testing Standard Invoice WhatsApp URL & Message Template ---")
     inv_status, invoices = make_request("/invoices", token=admin_token)
-    standard_invoices = [i for i in invoices if i.get("invoiceType") == "Standard" or i.get("invoiceType") == 1 or i.get("quotationId")]
+    standard_invoices = [i for i in (invoices or []) if (i.get("invoiceType") == "Standard" or i.get("invoiceType") == 1 or i.get("quotationId")) and i.get("customerPhone")]
     invoice = None
     if len(standard_invoices) > 0:
         invoice = standard_invoices[0]
     else:
         # Approve quotation first
-        make_request(f"/quotations/{quote['id']}/status", method="PUT", body={"status": 3}, token=admin_token)
+        make_request(f"/quotations/{quote['id']}/status", method="PATCH", body={"status": 3}, token=admin_token)
         inv_create_payload = {
             "quotationId": quote["id"],
             "paymentTermsDays": 30

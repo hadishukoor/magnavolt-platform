@@ -17,9 +17,12 @@ public class InvoiceConfiguration : IEntityTypeConfiguration<Invoice>
         builder.HasIndex(i => i.InvoiceNumber).IsUnique();
 
         builder.Property(i => i.QuotationId).HasColumnName("quotation_id").IsRequired(false);
+        builder.HasIndex(i => i.QuotationId);
         builder.Property(i => i.ServiceRequestId).HasColumnName("service_request_id").IsRequired(false);
+        builder.HasIndex(i => i.ServiceRequestId);
         builder.Property(i => i.InvoiceType).HasColumnName("invoice_type").HasMaxLength(20).HasConversion<string>().HasDefaultValue(Magnavolt.Core.Enums.InvoiceType.Standard).IsRequired();
         builder.Property(i => i.Status).HasColumnName("status").HasMaxLength(20).HasConversion<string>().HasDefaultValue(Magnavolt.Core.Enums.InvoiceStatus.Draft).IsRequired();
+        builder.HasIndex(i => i.Status);
         builder.Property(i => i.PaymentTerms).HasColumnName("payment_terms").HasMaxLength(50).HasDefaultValue("Net 30 Days").IsRequired();
         builder.Property(i => i.CurrencyCode).HasColumnName("currency_code").HasMaxLength(3).HasDefaultValue("AED").IsRequired();
         builder.Property(i => i.Subtotal).HasColumnName("subtotal").HasPrecision(12, 2).HasDefaultValue(0.00m).IsRequired();

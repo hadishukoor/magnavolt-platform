@@ -26,6 +26,26 @@ export interface TabSession {
   lastActiveAt?: string;
 }
 
+export interface ActiveSessionDto {
+  id: number;
+  userId: number;
+  username: string;
+  staffName?: string | null;
+  role: string;
+  sessionId: string;
+  createdAt: string;
+  createdByIp?: string | null;
+  lastActiveAt: string;
+  isCurrent: boolean;
+}
+
+export interface LoginCredentials {
+  username: string;
+  password: string;
+  sessionId?: string;
+  requiredRole?: string;
+}
+
 export interface AuthState {
   user: User | null;
   token: string | null;

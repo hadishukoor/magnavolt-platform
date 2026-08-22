@@ -15,6 +15,8 @@ export const ROUTES = {
   },
   AUTH: {
     LOGIN: '/login',
+    ADMIN_LOGIN: '/admin/login',
+    TECH_LOGIN: '/tech/login',
   },
   ADMIN: {
     ROOT: '/admin',
@@ -33,6 +35,7 @@ export const ROUTES = {
     COMPANIES: '/admin/companies',
     EQUIPMENT: '/admin/equipment',
     SETTINGS: '/admin/settings',
+    SESSIONS: '/admin/sessions',
     AUDIT_LOGS: '/admin/auditlogs',
   },
   TECH: {

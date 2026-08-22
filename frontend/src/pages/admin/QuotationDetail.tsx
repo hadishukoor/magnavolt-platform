@@ -32,6 +32,7 @@ import {
 } from 'lucide-react';
 import { MagnavoltLogo } from '../../components/common/MagnavoltLogo';
 import { WhatsAppIcon } from '../../components/common/WhatsAppIcon';
+import { formatUaeDate } from '../../utils/dateUtils';
 
 export function QuotationDetail() {
   const { id } = useParams<{ id: string }>();
@@ -287,7 +288,7 @@ export function QuotationDetail() {
     <div className="space-y-6">
       <AdminPageHeader
         title={`Quotation ${quotation.quotationNumber} (v${quotation.revisionNumber})`}
-        subtitle={`Issued for ${quotation.customerName} on ${new Date(quotation.createdAt).toLocaleDateString()}`}
+        subtitle={`Issued for ${quotation.customerName} on ${formatUaeDate(quotation.createdAt)}`}
         action={
           <div className="flex flex-wrap items-center gap-2">
             <Button size="sm" variant="outline" onClick={handleDownloadPdf} className="text-xs text-blue-700 bg-blue-50 border-blue-200">
@@ -347,7 +348,7 @@ export function QuotationDetail() {
           <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
             <div className="flex items-center space-x-4">
               <div className="p-2.5 bg-slate-950/80 rounded-xl border border-slate-800 shadow-inner flex items-center justify-center">
-                <MagnavoltLogo variant="primary" height={40} />
+                <MagnavoltLogo variant="reverse" height={40} />
               </div>
               <div className="space-y-0.5">
                 <h1 className="text-lg sm:text-xl font-black tracking-tight text-white uppercase">
@@ -373,7 +374,7 @@ export function QuotationDetail() {
               <div className="flex md:justify-end items-center space-x-2 text-xs text-slate-300">
                 <span>Revision: <strong className="text-amber-400 font-mono">v{quotation.revisionNumber}</strong></span>
                 <span>•</span>
-                <span>Issue Date: <strong className="text-slate-200">{new Date(quotation.createdAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}</strong></span>
+                <span>Issue Date: <strong className="text-slate-200">{formatUaeDate(quotation.createdAt)}</strong></span>
               </div>
             </div>
           </div>
@@ -441,7 +442,7 @@ export function QuotationDetail() {
                 <div className="flex justify-between items-center">
                   <span className="text-slate-500">Validity Period:</span>
                   <span className="font-semibold text-slate-900 font-mono">
-                    Valid until {new Date(quotation.validUntil).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}
+                    Valid until {formatUaeDate(quotation.validUntil)}
                   </span>
                 </div>
                 <div className="flex justify-between items-center">

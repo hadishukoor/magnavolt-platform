@@ -130,11 +130,11 @@ export const PublicAbout: React.FC = () => {
               </div>
             </div>
 
-            {/* Block 3: Navy Metric Card SLA */}
+            {/* Block 3: Navy Metric Card Dispatch */}
             <div className="bg-[#0B1528] text-white p-8 rounded-xs border border-slate-800 shadow-xs flex flex-col justify-center items-center text-center space-y-2">
-              <span className="text-4xl font-extrabold text-[#E09C47] font-display">SLA</span>
-              <span className="text-xs font-extrabold uppercase tracking-widest text-slate-200 font-display">MAINTENANCE CONTRACTS</span>
-              <p className="text-[11px] text-slate-400 max-w-xs pt-1">Scheduled technical inspection contracts for commercial hotel laundries.</p>
+              <span className="text-4xl font-extrabold text-[#E09C47] font-display">24/7</span>
+              <span className="text-xs font-extrabold uppercase tracking-widest text-slate-200 font-display">EMERGENCY DISPATCH</span>
+              <p className="text-[11px] text-slate-400 max-w-xs pt-1">On-demand rapid response field engineering across Dubai & the UAE.</p>
             </div>
           </div>
 

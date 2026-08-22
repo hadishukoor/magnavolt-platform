@@ -25,6 +25,7 @@ import {
 } from 'lucide-react';
 import { QuickFixBadge } from '../../components/common/QuickFixBadge';
 import { WhatsAppIcon } from '../../components/common/WhatsAppIcon';
+import { formatUaeDate } from '../../utils/dateUtils';
 
 export function TechnicianInvoiceDetail() {
   const { id } = useParams<{ id: string }>();
@@ -516,7 +517,7 @@ export function TechnicianInvoiceDetail() {
                   </div>
                 </div>
                 <div className="text-[11px] text-slate-500 font-mono">
-                  {new Date(p.paymentDate || p.createdAt).toLocaleDateString('en-GB')}
+                  {formatUaeDate(p.paymentDate || p.createdAt)}
                 </div>
               </div>
             ))}

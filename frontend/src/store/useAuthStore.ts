@@ -56,7 +56,13 @@ const getInitialSession = (): TabSession | null => {
       if (parsed.token && parsed.sessionId) return parsed;
     }
 
-    // Fallback for fresh browser reopen / standalone PWA mobile shortcut launch
+    // Do not auto-restore session if this tab opened on an explicit login portal
+    const pathname = typeof window !== 'undefined' ? window.location.pathname.toLowerCase() : '';
+    if (pathname.includes('/login')) {
+      return null;
+    }
+
+    // Fallback for fresh browser reopen / standalone PWA mobile shortcut launch on protected route
     const lastSessionId = localStorage.getItem(LAST_ACTIVE_SESSION_ID_KEY);
     if (lastSessionId) {
       const vault = getVault();

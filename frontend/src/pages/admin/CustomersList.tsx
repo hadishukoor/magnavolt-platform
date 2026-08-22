@@ -7,6 +7,7 @@ import { Badge } from '../../components/ui/Badge';
 import { Input } from '../../components/ui/Input';
 import { SkeletonTable } from '../../components/ui/Skeleton';
 import { WhatsAppIcon } from '../../components/common/WhatsAppIcon';
+import { formatUaeDate } from '../../utils/dateUtils';
 import {
   Search,
   UserCheck,
@@ -181,7 +182,7 @@ export function CustomersList() {
                         </Badge>
                       </td>
                       <td className="py-3 px-4 text-right font-mono text-slate-500">
-                        {new Date(c.lastActive).toLocaleDateString()}
+                        {formatUaeDate(c.lastActive)}
                       </td>
                     </tr>
                   ))}

@@ -1,7 +1,7 @@
 const path = require('path');
 const puppeteer = require(path.join(__dirname, '../../frontend/node_modules/puppeteer-core'));
 
-const ARTIFACT_DIR = '/Users/hadishukoor/.gemini/antigravity-ide/brain/1f7c784d-b059-4626-9c7b-cfa0b6e127d0';
+const ARTIFACT_DIR = '/Users/hadishukoor/.gemini/antigravity-ide/brain/055b5d09-b2ac-481b-9574-c53dfa68f041';
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 async function configureViewport(targetPage, width, height, zoomPercent = 100) {

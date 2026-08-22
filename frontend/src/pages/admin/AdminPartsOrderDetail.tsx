@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { ArrowLeft, Truck, CreditCard, MessageCircle, User } from 'lucide-react';
 import { SparePartsOrderDetailDto, sparePartsService } from '../../services/sparePartsService';
+import { formatUaeDateTime, formatUaeDate } from '../../utils/dateUtils';
 
 export const AdminPartsOrderDetail: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -122,7 +123,7 @@ export const AdminPartsOrderDetail: React.FC = () => {
             </span>
           </div>
           <p className="text-xs text-slate-300">
-            Created on <strong className="text-white">{new Date(order.createdAt).toLocaleString()}</strong>
+            Created on <strong className="text-white">{formatUaeDateTime(order.createdAt)}</strong>
           </p>
         </div>
 
@@ -300,7 +301,7 @@ export const AdminPartsOrderDetail: React.FC = () => {
                 <tbody className="divide-y divide-slate-100">
                   {order.payments.map((pmt) => (
                     <tr key={pmt.id}>
-                      <td className="py-2 px-3 text-slate-600 font-mono">{new Date(pmt.paymentDate).toLocaleDateString()}</td>
+                      <td className="py-2 px-3 text-slate-600 font-mono">{formatUaeDate(pmt.paymentDate)}</td>
                       <td className="py-2 px-3 font-bold text-slate-800">{pmt.paymentMethod}</td>
                       <td className="py-2 px-3 font-mono text-slate-500">{pmt.paymentReference || '-'}</td>
                       <td className="py-2 px-3 text-right font-mono font-extrabold text-slate-900">

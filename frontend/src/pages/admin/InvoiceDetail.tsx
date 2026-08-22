@@ -23,6 +23,7 @@ import { useToastStore } from '../../store/useToastStore';
 import { MagnavoltLogo } from '../../components/common/MagnavoltLogo';
 import { WhatsAppIcon } from '../../components/common/WhatsAppIcon';
 import { QuickFixBadge } from '../../components/common/QuickFixBadge';
+import { formatUaeDate } from '../../utils/dateUtils';
 import {
   ArrowLeft,
   Download,
@@ -383,7 +384,7 @@ export function InvoiceDetail() {
     <div className="space-y-6">
       <AdminPageHeader
         title={`Invoice ${invoice.invoiceNumber}`}
-        subtitle={`Issued on ${new Date(invoice.issuedAt).toLocaleDateString()} for ${invoice.customerName}`}
+        subtitle={`Issued on ${formatUaeDate(invoice.issuedAt)} for ${invoice.customerName}`}
         action={
           <div className="flex flex-wrap items-center gap-2">
             <Button size="sm" variant="outline" onClick={handleDownloadPdf} className="text-xs text-blue-700 bg-blue-50 border-blue-200">
@@ -504,7 +505,7 @@ export function InvoiceDetail() {
           <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
             <div className="flex items-center space-x-4">
               <div className="p-2.5 bg-slate-950/80 rounded-xl border border-slate-800 shadow-inner flex items-center justify-center">
-                <MagnavoltLogo variant="primary" height={40} />
+                <MagnavoltLogo variant="reverse" height={40} />
               </div>
               <div className="space-y-0.5">
                 <h1 className="text-lg sm:text-xl font-black tracking-tight text-white uppercase">
@@ -528,11 +529,11 @@ export function InvoiceDetail() {
               </div>
               <p className="text-xl sm:text-2xl font-black text-white font-mono tracking-tight">{invoice.invoiceNumber}</p>
               <div className="flex flex-wrap md:justify-end items-center gap-x-2 text-xs text-slate-300">
-                <span>Issued: <strong className="text-slate-200">{new Date(invoice.issuedAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}</strong></span>
+                <span>Issued: <strong className="text-slate-200">{formatUaeDate(invoice.issuedAt)}</strong></span>
                 {invoice.dateOfSupply && (
                   <>
                     <span>•</span>
-                    <span>Date of Supply: <strong className="text-amber-400">{new Date(invoice.dateOfSupply).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}</strong></span>
+                    <span>Date of Supply: <strong className="text-amber-400">{formatUaeDate(invoice.dateOfSupply)}</strong></span>
                   </>
                 )}
               </div>
@@ -619,7 +620,7 @@ export function InvoiceDetail() {
                   <div className="flex justify-between items-center">
                     <span className="text-slate-500">Payment Due Date:</span>
                     <span className="font-semibold text-slate-900 font-mono">
-                      {new Date(invoice.dueDate).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}
+                      {formatUaeDate(invoice.dueDate)}
                     </span>
                   </div>
                 )}
@@ -676,7 +677,7 @@ export function InvoiceDetail() {
               </div>
               <div className="text-left sm:text-right font-mono text-[11px] text-emerald-700">
                 {invoice.payments && invoice.payments.length > 0 && invoice.payments[0].paymentDate ? (
-                  <span>Settlement Date: {new Date(invoice.payments[0].paymentDate).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}</span>
+                  <span>Settlement Date: {formatUaeDate(invoice.payments[0].paymentDate)}</span>
                 ) : (
                   <span>Status: Fully Settled</span>
                 )}
@@ -939,7 +940,7 @@ export function InvoiceDetail() {
                     {invoice.payments.map((pmt) => (
                       <tr key={pmt.id} className="hover:bg-slate-50/80">
                         <td className="py-2.5 px-4 font-mono text-slate-600">
-                          {new Date(pmt.paymentDate || pmt.createdAt).toLocaleDateString()}
+                          {formatUaeDate(pmt.paymentDate || pmt.createdAt)}
                         </td>
                         <td className="py-2.5 px-4 font-semibold text-slate-900">
                           <span className="inline-flex items-center px-2 py-0.5 rounded bg-slate-100 text-slate-800 text-[11px]">

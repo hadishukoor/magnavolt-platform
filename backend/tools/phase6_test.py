@@ -172,6 +172,10 @@ def main():
     }, token=admin_token)
     assert status == 200, "Staff assign failed"
 
+    # Tech Ahmed starts work
+    status, _, _ = make_request("POST", f"/api/servicerequests/{sr_id}/start-work", None, token=tech_ahmed_token)
+    assert status == 200, "Start work failed"
+
     # Tech Ahmed logs diagnosis
     status, _, _ = make_request("POST", f"/api/servicerequests/{sr_id}/diagnosis", {
         "diagnosticFindings": "Main drum bearing worn out; motor mount dampeners deteriorated",

@@ -67,4 +67,16 @@ public class StaffController : ControllerBase
         }
         return NoContent();
     }
+
+    [HttpPost("{id:long}/revoke-sessions")]
+    public async Task<IActionResult> RevokeSessions(long id, CancellationToken cancellationToken = default)
+    {
+        var ipAddress = HttpContext.Connection.RemoteIpAddress?.ToString();
+        var result = await _staffService.RevokeStaffSessionsAsync(id, ipAddress, cancellationToken);
+        if (!result.IsSuccess)
+        {
+            return BadRequest(new { error = result.Error.Code, message = result.Error.Message });
+        }
+        return Ok(new { message = "All active sessions for this staff member have been revoked." });
+    }
 }

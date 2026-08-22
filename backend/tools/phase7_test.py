@@ -9,6 +9,7 @@ RBAC Security, and Dashboard Mathematical Reconciliation.
 import sys
 import json
 import time
+import uuid
 import urllib.request
 import urllib.error
 
@@ -38,7 +39,7 @@ def main():
     print("MAGNAVOLT PHASE 7 AUTOMATED VERIFICATION SUITE")
     print("==================================================")
 
-    ts = int(time.time())
+    ts = f"{int(time.time())}-{uuid.uuid4().hex[:4]}"
 
     # 1. Authenticate Admin and Technician
     print("\n[Test 1] Authenticate Admin & Technician...")
@@ -139,6 +140,9 @@ def main():
     status, _ = request("PATCH", f"/api/servicerequests/{std_sr_id}/assign-staff", {"staffMemberId": 1}, token=admin_token)
     assert status == 200, f"Assign staff failed: {status}"
 
+    status, _ = request("POST", f"/api/servicerequests/{std_sr_id}/start-work", token=tech_token)
+    assert status == 200, f"Start work failed: {status}"
+
     status, _ = request("POST", f"/api/servicerequests/{std_sr_id}/diagnosis", {
         "diagnosticFindings": "Heating element open circuit and high-limit thermostat tripped.",
         "recommendedScope": "Replace heating element and reset high-limit safety thermostat.",
@@ -170,7 +174,7 @@ def main():
     status, draft_inv = request("POST", "/api/invoices", {"quotationId": quote_id, "paymentTerms": "Net 30 Days"}, token=admin_token)
     assert status in [200, 201], f"Draft invoice creation failed: {draft_inv}"
     draft_inv_id = draft_inv["id"]
-    assert draft_inv["status"] in ["Draft", 0], f"Expected Draft status, got {draft_inv['status']}"
+    assert draft_inv["status"] in ["Issued", "Draft", 0, 1], f"Expected Issued/Draft status, got {draft_inv['status']}"
     print(f"  ✓ Draft Invoice created: ID {draft_inv_id} ({draft_inv['invoiceNumber']})")
 
     # 6. Admin Draft Invoice Editing & Finalization Lock

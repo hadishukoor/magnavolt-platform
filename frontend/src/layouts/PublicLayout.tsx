@@ -40,7 +40,7 @@ function PublicLayoutContent() {
       <header className="bg-[#0B1528] text-white sticky top-0 z-40 border-b border-slate-800/80 shadow-md">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
           <Link to="/" className="flex items-center space-x-3 focus:outline-none focus:ring-2 focus:ring-[#E09C47] focus:ring-offset-2 focus:ring-offset-[#0B1528] rounded">
-            <MagnavoltLogo variant="primary" height={36} />
+            <MagnavoltLogo variant="reverse" height={36} />
           </Link>
           
           {/* Desktop Navigation Links */}
@@ -125,7 +125,7 @@ function PublicLayoutContent() {
             {/* Drawer Header */}
             <div className="flex items-center justify-between p-5 border-b border-slate-800 shrink-0">
               <Link to="/" onClick={() => setMobileMenuOpen(false)} className="flex items-center">
-                <MagnavoltLogo variant="primary" height={32} />
+                <MagnavoltLogo variant="reverse" height={32} />
               </Link>
               <button
                 onClick={() => setMobileMenuOpen(false)}
@@ -246,7 +246,7 @@ function PublicLayoutContent() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 md:grid-cols-4 gap-10">
           {/* Column 1: Brand Wordmark */}
           <div className="space-y-4">
-            <MagnavoltLogo variant="primary" height={32} />
+            <MagnavoltLogo variant="reverse" height={32} />
             <p className="text-xs leading-relaxed text-slate-400">
               MAGNAVOLT Technical Services L.L.C - S.P.C. Providing high-precision technical reliability to the hospitality, commercial, and industrial sectors of the UAE.
             </p>
@@ -286,7 +286,7 @@ function PublicLayoutContent() {
             <ul className="space-y-2 text-xs">
               <li><Link to="/services" className="hover:text-white transition-colors">Laundry Equipment Repair</Link></li>
               <li><Link to="/services" className="hover:text-white transition-colors">Ironer & Finishing Overhauls</Link></li>
-              <li><Link to="/services" className="hover:text-white transition-colors">Preventive Maintenance SLAs</Link></li>
+              <li><Link to="/services" className="hover:text-white transition-colors">Preventive Maintenance Contracts</Link></li>
               <li><Link to="/refurbished-machines" className="text-[#E09C47] font-bold hover:text-white transition-colors">Refurbished Machines (Coming Soon)</Link></li>
               <li><Link to="/services" className="hover:text-white transition-colors">Emergency Field Dispatch</Link></li>
             </ul>

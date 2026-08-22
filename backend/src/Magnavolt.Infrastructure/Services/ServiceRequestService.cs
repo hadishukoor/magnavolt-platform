@@ -872,26 +872,42 @@ public class ServiceRequestService : IServiceRequestService
                 Items = invoiceItems
             };
 
-            // Immediate on-site payment processing
-            if (request.ImmediatePayment != null && request.ImmediatePayment.Amount > 0)
+            // Immediate on-site payment processing (supports Full, Partial, or None)
+            if (request.ImmediatePayment != null)
             {
-                var payAmount = Math.Min(grandTotal, request.ImmediatePayment.Amount);
-                var paymentMethod = !string.IsNullOrWhiteSpace(request.ImmediatePayment.PaymentMethod) ? request.ImmediatePayment.PaymentMethod : "Cash";
-
-                var payment = new InvoicePayment
+                if (request.ImmediatePayment.Amount < 0)
                 {
-                    Amount = payAmount,
-                    PaymentMethod = paymentMethod,
-                    PaymentDate = request.ImmediatePayment.PaymentDate ?? DateTime.UtcNow,
-                    PaymentReference = request.ImmediatePayment.PaymentReference,
-                    Notes = request.ImmediatePayment.Notes ?? "Immediate field settlement upon job completion.",
-                    CreatedAt = DateTime.UtcNow
-                };
+                    await transaction.RollbackAsync(cancellationToken);
+                    return Result.Failure<ServiceRequestCompletionResultDto>(new Error("Invoice.InvalidPaymentAmount", "Immediate payment amount cannot be negative."));
+                }
 
-                invoice.Payments.Add(payment);
-                invoice.AmountPaid = payAmount;
-                invoice.BalanceDue = Math.Max(0.00m, grandTotal - payAmount);
-                invoice.Status = invoice.BalanceDue == 0.00m ? InvoiceStatus.Paid : InvoiceStatus.PartiallyPaid;
+                if (request.ImmediatePayment.Amount > grandTotal)
+                {
+                    await transaction.RollbackAsync(cancellationToken);
+                    return Result.Failure<ServiceRequestCompletionResultDto>(new Error("Invoice.PaymentExceedsTotal", $"Immediate payment amount ({request.ImmediatePayment.Amount:N2} AED) cannot exceed the invoice grand total ({grandTotal:N2} AED)."));
+                }
+
+                if (request.ImmediatePayment.Amount > 0)
+                {
+                    var payAmount = request.ImmediatePayment.Amount;
+                    var paymentMethod = !string.IsNullOrWhiteSpace(request.ImmediatePayment.PaymentMethod) ? request.ImmediatePayment.PaymentMethod : "Cash";
+
+                    var payment = new InvoicePayment
+                    {
+                        Invoice = invoice,
+                        Amount = payAmount,
+                        PaymentMethod = paymentMethod,
+                        PaymentDate = request.ImmediatePayment.PaymentDate ?? DateTime.UtcNow,
+                        PaymentReference = request.ImmediatePayment.PaymentReference,
+                        Notes = request.ImmediatePayment.Notes ?? "Immediate field settlement upon job completion.",
+                        CreatedAt = DateTime.UtcNow
+                    };
+
+                    invoice.Payments.Add(payment);
+                    invoice.AmountPaid = payAmount;
+                    invoice.BalanceDue = Math.Max(0.00m, grandTotal - payAmount);
+                    invoice.Status = invoice.BalanceDue == 0.00m ? InvoiceStatus.Paid : InvoiceStatus.PartiallyPaid;
+                }
             }
 
             _dbContext.Invoices.Add(invoice);

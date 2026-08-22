@@ -28,6 +28,9 @@ import {
   ShieldAlert,
   MapPin,
   Package,
+  Wrench,
+  CreditCard,
+  Info,
 } from 'lucide-react';
 import {
   formatPersistedTimestamp,
@@ -69,8 +72,9 @@ export function TechnicianJobDetail() {
   const [discountAmount, setDiscountAmount] = useState<number>(0);
   const [isVatApplied, setIsVatApplied] = useState<boolean>(true);
   const [paymentTerms, setPaymentTerms] = useState<string>('Immediate Cash');
-  const [isPaidImmediate, setIsPaidImmediate] = useState<boolean>(false);
+  const [isPaidImmediate, setIsPaidImmediate] = useState<boolean>(true);
   const [paymentMethod, setPaymentMethod] = useState<string>('Cash');
+  const [paymentAmount, setPaymentAmount] = useState<number | ''>('');
   const [paymentReference, setPaymentReference] = useState<string>('');
   const [completionNotes, setCompletionNotes] = useState('');
   const [warrantyDuration, setWarrantyDuration] = useState<number>(90);
@@ -142,6 +146,23 @@ export function TechnicianJobDetail() {
     return Math.round((taxableSubtotal + vatAmount) * 100) / 100;
   }, [taxableSubtotal, vatAmount]);
 
+  // Payment calculations
+  const effectiveReceivedAmount = useMemo(() => {
+    if (!isPaidImmediate) return 0;
+    if (paymentAmount === '' || paymentAmount === undefined) return grandTotal;
+    return Math.max(0, Number(paymentAmount) || 0);
+  }, [isPaidImmediate, paymentAmount, grandTotal]);
+
+  const remainingBalance = useMemo(() => {
+    return Math.max(0, grandTotal - effectiveReceivedAmount);
+  }, [grandTotal, effectiveReceivedAmount]);
+
+  const settlementStatus = useMemo(() => {
+    if (!isPaidImmediate || effectiveReceivedAmount === 0) return 'UNPAID';
+    if (effectiveReceivedAmount >= grandTotal) return 'PAID';
+    return 'PARTIALLY PAID';
+  }, [isPaidImmediate, effectiveReceivedAmount, grandTotal]);
+
   const handleSaveDiagnosis = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!diagnosticFindings.trim()) return;
@@ -167,6 +188,11 @@ export function TechnicianJobDetail() {
     } else {
       setSelectedQuotationId(null);
     }
+    setIsPaidImmediate(true);
+    setPaymentMethod('Cash');
+    setPaymentReference('');
+    setPaymentAmount(''); // Defaults to full grandTotal
+    setPaymentTerms('Immediate Cash');
     setCompleteInvoiceOpen(true);
   };
 
@@ -181,6 +207,25 @@ export function TechnicianJobDetail() {
       return;
     }
 
+    if (isPaidImmediate) {
+      if (effectiveReceivedAmount < 0) {
+        addToast({
+          type: 'error',
+          title: 'Invalid Payment Amount',
+          description: 'Payment amount received cannot be negative.',
+        });
+        return;
+      }
+      if (effectiveReceivedAmount > grandTotal) {
+        addToast({
+          type: 'error',
+          title: 'Payment Exceeds Total',
+          description: `Amount received (${effectiveReceivedAmount.toFixed(2)} AED) cannot exceed the grand total (${grandTotal.toFixed(2)} AED).`,
+        });
+        return;
+      }
+    }
+
     try {
       const result = await completeAndInvoiceMutation.mutateAsync({
         id: jobId,
@@ -192,9 +237,9 @@ export function TechnicianJobDetail() {
           vatRate: 5.0,
           paymentTerms,
           immediatePayment:
-            isPaidImmediate && paymentTerms !== 'Credit Sale'
+            isPaidImmediate && paymentTerms !== 'Credit Sale' && effectiveReceivedAmount > 0
               ? {
-                  amount: grandTotal,
+                  amount: effectiveReceivedAmount,
                   paymentMethod,
                   paymentReference: paymentReference.trim() || undefined,
                   notes: 'Immediate on-site settlement upon service completion.',
@@ -243,7 +288,9 @@ export function TechnicianJobDetail() {
       `Your service request ${res.serviceRequest.referenceCode} has been successfully completed by MAGNAVOLT Technical Services.\n\n` +
       `Official Tax Invoice: ${res.invoice.invoiceNumber}\n` +
       `Total Amount: AED ${res.invoice.totalAmountAed?.toFixed(2)}\n` +
-      `Status: ${res.invoice.balanceDueAed === 0 ? 'PAID' : 'ISSUED / BALANCE DUE'}\n\n` +
+      `Status: ${res.invoice.balanceDueAed === 0 ? 'PAID' : (res.invoice.amountPaidAed || 0) > 0 ? 'PARTIALLY PAID' : 'ISSUED / UNPAID'}\n` +
+      `Amount Paid: AED ${(res.invoice.amountPaidAed || 0).toFixed(2)}\n` +
+      `Balance Due: AED ${(res.invoice.balanceDueAed || 0).toFixed(2)}\n\n` +
       `Thank you for choosing MAGNAVOLT Commercial Laundry & Kitchen Machinery Technical Services LLC-SPC.`
     );
     window.open(`https://wa.me/${cleanPhone}?text=${text}`, '_blank');
@@ -823,76 +870,92 @@ export function TechnicianJobDetail() {
         </div>
       )}
 
-      {/* CREATE FINAL INVOICE & COMPLETE JOB MODAL */}
+      {/* CREATE FINAL INVOICE & COMPLETE JOB MODAL (Upgraded Quick Fix Style) */}
       {completeInvoiceOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/70 backdrop-blur-xs overflow-y-auto font-sans">
-          <div className="bg-white border border-slate-200 rounded-2xl max-w-2xl w-full p-6 space-y-5 shadow-2xl text-slate-900 my-8">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <div className="flex items-center space-x-2.5">
-                <div className="h-8 w-8 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center">
-                  <Receipt className="h-4 w-4" />
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/75 backdrop-blur-xs overflow-y-auto font-sans">
+          <div className="bg-white border border-slate-200 rounded-2xl max-w-3xl w-full p-5 sm:p-7 space-y-6 shadow-2xl text-slate-900 my-auto max-h-[92vh] overflow-y-auto">
+            
+            {/* Top Modal Header */}
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3.5">
+              <div className="flex items-center space-x-3">
+                <div className="h-9 w-9 rounded-xl bg-emerald-100 text-emerald-800 flex items-center justify-center shrink-0">
+                  <Receipt className="h-5 w-5" />
                 </div>
                 <div>
-                  <h3 className="text-sm font-extrabold text-slate-900">
-                    Create Final Tax Invoice & Complete Service Job
+                  <h3 className="text-base font-black text-slate-900">
+                    Final Tax Invoice & Service Completion
                   </h3>
-                  <p className="text-[11px] text-slate-500">
-                    Finalizes work order {job.referenceCode}, archives equipment service history, and issues the official tax invoice.
+                  <p className="text-xs text-slate-500">
+                    Finalizes work order and issues the authoritative commercial tax invoice.
                   </p>
                 </div>
               </div>
               <button
+                type="button"
                 onClick={() => setCompleteInvoiceOpen(false)}
-                className="text-slate-400 hover:text-slate-600 text-xs font-bold p-1 rounded-md"
+                className="text-slate-400 hover:text-slate-600 text-sm font-bold p-1 rounded-md cursor-pointer"
               >
                 ✕
               </button>
             </div>
 
-            <form onSubmit={handleCompleteAndInvoice} className="space-y-4 text-xs">
-              {/* Linked Quotation Selector (if quotations exist) */}
-              {linkedQuotations.length > 0 && (
-                <div className="p-3 bg-amber-500/10 border border-amber-300 rounded-xl space-y-1.5">
-                  <label className="block font-bold text-amber-950 text-[10px] uppercase tracking-wider">
-                    Commercial Proposal / Pre-Bill Linking (Optional)
-                  </label>
-                  <select
-                    value={selectedQuotationId || ''}
-                    onChange={(e) => setSelectedQuotationId(e.target.value ? Number(e.target.value) : null)}
-                    className="w-full px-3 py-2 bg-white border border-amber-300 rounded-lg text-slate-900 text-xs font-medium focus:ring-2 focus:ring-[#df9f4b]"
-                  >
-                    <option value="">Direct On-Site Calculation (Logged Parts + Labor Charge)</option>
-                    {linkedQuotations.map((q) => (
-                      <option key={q.id} value={q.id}>
-                        {q.quotationNumber} — AED {q.totalAmountAed?.toFixed(2)} ({q.items?.length || 0} items)
-                      </option>
-                    ))}
-                  </select>
-                  <p className="text-[10px] text-amber-800">
-                    Selecting a quotation imports its approved items and marks the quotation as Invoiced upon completion.
-                  </p>
+            {/* SECTION 1: JOB & INVOICE CONTEXT */}
+            <div className="bg-slate-50 border border-slate-200/80 rounded-xl p-3.5 text-xs space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center space-x-2">
+                  <span className="font-mono font-bold text-slate-900 bg-white px-2 py-0.5 rounded border border-slate-200 text-xs">
+                    {job.referenceCode}
+                  </span>
+                  <span className="font-bold text-slate-900">
+                    {job.companyName || job.customerName}
+                  </span>
                 </div>
-              )}
+                {job.equipmentId && (
+                  <span className="text-[11px] text-slate-600 font-mono bg-white px-2 py-0.5 rounded border border-slate-200">
+                    Equipment #{job.equipmentId}
+                  </span>
+                )}
+              </div>
+              <div className="flex items-start space-x-1.5 text-[11px] text-emerald-800 bg-emerald-50/80 border border-emerald-200/60 p-2 rounded-lg font-medium">
+                <Info className="h-4 w-4 text-emerald-600 shrink-0 mt-0.5" />
+                <span>
+                  Creating this final invoice will officially mark this service ticket as <strong>Completed</strong> and archive maintenance records to equipment history.
+                </span>
+              </div>
+            </div>
 
-              {/* Logged Parts Review */}
-              <div className="space-y-1.5">
+            <form onSubmit={handleCompleteAndInvoice} className="space-y-6 text-xs">
+              
+              {/* SECTION 2: LOGGED REPLACEMENT PARTS */}
+              <div className="space-y-2 border-b border-slate-100 pb-5">
                 <div className="flex items-center justify-between">
-                  <label className="font-bold text-slate-700 text-[10px] uppercase tracking-wider flex items-center space-x-1.5">
-                    <Package className="h-3.5 w-3.5 text-slate-500" />
-                    <span>Logged Spare Parts On Job Card ({job.requiredParts?.length || 0})</span>
-                  </label>
-                  <span className="text-[10px] text-emerald-700 font-bold bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
-                    Allocated from Inventory (No Re-deduction)
+                  <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider flex items-center space-x-2">
+                    <Package className="h-4 w-4 text-[#E09C47]" />
+                    <span>1. Logged Spare Parts Used</span>
+                  </h4>
+                  <span className="text-xs font-bold font-mono text-slate-800">
+                    Parts Total: {partsSubtotal.toFixed(2)} AED
+                  </span>
+                </div>
+
+                <div className="bg-emerald-50/60 border border-emerald-200/70 p-2 rounded-lg text-[11px] text-emerald-900 flex items-center justify-between">
+                  <span className="font-medium">
+                    ✓ Parts were deducted from stock upon ticket allocation.
+                  </span>
+                  <span className="font-bold text-emerald-800 uppercase tracking-wider text-[10px]">
+                    No Duplicate Stock Deduction
                   </span>
                 </div>
 
                 {job.requiredParts && job.requiredParts.length > 0 ? (
-                  <div className="border border-slate-200 rounded-lg divide-y divide-slate-100 max-h-36 overflow-y-auto bg-slate-50/50">
+                  <div className="border border-slate-200 rounded-xl divide-y divide-slate-100 max-h-40 overflow-y-auto bg-slate-50/40">
                     {job.requiredParts.map((p) => (
-                      <div key={p.id} className="p-2.5 flex items-center justify-between text-xs">
-                        <div className="min-w-0 pr-2">
-                          <div className="font-bold text-slate-900 truncate">{p.partName}</div>
-                          <div className="text-[10px] font-mono text-slate-500">{p.partNumber} × {p.quantity}</div>
+                      <div key={p.id} className="p-3 flex items-center justify-between text-xs">
+                        <div className="min-w-0 pr-3">
+                          <div className="font-bold text-slate-900">{p.partName}</div>
+                          <div className="text-[10px] font-mono text-slate-500">
+                            {p.partNumber} • Qty: <strong className="text-slate-800 font-bold">{p.quantity}</strong> @ {(p.unitPriceAed || 0).toFixed(2)} AED
+                          </div>
                         </div>
                         <div className="text-right shrink-0 font-mono font-bold text-slate-900">
                           {(p.totalPriceAed ?? p.quantity * p.unitPriceAed).toFixed(2)} AED
@@ -901,227 +964,370 @@ export function TechnicianJobDetail() {
                     ))}
                   </div>
                 ) : (
-                  <div className="p-2.5 bg-slate-50 border border-slate-200 rounded-lg text-slate-500 text-[11px]">
-                    No spare parts logged on this job. Invoice will be generated based on technical labor service charge.
+                  <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl text-slate-500 text-[11px] text-center">
+                    No spare parts recorded on this work order. Invoice will be generated based on technical labor charge.
                   </div>
                 )}
               </div>
 
-              {/* Commercials: Labor & Discount */}
-              {!selectedQuotation && (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <label className="block font-bold text-slate-700 mb-1 uppercase tracking-wider text-[10px]">
-                      Labor & Technical Service Charge (AED) *
+              {/* SECTION 3: LABOR & COMMERCIAL TERMS */}
+              <div className="space-y-4 border-b border-slate-100 pb-5">
+                <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider flex items-center space-x-2">
+                  <Wrench className="h-4 w-4 text-[#E09C47]" />
+                  <span>2. Labor & Commercial Terms</span>
+                </h4>
+
+                {/* Proposal / Pre-Bill Linking (Optional) */}
+                {linkedQuotations.length > 0 && (
+                  <div className="p-3 bg-amber-500/10 border border-amber-300 rounded-xl space-y-1.5">
+                    <label className="block font-bold text-amber-950 text-[10px] uppercase tracking-wider">
+                      Commercial Proposal / Pre-Bill Linking (Optional)
                     </label>
-                    <input
-                      type="number"
-                      step="10"
-                      min="0"
-                      value={laborCharge}
-                      onChange={(e) => setLaborCharge(Number(e.target.value))}
-                      className="w-full px-3 py-2 border border-slate-200 rounded-lg text-slate-900 font-mono focus:ring-2 focus:ring-emerald-600"
-                      required
-                    />
+                    <select
+                      value={selectedQuotationId || ''}
+                      onChange={(e) => setSelectedQuotationId(e.target.value ? Number(e.target.value) : null)}
+                      className="w-full px-3 py-2 bg-white border border-amber-300 rounded-lg text-slate-900 text-xs font-medium focus:ring-2 focus:ring-[#df9f4b]"
+                    >
+                      <option value="">Direct On-Site Calculation (Logged Parts + Labor Charge)</option>
+                      {linkedQuotations.map((q) => (
+                        <option key={q.id} value={q.id}>
+                          {q.quotationNumber} — AED {q.totalAmountAed?.toFixed(2)} ({q.items?.length || 0} items)
+                        </option>
+                      ))}
+                    </select>
+                    <p className="text-[10px] text-amber-800">
+                      Selecting an approved quotation imports its pricing structure and marks the quotation as Invoiced.
+                    </p>
                   </div>
+                )}
 
-                  <div>
-                    <label className="block font-bold text-slate-700 mb-1 uppercase tracking-wider text-[10px]">
-                      Discount Amount (AED)
-                    </label>
-                    <input
-                      type="number"
-                      step="5"
-                      min="0"
-                      value={discountAmount}
-                      onChange={(e) => setDiscountAmount(Number(e.target.value))}
-                      className="w-full px-3 py-2 border border-slate-200 rounded-lg text-slate-900 font-mono focus:ring-2 focus:ring-emerald-600"
-                    />
-                  </div>
-                </div>
-              )}
-
-              {/* VAT & Payment Terms */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="block font-bold text-slate-700 mb-1 uppercase tracking-wider text-[10px]">
-                    Payment Terms
-                  </label>
-                  <select
-                    value={paymentTerms}
-                    onChange={(e) => setPaymentTerms(e.target.value)}
-                    className="w-full px-3 py-2 border border-slate-200 rounded-lg text-slate-900 focus:ring-2 focus:ring-emerald-600"
-                  >
-                    <option value="Immediate Cash">Immediate Cash</option>
-                    <option value="Net 30 Days">Net 30 Days</option>
-                    <option value="Net 15 Days">Net 15 Days</option>
-                    <option value="Credit Card">Credit Card</option>
-                    <option value="Bank Transfer">Bank Transfer</option>
-                    <option value="Credit Sale">Credit Sale (Commercial Account)</option>
-                  </select>
-                </div>
-
-                <div className="flex items-center justify-between p-3 bg-slate-50 border border-slate-200 rounded-lg mt-auto">
-                  <div>
-                    <span className="font-bold text-slate-900 block text-xs">Apply UAE Standard VAT (5%)</span>
-                    <span className="text-[10px] text-slate-500">Federal Tax Authority compliance</span>
-                  </div>
-                  <input
-                    type="checkbox"
-                    checked={isVatApplied}
-                    onChange={(e) => setIsVatApplied(e.target.checked)}
-                    className="h-4 w-4 text-emerald-600 rounded focus:ring-emerald-500"
-                  />
-                </div>
-              </div>
-
-              {/* Immediate Field Settlement Toggle */}
-              <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-2">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <span className="font-bold text-slate-900 block text-xs">Collect Immediate Field Payment</span>
-                    <span className="text-[10px] text-slate-500">Records instant payment receipt on-site</span>
-                  </div>
-                  <input
-                    type="checkbox"
-                    checked={isPaidImmediate}
-                    onChange={(e) => setIsPaidImmediate(e.target.checked)}
-                    className="h-4 w-4 text-emerald-600 rounded focus:ring-emerald-500"
-                  />
-                </div>
-
-                {isPaidImmediate && (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-slate-200">
+                {/* Labor & Discount Grid */}
+                {!selectedQuotation && (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                     <div>
-                      <label className="block font-bold text-slate-700 mb-1 text-[10px] uppercase">Payment Method</label>
-                      <select
-                        value={paymentMethod}
-                        onChange={(e) => setPaymentMethod(e.target.value)}
-                        className="w-full px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs"
-                      >
-                        <option value="Cash">Cash</option>
-                        <option value="Credit Card">Credit Card POS</option>
-                        <option value="Bank Transfer">Bank Transfer / Cheque</option>
-                      </select>
-                    </div>
-                    <div>
-                      <label className="block font-bold text-slate-700 mb-1 text-[10px] uppercase">Transaction / Reference #</label>
+                      <label className="block font-bold text-slate-700 mb-1 uppercase tracking-wider text-[10px]">
+                        Labor & Technical Service Charge (AED) *
+                      </label>
                       <input
-                        type="text"
-                        value={paymentReference}
-                        onChange={(e) => setPaymentReference(e.target.value)}
-                        placeholder="e.g. POS-9841 / Receipt #04"
-                        className="w-full px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-mono"
+                        type="number"
+                        step="10"
+                        min="0"
+                        value={laborCharge}
+                        onChange={(e) => setLaborCharge(Number(e.target.value))}
+                        className="w-full px-3.5 py-2 border border-slate-300 rounded-lg text-slate-900 font-mono text-sm focus:ring-2 focus:ring-slate-900 shadow-2xs"
+                        required
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block font-bold text-slate-700 mb-1 uppercase tracking-wider text-[10px]">
+                        Commercial Discount (AED)
+                      </label>
+                      <input
+                        type="number"
+                        step="10"
+                        min="0"
+                        value={discountAmount}
+                        onChange={(e) => setDiscountAmount(Number(e.target.value))}
+                        placeholder="0.00"
+                        className="w-full px-3.5 py-2 border border-slate-300 rounded-lg text-slate-900 font-mono text-sm focus:ring-2 focus:ring-slate-900 shadow-2xs"
                       />
                     </div>
                   </div>
                 )}
-              </div>
 
-              {/* Completion Notes / Work Summary */}
-              <div>
-                <label className="block font-bold text-slate-700 mb-1 uppercase tracking-wider text-[10px]">
-                  Completion Notes / Work Performed Summary *
-                </label>
-                <textarea
-                  rows={3}
-                  value={completionNotes}
-                  onChange={(e) => setCompletionNotes(e.target.value)}
-                  placeholder="Detail all repairs executed, parts installed, pressure & electrical testing results, client signoff..."
-                  className="w-full px-3 py-2 border border-slate-200 rounded-lg text-slate-900 focus:ring-2 focus:ring-emerald-600"
-                  required
-                />
-              </div>
-
-              {/* Warranty Details */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div>
-                  <label className="block font-bold text-slate-700 mb-1 uppercase tracking-wider text-[10px]">
-                    Warranty Duration
-                  </label>
-                  <input
-                    type="number"
-                    min="0"
-                    value={warrantyDuration}
-                    onChange={(e) => setWarrantyDuration(Number(e.target.value))}
-                    className="w-full px-3 py-1.5 border border-slate-200 rounded-lg text-slate-900 font-mono text-xs focus:ring-2 focus:ring-emerald-600"
-                  />
-                </div>
-                <div>
-                  <label className="block font-bold text-slate-700 mb-1 uppercase tracking-wider text-[10px]">
-                    Unit
-                  </label>
-                  <select
-                    value={warrantyUnit}
-                    onChange={(e) => setWarrantyUnit(e.target.value)}
-                    className="w-full px-3 py-1.5 border border-slate-200 rounded-lg text-slate-900 text-xs focus:ring-2 focus:ring-emerald-600"
-                  >
-                    <option value="Days">Days</option>
-                    <option value="Months">Months</option>
-                    <option value="Years">Years</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="block font-bold text-slate-700 mb-1 uppercase tracking-wider text-[10px]">
-                    Warranty Terms
-                  </label>
-                  <input
-                    type="text"
-                    value={warrantyDescription}
-                    onChange={(e) => setWarrantyDescription(e.target.value)}
-                    className="w-full px-3 py-1.5 border border-slate-200 rounded-lg text-slate-900 text-xs focus:ring-2 focus:ring-emerald-600"
-                  />
-                </div>
-              </div>
-
-              {/* Financial Calculation Bar */}
-              <div className="p-3.5 bg-emerald-50/70 border border-emerald-200 rounded-xl space-y-1.5 text-xs font-mono">
-                <div className="flex justify-between text-slate-600">
-                  <span>Gross Subtotal (Labor + Parts):</span>
-                  <span className="font-bold">{grossSubtotal.toFixed(2)} AED</span>
-                </div>
-                {activeDiscount > 0 && (
-                  <div className="flex justify-between text-rose-600">
-                    <span>Discount:</span>
-                    <span className="font-bold">- {activeDiscount.toFixed(2)} AED</span>
+                {/* Payment Terms & VAT */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                  <div>
+                    <label className="block font-bold text-slate-700 mb-1 uppercase tracking-wider text-[10px]">
+                      Payment Terms
+                    </label>
+                    <select
+                      value={paymentTerms}
+                      onChange={(e) => {
+                        setPaymentTerms(e.target.value);
+                        if (e.target.value === 'Credit Sale') {
+                          setIsPaidImmediate(false);
+                        }
+                      }}
+                      className="w-full px-3.5 py-2 bg-white border border-slate-300 rounded-lg text-slate-900 text-xs font-medium focus:ring-2 focus:ring-slate-900 shadow-2xs cursor-pointer"
+                    >
+                      <option value="Immediate Cash">Immediate Cash</option>
+                      <option value="Card Payment">Card Payment</option>
+                      <option value="Bank Transfer">Bank Transfer (CBD/FAB)</option>
+                      <option value="Cheque">Cheque</option>
+                      <option value="Credit Sale">Credit Sale (Deferred Accounts Receivable)</option>
+                      <option value="Net 30 Days">Net 30 Days</option>
+                      <option value="Net 15 Days">Net 15 Days</option>
+                    </select>
                   </div>
-                )}
-                <div className="flex justify-between text-slate-600">
-                  <span>Taxable Subtotal:</span>
-                  <span className="font-bold">{taxableSubtotal.toFixed(2)} AED</span>
-                </div>
-                <div className="flex justify-between text-slate-600">
-                  <span>VAT ({isVatApplied ? '5%' : '0%'}):</span>
-                  <span className="font-bold">{vatAmount.toFixed(2)} AED</span>
-                </div>
-                <div className="flex justify-between text-emerald-950 font-extrabold text-sm pt-1 border-t border-emerald-200">
-                  <span>Final Invoice Grand Total:</span>
-                  <span className="text-emerald-700">{grandTotal.toFixed(2)} AED</span>
+
+                  <div className="flex items-center justify-between p-3 bg-slate-50 border border-slate-200 rounded-lg mt-auto">
+                    <div>
+                      <span className="font-bold text-slate-900 block text-xs">Apply UAE Standard VAT (5%)</span>
+                      <span className="text-[10px] text-slate-500">Federal Tax Authority compliance</span>
+                    </div>
+                    <input
+                      type="checkbox"
+                      checked={isVatApplied}
+                      onChange={(e) => setIsVatApplied(e.target.checked)}
+                      className="h-4 w-4 text-[#E09C47] rounded border-slate-300 focus:ring-[#E09C47] cursor-pointer"
+                    />
+                  </div>
                 </div>
               </div>
 
-              <div className="flex justify-end space-x-2 pt-2 border-t border-slate-100">
+              {/* SECTION 4: PAYMENT & SETTLEMENT (Quick Fix Aligned) */}
+              <div className="space-y-4 border-b border-slate-100 pb-5">
+                <div className="flex items-center justify-between">
+                  <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider flex items-center space-x-2">
+                    <CreditCard className="h-4 w-4 text-[#E09C47]" />
+                    <span>3. Payment & Settlement</span>
+                  </h4>
+                  <span className={`px-2 py-0.5 rounded font-black text-[10px] uppercase tracking-wider ${
+                    settlementStatus === 'PAID'
+                      ? 'bg-emerald-100 text-emerald-800'
+                      : settlementStatus === 'PARTIALLY PAID'
+                      ? 'bg-amber-100 text-amber-800'
+                      : 'bg-slate-200 text-slate-700'
+                  }`}>
+                    {settlementStatus}
+                  </span>
+                </div>
+
+                <div className="p-4 bg-slate-50 border border-slate-200/90 rounded-xl space-y-3">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <span className="font-bold text-slate-900 block text-xs">Record Immediate Settlement</span>
+                      <span className="text-[10px] text-slate-500">
+                        Collect full or partial payment on-site with an official receipt snapshot
+                      </span>
+                    </div>
+                    <input
+                      type="checkbox"
+                      checked={isPaidImmediate}
+                      onChange={(e) => {
+                        setIsPaidImmediate(e.target.checked);
+                        if (e.target.checked && (paymentAmount === '' || paymentAmount === undefined)) {
+                          setPaymentAmount('');
+                        }
+                      }}
+                      className="h-4 w-4 text-[#E09C47] rounded border-slate-300 focus:ring-[#E09C47] cursor-pointer"
+                    />
+                  </div>
+
+                  {isPaidImmediate && (
+                    <div className="space-y-3 pt-3 border-t border-slate-200">
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        {/* Payment Method */}
+                        <div>
+                          <label className="block text-[10px] font-bold text-slate-600 uppercase mb-1">
+                            Payment Method
+                          </label>
+                          <select
+                            value={paymentMethod}
+                            onChange={(e) => setPaymentMethod(e.target.value)}
+                            className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs text-slate-900 font-medium shadow-2xs cursor-pointer"
+                          >
+                            <option value="Cash">Cash</option>
+                            <option value="Card">Card / POS Terminal</option>
+                            <option value="Bank Transfer">Bank Transfer (CBD/FAB)</option>
+                            <option value="Cheque">Cheque</option>
+                          </select>
+                        </div>
+
+                        {/* Amount Received */}
+                        <div>
+                          <div className="flex items-center justify-between mb-1">
+                            <label className="block text-[10px] font-bold text-slate-600 uppercase">
+                              Amount Received (AED)
+                            </label>
+                            <button
+                              type="button"
+                              onClick={() => setPaymentAmount(grandTotal)}
+                              className="text-[10px] text-emerald-700 font-bold hover:underline"
+                            >
+                              Pay Full
+                            </button>
+                          </div>
+                          <input
+                            type="number"
+                            step="0.01"
+                            min="0"
+                            max={grandTotal}
+                            value={paymentAmount}
+                            onChange={(e) => setPaymentAmount(e.target.value === '' ? '' : Number(e.target.value))}
+                            placeholder={grandTotal.toFixed(2)}
+                            className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs font-mono font-bold text-slate-900 shadow-2xs focus:ring-2 focus:ring-slate-900"
+                          />
+                        </div>
+
+                        {/* Transaction Reference */}
+                        <div>
+                          <label className="block text-[10px] font-bold text-slate-600 uppercase mb-1">
+                            Transaction / Ref #
+                          </label>
+                          <input
+                            type="text"
+                            value={paymentReference}
+                            onChange={(e) => setPaymentReference(e.target.value)}
+                            placeholder="e.g. POS-9841 / CASH-01"
+                            className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs font-mono text-slate-900 shadow-2xs"
+                          />
+                        </div>
+                      </div>
+
+                      {/* Live Settlement Breakdown Row */}
+                      <div className="grid grid-cols-3 gap-2 bg-white p-3 rounded-lg border border-slate-200 text-xs font-mono text-center">
+                        <div>
+                          <span className="text-[10px] font-sans text-slate-500 block">Total Due</span>
+                          <span className="font-bold text-slate-900">{grandTotal.toFixed(2)} AED</span>
+                        </div>
+                        <div>
+                          <span className="text-[10px] font-sans text-emerald-600 block">Received</span>
+                          <span className="font-bold text-emerald-700">{effectiveReceivedAmount.toFixed(2)} AED</span>
+                        </div>
+                        <div>
+                          <span className="text-[10px] font-sans text-rose-500 block">Remaining</span>
+                          <span className="font-bold text-rose-700">{remainingBalance.toFixed(2)} AED</span>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* SECTION 5: WORK SUMMARY & WARRANTY */}
+              <div className="space-y-4 border-b border-slate-100 pb-5">
+                <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider flex items-center space-x-2">
+                  <FileText className="h-4 w-4 text-[#E09C47]" />
+                  <span>4. Work Completion Summary & Warranty</span>
+                </h4>
+
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1 uppercase tracking-wider text-[10px]">
+                    Work Performed / Technical Summary *
+                  </label>
+                  <textarea
+                    rows={3}
+                    value={completionNotes}
+                    onChange={(e) => setCompletionNotes(e.target.value)}
+                    placeholder="Detail all maintenance, electrical calibration, component replacements, pressure testing results, and client signoff..."
+                    className="w-full px-3.5 py-2 border border-slate-300 rounded-lg text-slate-900 text-xs focus:ring-2 focus:ring-slate-900 shadow-2xs"
+                    required
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div>
+                    <label className="block font-bold text-slate-700 mb-1 uppercase tracking-wider text-[10px]">
+                      Warranty Duration
+                    </label>
+                    <input
+                      type="number"
+                      min="0"
+                      value={warrantyDuration}
+                      onChange={(e) => setWarrantyDuration(Number(e.target.value))}
+                      className="w-full px-3 py-2 border border-slate-300 rounded-lg text-slate-900 font-mono text-xs shadow-2xs"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-bold text-slate-700 mb-1 uppercase tracking-wider text-[10px]">
+                      Unit
+                    </label>
+                    <select
+                      value={warrantyUnit}
+                      onChange={(e) => setWarrantyUnit(e.target.value)}
+                      className="w-full px-3 py-2 border border-slate-300 rounded-lg text-slate-900 text-xs shadow-2xs"
+                    >
+                      <option value="Days">Days</option>
+                      <option value="Months">Months</option>
+                      <option value="Years">Years</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block font-bold text-slate-700 mb-1 uppercase tracking-wider text-[10px]">
+                      Warranty Scope
+                    </label>
+                    <input
+                      type="text"
+                      value={warrantyDescription}
+                      onChange={(e) => setWarrantyDescription(e.target.value)}
+                      className="w-full px-3 py-2 border border-slate-300 rounded-lg text-slate-900 text-xs shadow-2xs"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* COMMERCIAL CALCULATION ENGINE (Navy Enterprise Style matching Quick Fix) */}
+              <div className="bg-slate-900 p-5 rounded-2xl border border-slate-800 text-white space-y-4 shadow-sm">
+                <div className="space-y-2 text-xs">
+                  <div className="text-slate-400 font-bold uppercase tracking-wider text-[10px]">
+                    Commercial Calculation Engine
+                  </div>
+                  <div className="flex justify-between text-slate-300">
+                    <span>Gross Subtotal (Labor + Parts):</span>
+                    <span className="font-mono font-bold">{grossSubtotal.toFixed(2)} AED</span>
+                  </div>
+                  {activeDiscount > 0 && (
+                    <div className="flex justify-between text-rose-400 font-semibold">
+                      <span>Discount:</span>
+                      <span className="font-mono">-{activeDiscount.toFixed(2)} AED</span>
+                    </div>
+                  )}
+                  <div className="flex justify-between text-slate-300">
+                    <span>Taxable Subtotal:</span>
+                    <span className="font-mono font-bold">{taxableSubtotal.toFixed(2)} AED</span>
+                  </div>
+                  <div className="flex justify-between text-slate-400">
+                    <span>UAE VAT ({isVatApplied ? '5%' : '0%'}):</span>
+                    <span className="font-mono">+{vatAmount.toFixed(2)} AED</span>
+                  </div>
+                </div>
+
+                <div className="pt-3 border-t border-slate-800">
+                  <div className="bg-slate-950/90 p-4 rounded-xl flex items-center justify-between border border-slate-800 shadow-inner">
+                    <div>
+                      <span className="text-xs font-bold text-white uppercase tracking-wider block">
+                        Grand Total Due
+                      </span>
+                      {isPaidImmediate && (
+                        <span className="text-[11px] text-slate-400">
+                          Status: <strong className={settlementStatus === 'PAID' ? 'text-emerald-400' : 'text-amber-400'}>{settlementStatus}</strong>
+                        </span>
+                      )}
+                    </div>
+                    <span className="text-xl font-black text-[#E09C47] font-mono">
+                      {grandTotal.toFixed(2)} AED
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Modal Actions */}
+              <div className="flex items-center justify-end space-x-3 pt-2">
                 <button
                   type="button"
                   onClick={() => setCompleteInvoiceOpen(false)}
-                  className="px-4 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold cursor-pointer"
+                  className="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs cursor-pointer transition-colors"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={completeAndInvoiceMutation.isPending}
-                  className="px-5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-black flex items-center space-x-2 disabled:opacity-50 cursor-pointer shadow-xs"
+                  className="px-6 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs inline-flex items-center space-x-2 transition-all shadow-md active:scale-98 disabled:opacity-50 cursor-pointer"
                 >
                   {completeAndInvoiceMutation.isPending ? (
                     <>
                       <Loader2 className="h-4 w-4 animate-spin text-white" />
-                      <span>CREATING INVOICE & CLOSING...</span>
+                      <span>GENERATING INVOICE & COMPLETING...</span>
                     </>
                   ) : (
                     <>
-                      <CheckCircle2 className="h-4 w-4" />
-                      <span>GENERATE FINAL INVOICE & CLOSE TICKET</span>
+                      <Receipt className="h-4 w-4 text-white" />
+                      <span>GENERATE FINAL INVOICE & COMPLETE JOB</span>
+                      <span className="font-mono text-emerald-100 ml-1">({grandTotal.toFixed(2)} AED)</span>
                     </>
                   )}
                 </button>
@@ -1181,8 +1387,12 @@ export function TechnicianJobDetail() {
                     ? 'PAID'
                     : resultData.invoice.status === 2 || String(resultData.invoice.status).toLowerCase() === 'partiallypaid'
                     ? 'PARTIALLY PAID'
-                    : 'ISSUED / UNPAID'}
+                    : 'UNPAID / OUTSTANDING'}
                 </span>
+              </div>
+              <div className="flex justify-between items-center text-[11px] text-slate-500 pt-1 border-t border-slate-200/60">
+                <span>Amount Paid: <strong className="text-slate-800 font-mono">{(resultData.invoice.amountPaidAed || 0).toFixed(2)} AED</strong></span>
+                <span>Balance Due: <strong className="text-slate-800 font-mono">{(resultData.invoice.balanceDueAed || 0).toFixed(2)} AED</strong></span>
               </div>
             </div>
 

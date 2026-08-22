@@ -14,8 +14,9 @@ import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
 import { Dialog } from '../../components/ui/Dialog';
 import { SkeletonTable } from '../../components/ui/Skeleton';
-import { downloadSparePartsTemplate } from '../../utils/partTemplateExport';
+import { exportCurrentPartsCatalog } from '../../utils/partTemplateExport';
 import { ImportPartsModal } from '../../components/parts/ImportPartsModal';
+import { SyncPartsModal } from '../../components/parts/SyncPartsModal';
 import {
   Search,
   Filter,
@@ -28,6 +29,7 @@ import {
   Sliders,
   Download,
   FileSpreadsheet,
+  RefreshCw,
 } from 'lucide-react';
 
 export function PartsList() {
@@ -43,6 +45,7 @@ export function PartsList() {
   // Dialog States
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [isImportOpen, setIsImportOpen] = useState(false);
+  const [isSyncOpen, setIsSyncOpen] = useState(false);
   const [editTarget, setEditTarget] = useState<PartDto | null>(null);
   const [stockTarget, setStockTarget] = useState<PartDto | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<PartDto | null>(null);
@@ -192,11 +195,22 @@ export function PartsList() {
               type="button"
               variant="outline"
               size="sm"
-              onClick={downloadSparePartsTemplate}
+              onClick={() => exportCurrentPartsCatalog(parts || [])}
               className="border-slate-300 bg-white text-slate-700 hover:bg-slate-50 font-bold shadow-xs flex items-center space-x-1.5 cursor-pointer"
             >
               <Download className="h-4 w-4 text-slate-500" />
-              <span>Download Template</span>
+              <span>Export Catalog</span>
+            </Button>
+
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setIsSyncOpen(true)}
+              className="border-slate-300 bg-white text-slate-700 hover:bg-slate-50 font-bold shadow-xs flex items-center space-x-1.5 cursor-pointer"
+            >
+              <RefreshCw className="h-4 w-4 text-blue-600" />
+              <span>Sync Updates</span>
             </Button>
 
             <Button
@@ -207,7 +221,7 @@ export function PartsList() {
               className="border-slate-300 bg-white text-slate-700 hover:bg-slate-50 font-bold shadow-xs flex items-center space-x-1.5 cursor-pointer"
             >
               <FileSpreadsheet className="h-4 w-4 text-emerald-600" />
-              <span>Import Catalog</span>
+              <span>Import New Only</span>
             </Button>
 
             <Button
@@ -679,10 +693,17 @@ export function PartsList() {
         </div>
       </Dialog>
 
-      {/* Modal 5: Excel Bulk Import Catalog Modal */}
+      {/* Modal 5: Excel Bulk Import Catalog Modal (New Only) */}
       <ImportPartsModal
         isOpen={isImportOpen}
         onClose={() => setIsImportOpen(false)}
+        existingParts={parts || []}
+      />
+
+      {/* Modal 6: Catalog Synchronization Modal (Update + Create + Stock Diff) */}
+      <SyncPartsModal
+        isOpen={isSyncOpen}
+        onClose={() => setIsSyncOpen(false)}
         existingParts={parts || []}
       />
     </div>

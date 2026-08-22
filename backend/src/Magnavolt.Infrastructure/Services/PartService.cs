@@ -330,6 +330,228 @@ public class PartService : IPartService
         }
     }
 
+    public async Task<Result<BulkSyncResultDto>> BulkSyncAsync(BulkSyncPartsDto request, CancellationToken cancellationToken = default)
+    {
+        if (request?.Items == null || request.Items.Count == 0)
+        {
+            return Result.Failure<BulkSyncResultDto>(new Error("Part.EmptySync", "No spare part items were provided for synchronization."));
+        }
+
+        var errors = new List<BulkImportErrorDto>();
+        var conflicts = new List<BulkSyncConflictDto>();
+        var seenPartNumbers = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+
+        // Pre-query database for any existing part records matching the incoming part numbers
+        var candidatePartNumbers = request.Items
+            .Where(i => !string.IsNullOrWhiteSpace(i.PartNumber))
+            .Select(i => i.PartNumber.Trim())
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        var existingDbParts = await _dbContext.Parts
+            .Where(p => candidatePartNumbers.Contains(p.PartNumber))
+            .ToDictionaryAsync(p => p.PartNumber.Trim(), p => p, StringComparer.OrdinalIgnoreCase, cancellationToken);
+
+        // Validation & Concurrency Check Loop
+        foreach (var item in request.Items)
+        {
+            var row = item.RowNumber > 0 ? item.RowNumber : 1;
+            var pn = item.PartNumber?.Trim() ?? string.Empty;
+
+            // 1. Part Number Validation
+            if (string.IsNullOrWhiteSpace(pn))
+            {
+                errors.Add(new BulkImportErrorDto(row, null, "Part Number is required."));
+            }
+            else
+            {
+                if (pn.Length > 50)
+                {
+                    errors.Add(new BulkImportErrorDto(row, pn, "Part Number cannot exceed 50 characters."));
+                }
+
+                if (seenPartNumbers.TryGetValue(pn, out var prevRow))
+                {
+                    errors.Add(new BulkImportErrorDto(row, pn, $"Duplicate Part Number inside spreadsheet (first appeared on row {prevRow})."));
+                }
+                else
+                {
+                    seenPartNumbers[pn] = row;
+                }
+            }
+
+            // 2. Part Name Validation
+            if (string.IsNullOrWhiteSpace(item.PartName))
+            {
+                errors.Add(new BulkImportErrorDto(row, pn, "Part Name is required."));
+            }
+            else if (item.PartName.Trim().Length > 150)
+            {
+                errors.Add(new BulkImportErrorDto(row, pn, "Part Name cannot exceed 150 characters."));
+            }
+
+            // 3. Category Validation
+            if (string.IsNullOrWhiteSpace(item.Category))
+            {
+                errors.Add(new BulkImportErrorDto(row, pn, "Category is required."));
+            }
+            else if (item.Category.Trim().Length > 50)
+            {
+                errors.Add(new BulkImportErrorDto(row, pn, "Category cannot exceed 50 characters."));
+            }
+
+            // 4. Selling Price Validation
+            if (item.DefaultSellingPriceAed < 0)
+            {
+                errors.Add(new BulkImportErrorDto(row, pn, "Selling Price (AED) cannot be negative."));
+            }
+
+            // 5. Stock Quantity Validation
+            if (item.StockQuantity < 0)
+            {
+                errors.Add(new BulkImportErrorDto(row, pn, "Initial Stock Quantity cannot be negative."));
+            }
+
+            // 6. Minimum Stock Threshold Validation
+            if (item.MinimumStockQuantity < 0)
+            {
+                errors.Add(new BulkImportErrorDto(row, pn, "Minimum Stock Threshold cannot be negative."));
+            }
+
+            // 7. Optimistic Concurrency Conflict Detection (for existing products)
+            if (!string.IsNullOrWhiteSpace(pn) && existingDbParts.TryGetValue(pn, out var existingPart))
+            {
+                if (item.LastUpdatedAt.HasValue)
+                {
+                    // Check if the database was modified after the spreadsheet export timestamp (with 2s clock skew tolerance)
+                    var dbUpdatedUtc = DateTime.SpecifyKind(existingPart.UpdatedAt, DateTimeKind.Utc);
+                    var sheetUpdatedUtc = DateTime.SpecifyKind(item.LastUpdatedAt.Value, DateTimeKind.Utc);
+
+                    if (dbUpdatedUtc > sheetUpdatedUtc.AddSeconds(2))
+                    {
+                        conflicts.Add(new BulkSyncConflictDto(
+                            row,
+                            pn,
+                            $"Product '{pn}' ({existingPart.PartName}) was modified in the database ({dbUpdatedUtc:yyyy-MM-dd HH:mm:ss} UTC) after this spreadsheet was exported ({sheetUpdatedUtc:yyyy-MM-dd HH:mm:ss} UTC). Please export the latest catalog and merge changes.",
+                            dbUpdatedUtc,
+                            sheetUpdatedUtc
+                        ));
+                    }
+                }
+            }
+        }
+
+        // All-or-Nothing Rule: If any validation error or concurrency conflict exists, reject batch
+        if (errors.Count > 0 || conflicts.Count > 0)
+        {
+            return Result.Success(new BulkSyncResultDto(false, 0, 0, 0, 0, errors, conflicts));
+        }
+
+        // Transactional Execution
+        using var transaction = await _dbContext.Database.BeginTransactionAsync(cancellationToken);
+        try
+        {
+            var newParts = new List<Part>();
+            var createdCount = 0;
+            var updatedCount = 0;
+            var inventoryChangedCount = 0;
+            var unchangedCount = 0;
+
+            foreach (var item in request.Items)
+            {
+                var pn = item.PartNumber.Trim();
+                if (existingDbParts.TryGetValue(pn, out var existingPart))
+                {
+                    var cleanName = item.PartName.Trim();
+                    var cleanCategory = item.Category.Trim();
+                    var cleanDesc = string.IsNullOrWhiteSpace(item.Description) ? null : item.Description.Trim();
+                    var cleanImg = string.IsNullOrWhiteSpace(item.ImageUrl) ? null : item.ImageUrl.Trim();
+                    var minStock = item.MinimumStockQuantity > 0 ? item.MinimumStockQuantity : 5;
+
+                    // Determine if any field changed
+                    var isCatalogChanged = existingPart.PartName != cleanName
+                        || existingPart.Category != cleanCategory
+                        || (existingPart.Description ?? string.Empty) != (cleanDesc ?? string.Empty)
+                        || existingPart.DefaultSellingPrice != item.DefaultSellingPriceAed
+                        || existingPart.MinimumStockQuantity != minStock
+                        || (existingPart.ImageUrl ?? string.Empty) != (cleanImg ?? string.Empty)
+                        || existingPart.IsActive != item.IsActive;
+
+                    var isStockChanged = existingPart.StockQuantity != item.StockQuantity;
+
+                    if (isStockChanged)
+                    {
+                        inventoryChangedCount++;
+                    }
+
+                    if (isCatalogChanged || isStockChanged)
+                    {
+                        existingPart.PartName = cleanName;
+                        existingPart.Category = cleanCategory;
+                        existingPart.Description = cleanDesc;
+                        existingPart.DefaultSellingPrice = item.DefaultSellingPriceAed;
+                        existingPart.StockQuantity = item.StockQuantity;
+                        existingPart.MinimumStockQuantity = minStock;
+                        existingPart.StockStatus = DeriveStockStatus(item.StockQuantity);
+                        existingPart.ImageUrl = cleanImg;
+                        existingPart.IsActive = item.IsActive;
+                        existingPart.UpdatedAt = DateTime.UtcNow;
+
+                        updatedCount++;
+                    }
+                    else
+                    {
+                        unchangedCount++;
+                    }
+                }
+                else
+                {
+                    // New Product to create
+                    var newPart = new Part
+                    {
+                        PartNumber = pn,
+                        PartName = item.PartName.Trim(),
+                        Category = item.Category.Trim(),
+                        Description = string.IsNullOrWhiteSpace(item.Description) ? null : item.Description.Trim(),
+                        StockQuantity = item.StockQuantity,
+                        MinimumStockQuantity = item.MinimumStockQuantity > 0 ? item.MinimumStockQuantity : 5,
+                        DefaultSellingPrice = item.DefaultSellingPriceAed,
+                        StockStatus = DeriveStockStatus(item.StockQuantity),
+                        ImageUrl = string.IsNullOrWhiteSpace(item.ImageUrl) ? null : item.ImageUrl.Trim(),
+                        IsActive = item.IsActive,
+                        CreatedAt = DateTime.UtcNow,
+                        UpdatedAt = DateTime.UtcNow
+                    };
+                    newParts.Add(newPart);
+                    createdCount++;
+                }
+            }
+
+            if (newParts.Count > 0)
+            {
+                _dbContext.Parts.AddRange(newParts);
+            }
+
+            await _dbContext.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+
+            return Result.Success(new BulkSyncResultDto(
+                true,
+                createdCount,
+                updatedCount,
+                inventoryChangedCount,
+                unchangedCount,
+                Array.Empty<BulkImportErrorDto>(),
+                Array.Empty<BulkSyncConflictDto>()
+            ));
+        }
+        catch (Exception ex)
+        {
+            await transaction.RollbackAsync(cancellationToken);
+            return Result.Failure<BulkSyncResultDto>(new Error("Part.BulkSyncFailed", $"Database transactional sync failed: {ex.Message}"));
+        }
+    }
+
     private static PartStockStatus DeriveStockStatus(int quantity)
     {
         return quantity > 0 ? PartStockStatus.InStock : PartStockStatus.OutOfStock;

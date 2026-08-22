@@ -6,6 +6,8 @@ import {
   UpdateStockQuantityDto,
   BulkCreatePartsDto,
   BulkImportResultDto,
+  BulkSyncPartsDto,
+  BulkSyncResultDto,
 } from '../types/part.types';
 
 export const partService = {
@@ -36,6 +38,11 @@ export const partService = {
 
   bulkImport: async (data: BulkCreatePartsDto): Promise<BulkImportResultDto> => {
     const response = await apiClient.post<BulkImportResultDto>('/api/parts/bulk-import', data);
+    return response.data;
+  },
+
+  bulkSync: async (data: BulkSyncPartsDto): Promise<BulkSyncResultDto> => {
+    const response = await apiClient.post<BulkSyncResultDto>('/api/parts/bulk-sync', data);
     return response.data;
   },
 

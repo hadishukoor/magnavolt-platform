@@ -70,3 +70,39 @@ export interface BulkImportResultDto {
   totalImported: number;
   errors: BulkImportErrorDto[];
 }
+
+export interface BulkSyncPartItemDto {
+  rowNumber: number;
+  partNumber: string;
+  partName: string;
+  category: string;
+  description?: string;
+  stockQuantity: number;
+  minimumStockQuantity: number;
+  defaultSellingPriceAed: number;
+  imageUrl?: string;
+  isActive: boolean;
+  lastUpdatedAt?: string;
+}
+
+export interface BulkSyncPartsDto {
+  items: BulkSyncPartItemDto[];
+}
+
+export interface BulkSyncConflictDto {
+  rowNumber: number;
+  partNumber: string;
+  message: string;
+  databaseUpdatedAt?: string;
+  spreadsheetUpdatedAt?: string;
+}
+
+export interface BulkSyncResultDto {
+  success: boolean;
+  createdCount: number;
+  updatedCount: number;
+  inventoryChangedCount: number;
+  unchangedCount: number;
+  errors: BulkImportErrorDto[];
+  conflicts: BulkSyncConflictDto[];
+}

@@ -1,4 +1,5 @@
 import * as XLSX from 'xlsx';
+import { PartDto } from '../types/part.types';
 
 export interface SparePartTemplateRow {
   'Part Number *': string;
@@ -76,4 +77,55 @@ export function downloadSparePartsTemplate(): void {
   XLSX.utils.book_append_sheet(wb, wsInstructions, 'Instructions');
 
   XLSX.writeFile(wb, 'magnavolt-spare-parts-import-template.xlsx');
+}
+
+export function exportCurrentPartsCatalog(parts: PartDto[]): void {
+  const catalogData = (parts || []).map((p) => ({
+    'Part Number *': p.partNumber,
+    'Part Name *': p.partName,
+    'Category *': p.category,
+    'Description': p.description || '',
+    'Selling Price (AED) *': p.defaultSellingPriceAed,
+    'Stock Quantity *': p.stockQuantity,
+    'Minimum Stock Threshold *': p.minimumStockQuantity,
+    'Image URL': p.imageUrl || '',
+    'Is Active (TRUE/FALSE) *': p.isActive ? 'TRUE' : 'FALSE',
+    'Version / Last Updated (System)': p.updatedAt,
+  }));
+
+  const wsCatalog = XLSX.utils.json_to_sheet(catalogData);
+
+  wsCatalog['!cols'] = [
+    { wch: 22 }, // Part Number *
+    { wch: 40 }, // Part Name *
+    { wch: 20 }, // Category *
+    { wch: 60 }, // Description
+    { wch: 22 }, // Selling Price (AED) *
+    { wch: 18 }, // Stock Quantity *
+    { wch: 25 }, // Minimum Stock Threshold *
+    { wch: 30 }, // Image URL
+    { wch: 24 }, // Is Active (TRUE/FALSE) *
+    { wch: 32 }, // Version / Last Updated (System)
+  ];
+
+  const syncInstructions = [
+    { 'MAGNAVOLT Spare Parts Catalog — Synchronization Guidelines': 'HOW TO MAINTAIN & SYNCHRONIZE YOUR CATALOG' },
+    { 'MAGNAVOLT Spare Parts Catalog — Synchronization Guidelines': '--------------------------------------------------------------' },
+    { 'MAGNAVOLT Spare Parts Catalog — Synchronization Guidelines': '1. Part Number * (IDENTITY KEY): Identifies existing products. Do not alter existing Part Numbers.' },
+    { 'MAGNAVOLT Spare Parts Catalog — Synchronization Guidelines': '2. Update Existing Products: Modify Part Name, Category, Description, Price, Stock, Min Threshold, or Image URL.' },
+    { 'MAGNAVOLT Spare Parts Catalog — Synchronization Guidelines': '3. Add New Products: Add new rows at the bottom with new unique Part Numbers.' },
+    { 'MAGNAVOLT Spare Parts Catalog — Synchronization Guidelines': '4. Deactivate Products: Set "Is Active" to FALSE. The part will be retired from active selection while preserving historical records.' },
+    { 'MAGNAVOLT Spare Parts Catalog — Synchronization Guidelines': '5. Missing Rows: Products omitted from this file will NOT be deleted.' },
+    { 'MAGNAVOLT Spare Parts Catalog — Synchronization Guidelines': '6. Version / Last Updated (System): Internal optimistic concurrency protection. Do not modify.' },
+  ];
+
+  const wsInstructions = XLSX.utils.json_to_sheet(syncInstructions);
+  wsInstructions['!cols'] = [{ wch: 110 }];
+
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, wsCatalog, 'Spare Parts Catalog');
+  XLSX.utils.book_append_sheet(wb, wsInstructions, 'Instructions');
+
+  const today = new Date().toISOString().split('T')[0];
+  XLSX.writeFile(wb, `magnavolt-spare-parts-catalog-${today}.xlsx`);
 }

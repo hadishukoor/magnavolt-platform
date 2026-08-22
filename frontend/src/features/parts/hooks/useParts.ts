@@ -5,6 +5,7 @@ import {
   UpdatePartDto,
   UpdateStockQuantityDto,
   BulkCreatePartsDto,
+  BulkSyncPartsDto,
 } from '../../../types/part.types';
 import { useToastStore } from '../../../store/useToastStore';
 
@@ -66,6 +67,30 @@ export function useBulkImportParts() {
     onError: (error: any) => {
       const msg = error.response?.data?.message || 'Failed to bulk import spare parts.';
       addToast({ type: 'error', title: 'Bulk Import Failed', description: msg });
+    },
+  });
+}
+
+export function useBulkSyncParts() {
+  const queryClient = useQueryClient();
+  const { addToast } = useToastStore();
+
+  return useMutation({
+    mutationFn: (data: BulkSyncPartsDto) => partService.bulkSync(data),
+    onSuccess: (res) => {
+      if (res.success) {
+        queryClient.invalidateQueries({ queryKey: ['parts'] });
+        queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+        addToast({
+          type: 'success',
+          title: 'Catalog Synchronized',
+          description: `Successfully synced catalog: ${res.createdCount} created, ${res.updatedCount} updated (${res.inventoryChangedCount} stock updates), ${res.unchangedCount} unchanged.`,
+        });
+      }
+    },
+    onError: (error: any) => {
+      const msg = error.response?.data?.message || 'Failed to synchronize spare parts catalog.';
+      addToast({ type: 'error', title: 'Catalog Sync Failed', description: msg });
     },
   });
 }

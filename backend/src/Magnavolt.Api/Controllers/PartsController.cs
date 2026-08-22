@@ -63,6 +63,19 @@ public class PartsController : ControllerBase
         return Ok(result.Value);
     }
 
+    [HttpPost("bulk-sync")]
+    [Authorize(Policy = "RequireAdmin")]
+    public async Task<IActionResult> BulkSync([FromBody] BulkSyncPartsDto request, CancellationToken cancellationToken)
+    {
+        var result = await _partService.BulkSyncAsync(request, cancellationToken);
+        if (result.IsFailure)
+        {
+            return BadRequest(new { error = result.Error.Code, message = result.Error.Message });
+        }
+
+        return Ok(result.Value);
+    }
+
     [HttpPut("{id:long}")]
     [Authorize(Policy = "RequireAdmin")]
     public async Task<IActionResult> Update(long id, [FromBody] UpdatePartDto request, CancellationToken cancellationToken)

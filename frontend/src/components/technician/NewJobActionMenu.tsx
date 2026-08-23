@@ -10,7 +10,6 @@ interface NewJobActionMenuProps {
 
 export const NewJobActionMenu: React.FC<NewJobActionMenuProps> = ({
   className = '',
-  buttonSize = 'md',
 }) => {
   const [isOpen, setIsOpen] = useState(false);
   const navigate = useNavigate();
@@ -26,93 +25,101 @@ export const NewJobActionMenu: React.FC<NewJobActionMenuProps> = ({
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  const sizeClasses = {
-    sm: 'px-3 py-1.5 text-xs',
-    md: 'px-4 py-2 text-xs',
-    lg: 'px-5 py-2.5 text-sm',
-  }[buttonSize];
-
   return (
-    <div className={`relative inline-block text-left ${className}`} ref={menuRef}>
+    <div className={`relative inline-block text-left w-full sm:w-auto ${className}`} ref={menuRef}>
+      {/* 1. Trigger Button: Single Plus on left, "New Job" text, ChevronDown on right */}
       <button
         type="button"
         onClick={() => setIsOpen(!isOpen)}
         data-testid="new-job-action-menu-button"
-        className={`inline-flex items-center space-x-1.5 bg-brand-orange hover:bg-[#c98b3c] text-white font-extrabold rounded-xl shadow-xs transition-all active:scale-95 cursor-pointer ${sizeClasses}`}
+        aria-expanded={isOpen}
+        aria-haspopup="true"
+        className="bg-brand-orange hover:bg-[#c98b3c] active:scale-[0.98] text-white font-bold px-4 py-2 rounded-md shadow-sm flex items-center justify-between space-x-2 transition-all cursor-pointer w-full sm:w-auto"
       >
-        <Plus className="h-4 w-4 stroke-[3]" />
-        <span>+ NEW JOB</span>
-        <ChevronDown className={`h-3.5 w-3.5 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`} />
+        <span className="flex items-center space-x-2">
+          <Plus className="h-4 w-4 stroke-[2.5]" />
+          <span className="text-xs tracking-tight">New Job</span>
+        </span>
+        <ChevronDown
+          className={`h-4 w-4 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`}
+        />
       </button>
 
+      {/* 2. Responsive Dropdown Container: Full width on mobile, anchored right-0 w-[360px] on desktop */}
       {isOpen && (
         <div
           data-testid="new-job-dropdown-menu"
-          className="absolute right-0 mt-2 w-72 sm:w-80 rounded-2xl bg-white shadow-xl border border-slate-200/90 py-2 z-50 animate-in fade-in slide-in-from-top-2 duration-150"
+          className="absolute left-0 right-0 sm:left-auto sm:right-0 mt-2 w-full sm:w-[360px] rounded-xl bg-white shadow-xl border border-gray-200 py-0 z-50 animate-in fade-in slide-in-from-top-2 duration-150 overflow-hidden"
         >
-          <div className="px-3.5 py-2 border-b border-slate-100 mb-1">
-            <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 block">
+          <div className="px-4 py-2.5 bg-gray-50/80 border-b border-gray-100">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-gray-500 block">
               Select Job Workflow
             </span>
           </div>
 
-          {/* Option 1: Normal Service */}
-          <button
-            type="button"
-            data-testid="menu-option-normal-service"
-            onClick={() => {
-              setIsOpen(false);
-              navigate(ROUTES.TECH.JOB_NEW);
-            }}
-            className="w-full text-left px-3.5 py-3 hover:bg-slate-50 flex items-start space-x-3 transition-colors group cursor-pointer"
-          >
-            <div className="p-2 rounded-xl bg-slate-900 text-amber-400 group-hover:bg-brand-orange group-hover:text-white transition-colors shrink-0 mt-0.5">
-              <Wrench className="h-4 w-4" />
-            </div>
-            <div>
-              <div className="flex items-center space-x-1.5">
-                <span className="text-xs font-bold text-slate-900 group-hover:text-brand-orange transition-colors">
-                  Normal Service Request
-                </span>
-                <span className="text-[9px] font-extrabold px-1.5 py-0.2 bg-blue-50 text-blue-700 rounded border border-blue-200">
-                  Full Flow
-                </span>
+          {/* 3 & 4. Workflow Cards with Soft Pill Badges */}
+          <div>
+            {/* Normal Service Request */}
+            <button
+              type="button"
+              data-testid="menu-option-normal-service"
+              onClick={() => {
+                setIsOpen(false);
+                navigate(ROUTES.TECH.JOB_NEW);
+              }}
+              className="p-4 flex items-start space-x-4 cursor-pointer hover:bg-gray-50 transition-colors border-b border-gray-100 w-full text-left group"
+            >
+              <div className="bg-gray-100 text-gray-700 p-2 rounded-md shrink-0 mt-0.5 group-hover:bg-gray-200 group-hover:text-gray-900 transition-colors">
+                <Wrench className="h-5 w-5" />
               </div>
-              <p className="text-[11px] text-slate-500 mt-0.5 leading-snug">
-                Intake new work order with on-site diagnosis, quotations, parts & customer approval.
-              </p>
-            </div>
-          </button>
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-bold text-gray-900 group-hover:text-brand-orange transition-colors">
+                    Normal Service Request
+                  </span>
+                  <span className="bg-blue-50 border border-blue-200 text-blue-700 text-xs font-bold px-2 py-0.5 rounded uppercase tracking-wide shrink-0">
+                    Full Flow
+                  </span>
+                </div>
+                <p className="text-[11px] text-gray-500 mt-1 leading-relaxed">
+                  Full service request workflow: Diagnosis → Quotation → Invoice → Payment.
+                </p>
+              </div>
+            </button>
 
-          {/* Option 2: Quick Fix */}
-          <button
-            type="button"
-            data-testid="menu-option-quick-fix"
-            onClick={() => {
-              setIsOpen(false);
-              navigate(ROUTES.TECH.QUICK_FIX);
-            }}
-            className="w-full text-left px-3.5 py-3 hover:bg-amber-50/50 flex items-start space-x-3 transition-colors group cursor-pointer border-t border-slate-100"
-          >
-            <div className="p-2 rounded-xl bg-amber-100 text-brand-orange group-hover:bg-amber-500 group-hover:text-white transition-colors shrink-0 mt-0.5">
-              <Zap className="h-4 w-4 fill-current" />
-            </div>
-            <div>
-              <div className="flex items-center space-x-1.5">
-                <span className="text-xs font-bold text-slate-900 group-hover:text-brand-orange transition-colors">
-                  ⚡ Quick Fix (Immediate Billing)
-                </span>
-                <span className="text-[9px] font-extrabold px-1.5 py-0.2 bg-amber-50 text-amber-800 rounded border border-amber-200">
-                  Fast POS
-                </span>
+            {/* Quick Fix */}
+            <button
+              type="button"
+              data-testid="menu-option-quick-fix"
+              onClick={() => {
+                setIsOpen(false);
+                navigate(ROUTES.TECH.QUICK_FIX);
+              }}
+              className="p-4 flex items-start space-x-4 cursor-pointer hover:bg-gray-50 transition-colors border-b border-gray-100 last:border-0 w-full text-left group"
+            >
+              <div className="bg-orange-100 text-brand-orange p-2 rounded-md shrink-0 mt-0.5 group-hover:bg-orange-200 group-hover:text-[#c98b3c] transition-colors">
+                <Zap className="h-5 w-5 fill-current" />
               </div>
-              <p className="text-[11px] text-slate-500 mt-0.5 leading-snug">
-                Instant one-step invoice & payment completion for simple immediate repairs.
-              </p>
-            </div>
-          </button>
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-bold text-gray-900 group-hover:text-brand-orange transition-colors">
+                    Quick Fix
+                  </span>
+                  <span className="bg-orange-50 border border-orange-200 text-orange-700 text-xs font-bold px-2 py-0.5 rounded uppercase tracking-wide shrink-0">
+                    Fast POS
+                  </span>
+                </div>
+                <p className="text-[11px] text-gray-500 mt-1 leading-relaxed">
+                  Immediate, simple service with rapid point-of-sale invoicing and direct payment.
+                </p>
+              </div>
+            </button>
+          </div>
         </div>
       )}
     </div>
   );
 };
+
+// Also export as NewJobDropdown for naming parity
+export const NewJobDropdown = NewJobActionMenu;

@@ -48,9 +48,13 @@ export function ServiceRequestHistoryCard({
             <span>Failed to load operational history.</span>
           </div>
         ) : !activities || activities.length === 0 ? (
-          <p className="text-xs text-slate-400 italic py-4 text-center">
-            No operational events recorded yet.
-          </p>
+          <div className="flex items-center justify-between p-4 bg-gray-50 border border-dashed border-gray-300 rounded-lg">
+            <div className="flex items-center space-x-2 text-gray-600 text-xs font-medium">
+              <History className="h-4 w-4 text-gray-400 shrink-0" />
+              <span>No operational events or audit entries recorded yet.</span>
+            </div>
+            <span className="text-[10px] text-gray-400 font-mono">Ledger Initialized</span>
+          </div>
         ) : (
           <div className="relative pl-6 space-y-4 before:absolute before:left-2.5 before:top-2 before:bottom-2 before:w-0.5 before:bg-slate-200">
             {activities.map((act) => {

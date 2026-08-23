@@ -607,29 +607,36 @@ export function ServiceRequestDetail() {
             </div>
 
             {/* Section 4: Submitted Fault Attachments & Documents */}
-            <div className="p-6 space-y-3">
-              <div className="flex items-center space-x-2">
-                <FileText className="h-5 w-5 text-gray-500" />
-                <h2 className="text-base font-bold text-gray-900">
-                  Submitted Fault Attachments & Documents
-                </h2>
+            <div className="p-5 space-y-2.5">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center space-x-2">
+                  <FileText className="h-4 w-4 text-gray-500" />
+                  <h2 className="text-sm font-bold text-gray-900">
+                    Submitted Fault Attachments & Documents
+                  </h2>
+                </div>
+                {request.attachments && request.attachments.length > 0 && (
+                  <span className="text-[10px] font-mono text-gray-500 font-semibold bg-gray-100 px-2 py-0.5 rounded">
+                    {request.attachments.length} File{request.attachments.length === 1 ? '' : 's'}
+                  </span>
+                )}
               </div>
               {request.attachments && request.attachments.length > 0 ? (
-                <div className="space-y-2">
+                <div className="space-y-1.5">
                   {request.attachments.map((att) => (
                     <div
                       key={att.id}
-                      className="flex items-center justify-between p-3 bg-white border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors"
+                      className="flex items-center justify-between p-2.5 bg-white border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors text-xs"
                     >
                       <div>
-                        <span className="font-bold text-gray-900 block text-xs">{att.originalFileName}</span>
+                        <span className="font-bold text-gray-900 block">{att.originalFileName}</span>
                         <span className="text-[11px] text-gray-500">{(att.fileSize / 1024).toFixed(1)} KB • Uploaded {formatPersistedTimestamp(att.createdAt, false)}</span>
                       </div>
                       <a
                         href={`/api/servicerequests/${request.id}/attachments/${att.id}`}
                         target="_blank"
                         rel="noreferrer"
-                        className="px-3 py-1.5 bg-white border border-gray-300 hover:bg-gray-50 text-gray-700 text-xs font-bold rounded-md transition-colors inline-block shadow-2xs"
+                        className="px-2.5 py-1 bg-white border border-gray-300 hover:bg-gray-50 text-gray-700 text-xs font-bold rounded-md transition-colors inline-block shadow-2xs"
                       >
                         View / Download
                       </a>
@@ -637,7 +644,13 @@ export function ServiceRequestDetail() {
                   ))}
                 </div>
               ) : (
-                <p className="text-xs text-gray-400 italic">No attachments submitted for this service ticket.</p>
+                <div className="flex items-center justify-between p-3.5 bg-gray-50 border border-dashed border-gray-300 rounded-lg">
+                  <div className="flex items-center space-x-2 text-gray-500 text-xs font-medium">
+                    <FileText className="h-4 w-4 text-gray-400 shrink-0" />
+                    <span>No attachments submitted for this service ticket.</span>
+                  </div>
+                  <span className="text-[10px] text-gray-400 font-mono">0 Files</span>
+                </div>
               )}
             </div>
           </div>
@@ -650,7 +663,7 @@ export function ServiceRequestDetail() {
         </div>
 
         {/* Right Column: Customer & Facility Cards (4 cols) */}
-        <div className="lg:col-span-4 space-y-6">
+        <div className="lg:col-span-4 space-y-4">
           {/* Customer & Facility Information Card */}
           <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
             <div className="p-4 border-b border-gray-100 flex items-center justify-between">
@@ -670,7 +683,7 @@ export function ServiceRequestDetail() {
               )}
             </div>
 
-            <div className="p-4 space-y-4 text-xs">
+            <div className="p-5 space-y-3.5 text-xs">
               <div>
                 <span className="text-xs text-gray-500 font-bold uppercase tracking-wider block">Business / Company</span>
                 <p className="font-bold text-gray-900 text-sm mt-0.5">{request.companyName || request.businessName || 'Direct Phone Client'}</p>
@@ -766,7 +779,7 @@ export function ServiceRequestDetail() {
               <Receipt className="h-4 w-4 text-emerald-600" />
               <h3 className="text-sm font-bold text-gray-900">Commercial Traceability</h3>
             </div>
-            <div className="p-4 space-y-3 text-xs">
+            <div className="p-5 space-y-3 text-xs">
               {/* Linked Quotations */}
               <div>
                 <span className="text-xs text-gray-500 font-bold uppercase tracking-wider block mb-1">
@@ -795,10 +808,10 @@ export function ServiceRequestDetail() {
                       <Button
                         size="xs"
                         onClick={() => setIsCreateQuotationOpen(true)}
-                        className="w-full bg-brand-orange hover:bg-[#c98b3c] text-white font-bold uppercase tracking-wider text-xs py-2 rounded-md shadow-sm border-none"
+                        className="w-full bg-brand-orange hover:bg-[#c98b3c] text-white font-bold uppercase tracking-wider text-xs py-2 rounded-md shadow-sm border-none cursor-pointer flex items-center justify-center space-x-1.5"
                       >
-                        <FileText className="w-3.5 h-3.5 mr-1 text-white" />
-                        + Create Commercial Quotation
+                        <FileText className="w-3.5 h-3.5 text-white" />
+                        <span>+ Create Commercial Quotation</span>
                       </Button>
                     )}
                   </div>
@@ -875,7 +888,7 @@ export function ServiceRequestDetail() {
                 {request.assignedStaffName ? 'Change' : 'Assign'}
               </Button>
             </div>
-            <div className="p-4 text-xs">
+            <div className="p-5 space-y-3 text-xs">
               {request.assignedStaffName ? (
                 <div className="space-y-3">
                   <div>
@@ -918,21 +931,21 @@ export function ServiceRequestDetail() {
                       </>
                     ) : (
                       <div className="w-full text-center p-2 bg-gray-50 border border-gray-200 rounded text-gray-400 text-xs font-semibold">
-                        Communication actions disabled
+                        No phone number registered for technician.
                       </div>
                     )}
                   </div>
                 </div>
               ) : (
                 <div className="text-center py-4 space-y-2">
-                  <p className="text-gray-400 italic">No technician member assigned yet.</p>
+                  <p className="text-xs text-gray-400 italic">No technician assigned to this work order.</p>
                   <Button
-                    size="sm"
-                    variant="outline"
+                    size="xs"
                     onClick={() => setIsAssignOpen(true)}
-                    className="w-full text-xs font-bold uppercase border-gray-300 text-gray-700 hover:bg-gray-50 shadow-2xs"
+                    className="bg-brand-orange hover:bg-[#c98b3c] text-white font-bold uppercase tracking-wider text-xs py-2 px-4 rounded-md shadow-sm border-none"
                   >
-                    Assign Technician Member
+                    <User className="w-3.5 h-3.5 mr-1 text-white" />
+                    Assign Field Technician
                   </Button>
                 </div>
               )}

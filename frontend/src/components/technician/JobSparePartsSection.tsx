@@ -439,9 +439,11 @@ export function JobSparePartsSection({ job, isReadOnly = false }: JobSparePartsS
           </div>
         </>
       ) : (
-        <div className="py-8 text-center bg-slate-50 border border-slate-100 rounded-lg space-y-2">
-          <Package className="h-8 w-8 text-slate-300 mx-auto" />
-          <p className="text-xs text-slate-500 font-medium">No spare parts recorded on this work order yet.</p>
+        <div className="flex items-center justify-between p-4 bg-gray-50 border border-dashed border-gray-300 rounded-lg">
+          <div className="flex items-center space-x-2 text-gray-600 text-xs font-medium">
+            <Package className="h-4 w-4 text-gray-400 shrink-0" />
+            <span>No spare parts recorded on this ticket yet.</span>
+          </div>
           {!isReadOnly && !isCompleted && (
             <button
               type="button"
@@ -450,10 +452,10 @@ export function JobSparePartsSection({ job, isReadOnly = false }: JobSparePartsS
                 setActiveTab('catalog');
                 setAddModalOpen(true);
               }}
-              className="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-bold shadow-2xs"
+              className="inline-flex items-center space-x-1 px-3 py-1.5 rounded-md bg-white border border-gray-300 hover:bg-gray-50 text-gray-700 text-xs font-bold shadow-2xs transition-all active:scale-95 cursor-pointer"
             >
-              <Plus className="h-3.5 w-3.5 text-[#df9f4b]" />
-              <span>Add Spare Part</span>
+              <Plus className="h-3.5 w-3.5 text-brand-orange" />
+              <span>+ Add Part</span>
             </button>
           )}
         </div>

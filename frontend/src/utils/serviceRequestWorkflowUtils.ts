@@ -142,9 +142,9 @@ export function getServiceRequestOperationalInfo(
     stageKey = 'DiagnosisCompleted';
     stageName = 'Diagnosis Completed — Ready for Quotation';
     badgeText = 'DIAGNOSIS COMPLETED';
-    badgeClass = 'bg-sky-50 text-sky-800 border-sky-300';
-    badgeDotClass = 'bg-sky-500';
-    badgeBorderClass = 'border-sky-300';
+    badgeClass = 'bg-purple-50 text-purple-800 border-purple-300';
+    badgeDotClass = 'bg-purple-500';
+    badgeBorderClass = 'border-purple-300';
     nextActionDescription = 'Technician recorded on-site diagnostic findings. Generate formal quotation for client.';
     primaryAction = {
       label: 'Create Commercial Quotation',

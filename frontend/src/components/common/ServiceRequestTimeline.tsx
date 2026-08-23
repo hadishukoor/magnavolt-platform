@@ -1,6 +1,6 @@
 import React from 'react';
 import { WorkflowTimelineStep, formatTimelineTimestamp } from '../../utils/serviceRequestWorkflowUtils';
-import { Check, Clock, Circle, Minus } from 'lucide-react';
+import { Check, Clock, Circle, Minus, Stethoscope } from 'lucide-react';
 import { Card, CardHeader, CardTitle, CardContent } from '../ui/Card';
 
 interface ServiceRequestTimelineProps {
@@ -28,6 +28,7 @@ export function ServiceRequestTimeline({ steps, className = '' }: ServiceRequest
             const isCompleted = step.status === 'completed';
             const isCurrent = step.status === 'current';
             const isSkipped = step.status === 'skipped';
+            const isDiagnostic = step.id === 3 || step.title.toLowerCase().includes('diagnostic');
 
             return (
               <div key={step.id} className="flex flex-col items-center text-center relative group">
@@ -36,9 +37,13 @@ export function ServiceRequestTimeline({ steps, className = '' }: ServiceRequest
                   <div
                     className={`absolute top-4 left-1/2 w-full h-0.5 -z-0 transition-colors ${
                       isCompleted
-                        ? 'bg-emerald-500'
+                        ? isDiagnostic
+                          ? 'bg-purple-400'
+                          : 'bg-emerald-500'
                         : isCurrent
-                        ? 'bg-amber-300'
+                        ? isDiagnostic
+                          ? 'bg-purple-300'
+                          : 'bg-amber-300'
                         : 'bg-slate-200'
                     }`}
                   />
@@ -48,20 +53,34 @@ export function ServiceRequestTimeline({ steps, className = '' }: ServiceRequest
                 <div
                   className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold z-10 transition-all shadow-xs ${
                     isCompleted
-                      ? 'bg-emerald-600 text-white ring-4 ring-emerald-100'
+                      ? isDiagnostic
+                        ? 'bg-purple-100 text-purple-600 ring-4 ring-purple-50'
+                        : 'bg-emerald-600 text-white ring-4 ring-emerald-100'
                       : isCurrent
-                      ? 'bg-[#df9f4b] text-slate-950 ring-4 ring-amber-100 animate-pulse font-black'
+                      ? isDiagnostic
+                        ? 'bg-purple-600 text-white ring-4 ring-purple-100 animate-pulse font-black'
+                        : 'bg-[#df9f4b] text-slate-950 ring-4 ring-amber-100 animate-pulse font-black'
                       : isSkipped
                       ? 'bg-slate-200 text-slate-400 ring-2 ring-slate-100'
                       : 'bg-white border-2 border-slate-300 text-slate-400'
                   }`}
                 >
                   {isCompleted ? (
-                    <Check className="w-4 h-4 stroke-[3]" />
+                    isDiagnostic ? (
+                      <Stethoscope className="w-4 h-4 text-purple-600 stroke-[2.5]" />
+                    ) : (
+                      <Check className="w-4 h-4 stroke-[3]" />
+                    )
                   ) : isCurrent ? (
-                    <Clock className="w-4 h-4 text-slate-950 stroke-[2.5]" />
+                    isDiagnostic ? (
+                      <Stethoscope className="w-4 h-4 text-white stroke-[2.5]" />
+                    ) : (
+                      <Clock className="w-4 h-4 text-slate-950 stroke-[2.5]" />
+                    )
                   ) : isSkipped ? (
                     <Minus className="w-3.5 h-3.5 text-slate-500" />
+                  ) : isDiagnostic ? (
+                    <Stethoscope className="w-3 h-3 text-slate-300" />
                   ) : (
                     <Circle className="w-2.5 h-2.5 text-slate-300 fill-slate-300" />
                   )}
@@ -72,9 +91,13 @@ export function ServiceRequestTimeline({ steps, className = '' }: ServiceRequest
                   <p
                     className={`text-[11px] font-bold leading-tight ${
                       isCompleted
-                        ? 'text-slate-900'
+                        ? isDiagnostic
+                          ? 'text-purple-900 font-extrabold'
+                          : 'text-slate-900'
                         : isCurrent
-                        ? 'text-amber-800 font-extrabold'
+                        ? isDiagnostic
+                          ? 'text-purple-800 font-extrabold'
+                          : 'text-amber-800 font-extrabold'
                         : isSkipped
                         ? 'text-slate-400 line-through'
                         : 'text-slate-500'
@@ -100,6 +123,7 @@ export function ServiceRequestTimeline({ steps, className = '' }: ServiceRequest
             const isCompleted = step.status === 'completed';
             const isCurrent = step.status === 'current';
             const isSkipped = step.status === 'skipped';
+            const isDiagnostic = step.id === 3 || step.title.toLowerCase().includes('diagnostic');
 
             return (
               <div key={step.id} className="relative flex items-start space-x-3 group">
@@ -107,20 +131,34 @@ export function ServiceRequestTimeline({ steps, className = '' }: ServiceRequest
                 <div
                   className={`-left-[37px] absolute top-0.5 w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-bold shadow-xs ${
                     isCompleted
-                      ? 'bg-emerald-600 text-white ring-3 ring-emerald-100'
+                      ? isDiagnostic
+                        ? 'bg-purple-100 text-purple-600 ring-3 ring-purple-50'
+                        : 'bg-emerald-600 text-white ring-3 ring-emerald-100'
                       : isCurrent
-                      ? 'bg-[#df9f4b] text-slate-950 ring-3 ring-amber-100 font-black animate-pulse'
+                      ? isDiagnostic
+                        ? 'bg-purple-600 text-white ring-3 ring-purple-100 font-black animate-pulse'
+                        : 'bg-[#df9f4b] text-slate-950 ring-3 ring-amber-100 font-black animate-pulse'
                       : isSkipped
                       ? 'bg-slate-200 text-slate-400'
                       : 'bg-white border-2 border-slate-300 text-slate-400'
                   }`}
                 >
                   {isCompleted ? (
-                    <Check className="w-3.5 h-3.5 stroke-[3]" />
+                    isDiagnostic ? (
+                      <Stethoscope className="w-3.5 h-3.5 text-purple-600 stroke-[2.5]" />
+                    ) : (
+                      <Check className="w-3.5 h-3.5 stroke-[3]" />
+                    )
                   ) : isCurrent ? (
-                    <Clock className="w-3.5 h-3.5 text-slate-950 stroke-[2.5]" />
+                    isDiagnostic ? (
+                      <Stethoscope className="w-3.5 h-3.5 text-white stroke-[2.5]" />
+                    ) : (
+                      <Clock className="w-3.5 h-3.5 text-slate-950 stroke-[2.5]" />
+                    )
                   ) : isSkipped ? (
                     <Minus className="w-2.5 h-2.5 text-slate-500" />
+                  ) : isDiagnostic ? (
+                    <Stethoscope className="w-2.5 h-2.5 text-slate-300" />
                   ) : (
                     <Circle className="w-1.5 h-1.5 text-slate-300 fill-slate-300" />
                   )}
@@ -131,9 +169,13 @@ export function ServiceRequestTimeline({ steps, className = '' }: ServiceRequest
                     <p
                       className={`text-xs font-bold leading-snug ${
                         isCompleted
-                          ? 'text-slate-900'
+                          ? isDiagnostic
+                            ? 'text-purple-900 font-extrabold'
+                            : 'text-slate-900'
                           : isCurrent
-                          ? 'text-amber-800 font-extrabold'
+                          ? isDiagnostic
+                            ? 'text-purple-800 font-extrabold'
+                            : 'text-amber-800 font-extrabold'
                           : isSkipped
                           ? 'text-slate-400 line-through'
                           : 'text-slate-500'

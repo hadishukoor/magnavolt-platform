@@ -381,8 +381,8 @@ export function ServiceRequestDetail() {
       <div className={`rounded-xl shadow-xs border ${operationalInfo.badgeBorderClass} bg-slate-50/50 p-4`}>
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-center space-x-3">
-            <div className="w-9 h-9 bg-white border border-slate-200 rounded-lg flex items-center justify-center text-slate-800 shrink-0 font-extrabold shadow-2xs">
-              <Stethoscope className="w-5 h-5 text-[#E09C47]" />
+            <div className="w-9 h-9 bg-purple-50 border border-purple-200 rounded-lg flex items-center justify-center text-purple-700 shrink-0 font-extrabold shadow-2xs">
+              <Stethoscope className="w-5 h-5 text-purple-600" />
             </div>
             <div>
               <div className="flex items-center space-x-2">
@@ -417,7 +417,7 @@ export function ServiceRequestDetail() {
               <Button
                 size="sm"
                 onClick={() => setIsDiagnosisOpen(true)}
-                className="bg-brand-orange hover:bg-[#c98b3c] text-white font-bold text-xs uppercase tracking-wider px-4 rounded-md shadow-sm border-none"
+                className="bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs uppercase tracking-wider px-4 rounded-md shadow-sm border-none cursor-pointer"
               >
                 <Stethoscope className="w-4 h-4 mr-1 text-white" />
                 RECORD DIAGNOSTIC FINDINGS
@@ -489,7 +489,9 @@ export function ServiceRequestDetail() {
               <div className="p-6 space-y-4">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center space-x-2">
-                    <CheckCircle2 className="h-5 w-5 text-emerald-600" />
+                    <div className="p-1 rounded bg-purple-100 text-purple-700">
+                      <Stethoscope className="h-4 w-4" />
+                    </div>
                     <h2 className="text-base font-bold text-gray-900">
                       On-Site Diagnostic Findings
                     </h2>
@@ -508,9 +510,10 @@ export function ServiceRequestDetail() {
                         setEstimatedLaborHours(String(request.estimatedLaborHours || '2.5'));
                         setIsDiagnosisOpen(true);
                       }}
-                      className="px-3 py-1 bg-white border border-gray-300 hover:bg-gray-50 text-gray-700 text-xs font-bold rounded-md transition-colors shadow-2xs cursor-pointer"
+                      className="px-3 py-1 bg-purple-50 border border-purple-200 hover:bg-purple-100 text-purple-800 text-xs font-bold rounded-md transition-colors shadow-2xs cursor-pointer flex items-center space-x-1"
                     >
-                      Edit Diagnosis
+                      <Stethoscope className="w-3.5 h-3.5 text-purple-600 mr-1" />
+                      <span>Edit Diagnosis</span>
                     </button>
                   </div>
                 </div>
@@ -1283,7 +1286,7 @@ export function ServiceRequestDetail() {
             <Button
               type="submit"
               size="sm"
-              className="bg-[#0B1528] hover:bg-slate-800 text-white font-extrabold text-xs uppercase"
+              className="bg-purple-600 hover:bg-purple-700 text-white font-extrabold text-xs uppercase cursor-pointer"
               isLoading={diagnosisMutation.isPending}
             >
               Save Diagnostic Findings ➔

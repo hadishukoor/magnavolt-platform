@@ -96,10 +96,10 @@ export function JobCard({ job }: JobCardProps) {
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-3 border-t border-slate-100 text-xs">
           <div>
             <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 flex items-center space-x-1">
-              <Stethoscope className="h-3 w-3 text-sky-600" />
+              <Stethoscope className="h-3 w-3 text-purple-600" />
               <span>Diagnosis</span>
             </span>
-            <span className="font-semibold text-slate-700 mt-0.5 block truncate">
+            <span className={`mt-0.5 block truncate ${job.diagnosticFindings ? 'text-purple-700 font-bold' : 'font-semibold text-slate-700'}`}>
               {job.diagnosticFindings ? 'Recorded' : 'Pending'}
             </span>
           </div>

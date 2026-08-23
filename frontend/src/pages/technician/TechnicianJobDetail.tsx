@@ -296,7 +296,7 @@ export function TechnicianJobDetail() {
                 }}
                 className="px-3 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 font-bold text-xs inline-flex items-center space-x-1.5 transition-colors cursor-pointer"
               >
-                <Stethoscope className="h-3.5 w-3.5 text-slate-600 shrink-0" />
+                <Stethoscope className="h-3.5 w-3.5 text-purple-600 shrink-0" />
                 <span>{job.diagnosedAt ? 'Update Diagnosis' : 'Log Diagnosis'}</span>
               </button>
 
@@ -355,10 +355,10 @@ export function TechnicianJobDetail() {
         </div>
       )}
 
-      {/* Contextual Info if Diagnosis is Missing (In Progress) */}
+      {/* Contextual Warning if Diagnosis is Missing (In Progress) */}
       {isInProgress && !canComplete && (
-        <div className="p-3 rounded-xl bg-blue-50 border border-blue-200 text-xs text-blue-800 flex items-center space-x-2.5">
-          <AlertCircle className="h-4 w-4 text-blue-600 shrink-0" />
+        <div className="p-3 rounded-xl bg-purple-50 border border-purple-200 text-xs text-purple-800 flex items-center space-x-2.5">
+          <AlertCircle className="h-4 w-4 text-purple-600 shrink-0" />
           <span className="font-medium">
             {!hasDiagnosis
               ? 'Record on-site diagnostic findings & recommended scope to unlock final invoice generation.'
@@ -388,33 +388,33 @@ export function TechnicianJobDetail() {
             <div className="space-y-2 pt-2 border-t border-slate-100">
               <div className="flex items-center justify-between">
                 <span className="text-[10px] font-black text-slate-500 uppercase tracking-wider flex items-center space-x-1.5">
-                  <Stethoscope className="h-3.5 w-3.5 text-brand-orange" />
+                  <Stethoscope className="h-3.5 w-3.5 text-purple-600" />
                   <span>On-Site Diagnostics & Scope</span>
                 </span>
                 {job.diagnosedAt && (
-                  <span className="text-[10px] text-slate-600 font-mono font-bold">
+                  <span className="text-[10px] text-purple-700 font-mono font-bold">
                     {formatPersistedTimestamp(job.diagnosedAt, true)}
                   </span>
                 )}
               </div>
 
               {job.diagnosticFindings ? (
-                <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-2 text-xs">
+                <div className="p-3 bg-purple-50/50 border border-purple-100 rounded-xl space-y-2 text-xs">
                   <div>
-                    <span className="font-bold text-slate-700 text-[10px] uppercase block">Findings:</span>
-                    <p className="text-slate-900 bg-white p-2.5 rounded-lg border border-slate-200 mt-0.5 leading-relaxed font-sans">
+                    <span className="font-bold text-purple-900 text-[10px] uppercase block">Findings:</span>
+                    <p className="text-slate-900 bg-white p-2.5 rounded-lg border border-purple-100 mt-0.5 leading-relaxed font-sans">
                       {job.diagnosticFindings}
                     </p>
                   </div>
                   <div>
-                    <span className="font-bold text-slate-700 text-[10px] uppercase block">Recommended Scope:</span>
-                    <p className="text-slate-900 bg-white p-2.5 rounded-lg border border-slate-200 mt-0.5 leading-relaxed font-sans">
+                    <span className="font-bold text-purple-900 text-[10px] uppercase block">Recommended Scope:</span>
+                    <p className="text-slate-900 bg-white p-2.5 rounded-lg border border-purple-100 mt-0.5 leading-relaxed font-sans">
                       {job.recommendedScope}
                     </p>
                   </div>
                   {job.estimatedLaborHours && (
-                    <div className="text-[11px] text-slate-700 font-medium pt-0.5">
-                      Est. Labor: <strong className="font-bold text-slate-900">{job.estimatedLaborHours} Hours</strong>
+                    <div className="text-[11px] text-purple-900 font-medium pt-0.5">
+                      Est. Labor: <strong className="font-bold">{job.estimatedLaborHours} Hours</strong>
                     </div>
                   )}
                 </div>
@@ -693,7 +693,7 @@ export function TechnicianJobDetail() {
               setRecommendedScope(job.recommendedScope || '');
               setDiagnosisOpen(true);
             }}
-            className="w-full bg-brand-orange hover:bg-orange-600 text-white font-bold py-3 px-6 rounded-lg text-center shadow-md flex items-center justify-center space-x-2 text-xs uppercase tracking-wider active:scale-98 transition-all cursor-pointer"
+            className="w-full bg-purple-600 hover:bg-purple-700 text-white font-bold py-3 px-6 rounded-lg text-center shadow-md flex items-center justify-center space-x-2 text-xs uppercase tracking-wider active:scale-98 transition-all cursor-pointer"
           >
             <Stethoscope className="h-4 w-4 shrink-0" />
             <span>RECORD DIAGNOSTIC</span>
@@ -710,7 +710,7 @@ export function TechnicianJobDetail() {
               className="px-3 py-3 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 font-bold text-xs flex items-center justify-center shrink-0"
               title="Update Diagnostic Findings"
             >
-              <Stethoscope className="h-4 w-4 text-slate-600" />
+              <Stethoscope className="h-4 w-4 text-purple-600" />
             </button>
             <button
               onClick={() => setCompleteInvoiceOpen(true)}
@@ -734,7 +734,7 @@ export function TechnicianJobDetail() {
           <div className="bg-white border border-slate-200 rounded-2xl max-w-lg w-full p-5 sm:p-6 space-y-4 shadow-2xl text-slate-900 animate-in fade-in duration-150">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div className="flex items-center space-x-2.5">
-                <div className="h-8 w-8 rounded-lg bg-orange-50 text-brand-orange border border-orange-200 flex items-center justify-center font-bold">
+                <div className="h-8 w-8 rounded-lg bg-purple-100 text-purple-700 flex items-center justify-center font-bold">
                   <Stethoscope className="h-4 w-4" />
                 </div>
                 <div>
@@ -762,7 +762,7 @@ export function TechnicianJobDetail() {
                   value={diagnosticFindings}
                   onChange={(e) => setDiagnosticFindings(e.target.value)}
                   placeholder="Describe technical faults discovered during physical inspection..."
-                  className="w-full px-3 py-2 border border-slate-300 rounded-lg text-slate-900 text-xs focus:ring-2 focus:ring-slate-900"
+                  className="w-full px-3 py-2 border border-slate-300 rounded-lg text-slate-900 text-xs focus:ring-2 focus:ring-purple-600"
                 />
               </div>
 
@@ -776,7 +776,7 @@ export function TechnicianJobDetail() {
                   value={recommendedScope}
                   onChange={(e) => setRecommendedScope(e.target.value)}
                   placeholder="Parts replacement, technical calibration, testing requirements..."
-                  className="w-full px-3 py-2 border border-slate-300 rounded-lg text-slate-900 text-xs focus:ring-2 focus:ring-slate-900"
+                  className="w-full px-3 py-2 border border-slate-300 rounded-lg text-slate-900 text-xs focus:ring-2 focus:ring-purple-600"
                 />
               </div>
 
@@ -791,7 +791,7 @@ export function TechnicianJobDetail() {
                   value={estimatedHours}
                   onChange={(e) => setEstimatedHours(e.target.value)}
                   placeholder="e.g. 2.5"
-                  className="w-full px-3 py-2 border border-slate-300 rounded-lg text-slate-900 text-xs font-mono focus:ring-2 focus:ring-slate-900"
+                  className="w-full px-3 py-2 border border-slate-300 rounded-lg text-slate-900 text-xs font-mono focus:ring-2 focus:ring-purple-600"
                 />
               </div>
 
@@ -806,7 +806,7 @@ export function TechnicianJobDetail() {
                 <button
                   type="submit"
                   disabled={recordDiagnosisMutation.isPending}
-                  className="px-4 py-2 rounded-lg bg-brand-orange hover:bg-orange-600 text-white font-bold text-xs inline-flex items-center space-x-1.5 cursor-pointer shadow-xs"
+                  className="px-4 py-2 rounded-lg bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs inline-flex items-center space-x-1.5 cursor-pointer shadow-xs"
                 >
                   {recordDiagnosisMutation.isPending ? 'Saving...' : 'Save Diagnosis'}
                 </button>

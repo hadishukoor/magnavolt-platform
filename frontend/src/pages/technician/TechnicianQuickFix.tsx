@@ -386,7 +386,7 @@ export function TechnicianQuickFix() {
               <input
                 type="number"
                 min="0"
-                step="25"
+                step="0.01"
                 value={laborCharge}
                 onChange={(e) => setLaborCharge(Number(e.target.value))}
                 className="w-full pl-3.5 pr-12 py-2 border border-slate-300 rounded-md text-sm font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900 focus:border-slate-900 font-mono shadow-2xs"
@@ -527,7 +527,7 @@ export function TechnicianQuickFix() {
                 <input
                   type="number"
                   min="0"
-                  step="10"
+                  step="0.01"
                   value={discountAmount}
                   onChange={(e) => setDiscountAmount(Number(e.target.value))}
                   placeholder="0.00"

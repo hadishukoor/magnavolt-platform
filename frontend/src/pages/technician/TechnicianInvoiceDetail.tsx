@@ -26,6 +26,7 @@ import {
 import { QuickFixBadge } from '../../components/common/QuickFixBadge';
 import { WhatsAppIcon } from '../../components/common/WhatsAppIcon';
 import { CommercialTraceabilityChain } from '../../components/common/CommercialTraceabilityChain';
+import { InvoiceDocument } from '../../components/documents';
 import { formatUaeDate } from '../../utils/dateUtils';
 
 export function TechnicianInvoiceDetail() {
@@ -337,179 +338,166 @@ export function TechnicianInvoiceDetail() {
         rolePrefix="tech"
       />
 
-      {/* Financial Status Summary */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <div className="bg-white sm:border sm:border-slate-200 p-4 sm:p-5 sm:rounded-xl sm:shadow-xs rounded-none border-x-0 border-t-0 border-b border-slate-200">
-          <div className="text-[11px] text-slate-500 font-bold uppercase tracking-wider">Grand Total (Inc VAT)</div>
-          <div className="text-xl font-black text-slate-900 font-mono mt-1">
-            {invoice.totalAmountAed?.toFixed(2)} AED
-          </div>
-        </div>
+      {/* If Finalized / Issued: Render Official Enterprise Tax Invoice Letterhead */}
+      {!isDraft ? (
+        <InvoiceDocument invoice={invoice} rolePrefix="tech" />
+      ) : (
+        <>
+          {/* Financial Status Summary */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div className="bg-white sm:border sm:border-slate-200 p-4 sm:p-5 sm:rounded-xl sm:shadow-xs rounded-none border-x-0 border-t-0 border-b border-slate-200">
+              <div className="text-[11px] text-slate-500 font-bold uppercase tracking-wider">Grand Total (Inc VAT)</div>
+              <div className="text-xl font-black text-slate-900 font-mono mt-1">
+                {invoice.totalAmountAed?.toFixed(2)} AED
+              </div>
+            </div>
 
-        <div className="bg-white sm:border sm:border-slate-200 p-4 sm:p-5 sm:rounded-xl sm:shadow-xs rounded-none border-x-0 border-t-0 border-b border-slate-200">
-          <div className="text-[11px] text-slate-500 font-bold uppercase tracking-wider">Amount Settled</div>
-          <div className="text-xl font-black text-emerald-700 font-mono mt-1">
-            {invoice.amountPaidAed?.toFixed(2) || '0.00'} AED
-          </div>
-        </div>
+            <div className="bg-white sm:border sm:border-slate-200 p-4 sm:p-5 sm:rounded-xl sm:shadow-xs rounded-none border-x-0 border-t-0 border-b border-slate-200">
+              <div className="text-[11px] text-slate-500 font-bold uppercase tracking-wider">Amount Settled</div>
+              <div className="text-xl font-black text-emerald-700 font-mono mt-1">
+                {invoice.amountPaidAed?.toFixed(2) || '0.00'} AED
+              </div>
+            </div>
 
-        <div className="bg-white sm:border sm:border-slate-200 p-4 sm:p-5 sm:rounded-xl sm:shadow-xs rounded-none border-x-0 border-t-0 border-b border-slate-200">
-          <div className="text-[11px] text-slate-500 font-bold uppercase tracking-wider">Balance Due</div>
-          <div className="text-xl font-black text-[#E09C47] font-mono mt-1">
-            {invoice.balanceDueAed?.toFixed(2)} AED
+            <div className="bg-white sm:border sm:border-slate-200 p-4 sm:p-5 sm:rounded-xl sm:shadow-xs rounded-none border-x-0 border-t-0 border-b border-slate-200">
+              <div className="text-[11px] text-slate-500 font-bold uppercase tracking-wider">Balance Due</div>
+              <div className="text-xl font-black text-[#E09C47] font-mono mt-1">
+                {invoice.balanceDueAed?.toFixed(2)} AED
+              </div>
+            </div>
           </div>
-        </div>
-      </div>
 
-      {/* Invoice Line Items (Editable if Draft, Read-only if Issued) */}
-      <div className="bg-white sm:border sm:border-slate-200 sm:rounded-xl p-4 sm:p-6 sm:shadow-xs rounded-none border-x-0 border-t-0 border-b border-slate-200 space-y-4">
-        <div className="flex items-center justify-between border-b border-slate-100 pb-2">
-          <h2 className="text-xs font-black text-slate-900 uppercase tracking-wider flex items-center space-x-2">
-            <Receipt className="h-4 w-4 text-[#E09C47]" />
-            <span>Line Items & Spare Parts</span>
-          </h2>
-          {isDraft && (
-            <div className="flex items-center space-x-2">
+          {/* Invoice Line Items (Draft Editing Mode) */}
+          <div className="bg-white sm:border sm:border-slate-200 sm:rounded-xl p-4 sm:p-6 sm:shadow-xs rounded-none border-x-0 border-t-0 border-b border-slate-200 space-y-4">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+              <h2 className="text-xs font-black text-slate-900 uppercase tracking-wider flex items-center space-x-2">
+                <Receipt className="h-4 w-4 text-[#E09C47]" />
+                <span>Line Items & Spare Parts</span>
+              </h2>
+              <div className="flex items-center space-x-2">
+                <button
+                  type="button"
+                  onClick={handleAddCustomItem}
+                  className="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 font-bold text-xs flex items-center space-x-1"
+                >
+                  <Plus className="h-3.5 w-3.5 text-[#E09C47]" />
+                  <span>Add Line</span>
+                </button>
+              </div>
+            </div>
+
+            {/* Draft Parts Picker Dropdown */}
+            <div className="relative">
+              <input
+                type="text"
+                value={partSearch}
+                onFocus={() => setPartDropdownOpen(true)}
+                onChange={(e) => {
+                  setPartSearch(e.target.value);
+                  setPartDropdownOpen(true);
+                }}
+                placeholder="Search spare parts catalog to add to this invoice..."
+                className="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900 focus:bg-white"
+              />
+
+              {partDropdownOpen && (
+                <div className="absolute left-0 right-0 mt-1 bg-white border border-slate-200 rounded-xl shadow-2xl z-30 max-h-52 overflow-y-auto divide-y divide-slate-100">
+                  {filteredCatalog.length === 0 ? (
+                    <div className="p-3 text-center text-xs text-slate-400">No matching parts.</div>
+                  ) : (
+                    filteredCatalog.map((part) => (
+                      <button
+                        key={part.id}
+                        type="button"
+                        onClick={() => handleAddCatalogPart(part)}
+                        className="w-full p-2.5 text-left hover:bg-slate-50 flex items-center justify-between transition-colors text-xs"
+                      >
+                        <div>
+                          <div className="font-bold text-slate-900">{part.partName}</div>
+                          <div className="text-[10px] text-slate-500 font-mono">
+                            {part.partNumber} • Stock: {part.stockQuantity}
+                          </div>
+                        </div>
+                        <div className="font-bold text-slate-900 font-mono">
+                          {(part.defaultSellingPriceAed || 0).toFixed(2)} AED
+                        </div>
+                      </button>
+                    ))
+                  )}
+                </div>
+              )}
+            </div>
+
+            {/* Items Table */}
+            <div className="space-y-2.5">
+              {items.map((item, idx) => (
+                <div
+                  key={idx}
+                  className="flex flex-col sm:flex-row gap-2.5 bg-slate-50 p-3 rounded-lg border border-slate-200 items-start sm:items-center"
+                >
+                  <div className="flex-1 w-full">
+                    <input
+                      type="text"
+                      value={item.itemDescription}
+                      onChange={(e) => handleItemChange(idx, 'itemDescription', e.target.value)}
+                      className="w-full px-3 py-1.5 bg-white border border-slate-200 rounded text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900"
+                    />
+                  </div>
+
+                  <div className="flex items-center space-x-2 w-full sm:w-auto justify-between sm:justify-end text-xs">
+                    <div className="flex items-center space-x-1">
+                      <span className="text-[10px] text-slate-500 font-bold">Qty:</span>
+                      <input
+                        type="number"
+                        min="1"
+                        value={item.quantity}
+                        onChange={(e) => handleItemChange(idx, 'quantity', Number(e.target.value))}
+                        className="w-14 px-2 py-1.5 bg-white border border-slate-200 rounded text-xs text-slate-900 font-mono text-center"
+                      />
+                    </div>
+
+                    <div className="flex items-center space-x-1">
+                      <span className="text-[10px] text-slate-500 font-bold">Price:</span>
+                      <input
+                        type="number"
+                        min="0"
+                        step="0.01"
+                        value={item.unitPrice}
+                        onChange={(e) => handleItemChange(idx, 'unitPrice', Number(e.target.value))}
+                        className="w-20 px-2 py-1.5 bg-white border border-slate-200 rounded text-xs text-slate-900 font-mono text-right"
+                      />
+                    </div>
+
+                    <div className="w-24 text-right font-black text-slate-900 font-mono">
+                      {((item.quantity || 0) * (item.unitPrice || 0)).toFixed(2)} AED
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => handleRemoveItem(idx)}
+                      disabled={items.length === 1}
+                      className="p-1.5 text-slate-400 hover:text-rose-600 disabled:opacity-30 transition-colors"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Save Draft Changes Button */}
+            <div className="flex justify-end pt-2">
               <button
-                type="button"
-                onClick={handleAddCustomItem}
-                className="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 font-bold text-xs flex items-center space-x-1"
+                onClick={handleSaveDraftChanges}
+                disabled={updateItemsMutation.isPending || updateCommercialMutation.isPending}
+                className="px-4 py-2.5 rounded-lg bg-[#df9f4b] hover:bg-[#c98b3c] text-white font-bold text-xs transition-all shadow-xs"
               >
-                <Plus className="h-3.5 w-3.5 text-[#E09C47]" />
-                <span>Add Line</span>
+                {updateItemsMutation.isPending ? 'Saving...' : 'Save Draft Item Changes'}
               </button>
             </div>
-          )}
-        </div>
-
-        {/* Draft Parts Picker Dropdown */}
-        {isDraft && (
-          <div className="relative">
-            <input
-              type="text"
-              value={partSearch}
-              onFocus={() => setPartDropdownOpen(true)}
-              onChange={(e) => {
-                setPartSearch(e.target.value);
-                setPartDropdownOpen(true);
-              }}
-              placeholder="Search spare parts catalog to add to this invoice..."
-              className="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900 focus:bg-white"
-            />
-
-            {partDropdownOpen && (
-              <div className="absolute left-0 right-0 mt-1 bg-white border border-slate-200 rounded-xl shadow-2xl z-30 max-h-52 overflow-y-auto divide-y divide-slate-100">
-                {filteredCatalog.length === 0 ? (
-                  <div className="p-3 text-center text-xs text-slate-400">No matching parts.</div>
-                ) : (
-                  filteredCatalog.map((part) => (
-                    <button
-                      key={part.id}
-                      type="button"
-                      onClick={() => handleAddCatalogPart(part)}
-                      className="w-full p-2.5 text-left hover:bg-slate-50 flex items-center justify-between transition-colors text-xs"
-                    >
-                      <div>
-                        <div className="font-bold text-slate-900">{part.partName}</div>
-                        <div className="text-[10px] text-slate-500 font-mono">
-                          {part.partNumber} • Stock: {part.stockQuantity}
-                        </div>
-                      </div>
-                      <div className="font-bold text-slate-900 font-mono">
-                        {(part.defaultSellingPriceAed || 0).toFixed(2)} AED
-                      </div>
-                    </button>
-                  ))
-                )}
-              </div>
-            )}
           </div>
-        )}
-
-        {/* Items Table */}
-        <div className="space-y-2.5">
-          {items.map((item, idx) => (
-            <div
-              key={idx}
-              className="flex flex-col sm:flex-row gap-2.5 bg-slate-50 p-3 rounded-lg border border-slate-200 items-start sm:items-center"
-            >
-              <div className="flex-1 w-full">
-                {isDraft ? (
-                  <input
-                    type="text"
-                    value={item.itemDescription}
-                    onChange={(e) => handleItemChange(idx, 'itemDescription', e.target.value)}
-                    className="w-full px-3 py-1.5 bg-white border border-slate-200 rounded text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900"
-                  />
-                ) : (
-                  <div className="text-xs font-bold text-slate-900">{item.itemDescription}</div>
-                )}
-              </div>
-
-              <div className="flex items-center space-x-2 w-full sm:w-auto justify-between sm:justify-end text-xs">
-                <div className="flex items-center space-x-1">
-                  <span className="text-[10px] text-slate-500 font-bold">Qty:</span>
-                  {isDraft ? (
-                    <input
-                      type="number"
-                      min="1"
-                      value={item.quantity}
-                      onChange={(e) => handleItemChange(idx, 'quantity', Number(e.target.value))}
-                      className="w-14 px-2 py-1.5 bg-white border border-slate-200 rounded text-xs text-slate-900 font-mono text-center"
-                    />
-                  ) : (
-                    <span className="font-mono font-bold text-slate-900">{item.quantity}</span>
-                  )}
-                </div>
-
-                <div className="flex items-center space-x-1">
-                  <span className="text-[10px] text-slate-500 font-bold">Price:</span>
-                  {isDraft ? (
-                    <input
-                      type="number"
-                      min="0"
-                      step="25"
-                      value={item.unitPrice}
-                      onChange={(e) => handleItemChange(idx, 'unitPrice', Number(e.target.value))}
-                      className="w-20 px-2 py-1.5 bg-white border border-slate-200 rounded text-xs text-slate-900 font-mono text-right"
-                    />
-                  ) : (
-                    <span className="font-mono font-bold text-slate-900">{item.unitPrice?.toFixed(2)} AED</span>
-                  )}
-                </div>
-
-                <div className="w-24 text-right font-black text-slate-900 font-mono">
-                  {((item.quantity || 0) * (item.unitPrice || 0)).toFixed(2)} AED
-                </div>
-
-                {isDraft && (
-                  <button
-                    type="button"
-                    onClick={() => handleRemoveItem(idx)}
-                    disabled={items.length === 1}
-                    className="p-1.5 text-slate-400 hover:text-rose-600 disabled:opacity-30 transition-colors"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </button>
-                )}
-              </div>
-            </div>
-          ))}
-        </div>
-
-        {/* Save Draft Changes Button */}
-        {isDraft && (
-          <div className="flex justify-end pt-2">
-            <button
-              onClick={handleSaveDraftChanges}
-              disabled={updateItemsMutation.isPending || updateCommercialMutation.isPending}
-              className="px-4 py-2.5 rounded-lg bg-[#df9f4b] hover:bg-[#c98b3c] text-white font-bold text-xs transition-all shadow-xs"
-            >
-              {updateItemsMutation.isPending ? 'Saving...' : 'Save Draft Item Changes'}
-            </button>
-          </div>
-        )}
-      </div>
+        </>
+      )}
 
       {/* Recorded Payments History */}
       <div className="bg-white sm:border sm:border-slate-200 sm:rounded-xl p-4 sm:p-6 sm:shadow-xs rounded-none border-x-0 border-t-0 border-b border-slate-200 space-y-3">

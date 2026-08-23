@@ -135,7 +135,7 @@ export interface CreateServiceRequestDto {
   equipmentModel?: string;
   equipmentId?: number | null;
   problemDescription: string;
-  priority: number; // 1=Low, 2=Medium, 3=High, 4=Emergency
+  priority: number; // 1=Low, 2=Normal, 3=High, 4=Emergency
   preferredVisitDate?: string;
   additionalNotes?: string;
 }

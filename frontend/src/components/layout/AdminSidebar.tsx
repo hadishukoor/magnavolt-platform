@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useUiStore } from '../../store/useUiStore';
 import { MagnavoltLogo } from '../common/MagnavoltLogo';
@@ -38,6 +39,13 @@ const navItems = [
 export function AdminSidebar() {
   const { sidebarOpen, toggleSidebar, setSidebarOpen } = useUiStore();
   const location = useLocation();
+
+  useEffect(() => {
+    // Auto-close mobile drawer on route navigation on mobile viewports
+    if (typeof window !== 'undefined' && window.innerWidth < 768) {
+      setSidebarOpen(false);
+    }
+  }, [location.pathname, setSidebarOpen]);
 
   return (
     <>

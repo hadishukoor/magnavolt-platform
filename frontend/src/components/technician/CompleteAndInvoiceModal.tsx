@@ -363,7 +363,7 @@ export function CompleteAndInvoiceModal({
                   <input
                     type="number"
                     min="0"
-                    step="10"
+                    step="0.01"
                     value={laborCharge}
                     onChange={(e) => setLaborCharge(Number(e.target.value))}
                     className="w-full px-3 py-2 bg-white border border-gray-300 rounded-lg font-mono font-bold text-gray-900 text-xs focus:ring-2 focus:ring-slate-900"
@@ -375,7 +375,7 @@ export function CompleteAndInvoiceModal({
                   <input
                     type="number"
                     min="0"
-                    step="10"
+                    step="0.01"
                     value={discountAmount}
                     onChange={(e) => setDiscountAmount(Number(e.target.value))}
                     className="w-full px-3 py-2 bg-white border border-gray-300 rounded-lg font-mono font-bold text-gray-900 text-xs focus:ring-2 focus:ring-slate-900"

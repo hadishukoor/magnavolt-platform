@@ -11,8 +11,11 @@
 
 export const UAE_TIMEZONE = 'Asia/Dubai';
 
-export function parseUtcDate(dateStr?: string | null): Date | null {
+export function parseUtcDate(dateStr?: string | Date | null): Date | null {
   if (!dateStr) return null;
+  if (dateStr instanceof Date) {
+    return isNaN(dateStr.getTime()) ? null : dateStr;
+  }
   let normalized = dateStr.trim();
   if (!normalized) return null;
   if (!normalized.endsWith('Z') && !/[+-]\d{2}:\d{2}$/.test(normalized)) {
@@ -25,7 +28,7 @@ export function parseUtcDate(dateStr?: string | null): Date | null {
 /**
  * Formats date into UAE standard format (e.g. "18 Aug 2026")
  */
-export function formatUaeDate(dateStr?: string | null): string {
+export function formatUaeDate(dateStr?: string | Date | null): string {
   const d = parseUtcDate(dateStr);
   if (!d) return 'N/A';
   return new Intl.DateTimeFormat('en-GB', {

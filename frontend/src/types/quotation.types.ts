@@ -99,13 +99,19 @@ export interface CreateQuotationDto {
   isVatApplied?: boolean;
   vatRate?: number;
   paymentTerms?: string;
+  warrantyDuration?: number;
+  warrantyUnit?: string;
+  warrantyDescription?: string;
   scopeSummary?: string;
   notes?: string;
+  preparedByStaffId?: number;
+  reviewedByStaffId?: number;
+  approvedByStaffId?: number;
   items: CreateQuotationItemDto[];
 }
 
 export interface UpdateQuotationStatusDto {
-  status: number; // 0=Draft, 1=SentToCustomer, 2=Approved, 3=Rejected, 4=Expired, 5=Invoiced
+  status: number; // 1=Draft, 2=Sent, 3=Approved, 4=Rejected, 5=Revised, 6=Invoiced
 }
 
 export interface SendEmailRequestDto {

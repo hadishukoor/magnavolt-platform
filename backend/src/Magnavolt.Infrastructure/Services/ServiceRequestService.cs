@@ -679,11 +679,11 @@ public class ServiceRequestService : IServiceRequestService
         {
             return Result.Failure<ServiceRequestCompletionResultDto>(new Error("ServiceRequest.AlreadyCompleted", "This service request is already completed."));
         }
-        if (sr.Status != ServiceRequestStatus.InProgress)
+        if (sr.Status != ServiceRequestStatus.InProgress && sr.Status != ServiceRequestStatus.Quoted)
         {
-            return Result.Failure<ServiceRequestCompletionResultDto>(new Error("ServiceRequest.NotStarted", "Service request must be started before creating the final invoice and completing."));
+            return Result.Failure<ServiceRequestCompletionResultDto>(new Error("ServiceRequest.NotStarted", "Service request must be started or quoted before creating the final invoice and completing."));
         }
-        if (string.IsNullOrWhiteSpace(sr.DiagnosticFindings) || string.IsNullOrWhiteSpace(sr.RecommendedScope))
+        if (string.IsNullOrWhiteSpace(sr.DiagnosticFindings) && string.IsNullOrWhiteSpace(request.CompletionNotes))
         {
             return Result.Failure<ServiceRequestCompletionResultDto>(new Error("ServiceRequest.DiagnosisRequired", "On-site diagnostic findings and recommended scope must be recorded before completing this service request."));
         }

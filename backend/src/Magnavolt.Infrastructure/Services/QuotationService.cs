@@ -425,11 +425,18 @@ public class QuotationService : IQuotationService
             }
         }
 
-        var isInvoiced = await _dbContext.Invoices.AnyAsync(i => i.QuotationId == originalQuotation.Id, cancellationToken);
-        if (isInvoiced)
+        var linkedInvoices = await _dbContext.Invoices
+            .Include(i => i.Items)
+            .Where(i => i.QuotationId == originalQuotation.Id)
+            .ToListAsync(cancellationToken);
+
+        var hasIssuedOrPaidInvoice = linkedInvoices.Any(i => i.Status == InvoiceStatus.Issued || i.Status == InvoiceStatus.Paid || i.Status == InvoiceStatus.PartiallyPaid || i.FinalizedAt != null);
+        if (hasIssuedOrPaidInvoice)
         {
-            return Result.Failure<QuotationDto>(new Error("Quotation.Locked", "This quotation has already been invoiced and is permanently locked."));
+            return Result.Failure<QuotationDto>(new Error("Quotation.Locked", "This quotation is linked to an issued or finalized tax invoice and cannot be modified or revised."));
         }
+
+        var draftInvoice = linkedInvoices.FirstOrDefault(i => i.Status == InvoiceStatus.Draft && i.FinalizedAt == null);
 
         var rootId = originalQuotation.ParentQuotationId ?? originalQuotation.Id;
         var hasNewerRevision = await _dbContext.Quotations
@@ -495,6 +502,8 @@ public class QuotationService : IQuotationService
             WarrantyUnit = request.WarrantyUnit ?? originalQuotation.WarrantyUnit,
             WarrantyDescription = request.WarrantyDescription ?? originalQuotation.WarrantyDescription,
             ScopeSummary = request.ScopeSummary ?? originalQuotation.ScopeSummary,
+            Notes = request.Notes ?? originalQuotation.Notes,
+            ValidUntil = DateTime.UtcNow.AddDays(validityDays),
             
             CreatedByUserId = _currentUserService.UserId ?? 1,
             CreatedByName = _currentUserService.Username ?? "Administrator",
@@ -519,9 +528,35 @@ public class QuotationService : IQuotationService
         };
 
         _dbContext.Quotations.Add(revisedQuotation);
+
+        // Synchronize linked draft invoice if present
+        if (draftInvoice != null)
+        {
+            draftInvoice.QuotationId = revisedQuotation.Id;
+            _dbContext.InvoiceItems.RemoveRange(draftInvoice.Items);
+            var newInvoiceItems = items.Select(qi => new InvoiceItem
+            {
+                PartId = qi.PartId,
+                ItemDescription = qi.ItemDescription,
+                Quantity = qi.Quantity,
+                UnitPrice = qi.UnitPrice,
+                TotalPrice = qi.TotalPrice
+            }).ToList();
+            draftInvoice.Items = newInvoiceItems;
+            draftInvoice.Subtotal = grossSubtotal;
+            draftInvoice.DiscountAmount = discountAmount;
+            draftInvoice.TaxableSubtotal = taxableSubtotal;
+            draftInvoice.IsVatApplied = isVatApplied;
+            draftInvoice.VatRate = vatRate;
+            draftInvoice.VatAmount = vatAmount;
+            draftInvoice.GrandTotal = grandTotal;
+            draftInvoice.BalanceDue = Math.Max(0.00m, grandTotal - draftInvoice.AmountPaid);
+            if (!string.IsNullOrWhiteSpace(request.Notes)) draftInvoice.Notes = request.Notes;
+        }
+
         await _dbContext.SaveChangesAsync(cancellationToken);
 
-        return Result.Success(MapToDto(revisedQuotation, originalQuotation.ServiceRequest, originalQuotation.ServiceRequest?.Customer, originalQuotation.ServiceRequest?.Customer?.Company, validityDays, request.Notes, nextRevisionNumber));
+        return Result.Success(MapToDto(revisedQuotation, originalQuotation.ServiceRequest, originalQuotation.ServiceRequest?.Customer, originalQuotation.ServiceRequest?.Customer?.Company, validityDays, revisedQuotation.Notes, nextRevisionNumber));
     }
 
     public async Task<Result<QuotationDto>> UpdateCommercialAsync(long id, UpdateQuotationCommercialDto request, CancellationToken cancellationToken = default)
@@ -556,11 +591,18 @@ public class QuotationService : IQuotationService
             }
         }
 
-        var isInvoiced = await _dbContext.Invoices.AnyAsync(i => i.QuotationId == quotation.Id, cancellationToken);
-        if (isInvoiced || quotation.Status == QuotationStatus.Approved || quotation.Status == QuotationStatus.Revised)
+        var linkedInvoices = await _dbContext.Invoices
+            .Include(i => i.Items)
+            .Where(i => i.QuotationId == quotation.Id)
+            .ToListAsync(cancellationToken);
+
+        var hasIssuedOrPaidInvoice = linkedInvoices.Any(i => i.Status == InvoiceStatus.Issued || i.Status == InvoiceStatus.Paid || i.Status == InvoiceStatus.PartiallyPaid || i.FinalizedAt != null);
+        if (hasIssuedOrPaidInvoice || quotation.Status == QuotationStatus.Approved || quotation.Status == QuotationStatus.Revised)
         {
             return Result.Failure<QuotationDto>(new Error("Quotation.Locked", "Approved, revised, or invoiced quotations cannot be modified."));
         }
+
+        var draftInvoice = linkedInvoices.FirstOrDefault(i => i.Status == InvoiceStatus.Draft && i.FinalizedAt == null);
 
         if (request.Items != null && request.Items.Count > 0)
         {
@@ -611,6 +653,31 @@ public class QuotationService : IQuotationService
         if (request.ApprovedByStaffId.HasValue) quotation.ApprovedByStaffId = request.ApprovedByStaffId.Value;
 
         quotation.UpdatedAt = DateTime.UtcNow;
+
+        // Synchronize linked draft invoice if present
+        if (draftInvoice != null && request.Items != null && request.Items.Count > 0)
+        {
+            _dbContext.InvoiceItems.RemoveRange(draftInvoice.Items);
+            var newInvoiceItems = quotation.Items.Select(qi => new InvoiceItem
+            {
+                PartId = qi.PartId,
+                ItemDescription = qi.ItemDescription,
+                Quantity = qi.Quantity,
+                UnitPrice = qi.UnitPrice,
+                TotalPrice = qi.TotalPrice
+            }).ToList();
+            draftInvoice.Items = newInvoiceItems;
+            draftInvoice.Subtotal = quotation.Subtotal;
+            draftInvoice.DiscountAmount = quotation.DiscountAmount;
+            draftInvoice.TaxableSubtotal = quotation.TaxableSubtotal;
+            draftInvoice.IsVatApplied = quotation.IsVatApplied;
+            draftInvoice.VatRate = quotation.VatRate;
+            draftInvoice.VatAmount = quotation.VatAmount;
+            draftInvoice.GrandTotal = quotation.GrandTotal;
+            draftInvoice.BalanceDue = Math.Max(0.00m, quotation.GrandTotal - draftInvoice.AmountPaid);
+            if (!string.IsNullOrWhiteSpace(quotation.Notes)) draftInvoice.Notes = quotation.Notes;
+        }
+
         await _dbContext.SaveChangesAsync(cancellationToken);
 
         var revNum = CalculateRevisionNumber(quotation);
@@ -778,7 +845,7 @@ public class QuotationService : IQuotationService
                     return Result.Failure(new Error("Quotation.InvalidUnitPrice", "Unit price cannot be negative."));
                 }
 
-                if (item.PartId.HasValue)
+                if (item.PartId.HasValue && item.PartId.Value > 0)
                 {
                     var partExists = await _dbContext.Parts.AnyAsync(p => p.Id == item.PartId.Value, cancellationToken);
                     if (!partExists)
@@ -823,7 +890,7 @@ public class QuotationService : IQuotationService
 
             items.Add(new QuotationItem
             {
-                PartId = isLabor ? null : dto.PartId,
+                PartId = (isLabor || !dto.PartId.HasValue || dto.PartId.Value <= 0) ? null : dto.PartId,
                 ItemDescription = dto.ItemDescription,
                 Quantity = quantity,
                 UnitPrice = unitPrice,
@@ -894,8 +961,8 @@ public class QuotationService : IQuotationService
                     i.Id,
                     null,
                     i.ItemDescription,
-                    null,
-                    null,
+                    i.Quantity > 0 ? i.Quantity : 1,
+                    i.UnitPrice > 0 ? i.UnitPrice : i.TotalPrice,
                     i.TotalPrice,
                     "Labor",
                     i.TotalPrice

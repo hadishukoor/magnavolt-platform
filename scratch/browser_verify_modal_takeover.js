@@ -1,6 +1,6 @@
 /**
  * Interactive Multi-Viewport Browser Verification for Refactored CompleteAndInvoiceModal
- * Validates Desktop Centered Modal vs Mobile Full-Screen Takeover
+ * Validates Desktop Centered Modal Scrolling & Pinned Footer vs Mobile Full-Screen Takeover
  */
 
 const puppeteer = require('puppeteer-core');
@@ -11,7 +11,7 @@ const CHROME_PATH = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrom
 const FRONTEND_URL = 'http://localhost:3000';
 
 async function verify() {
-  console.log('🚀 Launching Puppeteer for Mobile Full-Screen Takeover Verification...');
+  console.log('🚀 Launching Puppeteer for Desktop & Mobile Modal Verification...');
   const browser = await puppeteer.launch({
     executablePath: CHROME_PATH,
     headless: 'new',
@@ -37,32 +37,39 @@ async function verify() {
   await page.click('button[type="submit"]');
   await page.waitForNavigation({ waitUntil: 'networkidle0' }).catch(() => {});
 
-  // Go to job 94 (which has diagnosis ready to complete)
+  // Go to job 94
   console.log('Navigating to /tech/jobs/94...');
   await page.goto(`${FRONTEND_URL}/tech/jobs/94`, { waitUntil: 'networkidle0' });
   await new Promise(r => setTimeout(r, 1000));
 
-  // Click Generate Final Invoice & Complete Job button
+  // Open modal on desktop
   console.log('Opening Complete & Invoice Modal on Desktop...');
-  const completeBtn = await page.$('button::-p-text(GENERATE FINAL INVOICE & COMPLETE JOB)');
-  if (completeBtn) {
-    await completeBtn.click();
-  } else {
-    // Fallback selector
-    await page.evaluate(() => {
-      const btns = Array.from(document.querySelectorAll('button'));
-      const b = btns.find(el => el.textContent.includes('GENERATE FINAL INVOICE'));
-      if (b) b.click();
-    });
-  }
+  await page.evaluate(() => {
+    const btns = Array.from(document.querySelectorAll('button'));
+    const b = btns.find(el => el.textContent.includes('GENERATE FINAL INVOICE'));
+    if (b) b.click();
+  });
   await new Promise(r => setTimeout(r, 800));
 
-  // Capture Desktop Centered Modal
-  const desktopModalPath = path.join(ARTIFACT_DIR, 'desktop_modal_lightened_takeover_1440px.png');
-  await page.screenshot({ path: desktopModalPath, fullPage: false });
-  console.log(`Saved screenshot: ${desktopModalPath}`);
+  // Capture Desktop Centered Modal (Top)
+  const desktopModalTopPath = path.join(ARTIFACT_DIR, 'desktop_modal_fixed_scroll_top_1440px.png');
+  await page.screenshot({ path: desktopModalTopPath, fullPage: false });
+  console.log(`Saved screenshot: ${desktopModalTopPath}`);
 
-  // 2. Mobile Viewport (390x844 - iPhone 14 / standard mobile)
+  // Scroll the form body on Desktop
+  console.log('Scrolling form body on Desktop...');
+  await page.evaluate(() => {
+    const form = document.querySelector('#complete-invoice-form');
+    if (form) form.scrollTop = 500;
+  });
+  await new Promise(r => setTimeout(r, 500));
+
+  // Capture Desktop Modal (Scrolled to view Payment Method & Warranty)
+  const desktopModalScrolledPath = path.join(ARTIFACT_DIR, 'desktop_modal_fixed_scroll_bottom_1440px.png');
+  await page.screenshot({ path: desktopModalScrolledPath, fullPage: false });
+  console.log(`Saved screenshot: ${desktopModalScrolledPath}`);
+
+  // 2. Mobile Viewport (390x844)
   console.log('\n--- 2. Testing Mobile Full-Screen Takeover Viewport (390x844) ---');
   await page.setViewport({ width: 390, height: 844 });
   await page.goto(`${FRONTEND_URL}/tech/jobs/94`, { waitUntil: 'networkidle0' });
@@ -76,61 +83,9 @@ async function verify() {
   });
   await new Promise(r => setTimeout(r, 800));
 
-  // Capture Top of Mobile Full-Screen Takeover
-  const mobileTopPath = path.join(ARTIFACT_DIR, 'mobile_fullscreen_modal_top_390px.png');
+  const mobileTopPath = path.join(ARTIFACT_DIR, 'mobile_fullscreen_modal_fixed_390px.png');
   await page.screenshot({ path: mobileTopPath, fullPage: false });
   console.log(`Saved screenshot: ${mobileTopPath}`);
-
-  // Scroll down within the form body
-  console.log('Scrolling through form body on mobile...');
-  await page.evaluate(() => {
-    const form = document.querySelector('#complete-invoice-form');
-    if (form) form.scrollTop = 300;
-  });
-  await new Promise(r => setTimeout(r, 500));
-
-  const mobileScrolledPath = path.join(ARTIFACT_DIR, 'mobile_fullscreen_modal_scrolled_390px.png');
-  await page.screenshot({ path: mobileScrolledPath, fullPage: false });
-  console.log(`Saved screenshot: ${mobileScrolledPath}`);
-
-  // Click Payment Method 'Card' & Toggle Warranty
-  console.log('Interacting with Payment Method & Warranty...');
-  await page.evaluate(() => {
-    const btns = Array.from(document.querySelectorAll('button'));
-    const cardBtn = btns.find(el => el.textContent.trim() === 'Card');
-    if (cardBtn) cardBtn.click();
-
-    const warrantyCheckbox = document.querySelector('input[type="checkbox"]');
-    if (warrantyCheckbox && !warrantyCheckbox.checked) warrantyCheckbox.click();
-  });
-  await new Promise(r => setTimeout(r, 500));
-
-  // Scroll to bottom to view full footer stack and warranty
-  await page.evaluate(() => {
-    const form = document.querySelector('#complete-invoice-form');
-    if (form) form.scrollTop = 800;
-  });
-  await new Promise(r => setTimeout(r, 500));
-
-  const mobileBottomPath = path.join(ARTIFACT_DIR, 'mobile_fullscreen_modal_bottom_390px.png');
-  await page.screenshot({ path: mobileBottomPath, fullPage: false });
-  console.log(`Saved screenshot: ${mobileBottomPath}`);
-
-  // 3. Tablet Viewport (800x1024)
-  console.log('\n--- 3. Testing Tablet Viewport (800x1024) ---');
-  await page.setViewport({ width: 800, height: 1024 });
-  await page.goto(`${FRONTEND_URL}/tech/jobs/94`, { waitUntil: 'networkidle0' });
-  await new Promise(r => setTimeout(r, 800));
-  await page.evaluate(() => {
-    const btns = Array.from(document.querySelectorAll('button'));
-    const b = btns.find(el => el.textContent.includes('GENERATE FINAL INVOICE'));
-    if (b) b.click();
-  });
-  await new Promise(r => setTimeout(r, 800));
-
-  const tabletModalPath = path.join(ARTIFACT_DIR, 'tablet_modal_lightened_800px.png');
-  await page.screenshot({ path: tabletModalPath, fullPage: false });
-  console.log(`Saved screenshot: ${tabletModalPath}`);
 
   await browser.close();
 

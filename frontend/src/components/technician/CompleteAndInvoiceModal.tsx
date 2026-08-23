@@ -229,8 +229,8 @@ export function CompleteAndInvoiceModal({
         aria-hidden="true"
       />
 
-      {/* Full-Screen Mobile Takeover / Centered Desktop Modal */}
-      <div className="fixed inset-0 z-50 w-full h-full bg-white flex flex-col md:h-auto md:w-[800px] md:max-h-[90vh] md:rounded-xl md:top-1/2 md:left-1/2 md:-translate-x-1/2 md:-translate-y-1/2 md:border md:border-gray-200 md:shadow-2xl overflow-hidden font-sans">
+      {/* Full-Screen Mobile Takeover / Centered Desktop Modal with Strict Flexbox & Scrolling */}
+      <div className="fixed inset-0 z-50 w-full h-full bg-white flex flex-col md:fixed md:top-1/2 md:left-1/2 md:-translate-x-1/2 md:-translate-y-1/2 md:w-[800px] md:h-[88vh] md:max-h-[90vh] md:rounded-xl md:border md:border-gray-200 md:shadow-2xl overflow-hidden font-sans">
         
         {/* 2. LIGHTENED HEADER (Clean Light Theme) */}
         <div className="px-4 py-3.5 sm:px-6 sm:py-4 bg-white text-gray-900 flex items-center justify-between shrink-0 border-b border-gray-200">
@@ -264,11 +264,11 @@ export function CompleteAndInvoiceModal({
           </button>
         </div>
 
-        {/* 4. DE-BOXED FORM BODY (Spacious, unboxed sections with soft dividers) */}
+        {/* 4. DE-BOXED FORM BODY (Scrollable flex body with min-h-0) */}
         <form
           id="complete-invoice-form"
           onSubmit={handleSubmit}
-          className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-6 sm:space-y-8 text-xs"
+          className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-6 sm:space-y-8 space-y-6 text-xs"
         >
           
           {/* SECTION 1: COMMERCIAL REVIEW */}
@@ -633,7 +633,7 @@ export function CompleteAndInvoiceModal({
               type="submit"
               form="complete-invoice-form"
               disabled={completeMutation.isPending}
-              className="w-full sm:w-auto px-5 py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-bold text-xs uppercase tracking-wider flex items-center justify-center space-x-2 transition-all shadow-xs active:scale-98 cursor-pointer disabled:opacity-50 order-1 sm:order-2"
+              className="w-full sm:w-auto px-6 py-2.5 rounded-md bg-brand-orange hover:opacity-90 text-white font-bold text-xs uppercase tracking-wider flex items-center justify-center space-x-2 transition-opacity border-none cursor-pointer disabled:opacity-50 shadow-xs active:scale-98 order-1 sm:order-2"
             >
               {completeMutation.isPending ? (
                 <>

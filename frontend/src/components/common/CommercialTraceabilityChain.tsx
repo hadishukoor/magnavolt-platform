@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Wrench, FileText, Receipt, CheckCircle2, ChevronRight, Info, ChevronDown, ChevronUp } from 'lucide-react';
+import { Wrench, FileText, Receipt, CheckCircle2, ChevronRight, Info, ChevronDown, ChevronUp, Zap } from 'lucide-react';
 import { isServiceRequestCompleted } from '../../utils/serviceRequestStatusUtils';
 
 export interface CommercialTraceabilityProps {
@@ -117,8 +117,9 @@ export function CommercialTraceabilityChain({
               )}
             </Link>
           ) : isQuickFix ? (
-            <span className="inline-flex items-center space-x-1 px-2.5 py-1 rounded-lg bg-amber-50/60 text-amber-800 font-bold text-[11px] border border-amber-200/70">
-              ⚡ Quick Fix Direct
+            <span className="inline-flex items-center space-x-1.5 px-2.5 py-1 rounded-lg bg-orange-50 text-orange-800 font-bold text-[11px] border border-orange-200">
+              <Zap className="w-3 h-3 text-brand-orange fill-current" />
+              <span>Quick Fix Direct</span>
             </span>
           ) : (
             <span className="inline-flex items-center px-2 py-1 rounded-lg bg-slate-50 text-slate-500 font-medium text-[11px] border border-slate-200/60">

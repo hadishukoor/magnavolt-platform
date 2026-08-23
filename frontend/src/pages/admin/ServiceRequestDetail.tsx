@@ -884,7 +884,10 @@ export function ServiceRequestDetail() {
                     </span>
                     <p className="font-bold text-gray-900 text-sm mt-0.5">{request.assignedStaffName}</p>
                     {request.assignedStaffPhone ? (
-                      <p className="text-gray-600 text-xs mt-0.5">📞 {request.assignedStaffPhone}</p>
+                      <p className="text-gray-600 text-xs mt-0.5 flex items-center space-x-1">
+                        <Phone className="w-3 h-3 text-gray-400" />
+                        <span>{request.assignedStaffPhone}</span>
+                      </p>
                     ) : (
                       <p className="text-gray-500 text-xs mt-1.5 bg-gray-50 border border-gray-200 p-2 rounded">
                         Technician contact number unavailable.

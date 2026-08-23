@@ -36,6 +36,8 @@ import {
   MapPin,
   Clock,
   X,
+  Zap,
+  Phone,
 } from 'lucide-react';
 
 export function ServiceRequestsList() {
@@ -423,10 +425,11 @@ export function ServiceRequestsList() {
                             {req.creationSource === 'TechnicianPortal' && (
                               <span
                                 data-testid="table-tech-intake-badge"
-                                className="text-[9px] font-extrabold px-1.5 py-0.2 bg-purple-50 text-purple-700 border border-purple-200 rounded"
+                                className="inline-flex items-center text-[10px] font-bold px-1.5 py-0.5 bg-gray-50 text-gray-700 border border-gray-200 rounded uppercase tracking-wide"
                                 title={`Logged from field portal by ${req.createdByName || 'Technician'}`}
                               >
-                                ⚡ Tech Intake
+                                <Zap className="w-2.5 h-2.5 mr-1 text-gray-500 fill-current" />
+                                <span>Tech Intake</span>
                               </span>
                             )}
                           </div>
@@ -882,7 +885,10 @@ export function ServiceRequestsList() {
                         </div>
                         <p className="text-[11px] text-slate-500 mt-0.5">{st.expertise}</p>
                         {st.phoneNumber && (
-                          <p className="text-[10px] text-slate-400 font-mono mt-0.5">📞 {st.phoneNumber}</p>
+                          <p className="text-[10px] text-slate-400 font-mono mt-0.5 flex items-center space-x-1">
+                            <Phone className="w-2.5 h-2.5 text-slate-400" />
+                            <span>{st.phoneNumber}</span>
+                          </p>
                         )}
                       </div>
                     </div>

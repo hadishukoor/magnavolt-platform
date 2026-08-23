@@ -1,5 +1,5 @@
 import React from 'react';
-import { MapPin, Navigation, ExternalLink } from 'lucide-react';
+import { MapPin, Navigation, ExternalLink, Zap, Building } from 'lucide-react';
 import { resolveNavigationUrl, LocationNavigationSource } from '../../utils/locationUtils';
 
 interface ServiceLocationCardProps extends LocationNavigationSource {
@@ -80,18 +80,24 @@ export const ServiceLocationCard: React.FC<ServiceLocationCardProps> = ({
           </h4>
         </div>
 
+        {/* 1, 2, 3: Soft Pill Badge with Crisp SVG (Zero Native Emojis) */}
         {showAuditBadge && creationSource && (
-          <span
+          <div
             data-testid="creation-source-badge"
-            className={`text-[10px] font-bold px-2 py-0.5 rounded border uppercase tracking-wide ${
-              creationSource === 'TechnicianPortal'
-                ? 'bg-gray-100 text-gray-700 border-gray-200'
-                : 'bg-blue-50 text-blue-700 border-blue-200'
-            }`}
+            className="inline-flex items-center bg-gray-50 border border-gray-200 text-gray-700 text-xs font-bold px-2 py-1 rounded-md uppercase tracking-wide"
           >
-            {creationSource === 'TechnicianPortal' ? '⚡ Field Tech Intake' : '🏢 Admin Dispatch'}
-            {createdByName ? ` (${createdByName})` : ''}
-          </span>
+            {creationSource === 'TechnicianPortal' ? (
+              <>
+                <Zap className="w-3.5 h-3.5 mr-1.5 text-gray-500 fill-current" />
+                <span>Field Tech Intake{createdByName ? ` (${createdByName})` : ''}</span>
+              </>
+            ) : (
+              <>
+                <Building className="w-3.5 h-3.5 mr-1.5 text-gray-500" />
+                <span>Admin Dispatch{createdByName ? ` (${createdByName})` : ''}</span>
+              </>
+            )}
+          </div>
         )}
       </div>
 
@@ -113,7 +119,7 @@ export const ServiceLocationCard: React.FC<ServiceLocationCardProps> = ({
           )}
         </div>
 
-        {/* Access / Landmark Instructions - Clean Typography, No Yellow Background */}
+        {/* Access / Landmark Instructions - Clean Typography */}
         {landmarkNotes && (
           <div className="pt-2 border-t border-gray-100">
             <span className="text-xs text-gray-500 font-bold uppercase tracking-wider block mb-1">

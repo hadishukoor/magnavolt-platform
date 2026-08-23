@@ -39,6 +39,17 @@ public class ServiceRequest
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
 
+    // Extended Location & Map Fields
+    public string? LocationName { get; set; }
+    public string? MapUrl { get; set; }
+    public double? Latitude { get; set; }
+    public double? Longitude { get; set; }
+
+    // Creation & Audit Origin
+    public string? CreationSource { get; set; }
+    public long? CreatedByUserId { get; set; }
+    public User? CreatedByUser { get; set; }
+
     // Navigation Properties
     public Customer? Customer { get; set; }
     public Equipment? Equipment { get; set; }

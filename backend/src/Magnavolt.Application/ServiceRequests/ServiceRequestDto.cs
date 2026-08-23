@@ -41,5 +41,12 @@ public record ServiceRequestDto(
     string? EquipmentModel = null,
     string? AdditionalNotes = null,
     IReadOnlyList<ServiceRequestPartDto>? RequiredParts = null,
-    decimal PartsSubtotalAed = 0.00m
+    decimal PartsSubtotalAed = 0.00m,
+    string? LocationName = null,
+    string? MapUrl = null,
+    double? Latitude = null,
+    double? Longitude = null,
+    string? CreationSource = null,
+    long? CreatedByUserId = null,
+    string? CreatedByName = null
 );

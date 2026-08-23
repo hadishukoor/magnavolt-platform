@@ -115,6 +115,13 @@ export interface ServiceRequestDto {
   locationArea?: string;
   serviceAddress?: string;
   landmarkNotes?: string;
+  locationName?: string;
+  mapUrl?: string;
+  latitude?: number;
+  longitude?: number;
+  creationSource?: string;
+  createdByUserId?: number;
+  createdByName?: string;
   equipmentType?: string;
   equipmentModel?: string;
   additionalNotes?: string;
@@ -128,12 +135,17 @@ export interface CreateServiceRequestDto {
   contactPerson?: string;
   phone?: string;
   whatsAppNumber?: string;
+  locationName?: string;
   locationArea?: string;
   serviceAddress?: string;
   landmarkNotes?: string;
+  mapUrl?: string;
+  latitude?: number;
+  longitude?: number;
   equipmentType?: string;
   equipmentModel?: string;
   equipmentId?: number | null;
+  assignedStaffMemberId?: number | null;
   problemDescription: string;
   priority: number; // 1=Low, 2=Normal, 3=High, 4=Emergency
   preferredVisitDate?: string;

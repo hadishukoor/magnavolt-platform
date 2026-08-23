@@ -22,7 +22,6 @@ import {
   Download,
   Loader2,
   ShieldAlert,
-  MapPin,
   Phone,
   AlertCircle,
 } from 'lucide-react';
@@ -35,6 +34,7 @@ import { JobSparePartsSection } from '../../components/technician/JobSparePartsS
 import { WhatsAppIcon } from '../../components/common/WhatsAppIcon';
 import { QuickFixBadge } from '../../components/common/QuickFixBadge';
 import { CommercialTraceabilityChain } from '../../components/common/CommercialTraceabilityChain';
+import { ServiceLocationCard } from '../../components/common/ServiceLocationCard';
 import { CompleteAndInvoiceModal } from '../../components/technician/CompleteAndInvoiceModal';
 import { FinalizedSummaryCard } from '../../components/technician/FinalizedSummaryCard';
 import { isQuickFixJob } from '../../utils/quickFixUtils';
@@ -387,15 +387,32 @@ export function TechnicianJobDetail() {
                 </div>
               </div>
 
-              <div className="flex items-start space-x-2 text-slate-700">
-                <MapPin className="h-4 w-4 text-slate-400 shrink-0 mt-0.5" />
-                <div>
-                  <span className="font-medium text-slate-900 block">{job.serviceAddress || job.serviceLocation || 'Dubai, UAE'}</span>
-                  {job.landmarkNotes && <span className="text-slate-500 text-[10px]">{job.landmarkNotes}</span>}
-                </div>
-              </div>
+              <ServiceLocationCard
+                variant="compact"
+                locationName={job.locationName}
+                serviceAddress={job.serviceAddress || job.serviceLocation}
+                locationArea={job.locationArea}
+                landmarkNotes={job.landmarkNotes}
+                mapUrl={job.mapUrl}
+                latitude={job.latitude}
+                longitude={job.longitude}
+              />
             </div>
           </div>
+
+          {/* Dedicated Location & Navigation Card (Full view) */}
+          <ServiceLocationCard
+            locationName={job.locationName}
+            serviceAddress={job.serviceAddress || job.serviceLocation}
+            locationArea={job.locationArea}
+            landmarkNotes={job.landmarkNotes}
+            mapUrl={job.mapUrl}
+            latitude={job.latitude}
+            longitude={job.longitude}
+            showAuditBadge={true}
+            creationSource={job.creationSource}
+            createdByName={job.createdByName}
+          />
 
           {/* Problem & Diagnostics Panel */}
           <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-2xs space-y-3.5">

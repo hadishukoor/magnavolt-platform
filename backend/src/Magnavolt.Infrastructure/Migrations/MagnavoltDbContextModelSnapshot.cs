@@ -144,6 +144,10 @@ namespace Magnavolt.Infrastructure.Migrations
                         .IsRequired()
                         .HasColumnType("longtext");
 
+                    b.Property<string>("DocumentSignatory")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
                     b.Property<string>("Iban")
                         .IsRequired()
                         .HasColumnType("longtext");
@@ -166,6 +170,18 @@ namespace Magnavolt.Infrastructure.Migrations
 
                     b.Property<string>("LogoUrl")
                         .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.Property<string>("ManagerDesignation")
+                        .HasColumnType("longtext");
+
+                    b.Property<string>("ManagerName")
+                        .HasColumnType("longtext");
+
+                    b.Property<string>("OwnerDesignation")
+                        .HasColumnType("longtext");
+
+                    b.Property<string>("OwnerName")
                         .HasColumnType("longtext");
 
                     b.Property<string>("QuotationFooterText")
@@ -219,11 +235,14 @@ namespace Magnavolt.Infrastructure.Migrations
                             DefaultWarrantyDescription = "Commercial warranty on OEM spare parts & workmanship",
                             DefaultWarrantyDuration = 90,
                             DefaultWarrantyUnit = "Days",
+                            DocumentSignatory = "Owner",
                             Iban = "AE48 0260 0000 1234 5678 901",
                             InvoiceFooterText = "MAGNAVOLT Technical Services L.L.C - S.P.C  |  Official Commercial Tax Invoice  |  P.O. Box 94821, Dubai, UAE",
                             IsArchived = false,
                             IsVatEnabledDefault = true,
                             LogoUrl = "assets/logo/primary/primary.png",
+                            ManagerDesignation = "Operations Director / General Manager",
+                            OwnerDesignation = "Managing Director / Owner",
                             QuotationFooterText = "MAGNAVOLT Technical Services L.L.C - S.P.C  |  Official Commercial Quotation  |  P.O. Box 94821, Dubai, UAE",
                             SwiftCode = "CBDUAE2X",
                             TradeLicenseNumber = "CN-1092834",
@@ -421,7 +440,16 @@ namespace Magnavolt.Infrastructure.Migrations
                         .HasDefaultValue(0.00m)
                         .HasColumnName("amount_paid");
 
+                    b.Property<DateTime?>("ApprovedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("ApprovedByName")
+                        .HasColumnType("longtext");
+
                     b.Property<long?>("ApprovedByStaffId")
+                        .HasColumnType("bigint");
+
+                    b.Property<long?>("ApprovedByUserId")
                         .HasColumnType("bigint");
 
                     b.Property<decimal>("BalanceDue")
@@ -431,11 +459,20 @@ namespace Magnavolt.Infrastructure.Migrations
                         .HasDefaultValue(0.00m)
                         .HasColumnName("balance_due");
 
+                    b.Property<string>("CompanyNameSnapshot")
+                        .HasColumnType("longtext");
+
                     b.Property<DateTime>("CreatedAt")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("datetime")
                         .HasColumnName("created_at")
                         .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+                    b.Property<string>("CreatedByName")
+                        .HasColumnType("longtext");
+
+                    b.Property<long?>("CreatedByUserId")
+                        .HasColumnType("bigint");
 
                     b.Property<string>("CurrencyCode")
                         .IsRequired()
@@ -444,6 +481,9 @@ namespace Magnavolt.Infrastructure.Migrations
                         .HasColumnType("varchar(3)")
                         .HasDefaultValue("AED")
                         .HasColumnName("currency_code");
+
+                    b.Property<string>("CustomerNameSnapshot")
+                        .HasColumnType("longtext");
 
                     b.Property<decimal>("DiscountAmount")
                         .ValueGeneratedOnAdd()
@@ -454,6 +494,9 @@ namespace Magnavolt.Infrastructure.Migrations
 
                     b.Property<DateTime>("DueDate")
                         .HasColumnType("datetime(6)");
+
+                    b.Property<string>("EquipmentSummarySnapshot")
+                        .HasColumnType("longtext");
 
                     b.Property<DateTime?>("FinalizedAt")
                         .HasColumnType("datetime")
@@ -495,6 +538,12 @@ namespace Magnavolt.Infrastructure.Migrations
                         .HasColumnName("issued_at")
                         .HasDefaultValueSql("CURRENT_TIMESTAMP");
 
+                    b.Property<string>("IssuedByName")
+                        .HasColumnType("longtext");
+
+                    b.Property<long?>("IssuedByUserId")
+                        .HasColumnType("bigint");
+
                     b.Property<string>("Notes")
                         .HasColumnType("longtext");
 
@@ -518,6 +567,9 @@ namespace Magnavolt.Infrastructure.Migrations
                         .HasDefaultValue("Net 30 Days")
                         .HasColumnName("payment_terms");
 
+                    b.Property<string>("PhoneSnapshot")
+                        .HasColumnType("longtext");
+
                     b.Property<long?>("PreparedByStaffId")
                         .HasColumnType("bigint");
 
@@ -531,9 +583,18 @@ namespace Magnavolt.Infrastructure.Migrations
                     b.Property<string>("ScopeSummary")
                         .HasColumnType("longtext");
 
+                    b.Property<string>("ServiceAddressSnapshot")
+                        .HasColumnType("longtext");
+
                     b.Property<long?>("ServiceRequestId")
                         .HasColumnType("bigint")
                         .HasColumnName("service_request_id");
+
+                    b.Property<string>("SignatoryDesignation")
+                        .HasColumnType("longtext");
+
+                    b.Property<string>("SignatoryName")
+                        .HasColumnType("longtext");
 
                     b.Property<string>("Status")
                         .IsRequired()
@@ -556,6 +617,9 @@ namespace Magnavolt.Infrastructure.Migrations
                         .HasColumnType("decimal(12,2)")
                         .HasDefaultValue(0.00m)
                         .HasColumnName("taxable_subtotal");
+
+                    b.Property<string>("TechnicianNameSnapshot")
+                        .HasColumnType("longtext");
 
                     b.Property<decimal>("VatAmount")
                         .ValueGeneratedOnAdd()
@@ -595,7 +659,10 @@ namespace Magnavolt.Infrastructure.Migrations
 
                     b.HasIndex("ReviewedByStaffId");
 
-                    b.HasIndex("ServiceRequestId");
+                    b.HasIndex("ServiceRequestId")
+                        .IsUnique();
+
+                    b.HasIndex("Status");
 
                     b.ToTable("invoices", (string)null);
                 });
@@ -785,9 +852,9 @@ namespace Magnavolt.Infrastructure.Migrations
 
                     b.Property<DateTime>("CreatedAt")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("datetime")
+                        .HasColumnType("datetime(6)")
                         .HasColumnName("created_at")
-                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP(6)");
 
                     b.Property<decimal>("DefaultSellingPrice")
                         .ValueGeneratedOnAdd()
@@ -843,9 +910,9 @@ namespace Magnavolt.Infrastructure.Migrations
 
                     b.Property<DateTime>("UpdatedAt")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("datetime")
+                        .HasColumnType("datetime(6)")
                         .HasColumnName("updated_at")
-                        .HasDefaultValueSql("CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP");
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6)");
 
                     b.HasKey("Id");
 
@@ -853,6 +920,53 @@ namespace Magnavolt.Infrastructure.Migrations
                         .IsUnique();
 
                     b.ToTable("parts", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1L,
+                            Category = "Mechanical Components",
+                            CreatedAt = new DateTime(2026, 2, 10, 10, 0, 0, 0, DateTimeKind.Utc),
+                            DefaultSellingPrice = 185.00m,
+                            Description = "Heavy-duty flexible elastomer motor coupling for commercial washing extractors.",
+                            IsActive = true,
+                            MinimumStockQuantity = 3,
+                            PartName = "Washing Machine Motor Coupling",
+                            PartNumber = "SP-MC-001",
+                            StockQuantity = 15,
+                            StockStatus = "InStock",
+                            UpdatedAt = new DateTime(2026, 2, 10, 10, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = 2L,
+                            Category = "Pumps & Hydraulics",
+                            CreatedAt = new DateTime(2026, 2, 10, 10, 0, 0, 0, DateTimeKind.Utc),
+                            DefaultSellingPrice = 240.00m,
+                            Description = "High-speed precision steel ball bearing assembly for industrial circulating pumps.",
+                            IsActive = true,
+                            MinimumStockQuantity = 2,
+                            PartName = "Industrial Pump Bearing",
+                            PartNumber = "SP-PB-002",
+                            StockQuantity = 10,
+                            StockStatus = "InStock",
+                            UpdatedAt = new DateTime(2026, 2, 10, 10, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = 3L,
+                            Category = "Heating & Thermal",
+                            CreatedAt = new DateTime(2026, 2, 10, 10, 0, 0, 0, DateTimeKind.Utc),
+                            DefaultSellingPrice = 350.00m,
+                            Description = "9kW 3-Phase Incoloy immersion tubular heating element for commercial laundry boilers.",
+                            IsActive = true,
+                            MinimumStockQuantity = 2,
+                            PartName = "Heating Element 9kW",
+                            PartNumber = "SP-HE-003",
+                            StockQuantity = 8,
+                            StockStatus = "InStock",
+                            UpdatedAt = new DateTime(2026, 2, 10, 10, 0, 0, 0, DateTimeKind.Utc)
+                        });
                 });
 
             modelBuilder.Entity("Magnavolt.Core.Entities.PushSubscriptionEntity", b =>
@@ -915,14 +1029,32 @@ namespace Magnavolt.Infrastructure.Migrations
 
                     MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<long>("Id"));
 
+                    b.Property<DateTime?>("ApprovedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("ApprovedByName")
+                        .HasColumnType("longtext");
+
                     b.Property<long?>("ApprovedByStaffId")
                         .HasColumnType("bigint");
+
+                    b.Property<long?>("ApprovedByUserId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("CompanyNameSnapshot")
+                        .HasColumnType("longtext");
 
                     b.Property<DateTime>("CreatedAt")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("datetime")
                         .HasColumnName("created_at")
                         .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+                    b.Property<string>("CreatedByName")
+                        .HasColumnType("longtext");
+
+                    b.Property<long?>("CreatedByUserId")
+                        .HasColumnType("bigint");
 
                     b.Property<string>("CurrencyCode")
                         .IsRequired()
@@ -932,12 +1064,21 @@ namespace Magnavolt.Infrastructure.Migrations
                         .HasDefaultValue("AED")
                         .HasColumnName("currency_code");
 
+                    b.Property<string>("CustomerNameSnapshot")
+                        .HasColumnType("longtext");
+
+                    b.Property<string>("DiagnosticFindingsSnapshot")
+                        .HasColumnType("longtext");
+
                     b.Property<decimal>("DiscountAmount")
                         .ValueGeneratedOnAdd()
                         .HasPrecision(12, 2)
                         .HasColumnType("decimal(12,2)")
                         .HasDefaultValue(0.00m)
                         .HasColumnName("discount_amount");
+
+                    b.Property<string>("EquipmentSummarySnapshot")
+                        .HasColumnType("longtext");
 
                     b.Property<decimal>("GrandTotal")
                         .ValueGeneratedOnAdd()
@@ -963,6 +1104,9 @@ namespace Magnavolt.Infrastructure.Migrations
                         .IsRequired()
                         .HasColumnType("longtext");
 
+                    b.Property<string>("PhoneSnapshot")
+                        .HasColumnType("longtext");
+
                     b.Property<long?>("PreparedByStaffId")
                         .HasColumnType("bigint");
 
@@ -972,15 +1116,27 @@ namespace Magnavolt.Infrastructure.Migrations
                         .HasColumnType("varchar(20)")
                         .HasColumnName("quotation_number");
 
+                    b.Property<string>("RecommendedScopeSnapshot")
+                        .HasColumnType("longtext");
+
                     b.Property<long?>("ReviewedByStaffId")
                         .HasColumnType("bigint");
 
                     b.Property<string>("ScopeSummary")
                         .HasColumnType("longtext");
 
+                    b.Property<string>("ServiceAddressSnapshot")
+                        .HasColumnType("longtext");
+
                     b.Property<long>("ServiceRequestId")
                         .HasColumnType("bigint")
                         .HasColumnName("service_request_id");
+
+                    b.Property<string>("SignatoryDesignation")
+                        .HasColumnType("longtext");
+
+                    b.Property<string>("SignatoryName")
+                        .HasColumnType("longtext");
 
                     b.Property<string>("Status")
                         .IsRequired()
@@ -1003,6 +1159,9 @@ namespace Magnavolt.Infrastructure.Migrations
                         .HasColumnType("decimal(12,2)")
                         .HasDefaultValue(0.00m)
                         .HasColumnName("taxable_subtotal");
+
+                    b.Property<string>("TechnicianNameSnapshot")
+                        .HasColumnType("longtext");
 
                     b.Property<DateTime>("UpdatedAt")
                         .ValueGeneratedOnAdd()
@@ -1052,6 +1211,8 @@ namespace Magnavolt.Infrastructure.Migrations
                     b.HasIndex("ReviewedByStaffId");
 
                     b.HasIndex("ServiceRequestId");
+
+                    b.HasIndex("Status");
 
                     b.ToTable("quotations", (string)null);
                 });
@@ -1108,6 +1269,71 @@ namespace Magnavolt.Infrastructure.Migrations
                     b.ToTable("quotation_items", (string)null);
                 });
 
+            modelBuilder.Entity("Magnavolt.Core.Entities.RefreshToken", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+                    b.Property<string>("CreatedByIp")
+                        .HasMaxLength(50)
+                        .HasColumnType("varchar(50)")
+                        .HasColumnName("created_by_ip");
+
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("datetime")
+                        .HasColumnName("expires_at");
+
+                    b.Property<string>("ReplacedByToken")
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)")
+                        .HasColumnName("replaced_by_token");
+
+                    b.Property<DateTime?>("RevokedAt")
+                        .HasColumnType("datetime")
+                        .HasColumnName("revoked_at");
+
+                    b.Property<string>("RevokedByIp")
+                        .HasMaxLength(50)
+                        .HasColumnType("varchar(50)")
+                        .HasColumnName("revoked_by_ip");
+
+                    b.Property<string>("SessionId")
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)")
+                        .HasColumnName("session_id");
+
+                    b.Property<string>("Token")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)")
+                        .HasColumnName("token");
+
+                    b.Property<long>("UserId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SessionId");
+
+                    b.HasIndex("Token")
+                        .IsUnique();
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("refresh_tokens", (string)null);
+                });
+
             modelBuilder.Entity("Magnavolt.Core.Entities.ServiceRequest", b =>
                 {
                     b.Property<long>("Id")
@@ -1144,6 +1370,15 @@ namespace Magnavolt.Infrastructure.Migrations
                         .HasColumnType("datetime")
                         .HasColumnName("created_at")
                         .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+                    b.Property<long?>("CreatedByUserId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("created_by_user_id");
+
+                    b.Property<string>("CreationSource")
+                        .HasMaxLength(50)
+                        .HasColumnType("varchar(50)")
+                        .HasColumnName("creation_source");
 
                     b.Property<long?>("CustomerId")
                         .HasColumnType("bigint")
@@ -1186,10 +1421,28 @@ namespace Magnavolt.Infrastructure.Migrations
                         .HasColumnType("varchar(300)")
                         .HasColumnName("landmark_notes");
 
+                    b.Property<double?>("Latitude")
+                        .HasColumnType("double")
+                        .HasColumnName("latitude");
+
                     b.Property<string>("LocationArea")
                         .HasMaxLength(100)
                         .HasColumnType("varchar(100)")
                         .HasColumnName("location_area");
+
+                    b.Property<string>("LocationName")
+                        .HasMaxLength(150)
+                        .HasColumnType("varchar(150)")
+                        .HasColumnName("location_name");
+
+                    b.Property<double?>("Longitude")
+                        .HasColumnType("double")
+                        .HasColumnName("longitude");
+
+                    b.Property<string>("MapUrl")
+                        .HasMaxLength(1000)
+                        .HasColumnType("varchar(1000)")
+                        .HasColumnName("map_url");
 
                     b.Property<DateTime?>("PreferredVisitDate")
                         .HasColumnType("datetime")
@@ -1254,12 +1507,16 @@ namespace Magnavolt.Infrastructure.Migrations
 
                     b.HasIndex("AssignedStaffMemberId");
 
+                    b.HasIndex("CreatedByUserId");
+
                     b.HasIndex("CustomerId");
 
                     b.HasIndex("EquipmentId");
 
                     b.HasIndex("ReferenceCode")
                         .IsUnique();
+
+                    b.HasIndex("Status");
 
                     b.ToTable("service_requests", (string)null);
                 });
@@ -1298,6 +1555,97 @@ namespace Magnavolt.Infrastructure.Migrations
                     b.HasIndex("ServiceRequestId");
 
                     b.ToTable("ServiceRequestAttachments");
+                });
+
+            modelBuilder.Entity("Magnavolt.Core.Entities.ServiceRequestPart", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(500)
+                        .HasColumnType("varchar(500)")
+                        .HasColumnName("description");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)")
+                        .HasColumnName("notes");
+
+                    b.Property<long?>("PartId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("part_id");
+
+                    b.Property<string>("PartName")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("varchar(150)")
+                        .HasColumnName("part_name");
+
+                    b.Property<string>("PartNumber")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("varchar(50)")
+                        .HasColumnName("part_number");
+
+                    b.Property<string>("PartSource")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("varchar(20)")
+                        .HasDefaultValue("Catalog")
+                        .HasColumnName("part_source");
+
+                    b.Property<int>("Quantity")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(1)
+                        .HasColumnName("quantity");
+
+                    b.Property<long>("ServiceRequestId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("service_request_id");
+
+                    b.Property<string>("Supplier")
+                        .HasMaxLength(150)
+                        .HasColumnType("varchar(150)")
+                        .HasColumnName("supplier");
+
+                    b.Property<decimal>("TotalPrice")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("decimal(18,2)")
+                        .HasDefaultValue(0.00m)
+                        .HasColumnName("total_price");
+
+                    b.Property<decimal>("UnitPrice")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("decimal(18,2)")
+                        .HasDefaultValue(0.00m)
+                        .HasColumnName("unit_price");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime")
+                        .HasColumnName("updated_at")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PartId");
+
+                    b.HasIndex("ServiceRequestId");
+
+                    b.ToTable("service_request_parts", (string)null);
                 });
 
             modelBuilder.Entity("Magnavolt.Core.Entities.SparePartsOrder", b =>
@@ -1664,6 +2012,89 @@ namespace Magnavolt.Infrastructure.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Magnavolt.Core.Entities.StockMovement", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime(6)")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP(6)");
+
+                    b.Property<string>("MovementType")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("varchar(50)")
+                        .HasColumnName("movement_type");
+
+                    b.Property<string>("Notes")
+                        .HasColumnType("text")
+                        .HasColumnName("notes");
+
+                    b.Property<long>("PartId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("part_id");
+
+                    b.Property<long?>("PerformedByUserId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("performed_by_user_id");
+
+                    b.Property<string>("PerformedByUserName")
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)")
+                        .HasColumnName("performed_by_user_name");
+
+                    b.Property<int>("QuantityAfter")
+                        .HasColumnType("int")
+                        .HasColumnName("quantity_after");
+
+                    b.Property<int>("QuantityBefore")
+                        .HasColumnType("int")
+                        .HasColumnName("quantity_before");
+
+                    b.Property<int>("QuantityDelta")
+                        .HasColumnType("int")
+                        .HasColumnName("quantity_delta");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)")
+                        .HasColumnName("reason");
+
+                    b.Property<string>("ReferenceCode")
+                        .HasMaxLength(50)
+                        .HasColumnType("varchar(50)")
+                        .HasColumnName("reference_code");
+
+                    b.Property<long?>("ReferenceId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("reference_id");
+
+                    b.Property<string>("ReferenceType")
+                        .HasMaxLength(50)
+                        .HasColumnType("varchar(50)")
+                        .HasColumnName("reference_type");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedAt");
+
+                    b.HasIndex("MovementType");
+
+                    b.HasIndex("PartId");
+
+                    b.HasIndex("ReferenceCode");
+
+                    b.ToTable("stock_movements", (string)null);
+                });
+
             modelBuilder.Entity("Magnavolt.Core.Entities.User", b =>
                 {
                     b.Property<long>("Id")
@@ -1768,6 +2199,18 @@ namespace Magnavolt.Infrastructure.Migrations
                             StaffMemberId = 2L,
                             UpdatedAt = new DateTime(2026, 2, 10, 10, 0, 0, 0, DateTimeKind.Utc),
                             Username = "tech.saif"
+                        },
+                        new
+                        {
+                            Id = 4L,
+                            CreatedAt = new DateTime(2026, 2, 10, 10, 0, 0, 0, DateTimeKind.Utc),
+                            Email = "faisal.khan@magnavolt.ae",
+                            IsActive = true,
+                            PasswordHash = "$2a$11$cgKP7K7iU0KlzzHjMcJbSePIwFTJD1b03rLdTPX6PMdtye1ETqM8m",
+                            Role = "Technician",
+                            StaffMemberId = 3L,
+                            UpdatedAt = new DateTime(2026, 2, 10, 10, 0, 0, 0, DateTimeKind.Utc),
+                            Username = "tech.faisal"
                         });
                 });
 
@@ -1970,11 +2413,27 @@ namespace Magnavolt.Infrastructure.Migrations
                     b.Navigation("Quotation");
                 });
 
+            modelBuilder.Entity("Magnavolt.Core.Entities.RefreshToken", b =>
+                {
+                    b.HasOne("Magnavolt.Core.Entities.User", "User")
+                        .WithMany("RefreshTokens")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("Magnavolt.Core.Entities.ServiceRequest", b =>
                 {
                     b.HasOne("Magnavolt.Core.Entities.StaffMember", "AssignedStaffMember")
                         .WithMany("AssignedServiceRequests")
                         .HasForeignKey("AssignedStaffMemberId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("Magnavolt.Core.Entities.User", "CreatedByUser")
+                        .WithMany()
+                        .HasForeignKey("CreatedByUserId")
                         .OnDelete(DeleteBehavior.SetNull);
 
                     b.HasOne("Magnavolt.Core.Entities.Customer", "Customer")
@@ -1989,6 +2448,8 @@ namespace Magnavolt.Infrastructure.Migrations
 
                     b.Navigation("AssignedStaffMember");
 
+                    b.Navigation("CreatedByUser");
+
                     b.Navigation("Customer");
 
                     b.Navigation("Equipment");
@@ -2001,6 +2462,24 @@ namespace Magnavolt.Infrastructure.Migrations
                         .HasForeignKey("ServiceRequestId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.Navigation("ServiceRequest");
+                });
+
+            modelBuilder.Entity("Magnavolt.Core.Entities.ServiceRequestPart", b =>
+                {
+                    b.HasOne("Magnavolt.Core.Entities.Part", "Part")
+                        .WithMany("ServiceRequestParts")
+                        .HasForeignKey("PartId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Magnavolt.Core.Entities.ServiceRequest", "ServiceRequest")
+                        .WithMany("RequiredParts")
+                        .HasForeignKey("ServiceRequestId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Part");
 
                     b.Navigation("ServiceRequest");
                 });
@@ -2062,6 +2541,17 @@ namespace Magnavolt.Infrastructure.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("Magnavolt.Core.Entities.StockMovement", b =>
+                {
+                    b.HasOne("Magnavolt.Core.Entities.Part", "Part")
+                        .WithMany("StockMovements")
+                        .HasForeignKey("PartId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Part");
+                });
+
             modelBuilder.Entity("Magnavolt.Core.Entities.User", b =>
                 {
                     b.HasOne("Magnavolt.Core.Entities.StaffMember", "StaffMember")
@@ -2103,6 +2593,10 @@ namespace Magnavolt.Infrastructure.Migrations
                     b.Navigation("InvoiceItems");
 
                     b.Navigation("QuotationItems");
+
+                    b.Navigation("ServiceRequestParts");
+
+                    b.Navigation("StockMovements");
                 });
 
             modelBuilder.Entity("Magnavolt.Core.Entities.Quotation", b =>
@@ -2121,6 +2615,8 @@ namespace Magnavolt.Infrastructure.Migrations
                     b.Navigation("Invoices");
 
                     b.Navigation("Quotations");
+
+                    b.Navigation("RequiredParts");
 
                     b.Navigation("ServiceHistories");
                 });
@@ -2144,6 +2640,8 @@ namespace Magnavolt.Infrastructure.Migrations
                     b.Navigation("Notifications");
 
                     b.Navigation("PushSubscriptions");
+
+                    b.Navigation("RefreshTokens");
 
                     b.Navigation("ServiceHistoriesPerformed");
                 });

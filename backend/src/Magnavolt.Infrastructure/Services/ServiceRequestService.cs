@@ -95,11 +95,65 @@ public class ServiceRequestService : IServiceRequestService
             ? request.ServiceAddress.Trim() 
             : customer?.Company?.Address;
 
+        var locationName = !string.IsNullOrWhiteSpace(request.LocationName)
+            ? request.LocationName.Trim()
+            : null;
+
+        var mapUrl = !string.IsNullOrWhiteSpace(request.MapUrl)
+            ? request.MapUrl.Trim()
+            : null;
+
+        StaffMember? assignedStaff = null;
+        string creationSource = "AdminPortal";
+        long? createdByUserId = _currentUserService.UserId;
+
+        if (_currentUserService.IsAuthenticated && _currentUserService.IsTechnician)
+        {
+            // Mandatory Server-Side Assignment for Technicians:
+            // Ignore client-provided assignedStaffMemberId, creationSource, or createdByUserId.
+            creationSource = "TechnicianPortal";
+            
+            long? staffId = _currentUserService.StaffMemberId;
+            if (staffId == null && _currentUserService.UserId.HasValue)
+            {
+                var staff = await _dbContext.StaffMembers
+                    .FirstOrDefaultAsync(s => s.UserId == _currentUserService.UserId.Value && s.IsActive, cancellationToken);
+                staffId = staff?.Id;
+            }
+
+            if (staffId.HasValue)
+            {
+                assignedStaff = await _dbContext.StaffMembers
+                    .FirstOrDefaultAsync(s => s.Id == staffId.Value && s.IsActive, cancellationToken);
+            }
+        }
+        else if (_currentUserService.IsAuthenticated && _currentUserService.IsAdmin)
+        {
+            creationSource = "AdminPortal";
+            if (request.AssignedStaffMemberId.HasValue)
+            {
+                assignedStaff = await _dbContext.StaffMembers
+                    .FirstOrDefaultAsync(s => s.Id == request.AssignedStaffMemberId.Value && s.IsActive, cancellationToken);
+                
+                if (assignedStaff is null)
+                {
+                    return Result.Failure<ServiceRequestDto>(new Error("ServiceRequest.StaffNotFound", $"Staff member with ID {request.AssignedStaffMemberId.Value} was not found or is inactive."));
+                }
+            }
+        }
+        else if (request.AssignedStaffMemberId.HasValue)
+        {
+            assignedStaff = await _dbContext.StaffMembers
+                .FirstOrDefaultAsync(s => s.Id == request.AssignedStaffMemberId.Value && s.IsActive, cancellationToken);
+        }
+
         var serviceRequest = new ServiceRequest
         {
             ReferenceCode = referenceCode,
             CustomerId = request.CustomerId,
             EquipmentId = request.EquipmentId,
+            AssignedStaffMemberId = assignedStaff?.Id,
+            AssignedStaffMember = assignedStaff,
             Priority = request.Priority,
             Status = ServiceRequestStatus.PendingReview,
             PreferredVisitDate = request.PreferredVisitDate,
@@ -109,9 +163,15 @@ public class ServiceRequestService : IServiceRequestService
             ContactPerson = contactPerson,
             CustomerPhone = phone,
             WhatsAppNumber = whatsApp,
+            LocationName = locationName,
             LocationArea = locationArea,
             ServiceAddress = serviceAddress,
             LandmarkNotes = request.LandmarkNotes?.Trim(),
+            MapUrl = mapUrl,
+            Latitude = request.Latitude,
+            Longitude = request.Longitude,
+            CreationSource = creationSource,
+            CreatedByUserId = createdByUserId,
             EquipmentType = request.EquipmentType?.Trim(),
             EquipmentModel = request.EquipmentModel?.Trim(),
             AdditionalNotes = request.AdditionalNotes?.Trim(),
@@ -121,11 +181,15 @@ public class ServiceRequestService : IServiceRequestService
 
         _dbContext.ServiceRequests.Add(serviceRequest);
 
+        var auditAction = creationSource == "TechnicianPortal"
+            ? $"Created service request {referenceCode} from Technician Portal by {_currentUserService.Username ?? "Technician"}."
+            : $"Created service request {referenceCode} for {businessName ?? "Commercial Customer"}.";
+
         var auditLog = new AuditLog
         {
             EntityName = "ServiceRequest",
             EntityId = serviceRequest.Id,
-            Action = $"Created service request {referenceCode} for {businessName ?? "Commercial Customer"}.",
+            Action = auditAction,
             PerformedByUserId = _currentUserService.UserId ?? 1,
             CreatedAt = DateTime.UtcNow
         };
@@ -142,7 +206,7 @@ public class ServiceRequestService : IServiceRequestService
             serviceRequest.Id,
             cancellationToken);
 
-        return Result.Success(MapToDto(serviceRequest, customer, equipment, null));
+        return Result.Success(MapToDto(serviceRequest, customer, equipment, assignedStaff));
     }
 
     public async Task<Result<ServiceRequestDto>> GetByIdAsync(long id, CancellationToken cancellationToken = default)
@@ -153,6 +217,7 @@ public class ServiceRequestService : IServiceRequestService
                 .ThenInclude(c => c.Company)
             .Include(s => s.Equipment)
             .Include(s => s.AssignedStaffMember)
+            .Include(s => s.CreatedByUser)
             .Include(s => s.Attachments)
             .Include(s => s.RequiredParts)
             .FirstOrDefaultAsync(s => s.Id == id, cancellationToken);
@@ -184,6 +249,7 @@ public class ServiceRequestService : IServiceRequestService
                 .ThenInclude(c => c.Company)
             .Include(s => s.Equipment)
             .Include(s => s.AssignedStaffMember)
+            .Include(s => s.CreatedByUser)
             .Include(s => s.Attachments)
             .Include(s => s.RequiredParts);
 
@@ -1968,7 +2034,14 @@ public class ServiceRequestService : IServiceRequestService
             sr.EquipmentModel,
             sr.AdditionalNotes,
             requiredParts,
-            partsSubtotal
+            partsSubtotal,
+            sr.LocationName,
+            sr.MapUrl,
+            sr.Latitude,
+            sr.Longitude,
+            sr.CreationSource,
+            sr.CreatedByUserId,
+            sr.CreatedByUser?.Username
         );
     }
 }

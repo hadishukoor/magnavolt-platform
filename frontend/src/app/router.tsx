@@ -33,6 +33,7 @@ import { AuditLogsList } from '../pages/admin/AuditLogsList';
 // Technician Field Portal Pages
 import { TechnicianJobsList } from '../pages/technician/TechnicianJobsList';
 import { TechnicianJobDetail } from '../pages/technician/TechnicianJobDetail';
+import { TechnicianCreateServiceRequest } from '../pages/technician/TechnicianCreateServiceRequest';
 import { TechnicianQuickFix } from '../pages/technician/TechnicianQuickFix';
 import { TechnicianQuotationsList } from '../pages/technician/TechnicianQuotationsList';
 import { TechnicianQuotationEditor } from '../pages/technician/TechnicianQuotationEditor';
@@ -92,6 +93,7 @@ export const router = createBrowserRouter([
     children: [
       { index: true, element: <Navigate to={ROUTES.TECH.JOBS} replace /> },
       { path: 'jobs', element: <TechnicianJobsList /> },
+      { path: 'jobs/new', element: <TechnicianCreateServiceRequest /> },
       { path: 'jobs/:id', element: <TechnicianJobDetail /> },
       { path: 'quick-fix', element: <TechnicianQuickFix /> },
       { path: 'quotations', element: <TechnicianQuotationsList /> },

@@ -31,6 +31,7 @@ import { CreateQuotationModal } from '../../components/quotations/CreateQuotatio
 import { CompleteAndInvoiceModal } from '../../components/technician/CompleteAndInvoiceModal';
 import { ServiceRequestHistoryCard } from '../../components/common/ServiceRequestHistoryCard';
 import { JobSparePartsSection } from '../../components/technician/JobSparePartsSection';
+import { ServiceLocationCard } from '../../components/common/ServiceLocationCard';
 import {
   Wrench,
   User,
@@ -53,7 +54,6 @@ import {
   Receipt,
   Calendar,
   ShieldAlert,
-  MapPin,
 } from 'lucide-react';
 import { ServiceRequestDto } from '../../types/serviceRequest.types';
 import {
@@ -678,16 +678,18 @@ export function ServiceRequestDetail() {
               </div>
 
               <div>
-                <span className="text-slate-500 text-[10px] uppercase font-semibold">Service Location / Address</span>
-                <p className="font-medium text-slate-800 mt-0.5">
-                  {request.serviceAddress || request.serviceLocation || 'Dubai, UAE'}
-                </p>
-                {request.landmarkNotes && (
-                  <p className="text-[11px] text-slate-500 font-mono mt-1 bg-slate-50 p-2 rounded border border-slate-200 flex items-start space-x-1">
-                    <MapPin className="h-3 w-3 text-slate-400 shrink-0 mt-0.5" />
-                    <span><strong>Landmark / Access:</strong> {request.landmarkNotes}</span>
-                  </p>
-                )}
+                <ServiceLocationCard
+                  locationName={request.locationName}
+                  serviceAddress={request.serviceAddress || request.serviceLocation}
+                  locationArea={request.locationArea}
+                  landmarkNotes={request.landmarkNotes}
+                  mapUrl={request.mapUrl}
+                  latitude={request.latitude}
+                  longitude={request.longitude}
+                  showAuditBadge={true}
+                  creationSource={request.creationSource}
+                  createdByName={request.createdByName}
+                />
               </div>
 
               {request.customerPhone && (

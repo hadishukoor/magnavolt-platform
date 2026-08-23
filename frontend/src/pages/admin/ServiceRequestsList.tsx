@@ -20,6 +20,7 @@ import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
 import { Dialog } from '../../components/ui/Dialog';
+import { ServiceLocationFields } from '../../components/common/ServiceLocationFields';
 import { SkeletonTable } from '../../components/ui/Skeleton';
 import {
   Plus,
@@ -67,9 +68,11 @@ export function ServiceRequestsList() {
     contactPerson: '',
     phone: '',
     whatsAppNumber: '',
+    locationName: '',
     locationArea: '',
     serviceAddress: '',
     landmarkNotes: '',
+    mapUrl: '',
     equipmentType: '',
     equipmentModel: '',
     problemDescription: '',
@@ -85,9 +88,11 @@ export function ServiceRequestsList() {
       contactPerson: '',
       phone: '',
       whatsAppNumber: '',
+      locationName: '',
       locationArea: '',
       serviceAddress: '',
       landmarkNotes: '',
+      mapUrl: '',
       equipmentType: '',
       equipmentModel: '',
       problemDescription: '',
@@ -108,6 +113,7 @@ export function ServiceRequestsList() {
       contactPerson: cust.fullName,
       phone: cust.phone,
       whatsAppNumber: cust.phone,
+      locationName: cust.companyName || '',
       locationArea: cust.locationArea || 'Dubai',
       serviceAddress: cust.serviceAddress || '',
     }));
@@ -204,9 +210,11 @@ export function ServiceRequestsList() {
       contactPerson: createForm.contactPerson.trim() || undefined,
       phone: createForm.phone.trim() || undefined,
       whatsAppNumber: createForm.whatsAppNumber.trim() || undefined,
+      locationName: createForm.locationName.trim() || undefined,
       locationArea: createForm.locationArea.trim() || undefined,
       serviceAddress: createForm.serviceAddress.trim() || undefined,
       landmarkNotes: createForm.landmarkNotes.trim() || undefined,
+      mapUrl: createForm.mapUrl.trim() || undefined,
       equipmentType: createForm.equipmentType.trim() || undefined,
       equipmentModel: createForm.equipmentModel.trim() || undefined,
       problemDescription: createForm.problemDescription.trim(),
@@ -410,7 +418,18 @@ export function ServiceRequestsList() {
                           >
                             <span>{req.referenceCode}</span>
                           </Link>
-                          <div className="mt-0.5">{getServiceTypeBadge(req.serviceType)}</div>
+                          <div className="mt-0.5 flex flex-wrap gap-1 items-center">
+                            {getServiceTypeBadge(req.serviceType)}
+                            {req.creationSource === 'TechnicianPortal' && (
+                              <span
+                                data-testid="table-tech-intake-badge"
+                                className="text-[9px] font-extrabold px-1.5 py-0.2 bg-purple-50 text-purple-700 border border-purple-200 rounded"
+                                title={`Logged from field portal by ${req.createdByName || 'Technician'}`}
+                              >
+                                ⚡ Tech Intake
+                              </span>
+                            )}
+                          </div>
                         </td>
                         <td className="py-3 px-2.5 max-w-[140px]">
                           <div className="font-semibold text-slate-900 truncate" title={req.businessName || req.companyName || req.customerName}>
@@ -427,11 +446,16 @@ export function ServiceRequestsList() {
                             )}
                           </div>
                         </td>
-                        <td className="py-3 px-2.5 max-w-[95px]">
-                          <div className="text-[11px] text-slate-700 font-medium truncate flex items-center space-x-1" title={req.serviceAddress || req.serviceLocation || 'Dubai, UAE'}>
-                            <MapPin className="h-3 w-3 text-slate-400 shrink-0" />
-                            <span className="truncate">{req.locationArea || req.serviceLocation || 'Dubai'}</span>
+                        <td className="py-3 px-2.5 max-w-[120px]">
+                          <div className="text-[11px] text-slate-800 font-medium truncate flex items-center space-x-1" title={req.locationName || req.serviceAddress || req.serviceLocation || 'Dubai, UAE'}>
+                            <MapPin className="h-3 w-3 text-brand-orange shrink-0" />
+                            <span className="truncate">{req.locationName || req.locationArea || req.serviceLocation || 'Dubai'}</span>
                           </div>
+                          {req.serviceAddress && (
+                            <div className="text-[10px] text-slate-400 truncate pl-4">
+                              {req.serviceAddress}
+                            </div>
+                          )}
                         </td>
                         <td className="py-3 px-2.5 whitespace-nowrap">
                           <div className="inline-flex">
@@ -660,55 +684,15 @@ export function ServiceRequestsList() {
           </div>
 
           {/* Section 2: Service Location */}
-          <div className="border border-slate-200 rounded-lg p-3.5 space-y-3 bg-white">
-            <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-700 flex items-center space-x-1.5 border-b border-slate-100 pb-2">
-              <MapPin className="h-3.5 w-3.5 text-brand-orange" />
-              <span>Service Location & Site Access</span>
-            </h3>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Location / Area <span className="text-rose-600">*</span>
-                </label>
-                <Input
-                  required
-                  type="text"
-                  placeholder="e.g. Al Quoz Industrial 3, Deira, Al Barsha"
-                  value={createForm.locationArea}
-                  onChange={(e) => setCreateForm({ ...createForm, locationArea: e.target.value })}
-                  className="h-9 text-xs"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Full Service Address <span className="text-rose-600">*</span>
-                </label>
-                <Input
-                  required
-                  type="text"
-                  placeholder="e.g. Street 18, Warehouse 4, Near Mall"
-                  value={createForm.serviceAddress}
-                  onChange={(e) => setCreateForm({ ...createForm, serviceAddress: e.target.value })}
-                  className="h-9 text-xs"
-                />
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">
-                Landmark / Access Notes <span className="text-slate-400 font-normal">(Optional)</span>
-              </label>
-              <Input
-                type="text"
-                placeholder="e.g. Rear loading bay entrance, security gate code #4490"
-                value={createForm.landmarkNotes}
-                onChange={(e) => setCreateForm({ ...createForm, landmarkNotes: e.target.value })}
-                className="h-9 text-xs"
-              />
-            </div>
-          </div>
+          <ServiceLocationFields
+            locationName={createForm.locationName}
+            locationArea={createForm.locationArea}
+            serviceAddress={createForm.serviceAddress}
+            landmarkNotes={createForm.landmarkNotes}
+            mapUrl={createForm.mapUrl}
+            onChange={(field, val) => setCreateForm({ ...createForm, [field]: val })}
+            requiredAddress={!createForm.customerId}
+          />
 
           {/* Section 3: Equipment Details */}
           <div className="border border-slate-200 rounded-lg p-3.5 space-y-3 bg-white">

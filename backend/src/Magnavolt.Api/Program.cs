@@ -37,7 +37,46 @@ using (var scope = app.Services.CreateScope())
     {
         dbContext.Database.EnsureDeleted();
     }
-    dbContext.Database.EnsureCreated();
+
+    // Ensure standard EF Core __EFMigrationsHistory table exists
+    dbContext.Database.ExecuteSqlRaw(@"
+        CREATE TABLE IF NOT EXISTS `__EFMigrationsHistory` (
+            `MigrationId` varchar(150) CHARACTER SET utf8mb4 NOT NULL,
+            `ProductVersion` varchar(32) CHARACTER SET utf8mb4 NOT NULL,
+            PRIMARY KEY (`MigrationId`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+    ");
+
+    var pastMigrations = new[]
+    {
+        "20260806183807_InitialCreate",
+        "20260806185307_SeedInitialData",
+        "20260807152043_UpdateAdminPasswordHash",
+        "20260807155521_RemoveVatFields",
+        "20260807161835_Stage2FSparePartsRefactor",
+        "20260807163118_AddStaffAssignmentAndRemarks",
+        "20260808201528_AddDynamicDocumentFieldsV2",
+        "20260811073412_AddServiceRequestDiagnosisAndInvoicePaymentFields",
+        "20260811090356_AddInvoicePaymentEntityAndInvoiceStatusPartiallyPaid",
+        "20260815142753_AddPhase2CommercialWorkflowAndSecuritySchema",
+        "20260817142018_AddPhoneServiceRequestIntakeSnapshotFields",
+        "20260823190032_AddServiceRequestLocationAndAuditFields"
+    };
+
+    foreach (var mig in pastMigrations)
+    {
+        try
+        {
+            dbContext.Database.ExecuteSqlRaw(@"
+                INSERT IGNORE INTO `__EFMigrationsHistory` (`MigrationId`, `ProductVersion`)
+                VALUES ({0}, '10.0.10');
+            ", mig);
+        }
+        catch { }
+    }
+
+    // Apply pending Entity Framework Core migrations automatically
+    dbContext.Database.Migrate();
 
     // Ensure stock_movements table exists for existing databases
     dbContext.Database.ExecuteSqlRaw(@"

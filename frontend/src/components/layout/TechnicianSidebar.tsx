@@ -1,9 +1,10 @@
 import { NavLink } from 'react-router-dom';
 import { ROUTES } from '../../app/routes';
-import { Wrench, Zap, FileText, Receipt, Package, PhoneCall } from 'lucide-react';
+import { Wrench, PlusCircle, Zap, FileText, Receipt, Package, PhoneCall } from 'lucide-react';
 
 const navItems = [
   { label: 'Assigned Jobs', path: ROUTES.TECH.JOBS, icon: Wrench },
+  { label: 'New Normal Service', path: ROUTES.TECH.JOB_NEW, icon: PlusCircle },
   { label: 'Quick Fix Rapid Service', path: ROUTES.TECH.QUICK_FIX, icon: Zap },
   { label: 'Commercial Quotations', path: ROUTES.TECH.QUOTATIONS, icon: FileText },
   { label: 'Invoices & Payments', path: ROUTES.TECH.INVOICES, icon: Receipt },

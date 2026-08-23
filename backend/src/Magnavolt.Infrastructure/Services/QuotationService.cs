@@ -802,7 +802,14 @@ public class QuotationService : IQuotationService
             sr.EquipmentModel,
             sr.AdditionalNotes,
             requiredParts,
-            partsSubtotal
+            partsSubtotal,
+            sr.LocationName,
+            sr.MapUrl,
+            sr.Latitude,
+            sr.Longitude,
+            sr.CreationSource,
+            sr.CreatedByUserId,
+            sr.CreatedByUser?.Username
         );
     }
 

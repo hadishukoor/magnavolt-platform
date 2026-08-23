@@ -1,7 +1,7 @@
 import { useState, useMemo } from 'react';
 import { useServiceRequests } from '../../features/servicerequests/hooks/useServiceRequests';
 import { Breadcrumbs } from '../../components/common/Breadcrumbs';
-import { QuickFixButton } from '../../components/common/QuickFixButton';
+import { NewJobActionMenu } from '../../components/technician/NewJobActionMenu';
 import { JobFilters } from '../../components/technician/JobFilters';
 import { JobCard } from '../../components/technician/JobCard';
 import { Wrench, Search, CheckCircle2 } from 'lucide-react';
@@ -68,7 +68,7 @@ export function TechnicianJobsList() {
           </p>
         </div>
 
-        <QuickFixButton />
+        <NewJobActionMenu />
       </div>
 
       {/* Filter & Search Bar */}

@@ -37,6 +37,14 @@ public class ServiceRequestConfiguration : IEntityTypeConfiguration<ServiceReque
         builder.Property(s => s.ServiceAddress).HasColumnName("service_address").HasMaxLength(300).IsRequired(false);
         builder.Property(s => s.LandmarkNotes).HasColumnName("landmark_notes").HasMaxLength(300).IsRequired(false);
 
+        // Extended Location & Map Configuration
+        builder.Property(s => s.LocationName).HasColumnName("location_name").HasMaxLength(150).IsRequired(false);
+        builder.Property(s => s.MapUrl).HasColumnName("map_url").HasMaxLength(1000).IsRequired(false);
+        builder.Property(s => s.Latitude).HasColumnName("latitude").IsRequired(false);
+        builder.Property(s => s.Longitude).HasColumnName("longitude").IsRequired(false);
+        builder.Property(s => s.CreationSource).HasColumnName("creation_source").HasMaxLength(50).IsRequired(false);
+        builder.Property(s => s.CreatedByUserId).HasColumnName("created_by_user_id").IsRequired(false);
+
         // Snapshot Machinery & Notes Fields
         builder.Property(s => s.EquipmentType).HasColumnName("equipment_type").HasMaxLength(100).IsRequired(false);
         builder.Property(s => s.EquipmentModel).HasColumnName("equipment_model").HasMaxLength(100).IsRequired(false);
@@ -63,6 +71,11 @@ public class ServiceRequestConfiguration : IEntityTypeConfiguration<ServiceReque
         builder.HasOne(s => s.AssignedStaffMember)
             .WithMany(st => st.AssignedServiceRequests)
             .HasForeignKey(s => s.AssignedStaffMemberId)
+            .OnDelete(DeleteBehavior.SetNull);
+
+        builder.HasOne(s => s.CreatedByUser)
+            .WithMany()
+            .HasForeignKey(s => s.CreatedByUserId)
             .OnDelete(DeleteBehavior.SetNull);
     }
 }

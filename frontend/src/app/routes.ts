@@ -41,6 +41,7 @@ export const ROUTES = {
   TECH: {
     ROOT: '/tech',
     JOBS: '/tech/jobs',
+    JOB_NEW: '/tech/jobs/new',
     JOB_DETAIL: (id: string | number) => `/tech/jobs/${id}`,
     QUICK_FIX: '/tech/quick-fix',
     QUOTATIONS: '/tech/quotations',

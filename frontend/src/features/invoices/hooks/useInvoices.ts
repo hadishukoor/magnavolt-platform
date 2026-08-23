@@ -35,6 +35,8 @@ export function useCreateInvoiceFromQuotation() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['invoices'] });
       queryClient.invalidateQueries({ queryKey: ['quotations'] });
+      queryClient.invalidateQueries({ queryKey: ['serviceRequests'] });
+      queryClient.invalidateQueries({ queryKey: ['serviceRequestActivities'] });
       queryClient.invalidateQueries({ queryKey: ['dashboard'] });
       addToast({
         type: 'success',
@@ -196,6 +198,8 @@ export function useRecordInvoicePayment() {
     onSuccess: (_, { id }) => {
       queryClient.invalidateQueries({ queryKey: ['invoices'] });
       queryClient.invalidateQueries({ queryKey: ['invoices', id] });
+      queryClient.invalidateQueries({ queryKey: ['serviceRequests'] });
+      queryClient.invalidateQueries({ queryKey: ['serviceRequestActivities'] });
       queryClient.invalidateQueries({ queryKey: ['dashboard'] });
       addToast({
         type: 'success',

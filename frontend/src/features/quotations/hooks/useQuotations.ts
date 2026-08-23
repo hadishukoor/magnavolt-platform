@@ -70,6 +70,7 @@ export function useUpdateQuotationStatus() {
     onSuccess: (_, { id }) => {
       queryClient.invalidateQueries({ queryKey: ['quotations'] });
       queryClient.invalidateQueries({ queryKey: ['quotations', id] });
+      queryClient.invalidateQueries({ queryKey: ['serviceRequests'] });
       queryClient.invalidateQueries({ queryKey: ['dashboard'] });
       addToast({
         type: 'success',
@@ -96,6 +97,8 @@ export function useReviseQuotation() {
     mutationFn: ({ id, data }: { id: number; data: CreateQuotationDto }) => quotationService.revise(id, data),
     onSuccess: (revisedQuotation) => {
       queryClient.invalidateQueries({ queryKey: ['quotations'] });
+      queryClient.invalidateQueries({ queryKey: ['serviceRequests'] });
+      queryClient.invalidateQueries({ queryKey: ['dashboard'] });
       addToast({
         type: 'success',
         title: 'Quotation Revision Created',
@@ -145,6 +148,8 @@ export function useGenerateInvoice() {
     onSuccess: (newInvoice) => {
       queryClient.invalidateQueries({ queryKey: ['quotations'] });
       queryClient.invalidateQueries({ queryKey: ['invoices'] });
+      queryClient.invalidateQueries({ queryKey: ['serviceRequests'] });
+      queryClient.invalidateQueries({ queryKey: ['serviceRequestActivities'] });
       queryClient.invalidateQueries({ queryKey: ['dashboard'] });
       addToast({
         type: 'success',

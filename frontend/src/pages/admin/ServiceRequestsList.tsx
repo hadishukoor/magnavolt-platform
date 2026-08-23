@@ -12,7 +12,7 @@ import { ServiceRequestDto, ServicePriority } from '../../types/serviceRequest.t
 import { PriorityBadge } from '../../components/common/PriorityBadge';
 import { QuickFixBadge } from '../../components/common/QuickFixBadge';
 import { getServiceRequestOperationalInfo } from '../../utils/serviceRequestWorkflowUtils';
-import { normalizeServiceRequestStatus } from '../../utils/serviceRequestStatusUtils';
+import { normalizeServiceRequestStatus, isServiceRequestActive, isServiceRequestCompleted } from '../../utils/serviceRequestStatusUtils';
 import { formatUaeDateAndStackedTime } from '../../utils/dateUtils';
 import { AdminPageHeader } from '../../components/layout/AdminPageHeader';
 import { Card, CardHeader, CardTitle, CardContent } from '../../components/ui/Card';
@@ -141,31 +141,23 @@ export function ServiceRequestsList() {
 
   const counts = {
     all: (requests || []).length,
-    active: (requests || []).filter((r) => {
-      const s = String(r.status).toLowerCase();
-      return s !== 'completed' && s !== '6' && s !== 'cancelled' && s !== '7';
-    }).length,
+    active: (requests || []).filter((r) => isServiceRequestActive(r.status)).length,
     assigned: (requests || []).filter((r) => !!r.assignedStaffMemberId).length,
     unassigned: (requests || []).filter((r) => !r.assignedStaffMemberId).length,
-    completed: (requests || []).filter((r) => {
-      const s = String(r.status).toLowerCase();
-      return s === 'completed' || s === '6' || s === 'cancelled' || s === '7';
-    }).length,
+    completed: (requests || []).filter((r) => isServiceRequestCompleted(r.status)).length,
   };
 
   // Filter Logic
   const filteredRequests = (requests || []).filter((req) => {
     // 1. Operational Tab Filter
     if (operationalTab === 'ACTIVE') {
-      const s = String(req.status).toLowerCase();
-      if (s === 'completed' || s === '6' || s === 'cancelled' || s === '7') return false;
+      if (!isServiceRequestActive(req.status)) return false;
     } else if (operationalTab === 'ASSIGNED') {
       if (!req.assignedStaffMemberId) return false;
     } else if (operationalTab === 'UNASSIGNED') {
       if (req.assignedStaffMemberId) return false;
     } else if (operationalTab === 'COMPLETED') {
-      const s = String(req.status).toLowerCase();
-      if (s !== 'completed' && s !== '6' && s !== 'cancelled' && s !== '7') return false;
+      if (!isServiceRequestCompleted(req.status)) return false;
     }
 
     // 2. Search Term

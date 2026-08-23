@@ -5,7 +5,6 @@ import {
   useAdminOverride,
   useAssignStaff,
   useRecordDiagnosis,
-  useCompleteServiceRequest,
   useSaveAsCustomer,
 } from '../../features/servicerequests/hooks/useServiceRequests';
 import { useQuotations } from '../../features/quotations/hooks/useQuotations';
@@ -29,6 +28,7 @@ import { Button } from '../../components/ui/Button';
 import { Dialog } from '../../components/ui/Dialog';
 import { SkeletonCard } from '../../components/ui/Skeleton';
 import { CreateQuotationModal } from '../../components/quotations/CreateQuotationModal';
+import { CompleteAndInvoiceModal } from '../../components/technician/CompleteAndInvoiceModal';
 import { ServiceRequestHistoryCard } from '../../components/common/ServiceRequestHistoryCard';
 import { JobSparePartsSection } from '../../components/technician/JobSparePartsSection';
 import {
@@ -47,7 +47,6 @@ import {
   XCircle,
   Stethoscope,
   Phone,
-  CheckSquare,
   Clock,
   Zap,
   Mail,
@@ -145,7 +144,6 @@ export function ServiceRequestDetail() {
 
   const assignMutation = useAssignStaff();
   const diagnosisMutation = useRecordDiagnosis();
-  const completeMutation = useCompleteServiceRequest();
   const adminOverrideMutation = useAdminOverride();
   const saveAsCustomerMutation = useSaveAsCustomer();
 
@@ -175,9 +173,8 @@ export function ServiceRequestDetail() {
   const [recommendedScope, setRecommendedScope] = useState('');
   const [estimatedLaborHours, setEstimatedLaborHours] = useState('2.5');
 
-  // Service Completion Modal State
-  const [isCompletionOpen, setIsCompletionOpen] = useState(false);
-  const [completionNotes, setCompletionNotes] = useState('');
+  // Authoritative Complete & Invoice Modal State
+  const [isCompleteAndInvoiceOpen, setIsCompleteAndInvoiceOpen] = useState(false);
 
   // Create Quotation Modal State
   const [isCreateQuotationOpen, setIsCreateQuotationOpen] = useState(false);
@@ -246,20 +243,6 @@ export function ServiceRequestDetail() {
     });
 
     setIsDiagnosisOpen(false);
-  };
-
-  const handleCompletionSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!request || !completionNotes.trim()) return;
-
-    await completeMutation.mutateAsync({
-      id: request.id,
-      data: {
-        completionNotes: completionNotes.trim(),
-      },
-    });
-
-    setIsCompletionOpen(false);
   };
 
   const handleAdminOverrideSubmit = async (e: React.FormEvent) => {
@@ -476,18 +459,15 @@ export function ServiceRequestDetail() {
               </Link>
             )}
 
-            {/* In Progress / Repair Completion Button */}
+            {/* Authoritative Final Invoice & Complete Job Button */}
             {!isCompleted && request.assignedStaffMemberId && isServiceRequestInProgress(request.status) && (
               <Button
                 size="sm"
-                onClick={() => {
-                  setCompletionNotes(request.recommendedScope || request.diagnosticFindings || 'Service work performed and verified according to approved technical scope.');
-                  setIsCompletionOpen(true);
-                }}
-                className="bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold text-xs uppercase tracking-wider px-4"
+                onClick={() => setIsCompleteAndInvoiceOpen(true)}
+                className="bg-brand-orange hover:opacity-90 text-white font-extrabold text-xs uppercase tracking-wider px-4 border-none shadow-sm"
               >
-                <CheckSquare className="w-4 h-4 mr-1" />
-                MARK SERVICE COMPLETED & CLOSE ➔
+                <Receipt className="w-4 h-4 mr-1 text-white" />
+                GENERATE FINAL INVOICE & COMPLETE JOB ➔
               </Button>
             )}
           </div>
@@ -1289,49 +1269,16 @@ export function ServiceRequestDetail() {
         </form>
       </Dialog>
 
-      {/* Modal 4: Service Completion & Closure */}
-      <Dialog
-        isOpen={isCompletionOpen}
-        onClose={() => setIsCompletionOpen(false)}
-        title={`Service Completion & Equipment Log — ${request.referenceCode}`}
-      >
-        <form onSubmit={handleCompletionSubmit} className="space-y-4 pt-2">
-          <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xs flex items-center justify-between">
-            <span className="text-xs font-bold text-emerald-900">Equipment Target:</span>
-            <span className="text-xs font-mono font-black text-emerald-950">
-              {request.equipmentSummary || 'General Facility Service'}
-            </span>
-          </div>
-
-          <div>
-            <label className="block text-xs font-extrabold uppercase text-slate-700 mb-1">
-              Actual Work Completed Notes <span className="text-rose-600">*</span>
-            </label>
-            <textarea
-              required
-              rows={4}
-              placeholder="Describe actual work performed on site, parts replaced, and final test results..."
-              value={completionNotes}
-              onChange={(e) => setCompletionNotes(e.target.value)}
-              className="w-full p-3 border border-slate-300 rounded-xs text-xs font-mono font-medium focus:ring-2 focus:ring-slate-900 focus:outline-none"
-            />
-          </div>
-
-          <div className="flex justify-end space-x-2 pt-3 border-t border-slate-200">
-            <Button type="button" variant="outline" size="sm" onClick={() => setIsCompletionOpen(false)}>
-              Cancel
-            </Button>
-            <Button
-              type="submit"
-              size="sm"
-              className="bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold text-xs uppercase"
-              isLoading={completeMutation.isPending}
-            >
-              Confirm Completion & Close Ticket ➔
-            </Button>
-          </div>
-        </form>
-      </Dialog>
+      {/* Authoritative Final Invoice & Completion Modal */}
+      <CompleteAndInvoiceModal
+        isOpen={isCompleteAndInvoiceOpen}
+        onClose={() => setIsCompleteAndInvoiceOpen(false)}
+        serviceRequest={request}
+        linkedQuotations={linkedQuotations}
+        onSuccess={(_result) => {
+          setIsCompleteAndInvoiceOpen(false);
+        }}
+      />
 
       {/* Modal 5: Create Quotation Modal */}
       <CreateQuotationModal

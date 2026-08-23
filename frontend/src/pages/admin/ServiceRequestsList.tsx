@@ -12,6 +12,7 @@ import { ServiceRequestDto, ServicePriority } from '../../types/serviceRequest.t
 import { PriorityBadge } from '../../components/common/PriorityBadge';
 import { QuickFixBadge } from '../../components/common/QuickFixBadge';
 import { getServiceRequestOperationalInfo } from '../../utils/serviceRequestWorkflowUtils';
+import { normalizeServiceRequestStatus } from '../../utils/serviceRequestStatusUtils';
 import { formatUaeDateAndStackedTime } from '../../utils/dateUtils';
 import { AdminPageHeader } from '../../components/layout/AdminPageHeader';
 import { Card, CardHeader, CardTitle, CardContent } from '../../components/ui/Card';
@@ -176,17 +177,10 @@ export function ServiceRequestsList() {
       (req.equipmentSummary && req.equipmentSummary.toLowerCase().includes(searchTerm.toLowerCase())) ||
       req.problemDescription.toLowerCase().includes(searchTerm.toLowerCase());
 
-    const sStatus = String(req.status).toLowerCase();
+    const normalizedStatus = normalizeServiceRequestStatus(req.status);
     const matchesStatus =
       statusFilter === 'ALL' ||
-      sStatus === statusFilter.toLowerCase() ||
-      (statusFilter === 'PendingReview' && (sStatus === '1' || sStatus === 'pendingreview')) ||
-      (statusFilter === 'InspectionRequired' && (sStatus === '2' || sStatus === 'inspectionrequired')) ||
-      (statusFilter === 'Quoted' && (sStatus === '3' || sStatus === 'quoted')) ||
-      (statusFilter === 'InProgress' && (sStatus === '4' || sStatus === 'inprogress')) ||
-      (statusFilter === 'OnHold' && (sStatus === '5' || sStatus === 'onhold')) ||
-      (statusFilter === 'Completed' && (sStatus === '6' || sStatus === 'completed')) ||
-      (statusFilter === 'Cancelled' && (sStatus === '7' || sStatus === 'cancelled'));
+      normalizedStatus === statusFilter;
 
     const sPriority = String(req.priority).toLowerCase();
     const matchesPriority =

@@ -39,32 +39,38 @@ import { CompleteAndInvoiceModal } from '../../components/technician/CompleteAnd
 import { isQuickFixJob } from '../../utils/quickFixUtils';
 import { useToastStore } from '../../store/useToastStore';
 import { ServiceRequestCompletionResultDto } from '../../types/serviceRequest.types';
+import {
+  isServiceRequestCompleted,
+  isServiceRequestInProgress,
+  isServiceRequestQuoted,
+  getServiceRequestStatusBadgeConfig,
+} from '../../utils/serviceRequestStatusUtils';
 
 export function TechnicianJobDetail() {
   const { id } = useParams<{ id: string }>();
   const jobId = Number(id);
   const { addToast } = useToastStore();
 
+  const [diagnosisOpen, setDiagnosisOpen] = useState(false);
+  const [completeInvoiceOpen, setCompleteInvoiceOpen] = useState(false);
+  const [diagnosticFindings, setDiagnosticFindings] = useState('');
+  const [recommendedScope, setRecommendedScope] = useState('');
+  const [estimatedHours, setEstimatedHours] = useState('');
+
+  // Queries
   const { data: job, isLoading, isError } = useServiceRequestDetail(jobId);
-  const { data: activities } = useServiceRequestActivities(jobId);
-  const recordDiagnosisMutation = useRecordDiagnosis();
-  const startWorkMutation = useStartWork();
+  const { data: activities = [] } = useServiceRequestActivities(jobId);
   const { data: allQuotations } = useQuotations();
   const { data: allInvoices } = useInvoices();
 
-  // Diagnosis Modal State
-  const [diagnosisOpen, setDiagnosisOpen] = useState(false);
-  const [diagnosticFindings, setDiagnosticFindings] = useState('');
-  const [estimatedHours, setEstimatedHours] = useState('');
-  const [recommendedScope, setRecommendedScope] = useState('');
-
-  // Complete & Invoice Progressive Modal State
-  const [completeInvoiceOpen, setCompleteInvoiceOpen] = useState(false);
+  // Mutations
+  const recordDiagnosisMutation = useRecordDiagnosis();
+  const startWorkMutation = useStartWork();
 
   // Success Result State for Post-Completion Popup
   const [resultData, setResultData] = useState<ServiceRequestCompletionResultDto | null>(null);
 
-  // Memoize linked documents
+  // Derived linked commercial entities
   const linkedQuotations = useMemo(
     () => allQuotations?.filter((q) => q.serviceRequestId === jobId) || [],
     [allQuotations, jobId]
@@ -82,23 +88,11 @@ export function TechnicianJobDetail() {
   );
   const latestOverride = overrideActivities.length > 0 ? overrideActivities[0] : null;
 
-  // Prerequisites check
-  const isCompleted =
-    String(job?.status).toLowerCase() === 'completed' ||
-    String(job?.status) === '6' ||
-    String(job?.status) === '4' ||
-    Boolean(primaryInvoice);
-
-  const isInProgress =
-    String(job?.status).toLowerCase() === 'inprogress' ||
-    String(job?.status).toLowerCase() === 'inrepair' ||
-    String(job?.status).toLowerCase() === 'indiagnosis' ||
-    String(job?.status) === '2' ||
-    String(job?.status) === '3' ||
-    (job?.status !== 'Pending' && job?.status !== 'PendingReview' && job?.status !== 0 && job?.status !== 1);
-
-  const hasDiagnosis = Boolean(job?.diagnosticFindings);
-  const hasScope = Boolean(job?.recommendedScope);
+  // Authoritative status evaluation (via centralized serviceRequestStatusUtils)
+  const isCompleted = isServiceRequestCompleted(job?.status);
+  const hasDiagnosis = Boolean(job?.diagnosticFindings && job.diagnosticFindings.trim().length > 0);
+  const isInProgress = isServiceRequestInProgress(job?.status) || isServiceRequestQuoted(job?.status) || hasDiagnosis;
+  const hasScope = Boolean(job?.recommendedScope && job.recommendedScope.trim().length > 0);
   const canComplete = isInProgress && hasDiagnosis && hasScope;
 
   const handleSaveDiagnosis = async (e: React.FormEvent) => {
@@ -217,22 +211,16 @@ export function TechnicianJobDetail() {
               {isQuickFixJob(job) && <QuickFixBadge size="xs" />}
               <PriorityBadge priority={job.priority} size="xs" />
 
-              {/* Status Badge */}
-              {isCompleted ? (
-                <span className="inline-flex items-center space-x-1 px-2.5 py-0.5 rounded-md bg-emerald-100 border border-emerald-300 text-emerald-800 text-[11px] font-black uppercase tracking-wide">
-                  <CheckCircle2 className="h-3 w-3 text-emerald-600 shrink-0" />
-                  <span>Work Completed</span>
-                </span>
-              ) : isInProgress ? (
-                <span className="inline-flex items-center space-x-1 px-2.5 py-0.5 rounded-md bg-amber-50 border border-amber-300 text-amber-900 text-[11px] font-black uppercase tracking-wide">
-                  <Zap className="h-3 w-3 text-brand-orange fill-current shrink-0" />
-                  <span>Work in Progress</span>
-                </span>
-              ) : (
-                <span className="inline-flex items-center space-x-1 px-2.5 py-0.5 rounded-md bg-slate-100 border border-slate-200 text-slate-700 text-[11px] font-bold uppercase tracking-wide">
-                  <span>Pending Start</span>
-                </span>
-              )}
+              {/* Authoritative Status Badge */}
+              {(() => {
+                const badge = getServiceRequestStatusBadgeConfig(job.status, hasDiagnosis);
+                return (
+                  <span className={`inline-flex items-center space-x-1 px-2.5 py-0.5 rounded-md text-[11px] font-black uppercase tracking-wide border ${badge.badgeClass}`}>
+                    <span className={`w-1.5 h-1.5 rounded-full ${badge.dotClass} shrink-0`} />
+                    <span>{badge.label}</span>
+                  </span>
+                );
+              })()}
             </div>
             <h1 className="text-lg sm:text-xl font-bold text-slate-900 mt-1 truncate">
               {job.companyName || job.customerName}

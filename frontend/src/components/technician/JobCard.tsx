@@ -21,59 +21,19 @@ import { PriorityBadge } from '../common/PriorityBadge';
 import { WhatsAppIcon } from '../common/WhatsAppIcon';
 import { QuickFixBadge } from '../common/QuickFixBadge';
 import { isQuickFixJob } from '../../utils/quickFixUtils';
+import {
+  getServiceRequestStatusBadgeConfig,
+  isServiceRequestCompleted,
+  isServiceRequestQuoted,
+} from '../../utils/serviceRequestStatusUtils';
 
 interface JobCardProps {
   job: ServiceRequestDto;
 }
 
 export function JobCard({ job }: JobCardProps) {
-  const getStatusBadge = (status: any, diagnosticFindings?: string | null) => {
-    const s = String(status).toLowerCase();
-    switch (s) {
-      case 'completed':
-      case '6':
-        return (
-          <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-            COMPLETED
-          </span>
-        );
-      case 'inprogress':
-      case '4':
-        return (
-          <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-sky-50 text-sky-700 border border-sky-200">
-            {diagnosticFindings ? 'DIAGNOSIS COMPLETED' : 'IN PROGRESS'}
-          </span>
-        );
-      case 'onhold':
-      case '5':
-        return (
-          <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200">
-            ON HOLD
-          </span>
-        );
-      case 'quoted':
-      case '3':
-        return (
-          <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-purple-50 text-purple-700 border border-purple-200">
-            QUOTED
-          </span>
-        );
-      case 'assigned':
-      case 'inspectionrequired':
-      case '2':
-        return (
-          <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200">
-            ASSIGNED
-          </span>
-        );
-      default:
-        return (
-          <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-700 border border-slate-200">
-            {String(status).toUpperCase()}
-          </span>
-        );
-    }
-  };
+  const hasDiagnosis = Boolean(job.diagnosticFindings && job.diagnosticFindings.trim().length > 0);
+  const badgeConfig = getServiceRequestStatusBadgeConfig(job.status, hasDiagnosis);
 
   const clientName = job.businessName || job.companyName || job.customerName;
   const contactName = job.contactPerson || job.customerName;
@@ -81,7 +41,6 @@ export function JobCard({ job }: JobCardProps) {
   const whatsapp = job.whatsAppNumber || job.customerPhone;
 
   // Operational status derivation
-  const hasDiagnosis = !!job.diagnosticFindings?.trim();
   const partsCount = job.requiredParts?.length || 0;
 
   return (
@@ -94,7 +53,9 @@ export function JobCard({ job }: JobCardProps) {
           </span>
           {isQuickFixJob(job) && <QuickFixBadge size="xs" />}
           <PriorityBadge priority={job.priority} size="xs" />
-          {getStatusBadge(job.status, job.diagnosticFindings)}
+          <span className={`px-2 py-0.5 rounded text-[10px] font-bold border ${badgeConfig.badgeClass}`}>
+            {badgeConfig.label}
+          </span>
         </div>
 
         {/* 2. Customer & Contact Info */}
@@ -128,20 +89,18 @@ export function JobCard({ job }: JobCardProps) {
         {/* 4. Service Location */}
         <div className="text-xs text-slate-600 mb-3 flex items-start space-x-1.5">
           <MapPin className="h-3.5 w-3.5 text-slate-400 shrink-0 mt-0.5" />
-          <span className="line-clamp-1 font-medium">
-            {job.serviceAddress || job.serviceLocation || 'Dubai, UAE'}
-          </span>
+          <span className="line-clamp-1">{job.locationArea || job.serviceAddress || 'Dubai / Northern Emirates'}</span>
         </div>
 
-        {/* 5. Live Operational Status Overview (Diagnosis, Quotation, Invoice, Parts) */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 bg-slate-50 p-2.5 rounded-lg border border-slate-200/80 mb-3 text-[11px]">
+        {/* 5. Key Operational & Commercial Metrics Strip */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-3 border-t border-slate-100 text-xs">
           <div>
             <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 flex items-center space-x-1">
-              <Stethoscope className="h-3 w-3 text-purple-600" />
+              <Stethoscope className="h-3 w-3 text-sky-600" />
               <span>Diagnosis</span>
             </span>
-            <span className={`font-bold mt-0.5 block ${hasDiagnosis ? 'text-emerald-700' : 'text-slate-500'}`}>
-              {hasDiagnosis ? '✓ Completed' : 'Pending'}
+            <span className="font-semibold text-slate-700 mt-0.5 block truncate">
+              {job.diagnosticFindings ? 'Recorded' : 'Pending'}
             </span>
           </div>
 
@@ -151,7 +110,7 @@ export function JobCard({ job }: JobCardProps) {
               <span>Quotation</span>
             </span>
             <span className="font-semibold text-slate-700 mt-0.5 block">
-              {job.status === 'Quoted' || job.status === 3 || job.status === 'QuotationPending' || job.status === 'QuotationApproved' ? 'Created' : 'Not Created'}
+              {isServiceRequestQuoted(job.status) ? 'Created' : 'Not Created'}
             </span>
           </div>
 
@@ -160,8 +119,8 @@ export function JobCard({ job }: JobCardProps) {
               <Receipt className="h-3 w-3 text-emerald-600" />
               <span>Invoice</span>
             </span>
-            <span className={`font-semibold mt-0.5 block ${job.status === 'Completed' || job.status === 6 ? 'text-emerald-700 font-bold' : 'text-slate-700'}`}>
-              {job.status === 'Completed' || job.status === 6 ? '✓ Paid' : 'Not Created'}
+            <span className={`font-semibold mt-0.5 block ${isServiceRequestCompleted(job.status) ? 'text-emerald-700 font-bold' : 'text-slate-700'}`}>
+              {isServiceRequestCompleted(job.status) ? '✓ Closed' : 'Not Created'}
             </span>
           </div>
 

@@ -16,6 +16,11 @@ import { AdminOverrideAction } from '../../types/serviceRequest.types';
 import { PriorityBadge } from '../../components/common/PriorityBadge';
 import { getPriorityInfo } from '../../utils/priorityUtils';
 import { getServiceRequestOperationalInfo } from '../../utils/serviceRequestWorkflowUtils';
+import {
+  isServiceRequestCompleted,
+  isServiceRequestInProgress,
+  isServiceRequestActive,
+} from '../../utils/serviceRequestStatusUtils';
 import { ServiceRequestTimeline } from '../../components/common/ServiceRequestTimeline';
 import { AdminPageHeader } from '../../components/layout/AdminPageHeader';
 import { Card, CardHeader, CardTitle, CardContent } from '../../components/ui/Card';
@@ -313,7 +318,7 @@ export function ServiceRequestDetail() {
   }
 
   const operationalInfo = getServiceRequestOperationalInfo(request, allQuotations, allInvoices);
-  const isCompleted = String(request.status).toLowerCase() === 'completed' || String(request.status) === '6';
+  const isCompleted = isServiceRequestCompleted(request.status);
 
   return (
     <div className="space-y-6">
@@ -472,7 +477,7 @@ export function ServiceRequestDetail() {
             )}
 
             {/* In Progress / Repair Completion Button */}
-            {!isCompleted && request.assignedStaffMemberId && (String(request.status).toLowerCase() === 'inprogress' || String(request.status) === '4' || String(request.status).toLowerCase() === 'inrepair' || String(request.status) === '5') && (
+            {!isCompleted && request.assignedStaffMemberId && isServiceRequestInProgress(request.status) && (
               <Button
                 size="sm"
                 onClick={() => {
@@ -799,7 +804,7 @@ export function ServiceRequestDetail() {
                 ) : (
                   <div className="space-y-2">
                     <p className="text-slate-400 italic">No quotations issued yet.</p>
-                    {String(request.status).toLowerCase() !== 'completed' && String(request.status) !== '6' && String(request.status) !== 'cancelled' && String(request.status) !== '7' && (
+                    {isServiceRequestActive(request.status) && (
                       <Button
                         size="xs"
                         onClick={() => setIsCreateQuotationOpen(true)}

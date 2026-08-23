@@ -2,6 +2,12 @@ import { ServiceRequestDto } from '../types/serviceRequest.types';
 import { QuotationDto } from '../types/quotation.types';
 import { InvoiceDto } from '../types/invoice.types';
 import { formatPersistedTimestamp } from './dateUtils';
+import {
+  isServiceRequestCompleted,
+  isServiceRequestCancelled,
+  isServiceRequestOnHold,
+  isServiceRequestInProgress,
+} from './serviceRequestStatusUtils';
 
 export interface WorkflowTimelineStep {
   id: number;
@@ -32,8 +38,6 @@ export function getServiceRequestOperationalInfo(
   quotations?: QuotationDto[],
   invoices?: InvoiceDto[]
 ): ServiceRequestOperationalInfo {
-  const statusStr = String(sr.status || '').toLowerCase();
-  const statusCode = typeof sr.status === 'number' ? sr.status : Number(sr.status);
   const isQuickFix = String(sr.serviceType || '').toLowerCase() === 'quickfix' || String(sr.serviceType) === '2';
   
   const linkedQuotes = (quotations || []).filter((q) => q.serviceRequestId === sr.id);
@@ -45,12 +49,12 @@ export function getServiceRequestOperationalInfo(
   );
   const latestInvoice = linkedInvs.length > 0 ? linkedInvs[linkedInvs.length - 1] : undefined;
 
-  const isCompleted = statusCode === 6 || statusStr === 'completed';
-  const isCancelled = statusCode === 7 || statusStr === 'cancelled';
-  const isOnHold = statusCode === 5 || statusStr === 'onhold' || statusStr === 'on hold';
+  const isCompleted = isServiceRequestCompleted(sr.status);
+  const isCancelled = isServiceRequestCancelled(sr.status);
+  const isOnHold = isServiceRequestOnHold(sr.status);
   const isAssigned = !!sr.assignedStaffMemberId;
   const hasDiagnosis = !!(sr.diagnosticFindings && sr.diagnosticFindings.trim().length > 0);
-  const isWorkStarted = statusCode === 4 || statusStr === 'inprogress' || statusStr === 'in progress' || hasDiagnosis;
+  const isWorkStarted = isServiceRequestInProgress(sr.status) || hasDiagnosis;
 
   let stageKey = 'AwaitingTechnician';
   let stageName = 'Awaiting Technician Assignment';

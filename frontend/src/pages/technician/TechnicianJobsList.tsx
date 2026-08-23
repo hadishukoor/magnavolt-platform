@@ -5,6 +5,7 @@ import { QuickFixButton } from '../../components/common/QuickFixButton';
 import { JobFilters } from '../../components/technician/JobFilters';
 import { JobCard } from '../../components/technician/JobCard';
 import { Wrench, Search, CheckCircle2 } from 'lucide-react';
+import { normalizeServiceRequestStatus } from '../../utils/serviceRequestStatusUtils';
 
 export function TechnicianJobsList() {
   const { data: requests, isLoading, isError, refetch } = useServiceRequests();
@@ -16,24 +17,17 @@ export function TechnicianJobsList() {
 
     return requests.filter((req) => {
       // Status Filter
-      const s = String(req.status).toLowerCase();
+      const normalized = normalizeServiceRequestStatus(req.status);
       if (statusFilter === 'ACTIVE') {
-        if (s === 'completed' || s === '6') return false;
+        if (normalized === 'Completed' || normalized === 'Cancelled') return false;
       } else if (statusFilter === 'InProgress') {
-        if (s !== 'inprogress' && s !== '4') return false;
+        if (normalized !== 'InProgress' && normalized !== 'Quoted') return false;
       } else if (statusFilter === 'Assigned') {
-        if (
-          s !== 'inspectionrequired' &&
-          s !== '2' &&
-          s !== 'pendingreview' &&
-          s !== '1' &&
-          s !== 'assigned'
-        )
-          return false;
+        if (normalized !== 'InspectionRequired' && normalized !== 'PendingReview') return false;
       } else if (statusFilter === 'Completed') {
-        if (s !== 'completed' && s !== '6') return false;
+        if (normalized !== 'Completed') return false;
       } else if (statusFilter !== 'ALL') {
-        if (s !== statusFilter.toLowerCase()) return false;
+        if (normalized.toLowerCase() !== statusFilter.toLowerCase()) return false;
       }
 
       // Search Term

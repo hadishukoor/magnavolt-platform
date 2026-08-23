@@ -5,6 +5,7 @@ import { serviceRequestService } from '../../services/serviceRequestService';
 import { ServiceRequestDto, ServiceRequestPartDto } from '../../types/serviceRequest.types';
 import { PartDto } from '../../types/part.types';
 import { useToastStore } from '../../store/useToastStore';
+import { isServiceRequestCompleted } from '../../utils/serviceRequestStatusUtils';
 import {
   Package,
   Plus,
@@ -220,7 +221,7 @@ export function JobSparePartsSection({ job, isReadOnly = false }: JobSparePartsS
     updateMutation.mutate({ partItemId: editPartItem.id, quantity: editQty });
   };
 
-  const isCompleted = String(job.status).toLowerCase() === 'completed' || Number(job.status) === 6;
+  const isCompleted = isServiceRequestCompleted(job.status);
 
   return (
     <div className="bg-white sm:border sm:border-slate-200 sm:rounded-xl p-4 sm:p-6 sm:shadow-xs rounded-none border-x-0 border-t-0 border-b border-slate-200 space-y-4">

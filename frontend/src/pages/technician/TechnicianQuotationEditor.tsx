@@ -12,6 +12,10 @@ import { CommercialTraceabilityChain } from '../../components/common/CommercialT
 import { CompleteAndInvoiceModal } from '../../components/technician/CompleteAndInvoiceModal';
 import { ServiceRequestCompletionResultDto } from '../../types/serviceRequest.types';
 import {
+  isServiceRequestPendingReview,
+  isServiceRequestCancelled,
+} from '../../utils/serviceRequestStatusUtils';
+import {
   ChevronLeft,
   FileText,
   Plus,
@@ -200,8 +204,7 @@ export function TechnicianQuotationEditor() {
   const isAlreadyInvoiced = Boolean(
     linkedInvoice ||
     existingQuotation?.status === 'Invoiced' ||
-    String(existingQuotation?.status) === '5' ||
-    existingQuotation?.status === 'Approved'
+    String(existingQuotation?.status) === '5'
   );
 
   // Add Part Handlers
@@ -429,9 +432,9 @@ export function TechnicianQuotationEditor() {
     ? `/tech/jobs/${selectedServiceRequestId || searchParams.get('serviceRequestId')}`
     : '/tech/quotations';
 
-  const hasDiagnosis = Boolean(srDetail?.diagnosticFindings);
-  const hasScope = Boolean(srDetail?.recommendedScope);
-  const isStarted = Boolean(srDetail && srDetail.status !== 'Pending' && srDetail.status !== 'PendingReview' && srDetail.status !== 0 && srDetail.status !== 1);
+  const hasDiagnosis = Boolean(srDetail?.diagnosticFindings && srDetail.diagnosticFindings.trim().length > 0);
+  const hasScope = Boolean(srDetail?.recommendedScope && srDetail.recommendedScope.trim().length > 0);
+  const isStarted = Boolean(srDetail && !isServiceRequestPendingReview(srDetail.status) && !isServiceRequestCancelled(srDetail.status));
   const isJobReadyForInvoice = isStarted && hasDiagnosis && hasScope;
 
   return (

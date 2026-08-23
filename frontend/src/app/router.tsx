@@ -118,6 +118,8 @@ export const router = createBrowserRouter([
       // Service Requests
       { path: 'servicerequests', element: <ServiceRequestsList /> },
       { path: 'servicerequests/:id', element: <ServiceRequestDetail /> },
+      { path: 'service-requests', element: <ServiceRequestsList /> },
+      { path: 'service-requests/:id', element: <ServiceRequestDetail /> },
 
       // Commercial Quotations
       { path: 'quotations', element: <QuotationsList /> },

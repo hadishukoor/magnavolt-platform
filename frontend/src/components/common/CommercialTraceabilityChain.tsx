@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Wrench, FileText, Receipt, CheckCircle2, ChevronRight, Info, ChevronDown, ChevronUp } from 'lucide-react';
+import { isServiceRequestCompleted } from '../../utils/serviceRequestStatusUtils';
 
 export interface CommercialTraceabilityProps {
   serviceRequestId?: number | null;
@@ -54,12 +55,8 @@ export function CommercialTraceabilityChain({
   const baseQuotePath = rolePrefix === 'admin' ? '/admin/quotations' : '/tech/quotations';
   const baseInvPath = rolePrefix === 'admin' ? '/admin/invoices' : '/tech/invoices';
 
-  // SR Status helpers
-  const isJobCompleted =
-    String(serviceRequestStatus).toLowerCase() === 'completed' ||
-    String(serviceRequestStatus) === '6' ||
-    String(serviceRequestStatus) === '4' ||
-    Boolean(invoiceId);
+  // Authoritative SR Status check
+  const isJobCompleted = isServiceRequestCompleted(serviceRequestStatus);
 
   // Settlement Status helpers
   const isSettledPaid =

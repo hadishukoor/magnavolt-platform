@@ -8,6 +8,9 @@ import { Breadcrumbs } from '../../components/common/Breadcrumbs';
 import { QuickFixRequestDto, QuickFixResultDto } from '../../types/quickfix.types';
 import { WhatsAppIcon } from '../../components/common/WhatsAppIcon';
 import { QuickFixBadge } from '../../components/common/QuickFixBadge';
+import { ClientSelector } from '../../components/common/ClientSelector';
+import { ClientSummaryCard } from '../../components/common/ClientSummaryCard';
+import { CustomerSearchDto, CustomerDetailDto } from '../../services/customerService';
 import {
   Zap,
   User,
@@ -35,6 +38,9 @@ const SCOPE_PRESETS = [
 export function TechnicianQuickFix() {
   const { data: catalogParts } = useParts();
   const { addToast } = useToastStore();
+
+  // Central Customer State
+  const [selectedCustomer, setSelectedCustomer] = useState<CustomerSearchDto | CustomerDetailDto | null>(null);
 
   // Form State
   const [companyName, setCompanyName] = useState('');
@@ -270,12 +276,52 @@ export function TechnicianQuickFix() {
       <form onSubmit={handleSubmit} className="space-y-6">
         {/* Section 1: Customer & Corporate Account Details */}
         <div className="bg-white sm:border sm:border-slate-200/80 sm:rounded-xl sm:shadow-xs p-4 sm:p-6 rounded-none border-x-0 border-t-0 border-b border-slate-200/80 space-y-4">
-          <h2 className="text-xs font-bold text-slate-900 uppercase tracking-wider mb-4 border-b border-slate-100 pb-2.5 flex items-center space-x-2">
-            <User className="h-4 w-4 text-[#E09C47]" />
-            <span>1. Customer & Account Details</span>
-          </h2>
+          <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
+            <h2 className="text-xs font-bold text-slate-900 uppercase tracking-wider flex items-center space-x-2">
+              <User className="h-4 w-4 text-[#E09C47]" />
+              <span>1. Customer & Account Details</span>
+            </h2>
+            {selectedCustomer && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedCustomer(null);
+                }}
+                className="text-[11px] text-amber-700 hover:text-amber-800 font-semibold underline"
+              >
+                Clear Client
+              </button>
+            )}
+          </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          {/* Unified Client Selection */}
+          {selectedCustomer ? (
+            <ClientSummaryCard
+              customer={selectedCustomer}
+              onChangeClient={() => setSelectedCustomer(null)}
+            />
+          ) : (
+            <div className="space-y-1.5">
+              <label className="block text-xs font-semibold text-slate-700">
+                Search Central Client Directory <span className="text-slate-400 font-normal">(Company, Contact, Phone, TRN)</span>
+              </label>
+              <ClientSelector
+                selectedCustomer={selectedCustomer}
+                onSelectClient={(cust) => {
+                  setSelectedCustomer(cust);
+                  if (cust) {
+                    setCompanyName(cust.companyName || '');
+                    setCustomerName(cust.fullName || `${cust.firstName} ${cust.lastName}`.trim());
+                    setCustomerPhone(cust.phone || '+971 ');
+                    setCustomerEmail(cust.email || '');
+                  }
+                }}
+                placeholder="Search registered company name, owner, or +971 phone..."
+              />
+            </div>
+          )}
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-slate-100">
             <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1">
                 Client / Company Name

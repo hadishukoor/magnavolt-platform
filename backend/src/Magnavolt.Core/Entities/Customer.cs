@@ -15,4 +15,5 @@ public class Customer
     // Navigation Properties
     public Company? Company { get; set; }
     public ICollection<ServiceRequest> ServiceRequests { get; set; } = new List<ServiceRequest>();
+    public ICollection<CustomerLocation> Locations { get; set; } = new List<CustomerLocation>();
 }

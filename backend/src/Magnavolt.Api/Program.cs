@@ -60,7 +60,8 @@ using (var scope = app.Services.CreateScope())
         "20260811090356_AddInvoicePaymentEntityAndInvoiceStatusPartiallyPaid",
         "20260815142753_AddPhase2CommercialWorkflowAndSecuritySchema",
         "20260817142018_AddPhoneServiceRequestIntakeSnapshotFields",
-        "20260823190032_AddServiceRequestLocationAndAuditFields"
+        "20260823190032_AddServiceRequestLocationAndAuditFields",
+        "20260823230518_AddCustomerLocationsTable"
     };
 
     foreach (var mig in pastMigrations)

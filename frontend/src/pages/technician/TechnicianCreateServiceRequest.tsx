@@ -3,22 +3,26 @@ import { useNavigate, Link } from 'react-router-dom';
 import {
   Wrench,
   User,
-  Building,
-  Phone,
   AlertCircle,
   Calendar,
   FileText,
   ShieldCheck,
   ChevronLeft,
-  Search,
   Sparkles,
 } from 'lucide-react';
 import { useAuthStore } from '../../store/useAuthStore';
 import { useCreateServiceRequest } from '../../features/servicerequests/hooks/useServiceRequests';
-import { useCustomers } from '../../features/customers/hooks/useCustomers';
-import { CustomerLookupDto } from '../../services/customerService';
+import {
+  CustomerSearchDto,
+  CustomerDetailDto,
+  CustomerLocationDto,
+} from '../../services/customerService';
 import { Breadcrumbs } from '../../components/common/Breadcrumbs';
 import { ServiceLocationFields } from '../../components/common/ServiceLocationFields';
+import { ClientSelector } from '../../components/common/ClientSelector';
+import { ClientLocationSelector } from '../../components/common/ClientLocationSelector';
+import { ClientSummaryCard } from '../../components/common/ClientSummaryCard';
+import { ClientAddLocationModal } from '../../components/common/ClientAddLocationModal';
 import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
 import { ROUTES } from '../../app/routes';
@@ -27,11 +31,11 @@ export function TechnicianCreateServiceRequest() {
   const navigate = useNavigate();
   const { user } = useAuthStore();
   const createMutation = useCreateServiceRequest();
-  const { data: customers = [] } = useCustomers();
 
-  // Mode: Direct Entry vs Select Existing Customer
-  const [selectedCustomerId, setSelectedCustomerId] = useState<number | null>(null);
-  const [customerSearchQuery, setCustomerSearchQuery] = useState('');
+  // Mode: Selected Central Client & Location
+  const [selectedCustomer, setSelectedCustomer] = useState<CustomerSearchDto | CustomerDetailDto | null>(null);
+  const [selectedLocation, setSelectedLocation] = useState<CustomerLocationDto | null>(null);
+  const [isAddLocationOpen, setIsAddLocationOpen] = useState(false);
 
   // Form State
   const [formData, setFormData] = useState({
@@ -56,20 +60,42 @@ export function TechnicianCreateServiceRequest() {
     setFormData((prev) => ({ ...prev, [field]: value }));
   };
 
-  const handleSelectCustomer = (customerId: number) => {
-    const cust = customers.find((c: CustomerLookupDto) => c.id === customerId);
-    if (!cust) return;
+  const handleSelectCustomer = (customer: CustomerSearchDto | CustomerDetailDto | null) => {
+    setSelectedCustomer(customer);
+    if (!customer) {
+      setSelectedLocation(null);
+      return;
+    }
 
-    setSelectedCustomerId(customerId);
+    const primaryLoc = customer.locations?.find((l) => l.isPrimary) || customer.locations?.[0] || null;
+    setSelectedLocation(primaryLoc);
+
     setFormData((prev) => ({
       ...prev,
-      contactPerson: cust.fullName || `${cust.firstName} ${cust.lastName}`.trim(),
-      businessName: cust.companyName || prev.businessName,
-      phone: cust.phone || prev.phone,
-      whatsAppNumber: cust.phone || prev.whatsAppNumber,
-      serviceAddress: cust.serviceAddress || prev.serviceAddress,
-      locationArea: cust.locationArea || prev.locationArea,
+      contactPerson: customer.fullName || `${customer.firstName} ${customer.lastName}`.trim(),
+      businessName: customer.companyName || prev.businessName,
+      phone: customer.phone || prev.phone,
+      whatsAppNumber: customer.phone || prev.whatsAppNumber,
+      serviceAddress: primaryLoc?.address || customer.primaryAddress || prev.serviceAddress,
+      locationArea: primaryLoc?.area || primaryLoc?.city || customer.primaryArea || prev.locationArea,
+      locationName: primaryLoc?.locationName || prev.locationName,
+      landmarkNotes: primaryLoc?.landmarkNotes || prev.landmarkNotes,
+      mapUrl: primaryLoc?.mapUrl || prev.mapUrl,
     }));
+  };
+
+  const handleSelectLocation = (loc: CustomerLocationDto | null) => {
+    setSelectedLocation(loc);
+    if (loc) {
+      setFormData((prev) => ({
+        ...prev,
+        locationName: loc.locationName,
+        serviceAddress: loc.address,
+        locationArea: loc.area || loc.city,
+        landmarkNotes: loc.landmarkNotes || '',
+        mapUrl: loc.mapUrl || '',
+      }));
+    }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -81,7 +107,7 @@ export function TechnicianCreateServiceRequest() {
 
     try {
       const result = await createMutation.mutateAsync({
-        customerId: selectedCustomerId,
+        customerId: selectedCustomer?.id,
         businessName: formData.businessName.trim() || undefined,
         contactPerson: formData.contactPerson.trim() || undefined,
         phone: formData.phone.trim() || undefined,
@@ -106,15 +132,6 @@ export function TechnicianCreateServiceRequest() {
       // Error handled by mutation hook
     }
   };
-
-  const filteredCustomers = customers.filter((c: CustomerLookupDto) => {
-    if (!customerSearchQuery.trim()) return false;
-    const q = customerSearchQuery.toLowerCase();
-    const name = (c.fullName || `${c.firstName} ${c.lastName}`).toLowerCase();
-    const comp = (c.companyName || '').toLowerCase();
-    const ph = (c.phone || '').toLowerCase();
-    return name.includes(q) || comp.includes(q) || ph.includes(q);
-  });
 
   return (
     <div className="max-w-4xl mx-auto space-y-6 pb-16">
@@ -176,114 +193,92 @@ export function TechnicianCreateServiceRequest() {
 
       {/* Main Intake Form */}
       <form onSubmit={handleSubmit} className="space-y-5">
-        {/* Section 1: Customer & Business Details */}
+        {/* Section 1: Unified Client & Location Selection */}
         <div className="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 shadow-2xs space-y-4">
           <div className="flex items-center justify-between border-b border-slate-100 pb-3">
             <h2 className="text-xs font-extrabold uppercase tracking-wider text-slate-800 flex items-center space-x-2">
               <User className="h-4 w-4 text-brand-orange" />
-              <span>Customer & Commercial Entity</span>
+              <span>Client & Facility Selection</span>
             </h2>
-            {selectedCustomerId && (
+            {selectedCustomer && (
               <button
                 type="button"
-                onClick={() => setSelectedCustomerId(null)}
+                onClick={() => handleSelectCustomer(null)}
                 className="text-[11px] text-amber-700 hover:text-amber-800 font-semibold underline"
               >
-                Clear Selected Customer
+                Clear Client
               </button>
             )}
           </div>
 
-          {/* Customer Search / Quick Selection */}
-          <div className="relative">
-            <label className="block text-xs font-semibold text-slate-700 mb-1">
-              Search Registered Client Directory <span className="text-slate-400 font-normal">(Optional)</span>
-            </label>
-            <div className="relative">
-              <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
-              <Input
-                type="text"
-                placeholder="Search by company name, contact person or phone number..."
-                value={customerSearchQuery}
-                onChange={(e) => setCustomerSearchQuery(e.target.value)}
-                className="pl-9 h-9 text-xs"
+          {selectedCustomer ? (
+            <div className="space-y-4">
+              <ClientSummaryCard
+                customer={selectedCustomer}
+                location={selectedLocation}
+                onChangeClient={() => handleSelectCustomer(null)}
+                onAddLocation={() => setIsAddLocationOpen(true)}
+              />
+
+              <ClientLocationSelector
+                customerId={selectedCustomer.id}
+                selectedLocationId={selectedLocation?.id || null}
+                onSelectLocation={handleSelectLocation}
+                onAddLocationRequested={() => setIsAddLocationOpen(true)}
               />
             </div>
+          ) : (
+            <div className="space-y-2">
+              <label className="block text-xs font-semibold text-slate-700">
+                Search Central Client Directory <span className="text-slate-400 font-normal">(Company, Contact, Phone, TRN)</span>
+              </label>
+              <ClientSelector
+                selectedCustomer={selectedCustomer}
+                onSelectClient={handleSelectCustomer}
+                placeholder="Type to search existing company name, contact person, or +971 phone..."
+              />
+            </div>
+          )}
 
-            {/* Search Dropdown Results */}
-            {customerSearchQuery.trim().length > 0 && filteredCustomers.length > 0 && (
-              <div className="absolute z-20 w-full mt-1 bg-white border border-slate-200 rounded-xl shadow-lg max-h-48 overflow-y-auto divide-y divide-slate-100">
-                {filteredCustomers.map((cust: CustomerLookupDto) => (
-                  <button
-                    key={cust.id}
-                    type="button"
-                    onClick={() => {
-                      handleSelectCustomer(cust.id);
-                      setCustomerSearchQuery('');
-                    }}
-                    className="w-full text-left px-3.5 py-2 hover:bg-amber-50/50 flex items-center justify-between text-xs transition-colors"
-                  >
-                    <div>
-                      <span className="font-bold text-slate-900 block">{cust.companyName || cust.fullName}</span>
-                      <span className="text-slate-500 text-[11px]">{cust.fullName} • {cust.phone}</span>
-                    </div>
-                    <span className="text-[10px] font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded border border-amber-200">
-                      Select
-                    </span>
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-
-          {/* Contact Inputs */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
+          {/* Contact Details (Editable/Customizable) */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-slate-100">
             <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1">
                 Company / Business Name
               </label>
-              <div className="relative">
-                <Building className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
-                <Input
-                  type="text"
-                  placeholder="e.g. Al Safa Commercial Laundry"
-                  value={formData.businessName}
-                  onChange={(e) => handleFieldChange('businessName', e.target.value)}
-                  className="pl-9 h-9 text-xs font-medium"
-                />
-              </div>
+              <Input
+                type="text"
+                placeholder="e.g. Al Safa Commercial Laundry"
+                value={formData.businessName}
+                onChange={(e) => handleFieldChange('businessName', e.target.value)}
+                className="h-9 text-xs font-medium"
+              />
             </div>
 
             <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1">
                 Contact Person Name
               </label>
-              <div className="relative">
-                <User className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
-                <Input
-                  type="text"
-                  placeholder="e.g. Mohammed Al Mansoori"
-                  value={formData.contactPerson}
-                  onChange={(e) => handleFieldChange('contactPerson', e.target.value)}
-                  className="pl-9 h-9 text-xs"
-                />
-              </div>
+              <Input
+                type="text"
+                placeholder="e.g. Mohammed Al Mansoori"
+                value={formData.contactPerson}
+                onChange={(e) => handleFieldChange('contactPerson', e.target.value)}
+                className="h-9 text-xs"
+              />
             </div>
 
             <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1">
                 Phone Number <span className="text-slate-400 font-normal">(Direct)</span>
               </label>
-              <div className="relative">
-                <Phone className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
-                <Input
-                  type="text"
-                  placeholder="+971 50 123 4567"
-                  value={formData.phone}
-                  onChange={(e) => handleFieldChange('phone', e.target.value)}
-                  className="pl-9 h-9 text-xs font-mono"
-                />
-              </div>
+              <Input
+                type="text"
+                placeholder="+971 50 123 4567"
+                value={formData.phone}
+                onChange={(e) => handleFieldChange('phone', e.target.value)}
+                className="h-9 text-xs font-mono"
+              />
             </div>
 
             <div>
@@ -442,6 +437,20 @@ export function TechnicianCreateServiceRequest() {
           </Button>
         </div>
       </form>
+
+      {/* Add Location Modal */}
+      {selectedCustomer && isAddLocationOpen && (
+        <ClientAddLocationModal
+          isOpen={isAddLocationOpen}
+          onClose={() => setIsAddLocationOpen(false)}
+          customerId={selectedCustomer.id}
+          customerName={selectedCustomer.companyName || selectedCustomer.fullName}
+          onLocationAdded={(newLoc) => {
+            handleSelectLocation(newLoc);
+            setIsAddLocationOpen(false);
+          }}
+        />
+      )}
     </div>
   );
 }

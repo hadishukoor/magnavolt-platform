@@ -1,71 +1,85 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using Magnavolt.Infrastructure.Data;
+using Magnavolt.Application.Common.Interfaces;
+using Magnavolt.Application.Customers;
 
 namespace Magnavolt.Api.Controllers;
-
-public record CustomerLookupDto(
-    long Id,
-    string FirstName,
-    string LastName,
-    string FullName,
-    string Email,
-    string Phone,
-    long? CompanyId,
-    string? CompanyName,
-    string? LocationArea,
-    string? ServiceAddress
-);
 
 [ApiController]
 [Route("api/[controller]")]
 [Authorize(Policy = "RequireTechnicianOrAdmin")]
 public class CustomersController : ControllerBase
 {
-    private readonly MagnavoltDbContext _dbContext;
+    private readonly ICustomerService _customerService;
 
-    public CustomersController(MagnavoltDbContext dbContext)
+    public CustomersController(ICustomerService customerService)
     {
-        _dbContext = dbContext;
+        _customerService = customerService;
     }
 
     [HttpGet]
     public async Task<IActionResult> GetAll([FromQuery] string? search, CancellationToken cancellationToken)
     {
-        var query = _dbContext.Customers
-            .AsNoTracking()
-            .Include(c => c.Company)
-            .Where(c => !c.IsArchived);
-
-        if (!string.IsNullOrWhiteSpace(search))
+        var result = await _customerService.SearchClientsAsync(search, cancellationToken);
+        if (result.IsFailure)
         {
-            var term = search.Trim().ToLower();
-            query = query.Where(c => 
-                c.FirstName.ToLower().Contains(term) ||
-                c.LastName.ToLower().Contains(term) ||
-                c.Phone.ToLower().Contains(term) ||
-                c.Email.ToLower().Contains(term) ||
-                (c.Company != null && c.Company.CompanyName.ToLower().Contains(term)));
+            return BadRequest(new { message = result.Error.Message });
         }
+        return Ok(result.Value);
+    }
 
-        var customers = await query
-            .OrderBy(c => c.FirstName)
-            .ThenBy(c => c.LastName)
-            .Select(c => new CustomerLookupDto(
-                c.Id,
-                c.FirstName,
-                c.LastName,
-                $"{c.FirstName} {c.LastName}".Trim(),
-                c.Email,
-                c.Phone,
-                c.CompanyId,
-                c.Company != null ? c.Company.CompanyName : null,
-                c.Company != null ? c.Company.City : "Dubai",
-                c.Company != null ? c.Company.Address : null
-            ))
-            .ToListAsync(cancellationToken);
+    [HttpGet("search")]
+    public async Task<IActionResult> Search([FromQuery] string? q, CancellationToken cancellationToken)
+    {
+        var result = await _customerService.SearchClientsAsync(q, cancellationToken);
+        if (result.IsFailure)
+        {
+            return BadRequest(new { message = result.Error.Message });
+        }
+        return Ok(result.Value);
+    }
 
-        return Ok(customers);
+    [HttpGet("{id:long}")]
+    public async Task<IActionResult> GetById(long id, CancellationToken cancellationToken)
+    {
+        var result = await _customerService.GetByIdAsync(id, cancellationToken);
+        if (result.IsFailure)
+        {
+            return NotFound(new { message = result.Error.Message });
+        }
+        return Ok(result.Value);
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> QuickCreate([FromBody] QuickCreateCustomerDto dto, CancellationToken cancellationToken)
+    {
+        var result = await _customerService.QuickCreateAsync(dto, cancellationToken);
+        if (result.IsFailure)
+        {
+            return BadRequest(new { message = result.Error.Message });
+        }
+        return CreatedAtAction(nameof(GetById), new { id = result.Value.Id }, result.Value);
+    }
+
+    [HttpGet("{id:long}/locations")]
+    public async Task<IActionResult> GetLocations(long id, CancellationToken cancellationToken)
+    {
+        var result = await _customerService.GetLocationsAsync(id, cancellationToken);
+        if (result.IsFailure)
+        {
+            return BadRequest(new { message = result.Error.Message });
+        }
+        return Ok(result.Value);
+    }
+
+    [HttpPost("{id:long}/locations")]
+    public async Task<IActionResult> AddLocation(long id, [FromBody] CreateCustomerLocationDto dto, CancellationToken cancellationToken)
+    {
+        var result = await _customerService.AddLocationAsync(id, dto, cancellationToken);
+        if (result.IsFailure)
+        {
+            return BadRequest(new { message = result.Error.Message });
+        }
+        return Ok(result.Value);
     }
 }

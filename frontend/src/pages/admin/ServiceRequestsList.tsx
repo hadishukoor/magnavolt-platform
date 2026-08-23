@@ -6,7 +6,6 @@ import {
   useCreateServiceRequest,
   useAssignStaff,
 } from '../../features/servicerequests/hooks/useServiceRequests';
-import { useCustomers } from '../../features/customers/hooks/useCustomers';
 import { staffService } from '../../services/staffService';
 import { ServiceRequestDto, ServicePriority } from '../../types/serviceRequest.types';
 import { PriorityBadge } from '../../components/common/PriorityBadge';
@@ -21,6 +20,11 @@ import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
 import { Dialog } from '../../components/ui/Dialog';
 import { ServiceLocationFields } from '../../components/common/ServiceLocationFields';
+import { ClientSelector } from '../../components/common/ClientSelector';
+import { ClientLocationSelector } from '../../components/common/ClientLocationSelector';
+import { ClientSummaryCard } from '../../components/common/ClientSummaryCard';
+import { ClientAddLocationModal } from '../../components/common/ClientAddLocationModal';
+import { CustomerSearchDto, CustomerDetailDto, CustomerLocationDto } from '../../services/customerService';
 import { SkeletonTable } from '../../components/ui/Skeleton';
 import {
   Plus,
@@ -35,15 +39,14 @@ import {
   Building,
   MapPin,
   Clock,
-  X,
   Zap,
   Phone,
+  ShieldCheck,
 } from 'lucide-react';
 
 export function ServiceRequestsList() {
   const navigate = useNavigate();
   const { data: requests, isLoading, isError, refetch } = useServiceRequests();
-  const { data: customerList } = useCustomers();
   const { data: staffList, refetch: refetchStaff } = useQuery({
     queryKey: ['staff'],
     queryFn: () => staffService.getAll(true),
@@ -63,6 +66,12 @@ export function ServiceRequestsList() {
   const [assignTarget, setAssignTarget] = useState<ServiceRequestDto | null>(null);
   const [selectedStaffId, setSelectedStaffId] = useState<number>(0);
 
+  // Central Customer & Location State for Create Form
+  const [selectedCustomer, setSelectedCustomer] = useState<CustomerSearchDto | CustomerDetailDto | null>(null);
+  const [selectedLocation, setSelectedLocation] = useState<CustomerLocationDto | null>(null);
+  const [isAddLocationOpen, setIsAddLocationOpen] = useState(false);
+  const [createAssignedStaffId, setCreateAssignedStaffId] = useState<number | null>(null);
+
   // Form State for Phone / WhatsApp Intake
   const [createForm, setCreateForm] = useState({
     customerId: null as number | null,
@@ -71,19 +80,22 @@ export function ServiceRequestsList() {
     phone: '',
     whatsAppNumber: '',
     locationName: '',
-    locationArea: '',
+    locationArea: 'Dubai',
     serviceAddress: '',
     landmarkNotes: '',
     mapUrl: '',
     equipmentType: '',
     equipmentModel: '',
     problemDescription: '',
-    priority: 1, // Medium / Normal
+    priority: 2, // Medium / Normal
     preferredVisitDate: '',
     additionalNotes: '',
   });
 
   const resetForm = () => {
+    setSelectedCustomer(null);
+    setSelectedLocation(null);
+    setCreateAssignedStaffId(null);
     setCreateForm({
       customerId: null,
       businessName: '',
@@ -91,7 +103,7 @@ export function ServiceRequestsList() {
       phone: '',
       whatsAppNumber: '',
       locationName: '',
-      locationArea: '',
+      locationArea: 'Dubai',
       serviceAddress: '',
       landmarkNotes: '',
       mapUrl: '',
@@ -104,28 +116,47 @@ export function ServiceRequestsList() {
     });
   };
 
-  const handleSelectCustomer = (customerId: number) => {
-    const cust = customerList?.find((c) => c.id === customerId);
-    if (!cust) return;
+  const handleSelectCustomer = (customer: CustomerSearchDto | CustomerDetailDto | null) => {
+    setSelectedCustomer(customer);
+    if (!customer) {
+      setSelectedLocation(null);
+      setCreateForm((prev) => ({
+        ...prev,
+        customerId: null,
+      }));
+      return;
+    }
+
+    const primaryLoc = customer.locations?.find((l) => l.isPrimary) || customer.locations?.[0] || null;
+    setSelectedLocation(primaryLoc);
 
     setCreateForm((prev) => ({
       ...prev,
-      customerId: cust.id,
-      businessName: cust.companyName || cust.fullName,
-      contactPerson: cust.fullName,
-      phone: cust.phone,
-      whatsAppNumber: cust.phone,
-      locationName: cust.companyName || '',
-      locationArea: cust.locationArea || 'Dubai',
-      serviceAddress: cust.serviceAddress || '',
+      customerId: customer.id,
+      businessName: customer.companyName || customer.fullName,
+      contactPerson: customer.fullName || `${customer.firstName} ${customer.lastName}`.trim(),
+      phone: customer.phone,
+      whatsAppNumber: customer.phone,
+      locationName: primaryLoc?.locationName || customer.companyName || '',
+      locationArea: primaryLoc?.area || primaryLoc?.city || customer.primaryArea || 'Dubai',
+      serviceAddress: primaryLoc?.address || customer.primaryAddress || '',
+      landmarkNotes: primaryLoc?.landmarkNotes || '',
+      mapUrl: primaryLoc?.mapUrl || '',
     }));
   };
 
-  const handleClearCustomer = () => {
-    setCreateForm((prev) => ({
-      ...prev,
-      customerId: null,
-    }));
+  const handleSelectLocation = (loc: CustomerLocationDto | null) => {
+    setSelectedLocation(loc);
+    if (loc) {
+      setCreateForm((prev) => ({
+        ...prev,
+        locationName: loc.locationName,
+        serviceAddress: loc.address,
+        locationArea: loc.area || loc.city,
+        landmarkNotes: loc.landmarkNotes || '',
+        mapUrl: loc.mapUrl || '',
+      }));
+    }
   };
 
   const getPriorityBadge = (priority: ServicePriority) => {
@@ -202,12 +233,13 @@ export function ServiceRequestsList() {
   const handleCreateSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!createForm.problemDescription.trim()) return;
-    if (!createForm.customerId && (!createForm.businessName.trim() || !createForm.phone.trim() || !createForm.locationArea.trim() || !createForm.serviceAddress.trim())) {
+    if (!selectedCustomer && !createForm.customerId && (!createForm.businessName.trim() || !createForm.phone.trim() || !createForm.locationArea.trim() || !createForm.serviceAddress.trim())) {
       return;
     }
 
     const res = await createMutation.mutateAsync({
-      customerId: createForm.customerId,
+      customerId: selectedCustomer?.id || createForm.customerId,
+      assignedStaffMemberId: createAssignedStaffId || undefined,
       businessName: createForm.businessName.trim() || undefined,
       contactPerson: createForm.contactPerson.trim() || undefined,
       phone: createForm.phone.trim() || undefined,
@@ -568,57 +600,35 @@ export function ServiceRequestsList() {
         title="Log Maintenance Service Request (Phone / WhatsApp Intake)"
       >
         <form onSubmit={handleCreateSubmit} className="space-y-4 pt-1 max-h-[80vh] overflow-y-auto pr-1">
-          {/* Top Banner: Mode Indicator */}
-          <div className="bg-slate-50 border border-slate-200 p-3 rounded-lg flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
-            <div>
-              <span className="text-[11px] font-black uppercase tracking-wider text-slate-500 block">Intake Source</span>
-              <span className="text-xs font-bold text-slate-900">
-                {createForm.customerId ? 'Existing Customer Account' : 'Phone / WhatsApp Enquiry (No Customer Account Required)'}
-              </span>
+          {/* Unified Client Selection */}
+          {selectedCustomer ? (
+            <div className="space-y-3">
+              <ClientSummaryCard
+                customer={selectedCustomer}
+                location={selectedLocation}
+                onChangeClient={() => handleSelectCustomer(null)}
+                onAddLocation={() => setIsAddLocationOpen(true)}
+              />
+
+              <ClientLocationSelector
+                customerId={selectedCustomer.id}
+                selectedLocationId={selectedLocation?.id || null}
+                onSelectLocation={handleSelectLocation}
+                onAddLocationRequested={() => setIsAddLocationOpen(true)}
+              />
             </div>
-
-            {createForm.customerId ? (
-              <Button
-                type="button"
-                size="xs"
-                variant="outline"
-                onClick={handleClearCustomer}
-                className="text-rose-600 border-rose-200 hover:bg-rose-50 font-bold"
-              >
-                <X className="h-3 w-3 mr-1" /> Switch to Manual Phone Intake
-              </Button>
-            ) : (
-              <span className="text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded">
-                Direct Ticket Creation
-              </span>
-            )}
-          </div>
-
-          {/* Optional Existing Customer Search */}
-          <div className="bg-slate-50/60 border border-slate-200 rounded-lg p-3 space-y-2">
-            <label className="block text-xs font-bold text-slate-700">
-              🔍 Search Existing Customer Directory <span className="text-slate-400 font-normal">(Optional)</span>
-            </label>
-            <select
-              value={createForm.customerId || ''}
-              onChange={(e) => {
-                const val = e.target.value ? Number(e.target.value) : null;
-                if (val) handleSelectCustomer(val);
-                else handleClearCustomer();
-              }}
-              className="w-full h-9 px-3 border border-slate-300 rounded-lg text-xs font-medium focus:ring-2 focus:ring-slate-900 bg-white"
-            >
-              <option value="">-- Manual Phone / WhatsApp Enquiry (No Account) --</option>
-              {(customerList || []).map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.companyName ? `${c.companyName} — ` : ''}{c.fullName} ({c.phone})
-                </option>
-              ))}
-            </select>
-            {(customerList || []).length === 0 && (
-              <p className="text-[11px] text-slate-500 italic">No existing customer accounts registered yet. Proceed with Phone / WhatsApp entry below.</p>
-            )}
-          </div>
+          ) : (
+            <div className="bg-slate-50/60 border border-slate-200 rounded-lg p-3 space-y-2">
+              <label className="block text-xs font-bold text-slate-700">
+                🔍 Search Central Client Directory <span className="text-slate-400 font-normal">(Company, Contact, Phone, TRN)</span>
+              </label>
+              <ClientSelector
+                selectedCustomer={selectedCustomer}
+                onSelectClient={handleSelectCustomer}
+                placeholder="Search registered company name, owner, phone, or TRN..."
+              />
+            </div>
+          )}
 
           {/* Section 1: Customer & Business Contact */}
           <div className="border border-slate-200 rounded-lg p-3.5 space-y-3 bg-white">
@@ -794,6 +804,32 @@ export function ServiceRequestsList() {
             </div>
           </div>
 
+          {/* Section 5: Staff Assignment */}
+          <div className="border border-slate-200 rounded-lg p-3.5 space-y-3 bg-white">
+            <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-700 flex items-center space-x-1.5 border-b border-slate-100 pb-2">
+              <ShieldCheck className="h-3.5 w-3.5 text-brand-orange" />
+              <span>Assign Field Technician <span className="text-slate-400 font-normal lowercase">(optional)</span></span>
+            </h3>
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">
+                Select Technician
+              </label>
+              <select
+                value={createAssignedStaffId || ''}
+                onChange={(e) => setCreateAssignedStaffId(e.target.value ? Number(e.target.value) : null)}
+                className="w-full h-9 px-3 border border-slate-300 rounded-lg text-xs font-medium focus:ring-2 focus:ring-slate-900 bg-white cursor-pointer"
+              >
+                <option value="">-- Unassigned (Assign Later in Ledger) --</option>
+                {(staffList || []).map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.staffName} — {s.expertise || 'Field Specialist'} ({s.phoneNumber})
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
           <div className="flex justify-end space-x-2 pt-3 border-t border-slate-200">
             <Button type="button" variant="outline" size="sm" onClick={() => setIsCreateOpen(false)}>
               Cancel
@@ -809,6 +845,20 @@ export function ServiceRequestsList() {
           </div>
         </form>
       </Dialog>
+
+      {/* Modal 2: Add Location Modal */}
+      {selectedCustomer && isAddLocationOpen && (
+        <ClientAddLocationModal
+          isOpen={isAddLocationOpen}
+          onClose={() => setIsAddLocationOpen(false)}
+          customerId={selectedCustomer.id}
+          customerName={selectedCustomer.companyName || selectedCustomer.fullName}
+          onLocationAdded={(newLoc) => {
+            handleSelectLocation(newLoc);
+            setIsAddLocationOpen(false);
+          }}
+        />
+      )}
 
       {/* Modal 2: Assign Technician Staff Dialog with Live Availability */}
       <Dialog

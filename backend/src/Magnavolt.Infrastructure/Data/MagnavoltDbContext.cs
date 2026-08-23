@@ -12,6 +12,7 @@ public class MagnavoltDbContext : DbContext
 
     public DbSet<Company> Companies => Set<Company>();
     public DbSet<Customer> Customers => Set<Customer>();
+    public DbSet<CustomerLocation> CustomerLocations => Set<CustomerLocation>();
     public DbSet<User> Users => Set<User>();
     public DbSet<Equipment> Equipment => Set<Equipment>();
     public DbSet<ServiceRequest> ServiceRequests => Set<ServiceRequest>();

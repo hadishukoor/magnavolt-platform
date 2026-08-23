@@ -22,7 +22,7 @@ import {
 } from '../../utils/serviceRequestStatusUtils';
 import { ServiceRequestTimeline } from '../../components/common/ServiceRequestTimeline';
 import { AdminPageHeader } from '../../components/layout/AdminPageHeader';
-import { Card, CardHeader, CardTitle, CardContent } from '../../components/ui/Card';
+import { Card, CardContent } from '../../components/ui/Card';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { Dialog } from '../../components/ui/Dialog';
@@ -377,8 +377,9 @@ export function ServiceRequestDetail() {
       )}
 
       {/* WHAT HAPPENS NEXT: HUMAN-READABLE OPERATIONAL BANNER */}
-      <Card className={`shadow-xs border ${operationalInfo.badgeBorderClass} bg-slate-50/50`}>
-        <CardContent className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      {/* OPERATIONAL STATUS & ACTION BAR */}
+      <div className={`rounded-xl shadow-xs border ${operationalInfo.badgeBorderClass} bg-slate-50/50 p-4`}>
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-center space-x-3">
             <div className="w-9 h-9 bg-white border border-slate-200 rounded-lg flex items-center justify-center text-slate-800 shrink-0 font-extrabold shadow-2xs">
               <Stethoscope className="w-5 h-5 text-[#E09C47]" />
@@ -405,9 +406,9 @@ export function ServiceRequestDetail() {
               <Button
                 size="sm"
                 onClick={() => setIsAssignOpen(true)}
-                className="bg-[#0B1528] hover:bg-slate-800 text-white font-extrabold text-xs uppercase tracking-wider px-4"
+                className="bg-brand-orange hover:bg-[#c98b3c] text-white font-bold text-xs uppercase tracking-wider px-4 rounded-md shadow-sm border-none"
               >
-                <UserCheck className="w-4 h-4 mr-1 text-[#E09C47]" />
+                <UserCheck className="w-4 h-4 mr-1 text-white" />
                 ASSIGN TECHNICIAN
               </Button>
             )}
@@ -416,9 +417,9 @@ export function ServiceRequestDetail() {
               <Button
                 size="sm"
                 onClick={() => setIsDiagnosisOpen(true)}
-                className="bg-[#0B1528] hover:bg-slate-800 text-white font-extrabold text-xs uppercase tracking-wider px-4"
+                className="bg-brand-orange hover:bg-[#c98b3c] text-white font-bold text-xs uppercase tracking-wider px-4 rounded-md shadow-sm border-none"
               >
-                <Stethoscope className="w-4 h-4 mr-1 text-[#E09C47]" />
+                <Stethoscope className="w-4 h-4 mr-1 text-white" />
                 RECORD DIAGNOSTIC FINDINGS
               </Button>
             )}
@@ -427,7 +428,7 @@ export function ServiceRequestDetail() {
               <Button
                 size="sm"
                 onClick={() => setIsCreateQuotationOpen(true)}
-                className="bg-[#df9f4b] hover:bg-[#c98b3c] text-white font-bold text-xs uppercase tracking-wider px-4"
+                className="bg-brand-orange hover:bg-[#c98b3c] text-white font-bold text-xs uppercase tracking-wider px-4 rounded-md shadow-sm border-none"
               >
                 <FileText className="w-4 h-4 mr-1 text-white" />
                 CREATE COMMERCIAL QUOTATION ➔
@@ -439,9 +440,9 @@ export function ServiceRequestDetail() {
                 <Button
                   size="sm"
                   variant="outline"
-                  className="border-slate-300 bg-white hover:bg-slate-50 text-slate-900 font-bold text-xs uppercase px-3"
+                  className="border-gray-300 bg-white hover:bg-gray-50 text-gray-800 font-bold text-xs uppercase px-3 rounded-md shadow-2xs"
                 >
-                  <FileText className="w-4 h-4 mr-1 text-slate-600" />
+                  <FileText className="w-4 h-4 mr-1 text-gray-500" />
                   VIEW QUOTATIONS ({linkedQuotations.length})
                 </Button>
               </Link>
@@ -451,7 +452,7 @@ export function ServiceRequestDetail() {
               <Link to={`/admin/invoices/${linkedInvoices[0].id}`}>
                 <Button
                   size="sm"
-                  className="bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold text-xs uppercase tracking-wider px-4"
+                  className="bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs uppercase tracking-wider px-4 rounded-md shadow-sm"
                 >
                   <Receipt className="w-4 h-4 mr-1 text-white" />
                   VIEW TAX INVOICE #{linkedInvoices[0].invoiceNumber}
@@ -464,166 +465,171 @@ export function ServiceRequestDetail() {
               <Button
                 size="sm"
                 onClick={() => setIsCompleteAndInvoiceOpen(true)}
-                className="bg-brand-orange hover:opacity-90 text-white font-extrabold text-xs uppercase tracking-wider px-4 border-none shadow-sm"
+                className="bg-brand-orange hover:bg-[#c98b3c] text-white font-bold text-xs uppercase tracking-wider px-4 rounded-md shadow-sm border-none"
               >
                 <Receipt className="w-4 h-4 mr-1 text-white" />
                 GENERATE FINAL INVOICE & COMPLETE JOB ➔
               </Button>
             )}
           </div>
-        </CardContent>
-      </Card>
+        </div>
+      </div>
 
       {/* 7-STEP OPERATIONAL TIMELINE */}
       <ServiceRequestTimeline steps={operationalInfo.timelineSteps} />
 
-      {/* Main Grid: Details */}
+      {/* Main Grid: Consolidated Details */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        {/* Left Column: Customer & Problem Summary (8 cols) */}
+        {/* Left Column: Consolidated Work Order Card (8 cols) */}
         <div className="lg:col-span-8 space-y-6">
-          {/* DIAGNOSTIC FINDINGS CARD (If Diagnosis Exists) */}
-          {request.diagnosticFindings && (
-            <Card className="border-emerald-200 bg-emerald-50/40 shadow-xs">
-              <CardHeader className="border-b border-emerald-100 pb-3">
-                <CardTitle className="text-sm font-extrabold text-slate-900 uppercase font-display tracking-wider flex items-center justify-between">
+          {/* Consolidated Container (De-Boxed) */}
+          <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden divide-y divide-gray-100">
+            {/* Section 1: Diagnostic Findings (If Present) */}
+            {request.diagnosticFindings && (
+              <div className="p-6 space-y-4">
+                <div className="flex items-center justify-between">
                   <div className="flex items-center space-x-2">
-                    <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-                    <span>On-Site Technical Diagnostic Findings</span>
+                    <CheckCircle2 className="h-5 w-5 text-emerald-600" />
+                    <h2 className="text-base font-bold text-gray-900">
+                      On-Site Diagnostic Findings
+                    </h2>
                   </div>
                   <div className="flex items-center space-x-3">
                     {request.diagnosedAt && (
-                      <span className="text-[10px] font-mono text-emerald-800 font-normal">
+                      <span className="text-xs text-gray-500">
                         Recorded: {formatPersistedTimestamp(request.diagnosedAt, true)}
                       </span>
                     )}
-                    <Button
-                      size="xs"
-                      variant="outline"
+                    <button
+                      type="button"
                       onClick={() => {
                         setDiagnosticFindings(request.diagnosticFindings || '');
                         setRecommendedScope(request.recommendedScope || '');
                         setEstimatedLaborHours(String(request.estimatedLaborHours || '2.5'));
                         setIsDiagnosisOpen(true);
                       }}
-                      className="border-emerald-300 text-emerald-800 bg-white hover:bg-emerald-50 text-[10px] font-bold uppercase py-0.5 h-6"
+                      className="px-3 py-1 bg-white border border-gray-300 hover:bg-gray-50 text-gray-700 text-xs font-bold rounded-md transition-colors shadow-2xs cursor-pointer"
                     >
                       Edit Diagnosis
-                    </Button>
+                    </button>
                   </div>
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="p-6 space-y-4 text-xs text-slate-800">
+                </div>
+
                 <div>
-                  <span className="text-[10px] font-extrabold uppercase text-slate-500 font-mono block mb-1">
-                    ROOT CAUSE & DIAGNOSTIC FINDINGS:
+                  <span className="text-xs text-gray-500 font-bold uppercase tracking-wider block mb-1">
+                    Root Cause & Diagnostic Findings
                   </span>
-                  <p className="p-3 bg-white border border-emerald-200 rounded-xs font-mono text-slate-900 font-semibold leading-relaxed">
+                  <p className="text-sm text-gray-900 leading-relaxed font-sans font-medium">
                     {request.diagnosticFindings}
                   </p>
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
                   <div>
-                    <span className="text-[10px] font-extrabold uppercase text-slate-500 font-mono block mb-1">
-                      RECOMMENDED WORK SCOPE & PARTS:
+                    <span className="text-xs text-gray-500 font-bold uppercase tracking-wider block mb-1">
+                      Recommended Work Scope & Parts
                     </span>
-                    <p className="p-3 bg-white border border-emerald-200 rounded-xs font-mono text-slate-900 font-semibold">
+                    <p className="text-sm text-gray-900 font-medium">
                       {request.recommendedScope || 'N/A'}
                     </p>
                   </div>
                   <div>
-                    <span className="text-[10px] font-extrabold uppercase text-slate-500 font-mono block mb-1">
-                      ESTIMATED TECHNICIAN LABOR HOURS:
+                    <span className="text-xs text-gray-500 font-bold uppercase tracking-wider block mb-1">
+                      Estimated Technician Labor Hours
                     </span>
-                    <div className="p-3 bg-white border border-emerald-200 rounded-xs font-mono text-slate-900 font-extrabold text-sm flex items-center">
-                      <Clock className="w-4 h-4 mr-2 text-emerald-600" />
+                    <div className="text-sm text-gray-900 font-bold flex items-center mt-0.5">
+                      <Clock className="w-4 h-4 mr-1.5 text-emerald-600" />
                       {request.estimatedLaborHours ? `${request.estimatedLaborHours} Hours` : 'TBD'}
                     </div>
                   </div>
                 </div>
-              </CardContent>
-            </Card>
-          )}
+              </div>
+            )}
 
-          {/* Job Ticket Problem Description Card */}
-          <Card className="border-slate-200 shadow-xs bg-white">
-            <CardHeader className="border-b border-slate-100 pb-3">
-              <CardTitle className="text-base font-bold text-slate-900 flex items-center space-x-2">
-                <Wrench className="h-4 w-4 text-magnavolt-accent" />
-                <span>Job Ticket Problem Description</span>
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="p-6 space-y-4 text-sm text-slate-800 leading-relaxed">
-              <p className="bg-slate-50 border border-slate-200 rounded-xl p-4 font-mono text-xs">
+            {/* Section 2: Problem Description & Visit Details */}
+            <div className="p-6 space-y-4">
+              <div className="flex items-center space-x-2">
+                <Wrench className="h-5 w-5 text-brand-orange" />
+                <h2 className="text-base font-bold text-gray-900">
+                  Job Ticket Problem Description
+                </h2>
+              </div>
+
+              <p className="text-sm text-gray-900 leading-relaxed font-sans">
                 {request.problemDescription}
               </p>
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs text-slate-600 border-t border-slate-100 pt-4">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs pt-4 border-t border-gray-100">
                 <div>
-                  <span className="font-bold text-slate-400 uppercase text-[10px] block">Preferred Visit Date:</span>
-                  <p className="font-bold text-slate-900 mt-0.5 flex items-center space-x-1">
-                    <Calendar className="h-3.5 w-3.5 text-brand-orange shrink-0" />
+                  <span className="text-xs text-gray-500 font-bold uppercase tracking-wider block mb-0.5">
+                    Preferred Visit Date:
+                  </span>
+                  <p className="font-bold text-gray-900 mt-0.5 flex items-center space-x-1.5 text-xs">
+                    <Calendar className="h-4 w-4 text-brand-orange shrink-0" />
                     <span>{formatPreferredVisitDate(request.preferredVisitDate)}</span>
                   </p>
                 </div>
                 <div>
-                  <span className="font-bold text-slate-400 uppercase text-[10px] block">Scheduled Visit Time:</span>
-                  <p className="font-bold text-slate-900 mt-0.5 flex items-center space-x-1">
-                    <Clock className="h-3.5 w-3.5 text-slate-500 shrink-0" />
+                  <span className="text-xs text-gray-500 font-bold uppercase tracking-wider block mb-0.5">
+                    Scheduled Visit Time:
+                  </span>
+                  <p className="font-bold text-gray-900 mt-0.5 flex items-center space-x-1.5 text-xs">
+                    <Clock className="h-4 w-4 text-gray-500 shrink-0" />
                     <span>{formatPreferredVisitTime(request.preferredVisitDate).timeText}</span>
                   </p>
                 </div>
                 <div>
-                  <span className="font-bold text-slate-400 uppercase text-[10px] block">Ticket Created:</span>
-                  <p className="font-medium text-slate-700 mt-0.5">
+                  <span className="text-xs text-gray-500 font-bold uppercase tracking-wider block mb-0.5">
+                    Ticket Created:
+                  </span>
+                  <p className="font-semibold text-gray-700 mt-0.5 text-xs">
                     {formatPersistedTimestamp(request.createdAt, true)}
                   </p>
                 </div>
               </div>
-            </CardContent>
-          </Card>
+            </div>
 
-          {/* Equipment Details Card */}
-          <Card className="border-slate-200 shadow-xs bg-white">
-            <CardHeader className="border-b border-slate-100 pb-3">
-              <CardTitle className="text-base font-bold text-slate-900 flex items-center space-x-2">
-                <Cog className="h-4 w-4 text-slate-600" />
-                <span>Registered Commercial Equipment Unit</span>
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="p-6 text-xs text-slate-700">
+            {/* Section 3: Registered Commercial Equipment Unit */}
+            <div className="p-6 space-y-2">
+              <div className="flex items-center space-x-2">
+                <Cog className="h-5 w-5 text-gray-500" />
+                <h2 className="text-base font-bold text-gray-900">
+                  Registered Commercial Equipment Unit
+                </h2>
+              </div>
               {request.equipmentSummary ? (
-                <div className="p-3 bg-slate-50 border border-slate-200 rounded-lg font-semibold text-slate-900">
+                <p className="text-sm font-semibold text-gray-900 mt-1">
                   {request.equipmentSummary}
-                </div>
+                </p>
               ) : (
-                <p className="text-slate-400 italic">No specific equipment unit linked to this ticket.</p>
+                <p className="text-xs text-gray-400 italic">No specific equipment unit linked to this ticket.</p>
               )}
-            </CardContent>
-          </Card>
+            </div>
 
-          {/* Attachments Card */}
-          <Card className="border-slate-200 shadow-xs bg-white">
-            <CardHeader className="border-b border-slate-100 pb-3">
-              <CardTitle className="text-base font-bold text-slate-900 flex items-center space-x-2">
-                <FileText className="h-4 w-4 text-slate-600" />
-                <span>Submitted Fault Attachments & Documents</span>
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="p-6 text-xs text-slate-700">
+            {/* Section 4: Submitted Fault Attachments & Documents */}
+            <div className="p-6 space-y-3">
+              <div className="flex items-center space-x-2">
+                <FileText className="h-5 w-5 text-gray-500" />
+                <h2 className="text-base font-bold text-gray-900">
+                  Submitted Fault Attachments & Documents
+                </h2>
+              </div>
               {request.attachments && request.attachments.length > 0 ? (
                 <div className="space-y-2">
                   {request.attachments.map((att) => (
-                    <div key={att.id} className="flex items-center justify-between p-3 bg-slate-50 border border-slate-200 rounded-xs font-mono">
+                    <div
+                      key={att.id}
+                      className="flex items-center justify-between p-3 bg-white border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors"
+                    >
                       <div>
-                        <span className="font-bold text-slate-900 block">{att.originalFileName}</span>
-                        <span className="text-[10px] text-slate-500">{(att.fileSize / 1024).toFixed(1)} KB • Uploaded {formatPersistedTimestamp(att.createdAt, false)}</span>
+                        <span className="font-bold text-gray-900 block text-xs">{att.originalFileName}</span>
+                        <span className="text-[11px] text-gray-500">{(att.fileSize / 1024).toFixed(1)} KB • Uploaded {formatPersistedTimestamp(att.createdAt, false)}</span>
                       </div>
                       <a
                         href={`/api/servicerequests/${request.id}/attachments/${att.id}`}
                         target="_blank"
                         rel="noreferrer"
-                        className="px-3 py-1.5 bg-[#0B1528] hover:bg-slate-800 text-white text-[11px] font-extrabold rounded-xs uppercase tracking-wider transition-colors inline-block"
+                        className="px-3 py-1.5 bg-white border border-gray-300 hover:bg-gray-50 text-gray-700 text-xs font-bold rounded-md transition-colors inline-block shadow-2xs"
                       >
                         View / Download
                       </a>
@@ -631,10 +637,10 @@ export function ServiceRequestDetail() {
                   ))}
                 </div>
               ) : (
-                <p className="text-slate-400 italic">No attachments submitted for this service ticket.</p>
+                <p className="text-xs text-gray-400 italic">No attachments submitted for this service ticket.</p>
               )}
-            </CardContent>
-          </Card>
+            </div>
+          </div>
 
           {/* Spare Parts Section */}
           <JobSparePartsSection job={request} />
@@ -643,36 +649,37 @@ export function ServiceRequestDetail() {
           <ServiceRequestHistoryCard serviceRequestId={requestId} />
         </div>
 
-        {/* Right Column: Customer & Assigned Staff Cards (4 cols) */}
+        {/* Right Column: Customer & Facility Cards (4 cols) */}
         <div className="lg:col-span-4 space-y-6">
           {/* Customer & Facility Information Card */}
-          <Card className="border-slate-200 shadow-xs bg-white">
-            <CardHeader className="border-b border-slate-100 pb-3 flex flex-row items-center justify-between">
-              <CardTitle className="text-sm font-bold text-slate-900 flex items-center space-x-2">
+          <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+            <div className="p-4 border-b border-gray-100 flex items-center justify-between">
+              <div className="flex items-center space-x-2">
                 <Building className="h-4 w-4 text-brand-orange" />
-                <span>Customer & Facility Info</span>
-              </CardTitle>
+                <h3 className="text-sm font-bold text-gray-900">Customer & Facility Info</h3>
+              </div>
               {request.customerId ? (
-                <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">
+                <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
                   <CheckCircle2 className="w-3 h-3 mr-1 text-emerald-600" />
                   Account #{request.customerId}
                 </span>
               ) : (
-                <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-amber-50 text-amber-900 border border-amber-200">
+                <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-bold bg-gray-100 text-gray-700 border border-gray-200">
                   Phone / WhatsApp Enquiry
                 </span>
               )}
-            </CardHeader>
-            <CardContent className="p-4 space-y-3 text-xs">
+            </div>
+
+            <div className="p-4 space-y-4 text-xs">
               <div>
-                <span className="text-slate-500 text-[10px] uppercase font-semibold">Business / Company</span>
-                <p className="font-bold text-slate-900 text-sm mt-0.5">{request.companyName || request.businessName || 'Direct Phone Client'}</p>
+                <span className="text-xs text-gray-500 font-bold uppercase tracking-wider block">Business / Company</span>
+                <p className="font-bold text-gray-900 text-sm mt-0.5">{request.companyName || request.businessName || 'Direct Phone Client'}</p>
               </div>
 
               <div>
-                <span className="text-slate-500 text-[10px] uppercase font-semibold">Contact Person</span>
-                <p className="font-semibold text-slate-900 mt-0.5 flex items-center">
-                  <User className="h-3.5 w-3.5 mr-1 text-slate-400" />
+                <span className="text-xs text-gray-500 font-bold uppercase tracking-wider block">Contact Person</span>
+                <p className="font-semibold text-gray-900 text-xs mt-0.5 flex items-center">
+                  <User className="h-3.5 w-3.5 mr-1 text-gray-400" />
                   {request.contactPerson || request.customerName}
                 </p>
               </div>
@@ -693,24 +700,24 @@ export function ServiceRequestDetail() {
               </div>
 
               {request.customerPhone && (
-                <div className="pt-2 border-t border-slate-100 space-y-2">
-                  <span className="text-slate-500 text-[10px] uppercase font-semibold">Direct Contact</span>
-                  <p className="font-mono text-slate-900 text-xs font-bold">{request.customerPhone}</p>
+                <div className="pt-3 border-t border-gray-100 space-y-2">
+                  <span className="text-xs text-gray-500 font-bold uppercase tracking-wider block">Direct Contact</span>
+                  <p className="font-bold text-gray-900 text-xs">{request.customerPhone}</p>
                   <div className="flex gap-2">
                     <a
                       href={`tel:${request.customerPhone.replace(/[^\d+]/g, '')}`}
-                      className="flex-1 py-1.5 px-2 bg-slate-900 hover:bg-slate-800 text-white rounded text-[11px] font-bold flex items-center justify-center space-x-1"
+                      className="flex-1 py-2 px-3 bg-white border border-gray-300 text-gray-700 hover:bg-gray-50 hover:text-gray-900 rounded-md text-xs font-bold flex items-center justify-center space-x-2 transition-all shadow-2xs"
                     >
-                      <Phone className="h-3 w-3 text-amber-400" />
+                      <Phone className="h-3.5 w-3.5 text-blue-600" />
                       <span>Call Client</span>
                     </a>
                     <a
                       href={`https://wa.me/${(request.whatsAppNumber || request.customerPhone).replace(/[^\d]/g, '')}?text=Hello%20${encodeURIComponent(request.contactPerson || request.customerName)},%20this%20is%20MAGNAVOLT%20Technical%20Services%20regarding%20work%20order%20${encodeURIComponent(request.referenceCode)}.`}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="flex-1 py-1.5 px-2 bg-[#25D366] hover:bg-emerald-600 text-slate-950 rounded text-[11px] font-black flex items-center justify-center space-x-1"
+                      className="flex-1 py-2 px-3 bg-white border border-gray-300 text-gray-700 hover:bg-gray-50 hover:text-gray-900 rounded-md text-xs font-bold flex items-center justify-center space-x-2 transition-all shadow-2xs"
                     >
-                      <WhatsAppIcon className="h-3.5 w-3.5" />
+                      <WhatsAppIcon className="h-3.5 w-3.5 text-[#25D366]" />
                       <span>WhatsApp</span>
                     </a>
                   </div>
@@ -719,52 +726,50 @@ export function ServiceRequestDetail() {
 
               {request.customerEmail && (
                 <div>
-                  <span className="text-slate-500 text-[10px] uppercase font-semibold">Email</span>
+                  <span className="text-xs text-gray-500 font-bold uppercase tracking-wider block">Email</span>
                   <a
                     href={`mailto:${request.customerEmail}`}
-                    className="font-mono text-blue-600 hover:underline text-xs flex items-center space-x-1 mt-0.5"
+                    className="text-blue-600 hover:underline text-xs flex items-center space-x-1 mt-0.5 font-medium"
                   >
-                    <Mail className="h-3 w-3 text-slate-400" />
+                    <Mail className="h-3 w-3 text-gray-400" />
                     <span>{request.customerEmail}</span>
                   </a>
                 </div>
               )}
 
               {!request.customerId && (
-                <div className="pt-3 border-t border-amber-200/70 bg-amber-50/60 p-2.5 rounded-lg">
+                <div className="pt-3 border-t border-gray-100 bg-gray-50 p-3 rounded-lg">
                   <div className="flex items-center justify-between gap-2">
                     <div>
-                      <span className="text-[10px] font-black uppercase text-amber-800 block">CRM Promotion</span>
-                      <span className="text-[11px] text-amber-700">Save caller as reusable account</span>
+                      <span className="text-xs font-bold text-gray-800 block">CRM Promotion</span>
+                      <span className="text-[11px] text-gray-500">Save caller as reusable account</span>
                     </div>
                     <Button
                       size="xs"
                       variant="outline"
                       onClick={() => saveAsCustomerMutation.mutate(request.id)}
                       isLoading={saveAsCustomerMutation.isPending}
-                      className="border-amber-400 bg-white hover:bg-amber-100/70 text-amber-900 text-xs font-bold shrink-0"
+                      className="border-gray-300 bg-white hover:bg-gray-50 text-gray-700 text-xs font-bold shrink-0 shadow-2xs"
                     >
-                      <Building className="h-3 w-3 mr-1 text-amber-600" />
+                      <Building className="h-3 w-3 mr-1 text-brand-orange" />
                       Save as Customer
                     </Button>
                   </div>
                 </div>
               )}
-            </CardContent>
-          </Card>
+            </div>
+          </div>
 
           {/* Commercial & Accounting Traceability Card */}
-          <Card className="border-slate-200 shadow-xs bg-white">
-            <CardHeader className="border-b border-slate-100 pb-3">
-              <CardTitle className="text-sm font-bold text-slate-900 flex items-center space-x-2">
-                <Receipt className="h-4 w-4 text-emerald-600" />
-                <span>Commercial Traceability</span>
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="p-4 space-y-3 text-xs">
+          <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+            <div className="p-4 border-b border-gray-100 flex items-center space-x-2">
+              <Receipt className="h-4 w-4 text-emerald-600" />
+              <h3 className="text-sm font-bold text-gray-900">Commercial Traceability</h3>
+            </div>
+            <div className="p-4 space-y-3 text-xs">
               {/* Linked Quotations */}
               <div>
-                <span className="text-slate-500 text-[10px] uppercase font-bold tracking-wider block mb-1">
+                <span className="text-xs text-gray-500 font-bold uppercase tracking-wider block mb-1">
                   COMMERCIAL PROPOSALS ({linkedQuotations.length})
                 </span>
                 {linkedQuotations.length > 0 ? (
@@ -773,11 +778,11 @@ export function ServiceRequestDetail() {
                       <Link
                         key={q.id}
                         to={`/admin/quotations/${q.id}`}
-                        className="flex items-center justify-between p-2 bg-slate-50 hover:bg-slate-100 rounded border border-slate-200 transition-colors"
+                        className="flex items-center justify-between p-2.5 bg-gray-50 hover:bg-gray-100 rounded-lg border border-gray-200 transition-colors"
                       >
                         <div>
-                          <span className="font-mono font-bold text-magnavolt-navy block">{q.quotationNumber}</span>
-                          <span className="text-[10px] text-slate-500">{q.totalAmountAed.toFixed(2)} AED</span>
+                          <span className="font-bold text-gray-900 block">{q.quotationNumber}</span>
+                          <span className="text-xs text-gray-500">{q.totalAmountAed.toFixed(2)} AED</span>
                         </div>
                         <Badge variant="neutral">{String(q.status)}</Badge>
                       </Link>
@@ -785,14 +790,14 @@ export function ServiceRequestDetail() {
                   </div>
                 ) : (
                   <div className="space-y-2">
-                    <p className="text-slate-400 italic">No quotations issued yet.</p>
+                    <p className="text-xs text-gray-400 italic">No quotations issued yet.</p>
                     {isServiceRequestActive(request.status) && (
                       <Button
                         size="xs"
                         onClick={() => setIsCreateQuotationOpen(true)}
-                        className="w-full bg-slate-900 hover:bg-slate-800 text-white font-bold uppercase tracking-wider text-[10px]"
+                        className="w-full bg-brand-orange hover:bg-[#c98b3c] text-white font-bold uppercase tracking-wider text-xs py-2 rounded-md shadow-sm border-none"
                       >
-                        <FileText className="w-3 h-3 mr-1 text-magnavolt-accent" />
+                        <FileText className="w-3.5 h-3.5 mr-1 text-white" />
                         + Create Commercial Quotation
                       </Button>
                     )}
@@ -801,8 +806,8 @@ export function ServiceRequestDetail() {
               </div>
 
               {/* Linked Invoices */}
-              <div className="pt-2 border-t border-slate-100">
-                <span className="text-slate-500 text-[10px] uppercase font-bold tracking-wider block mb-1">
+              <div className="pt-3 border-t border-gray-100">
+                <span className="text-xs text-gray-500 font-bold uppercase tracking-wider block mb-1">
                   FINANCIAL INVOICES ({linkedInvoices.length})
                 </span>
                 {linkedInvoices.length > 0 ? (
@@ -814,9 +819,9 @@ export function ServiceRequestDetail() {
                       const isPartiallyPaid = amountPaid > 0 && balanceDue > 0;
 
                       return (
-                        <div key={inv.id} className="bg-slate-50 rounded-xl p-3 border border-slate-200 space-y-2">
+                        <div key={inv.id} className="bg-gray-50 rounded-lg p-3 border border-gray-200 space-y-2">
                           <div className="flex items-center justify-between">
-                            <Link to={`/admin/invoices/${inv.id}`} className="font-mono font-bold text-slate-900 text-xs hover:text-blue-700 underline">
+                            <Link to={`/admin/invoices/${inv.id}`} className="font-bold text-gray-900 text-xs hover:text-brand-orange underline">
                               {inv.invoiceNumber}
                             </Link>
                             {isPaid ? (
@@ -827,23 +832,23 @@ export function ServiceRequestDetail() {
                               <Badge variant="neutral">ISSUED / UNPAID</Badge>
                             )}
                           </div>
-                          <div className="grid grid-cols-3 gap-2 text-[11px] font-mono bg-white p-2 rounded border border-slate-100">
+                          <div className="grid grid-cols-3 gap-2 text-xs bg-white p-2 rounded border border-gray-100">
                             <div>
-                              <span className="text-[9px] text-slate-400 font-sans block uppercase font-bold">Total</span>
-                              <span className="font-bold text-slate-900">{inv.totalAmountAed.toFixed(2)}</span>
+                              <span className="text-[10px] text-gray-400 block uppercase font-bold">Total</span>
+                              <span className="font-bold text-gray-900">{inv.totalAmountAed.toFixed(2)}</span>
                             </div>
                             <div>
-                              <span className="text-[9px] text-emerald-600 font-sans block uppercase font-bold">Paid</span>
+                              <span className="text-[10px] text-emerald-600 block uppercase font-bold">Paid</span>
                               <span className="font-bold text-emerald-700">{amountPaid.toFixed(2)}</span>
                             </div>
                             <div>
-                              <span className="text-[9px] text-rose-500 font-sans block uppercase font-bold">Balance</span>
+                              <span className="text-[10px] text-rose-500 block uppercase font-bold">Balance</span>
                               <span className="font-bold text-rose-700">{balanceDue.toFixed(2)}</span>
                             </div>
                           </div>
                           <div className="flex justify-end">
                             <Link to={`/admin/invoices/${inv.id}`}>
-                              <Button size="xs" variant="outline" className="text-[10px] h-6 py-0 bg-white">
+                              <Button size="xs" variant="outline" className="text-xs h-6 py-0 bg-white border-gray-300 text-gray-700 hover:bg-gray-50 shadow-2xs">
                                 View Invoice ➔
                               </Button>
                             </Link>
@@ -853,63 +858,63 @@ export function ServiceRequestDetail() {
                     })}
                   </div>
                 ) : (
-                  <p className="text-slate-400 italic">No invoices issued yet.</p>
+                  <p className="text-xs text-gray-400 italic">No invoices issued yet.</p>
                 )}
               </div>
-            </CardContent>
-          </Card>
+            </div>
+          </div>
 
           {/* Assigned Technician Card */}
-          <Card className="border-slate-200 shadow-xs bg-white">
-            <CardHeader className="flex flex-row items-center justify-between border-b border-slate-100 pb-3">
-              <CardTitle className="text-sm font-bold text-slate-900 flex items-center space-x-2">
-                <User className="h-4 w-4 text-magnavolt-accent" />
-                <span>Assigned Technician</span>
-              </CardTitle>
-              <Button size="xs" variant="ghost" onClick={() => setIsAssignOpen(true)} className="text-xs font-bold text-amber-700 uppercase">
+          <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+            <div className="p-4 border-b border-gray-100 flex items-center justify-between">
+              <div className="flex items-center space-x-2">
+                <User className="h-4 w-4 text-brand-orange" />
+                <h3 className="text-sm font-bold text-gray-900">Assigned Technician</h3>
+              </div>
+              <Button size="xs" variant="ghost" onClick={() => setIsAssignOpen(true)} className="text-xs font-bold text-brand-orange uppercase">
                 {request.assignedStaffName ? 'Change' : 'Assign'}
               </Button>
-            </CardHeader>
-            <CardContent className="p-4 text-xs">
+            </div>
+            <div className="p-4 text-xs">
               {request.assignedStaffName ? (
                 <div className="space-y-3">
                   <div>
-                    <span className="text-slate-500 text-[10px] uppercase font-bold tracking-wider block">
+                    <span className="text-xs text-gray-500 font-bold uppercase tracking-wider block">
                       TECHNICIAN ASSIGNED
                     </span>
-                    <p className="font-black text-slate-900 text-sm mt-0.5">{request.assignedStaffName}</p>
+                    <p className="font-bold text-gray-900 text-sm mt-0.5">{request.assignedStaffName}</p>
                     {request.assignedStaffPhone ? (
-                      <p className="text-slate-600 font-mono text-xs mt-0.5">📞 {request.assignedStaffPhone}</p>
+                      <p className="text-gray-600 text-xs mt-0.5">📞 {request.assignedStaffPhone}</p>
                     ) : (
-                      <p className="text-amber-800 text-[11px] font-semibold mt-1.5 bg-amber-50 border border-amber-200 p-2 rounded-xs">
+                      <p className="text-gray-500 text-xs mt-1.5 bg-gray-50 border border-gray-200 p-2 rounded">
                         Technician contact number unavailable.
                       </p>
                     )}
                   </div>
 
-                  <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 pt-3 border-t border-slate-100">
+                  <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 pt-3 border-t border-gray-100">
                     {request.assignedStaffPhone ? (
                       <>
                         <a
                           href={`tel:${request.assignedStaffPhone.replace(/[^\d+]/g, '')}`}
-                          className="flex-1 inline-flex items-center justify-center px-3 py-2 bg-slate-900 hover:bg-slate-800 text-white font-extrabold text-[11px] uppercase tracking-wider rounded-xs transition-colors"
+                          className="flex-1 inline-flex items-center justify-center px-3 py-2 bg-white border border-gray-300 hover:bg-gray-50 text-gray-700 hover:text-gray-900 font-bold text-xs rounded-md transition-all shadow-2xs"
                         >
-                          <Phone className="w-3.5 h-3.5 mr-1.5 text-emerald-400" />
-                          CALL TECHNICIAN
+                          <Phone className="w-3.5 h-3.5 mr-1.5 text-blue-600" />
+                          Call Technician
                         </a>
 
                         <a
                           href={buildTechnicianWhatsAppUrl(request) || '#'}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="flex-1 inline-flex items-center justify-center px-3 py-2 bg-[#25D366] hover:bg-emerald-600 text-slate-950 font-black text-[11px] uppercase tracking-wider rounded-xs transition-colors"
+                          className="flex-1 inline-flex items-center justify-center px-3 py-2 bg-white border border-gray-300 hover:bg-gray-50 text-gray-700 hover:text-gray-900 font-bold text-xs rounded-md transition-all shadow-2xs"
                         >
-                          <WhatsAppIcon className="w-3.5 h-3.5 mr-1.5 text-slate-950" />
-                          SEND WORK DETAILS
+                          <WhatsAppIcon className="w-3.5 h-3.5 mr-1.5 text-[#25D366]" />
+                          Send Work Details
                         </a>
                       </>
                     ) : (
-                      <div className="w-full text-center p-2 bg-slate-100 border border-slate-200 rounded-xs text-slate-400 text-xs font-semibold">
+                      <div className="w-full text-center p-2 bg-gray-50 border border-gray-200 rounded text-gray-400 text-xs font-semibold">
                         Communication actions disabled
                       </div>
                     )}
@@ -917,19 +922,19 @@ export function ServiceRequestDetail() {
                 </div>
               ) : (
                 <div className="text-center py-4 space-y-2">
-                  <p className="text-slate-400 italic">No technician member assigned yet.</p>
+                  <p className="text-gray-400 italic">No technician member assigned yet.</p>
                   <Button
                     size="sm"
                     variant="outline"
                     onClick={() => setIsAssignOpen(true)}
-                    className="w-full text-xs font-bold uppercase"
+                    className="w-full text-xs font-bold uppercase border-gray-300 text-gray-700 hover:bg-gray-50 shadow-2xs"
                   >
                     Assign Technician Member
                   </Button>
                 </div>
               )}
-            </CardContent>
-          </Card>
+            </div>
+          </div>
         </div>
       </div>
 

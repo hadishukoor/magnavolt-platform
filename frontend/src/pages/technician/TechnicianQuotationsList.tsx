@@ -155,7 +155,7 @@ export function TechnicianQuotationsList() {
                       <Link
                         to={`/tech/jobs/${q.serviceRequestId}`}
                         onClick={(e) => e.stopPropagation()}
-                        className="font-mono font-bold text-[10px] text-purple-900 bg-purple-50 hover:bg-purple-100 px-2 py-0.5 rounded border border-purple-200 transition-colors flex items-center space-x-1"
+                        className="font-mono font-bold text-[10px] text-amber-900 bg-amber-50 hover:bg-amber-100 px-2 py-0.5 rounded border border-amber-200 transition-colors flex items-center space-x-1"
                         title="View linked service request job card"
                       >
                         <span>{q.serviceRequestReference || `SR-${String(q.serviceRequestId).padStart(4, '0')}`}</span>

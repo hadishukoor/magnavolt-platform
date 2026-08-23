@@ -88,7 +88,7 @@ export function CommercialTraceabilityChain({
               <Wrench className="h-3 w-3 text-slate-600" />
               <span>{serviceRequestReference || `SR-${serviceRequestId}`}</span>
               <span className={`px-1 py-0.2 rounded text-[9px] font-sans font-bold ${
-                isJobCompleted ? 'bg-emerald-100 text-emerald-800' : 'bg-purple-100 text-purple-800'
+                isJobCompleted ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'
               }`}>
                 {isJobCompleted ? 'Done' : 'Active'}
               </span>

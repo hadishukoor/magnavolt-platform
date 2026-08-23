@@ -181,7 +181,7 @@ export function TechnicianInvoicesList() {
                       <Link
                         to={`/tech/jobs/${inv.serviceRequestId}`}
                         onClick={(e) => e.stopPropagation()}
-                        className="font-mono font-bold text-[10px] text-purple-900 bg-purple-50 hover:bg-purple-100 px-2 py-0.5 rounded border border-purple-200 transition-colors"
+                        className="font-mono font-bold text-[10px] text-amber-900 bg-amber-50 hover:bg-amber-100 px-2 py-0.5 rounded border border-amber-200 transition-colors"
                         title="View linked service job"
                       >
                         {inv.serviceRequestReference || `SR-${String(inv.serviceRequestId).padStart(4, '0')}`}

@@ -251,18 +251,20 @@ export function JobSparePartsSection({ job, isReadOnly = false }: JobSparePartsS
               <span>View Spare Parts Catalog</span>
             </button>
 
-            <button
-              type="button"
-              onClick={() => {
-                resetAddForm();
-                setActiveTab('catalog');
-                setAddModalOpen(true);
-              }}
-              className="inline-flex items-center space-x-1.5 px-3.5 py-2 rounded-lg bg-[#df9f4b] hover:bg-[#c98b3c] text-white text-xs font-bold transition-all shadow-2xs shrink-0 whitespace-nowrap cursor-pointer active:scale-98"
-            >
-              <Plus className="h-3.5 w-3.5 shrink-0" />
-              <span>Add Spare Part</span>
-            </button>
+            {parts.length > 0 && (
+              <button
+                type="button"
+                onClick={() => {
+                  resetAddForm();
+                  setActiveTab('catalog');
+                  setAddModalOpen(true);
+                }}
+                className="inline-flex items-center space-x-1.5 px-3.5 py-2 rounded-lg bg-brand-orange hover:bg-orange-600 text-white text-xs font-bold transition-all shadow-2xs shrink-0 whitespace-nowrap cursor-pointer active:scale-98"
+              >
+                <Plus className="h-3.5 w-3.5 shrink-0" />
+                <span>Add Spare Part</span>
+              </button>
+            )}
           </div>
         )}
       </div>
@@ -292,7 +294,7 @@ export function JobSparePartsSection({ job, isReadOnly = false }: JobSparePartsS
                         <div className="flex items-center space-x-2">
                           <span className="font-bold text-slate-900">{p.partName}</span>
                           {isExternal && (
-                            <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-black uppercase bg-purple-50 text-purple-700 border border-purple-200">
+                            <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-black uppercase bg-slate-100 text-slate-700 border border-slate-200">
                               CUSTOM / EXTERNAL
                             </span>
                           )}
@@ -378,7 +380,7 @@ export function JobSparePartsSection({ job, isReadOnly = false }: JobSparePartsS
                         <div className="text-[10px] text-slate-500 font-mono">
                           {p.partNumber || (isExternal ? 'CUSTOM' : '-')}
                           {isExternal && (
-                            <span className="ml-1.5 px-1 py-0.2 rounded text-[9px] font-black uppercase bg-purple-50 text-purple-700 border border-purple-200">
+                            <span className="ml-1.5 px-1 py-0.2 rounded text-[9px] font-black uppercase bg-slate-100 text-slate-700 border border-slate-200">
                               CUSTOM
                             </span>
                           )}
@@ -455,7 +457,7 @@ export function JobSparePartsSection({ job, isReadOnly = false }: JobSparePartsS
               className="inline-flex items-center space-x-1 px-3 py-1.5 rounded-md bg-white border border-gray-300 hover:bg-gray-50 text-gray-700 text-xs font-bold shadow-2xs transition-all active:scale-95 cursor-pointer"
             >
               <Plus className="h-3.5 w-3.5 text-brand-orange" />
-              <span>+ Add Part</span>
+              <span>Add Spare Part</span>
             </button>
           )}
         </div>

@@ -36,6 +36,7 @@ import { WhatsAppIcon } from '../../components/common/WhatsAppIcon';
 import { QuickFixBadge } from '../../components/common/QuickFixBadge';
 import { CommercialTraceabilityChain } from '../../components/common/CommercialTraceabilityChain';
 import { CompleteAndInvoiceModal } from '../../components/technician/CompleteAndInvoiceModal';
+import { FinalizedSummaryCard } from '../../components/technician/FinalizedSummaryCard';
 import { isQuickFixJob } from '../../utils/quickFixUtils';
 import { useToastStore } from '../../store/useToastStore';
 import { ServiceRequestCompletionResultDto } from '../../types/serviceRequest.types';
@@ -461,52 +462,10 @@ export function TechnicianJobDetail() {
           
           {/* COMPLETED SUMMARY CARD (If Job Completed) */}
           {isCompleted && primaryInvoice ? (
-            <div className="bg-emerald-950 text-white rounded-xl p-4 space-y-3 shadow-sm border border-emerald-800">
-              <div className="flex items-center space-x-2">
-                <CheckCircle2 className="h-5 w-5 text-emerald-400" />
-                <div>
-                  <span className="text-[10px] font-black uppercase tracking-wider text-emerald-400 block">
-                    Work Order Finalized
-                  </span>
-                  <span className="font-mono font-bold text-sm text-white">{primaryInvoice.invoiceNumber}</span>
-                </div>
-              </div>
-
-              <div className="bg-slate-900 p-3 rounded-lg border border-slate-800 text-xs font-mono space-y-1">
-                <div className="flex justify-between text-slate-400">
-                  <span>Grand Total:</span>
-                  <span className="text-white font-bold">{primaryInvoice.totalAmountAed?.toFixed(2)} AED</span>
-                </div>
-                <div className="flex justify-between text-emerald-400">
-                  <span>Amount Settled:</span>
-                  <span className="font-bold">{primaryInvoice.amountPaidAed?.toFixed(2) || '0.00'} AED</span>
-                </div>
-                <div className="flex justify-between text-slate-400 pt-1 border-t border-slate-800">
-                  <span>Balance Due:</span>
-                  <span className={`font-bold ${(primaryInvoice.balanceDueAed ?? 0) > 0 ? 'text-rose-400' : 'text-slate-300'}`}>
-                    {(primaryInvoice.balanceDueAed ?? 0).toFixed(2)} AED
-                  </span>
-                </div>
-              </div>
-
-              <div className="space-y-2 pt-1">
-                <Link
-                  to={`/tech/invoices/${primaryInvoice.id}`}
-                  className="w-full py-2 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs flex items-center justify-center space-x-1.5 transition-colors shadow-xs"
-                >
-                  <Receipt className="h-4 w-4" />
-                  <span>Open Invoice Workspace</span>
-                </Link>
-                <button
-                  type="button"
-                  onClick={() => handleDownloadPdf(primaryInvoice.id, primaryInvoice.invoiceNumber)}
-                  className="w-full py-2 px-3 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs flex items-center justify-center space-x-1.5 transition-colors border border-slate-700"
-                >
-                  <Download className="h-4 w-4" />
-                  <span>Download Invoice PDF</span>
-                </button>
-              </div>
-            </div>
+            <FinalizedSummaryCard
+              invoice={primaryInvoice}
+              onDownloadPdf={handleDownloadPdf}
+            />
           ) : (
             /* ACTIVE WORKFLOW ACTIONS (Only when not completed) */
             <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-2xs space-y-3">

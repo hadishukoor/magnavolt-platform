@@ -221,17 +221,10 @@ export function ClientSelector({
             )}
           </div>
 
-          {/* Footer Action */}
-          <div className="bg-slate-50 px-3 py-2 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
-            <span>Press <kbd className="font-mono bg-white border border-slate-200 px-1 rounded">ESC</kbd> to close</span>
-            <button
-              type="button"
-              onClick={handleOpenQuickCreate}
-              className="text-brand-orange hover:underline font-bold inline-flex items-center space-x-1"
-            >
-              <Plus className="h-3 w-3" />
-              <span>Create Client</span>
-            </button>
+          {/* Footer Bar */}
+          <div className="bg-slate-50 px-3 py-1.5 border-t border-slate-100 flex items-center justify-between text-[10px] text-slate-400">
+            <span>Press <kbd className="font-mono bg-white border border-slate-200 px-1 py-0.5 rounded text-slate-500 font-semibold">ESC</kbd> to close</span>
+            <span>Use <kbd className="font-mono bg-white border border-slate-200 px-1 py-0.5 rounded text-slate-500 font-semibold">↑</kbd> <kbd className="font-mono bg-white border border-slate-200 px-1 py-0.5 rounded text-slate-500 font-semibold">↓</kbd> to navigate</span>
           </div>
         </div>
       )}

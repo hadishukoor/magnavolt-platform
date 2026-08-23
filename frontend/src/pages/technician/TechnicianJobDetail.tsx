@@ -24,6 +24,9 @@ import {
   ShieldAlert,
   Phone,
   AlertCircle,
+  MapPin,
+  Navigation,
+  ExternalLink,
 } from 'lucide-react';
 import {
   formatPersistedTimestamp,
@@ -34,7 +37,6 @@ import { JobSparePartsSection } from '../../components/technician/JobSparePartsS
 import { WhatsAppIcon } from '../../components/common/WhatsAppIcon';
 import { QuickFixBadge } from '../../components/common/QuickFixBadge';
 import { CommercialTraceabilityChain } from '../../components/common/CommercialTraceabilityChain';
-import { ServiceLocationCard } from '../../components/common/ServiceLocationCard';
 import { CompleteAndInvoiceModal } from '../../components/technician/CompleteAndInvoiceModal';
 import { FinalizedSummaryCard } from '../../components/technician/FinalizedSummaryCard';
 import { isQuickFixJob } from '../../utils/quickFixUtils';
@@ -46,6 +48,7 @@ import {
   isServiceRequestQuoted,
   getServiceRequestStatusBadgeConfig,
 } from '../../utils/serviceRequestStatusUtils';
+import { resolveNavigationUrl } from '../../utils/locationUtils';
 
 export function TechnicianJobDetail() {
   const { id } = useParams<{ id: string }>();
@@ -95,6 +98,19 @@ export function TechnicianJobDetail() {
   const isInProgress = isServiceRequestInProgress(job?.status) || isServiceRequestQuoted(job?.status) || hasDiagnosis;
   const hasScope = Boolean(job?.recommendedScope && job.recommendedScope.trim().length > 0);
   const canComplete = isInProgress && hasDiagnosis && hasScope;
+
+  // Navigation URL using centralized strict 4-tier resolver
+  const navUrl = useMemo(() => {
+    if (!job) return null;
+    return resolveNavigationUrl({
+      mapUrl: job.mapUrl,
+      latitude: job.latitude,
+      longitude: job.longitude,
+      serviceAddress: job.serviceAddress || job.serviceLocation,
+      locationArea: job.locationArea,
+      locationName: job.locationName,
+    });
+  }, [job]);
 
   const handleSaveDiagnosis = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -183,23 +199,43 @@ export function TechnicianJobDetail() {
     );
   }
 
-  return (
-    <div className="space-y-4 sm:space-y-5 max-w-5xl mx-auto font-sans pb-24 sm:pb-12">
-      {/* Breadcrumbs */}
-      <Breadcrumbs
-        items={[
-          { label: 'Field Operations', path: '/tech/jobs' },
-          { label: 'Assigned Jobs', path: '/tech/jobs' },
-          { label: job.referenceCode || `Job #${jobId}` },
-        ]}
-      />
+  const customerPhoneClean = job.customerPhone ? job.customerPhone.replace(/[^0-9+]/g, '') : null;
+  const whatsAppPhoneClean = job.customerPhone ? job.customerPhone.replace(/[^0-9]/g, '') : null;
+  const displayAddress = job.serviceAddress || job.serviceLocation || job.locationArea || 'Dubai, United Arab Emirates';
 
-      {/* HEADER BAR */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-200">
+  return (
+    <div className="space-y-4 sm:space-y-5 max-w-5xl mx-auto font-sans pb-36 md:pb-12">
+      {/* 5. Desktop Breadcrumbs vs Mobile Simplified Header */}
+      <div className="hidden md:block">
+        <Breadcrumbs
+          items={[
+            { label: 'Field Operations', path: '/tech/jobs' },
+            { label: 'Assigned Jobs', path: '/tech/jobs' },
+            { label: job.referenceCode || `Job #${jobId}` },
+          ]}
+        />
+      </div>
+
+      {/* Mobile-Only Simplified Back Bar */}
+      <div className="flex md:hidden items-center justify-between py-0.5">
+        <Link
+          to="/tech/jobs"
+          className="inline-flex items-center space-x-1 text-xs font-bold text-slate-600 hover:text-slate-900 active:scale-95 transition-all"
+        >
+          <ChevronLeft className="h-4 w-4" />
+          <span>Back to Jobs</span>
+        </Link>
+        <span className="font-mono text-xs font-bold text-slate-500">
+          {job.referenceCode}
+        </span>
+      </div>
+
+      {/* 1. HEADER BAR */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-3 border-b border-slate-200">
         <div className="flex items-center space-x-3">
           <Link
             to="/tech/jobs"
-            className="p-2 rounded-lg bg-slate-100 text-slate-600 hover:text-slate-900 hover:bg-slate-200 transition-colors shrink-0"
+            className="hidden md:flex p-2 rounded-lg bg-slate-100 text-slate-600 hover:text-slate-900 hover:bg-slate-200 transition-colors shrink-0"
             title="Back to Assigned Jobs"
           >
             <ChevronLeft className="h-5 w-5" />
@@ -224,13 +260,13 @@ export function TechnicianJobDetail() {
               })()}
             </div>
             <h1 className="text-lg sm:text-xl font-bold text-slate-900 mt-1 truncate">
-              {job.companyName || job.customerName}
+              {job.businessName || job.companyName || job.customerName}
             </h1>
           </div>
         </div>
 
-        {/* Action Controls in Header (Desktop) */}
-        <div className="hidden sm:flex items-center gap-2 shrink-0">
+        {/* Action Controls in Header (Desktop md:flex) */}
+        <div className="hidden md:flex items-center gap-2 shrink-0">
           {isCompleted ? (
             primaryInvoice && (
               <Link
@@ -283,26 +319,28 @@ export function TechnicianJobDetail() {
         </div>
       </div>
 
-      {/* Commercial Traceability Chain Bar (Compact) */}
-      <CommercialTraceabilityChain
-        serviceRequestId={job.id}
-        serviceRequestReference={job.referenceCode}
-        serviceRequestStatus={job.status}
-        customerName={job.customerName || job.contactPerson}
-        companyName={job.companyName || job.businessName}
-        quotationId={primaryQuotation?.id}
-        quotationNumber={primaryQuotation?.quotationNumber}
-        quotationStatus={primaryQuotation?.status}
-        quotationTotalAed={primaryQuotation?.totalAmountAed}
-        invoiceId={primaryInvoice?.id}
-        invoiceNumber={primaryInvoice?.invoiceNumber}
-        invoiceStatus={primaryInvoice?.status}
-        invoiceTotalAed={primaryInvoice?.totalAmountAed}
-        amountPaidAed={primaryInvoice?.amountPaidAed}
-        balanceDueAed={primaryInvoice?.balanceDueAed}
-        isQuickFix={isQuickFixJob(job)}
-        rolePrefix="tech"
-      />
+      {/* Commercial Traceability Chain Bar */}
+      <div className="overflow-x-auto">
+        <CommercialTraceabilityChain
+          serviceRequestId={job.id}
+          serviceRequestReference={job.referenceCode}
+          serviceRequestStatus={job.status}
+          customerName={job.customerName || job.contactPerson}
+          companyName={job.companyName || job.businessName}
+          quotationId={primaryQuotation?.id}
+          quotationNumber={primaryQuotation?.quotationNumber}
+          quotationStatus={primaryQuotation?.status}
+          quotationTotalAed={primaryQuotation?.totalAmountAed}
+          invoiceId={primaryInvoice?.id}
+          invoiceNumber={primaryInvoice?.invoiceNumber}
+          invoiceStatus={primaryInvoice?.status}
+          invoiceTotalAed={primaryInvoice?.totalAmountAed}
+          amountPaidAed={primaryInvoice?.amountPaidAed}
+          balanceDueAed={primaryInvoice?.balanceDueAed}
+          isQuickFix={isQuickFixJob(job)}
+          rolePrefix="tech"
+        />
+      </div>
 
       {/* ADMIN OVERRIDE BANNER (If Admin Intervened) */}
       {latestOverride && (
@@ -320,7 +358,7 @@ export function TechnicianJobDetail() {
 
       {/* Contextual Warning if Diagnosis is Missing (In Progress) */}
       {isInProgress && !canComplete && (
-        <div className="p-3 rounded-xl bg-purple-50 border border-purple-200 text-xs text-purple-900 flex items-center justify-between gap-3">
+        <div className="p-3 rounded-xl bg-purple-50 border border-purple-200 text-xs text-purple-900 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center space-x-2">
             <AlertCircle className="h-4 w-4 text-purple-600 shrink-0" />
             <span>
@@ -337,7 +375,7 @@ export function TechnicianJobDetail() {
               setRecommendedScope(job.recommendedScope || '');
               setDiagnosisOpen(true);
             }}
-            className="px-3 py-1.5 bg-purple-700 hover:bg-purple-800 text-white font-bold text-xs rounded-lg shrink-0 cursor-pointer"
+            className="w-full sm:w-auto px-3 py-1.5 bg-purple-700 hover:bg-purple-800 text-white font-bold text-xs rounded-lg shrink-0 cursor-pointer text-center"
           >
             Log Diagnosis Now
           </button>
@@ -350,85 +388,21 @@ export function TechnicianJobDetail() {
         {/* LEFT 2 COLS: Work Order Operational Content */}
         <div className="lg:col-span-2 space-y-4">
           
-          {/* Customer & Location Card (Compact) */}
-          <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-2xs space-y-3">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-2">
-              <span className="text-[10px] font-black uppercase tracking-wider text-slate-400">
-                Site & Contact Information
-              </span>
-              {job.customerPhone && (
-                <div className="flex items-center space-x-2">
-                  <a
-                    href={`tel:${job.customerPhone}`}
-                    className="p-1 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold flex items-center space-x-1 transition-colors"
-                  >
-                    <Phone className="h-3 w-3" />
-                    <span>Call</span>
-                  </a>
-                  <a
-                    href={`https://wa.me/${job.customerPhone.replace(/[^0-9]/g, '')}`}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="p-1 px-1.5 rounded bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-bold flex items-center space-x-1 transition-colors"
-                  >
-                    <WhatsAppIcon className="h-3 w-3" />
-                    <span>WhatsApp</span>
-                  </a>
-                </div>
-              )}
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
-              <div className="flex items-start space-x-2 text-slate-700">
-                <Building className="h-4 w-4 text-slate-400 shrink-0 mt-0.5" />
-                <div>
-                  <span className="font-bold text-slate-900 block">{job.businessName || job.companyName || 'Commercial Client'}</span>
-                  <span className="text-slate-500 text-[11px]">{job.contactPerson || job.customerName}</span>
-                </div>
-              </div>
-
-              <ServiceLocationCard
-                variant="compact"
-                locationName={job.locationName}
-                serviceAddress={job.serviceAddress || job.serviceLocation}
-                locationArea={job.locationArea}
-                landmarkNotes={job.landmarkNotes}
-                mapUrl={job.mapUrl}
-                latitude={job.latitude}
-                longitude={job.longitude}
-              />
-            </div>
-          </div>
-
-          {/* Dedicated Location & Navigation Card (Full view) */}
-          <ServiceLocationCard
-            locationName={job.locationName}
-            serviceAddress={job.serviceAddress || job.serviceLocation}
-            locationArea={job.locationArea}
-            landmarkNotes={job.landmarkNotes}
-            mapUrl={job.mapUrl}
-            latitude={job.latitude}
-            longitude={job.longitude}
-            showAuditBadge={true}
-            creationSource={job.creationSource}
-            createdByName={job.createdByName}
-          />
-
-          {/* Problem & Diagnostics Panel */}
+          {/* 4. HIGH PRIORITY: REPORTED ISSUE & DIAGNOSTICS CARD (Elevated for immediate technician focus) */}
           <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-2xs space-y-3.5">
             <div>
-              <span className="text-[10px] font-black text-slate-400 uppercase tracking-wider block mb-1">
+              <span className="text-[10px] font-black text-slate-500 uppercase tracking-wider block mb-1">
                 Reported Issue
               </span>
-              <p className="text-xs text-slate-800 bg-slate-50 p-2.5 rounded-lg border border-slate-100 leading-relaxed font-mono">
+              <p className="text-sm text-slate-900 leading-relaxed font-sans font-medium">
                 {job.problemDescription || 'No problem description recorded.'}
               </p>
             </div>
 
             {/* Diagnostics Section */}
-            <div className="space-y-2 pt-1 border-t border-slate-100">
+            <div className="space-y-2 pt-2 border-t border-slate-100">
               <div className="flex items-center justify-between">
-                <span className="text-[10px] font-black text-slate-400 uppercase tracking-wider flex items-center space-x-1.5">
+                <span className="text-[10px] font-black text-slate-500 uppercase tracking-wider flex items-center space-x-1.5">
                   <Stethoscope className="h-3.5 w-3.5 text-purple-600" />
                   <span>On-Site Diagnostics & Scope</span>
                 </span>
@@ -443,18 +417,18 @@ export function TechnicianJobDetail() {
                 <div className="p-3 bg-purple-50/50 border border-purple-100 rounded-xl space-y-2 text-xs">
                   <div>
                     <span className="font-bold text-purple-900 text-[10px] uppercase block">Findings:</span>
-                    <p className="text-slate-800 bg-white p-2 rounded border border-purple-100 mt-0.5">
+                    <p className="text-slate-900 bg-white p-2.5 rounded-lg border border-purple-100 mt-0.5 leading-relaxed font-sans">
                       {job.diagnosticFindings}
                     </p>
                   </div>
                   <div>
                     <span className="font-bold text-purple-900 text-[10px] uppercase block">Recommended Scope:</span>
-                    <p className="text-slate-800 bg-white p-2 rounded border border-purple-100 mt-0.5">
+                    <p className="text-slate-900 bg-white p-2.5 rounded-lg border border-purple-100 mt-0.5 leading-relaxed font-sans">
                       {job.recommendedScope}
                     </p>
                   </div>
                   {job.estimatedLaborHours && (
-                    <div className="text-[11px] text-purple-900 font-medium">
+                    <div className="text-[11px] text-purple-900 font-medium pt-0.5">
                       Est. Labor: <strong className="font-bold">{job.estimatedLaborHours} Hours</strong>
                     </div>
                   )}
@@ -464,6 +438,158 @@ export function TechnicianJobDetail() {
                   No on-site diagnosis recorded yet.
                 </div>
               )}
+            </div>
+          </div>
+
+          {/* 2 & 3. UNIFIED "SITE & ACCESS DETAILS" CARD (Zero duplicate addresses or maps) */}
+          <div className="bg-white border border-gray-200 rounded-xl shadow-2xs overflow-hidden">
+            {/* Header Banner */}
+            <div className="bg-gray-50/80 px-4 py-2.5 border-b border-gray-100 flex items-center justify-between">
+              <div className="flex items-center space-x-2">
+                <div className="p-1 rounded bg-orange-50 text-brand-orange">
+                  <MapPin className="h-3.5 w-3.5" />
+                </div>
+                <h4 className="text-xs font-bold text-gray-700 tracking-wide uppercase">
+                  Site & Access Details
+                </h4>
+              </div>
+
+              {/* Soft Pill Audit Badge */}
+              {job.creationSource && (
+                <div
+                  data-testid="creation-source-badge"
+                  className="inline-flex items-center bg-gray-50 border border-gray-200 text-gray-700 text-[10px] font-bold px-2 py-0.5 rounded-md uppercase tracking-wide"
+                >
+                  {job.creationSource === 'TechnicianPortal' ? (
+                    <>
+                      <Zap className="w-3 h-3 mr-1 text-gray-500 fill-current" />
+                      <span>Field Tech Intake{job.createdByName ? ` (${job.createdByName})` : ''}</span>
+                    </>
+                  ) : (
+                    <>
+                      <Building className="w-3 h-3 mr-1 text-gray-500" />
+                      <span>Admin Dispatch{job.createdByName ? ` (${job.createdByName})` : ''}</span>
+                    </>
+                  )}
+                </div>
+              )}
+            </div>
+
+            {/* Card Body */}
+            <div className="p-4 space-y-3">
+              {/* Customer / Client */}
+              <div>
+                <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider block mb-0.5">
+                  Customer / Client
+                </span>
+                <h3 className="text-sm font-bold text-gray-900 tracking-tight">
+                  {job.businessName || job.companyName || 'Commercial Client'}
+                </h3>
+                {(job.contactPerson || job.customerName) && (
+                  <p className="text-xs text-gray-600 mt-0.5">
+                    Contact: <span className="font-semibold text-gray-800">{job.contactPerson || job.customerName}</span>
+                  </p>
+                )}
+              </div>
+
+              {/* Location & Address */}
+              <div className="pt-2 border-t border-gray-100">
+                <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider block mb-0.5">
+                  Site Location
+                </span>
+                {job.locationName && (
+                  <h4 className="text-xs font-bold text-gray-900 mb-0.5">
+                    {job.locationName}
+                  </h4>
+                )}
+                <p className="text-xs font-medium text-gray-700 leading-relaxed">
+                  {displayAddress}
+                </p>
+                {job.locationArea && job.locationArea !== job.serviceAddress && (
+                  <span className="inline-block mt-1 text-[10px] font-semibold text-gray-600 bg-gray-100 px-2 py-0.5 rounded">
+                    Area: {job.locationArea}
+                  </span>
+                )}
+              </div>
+
+              {/* Landmark / Access Instructions */}
+              {job.landmarkNotes && (
+                <div className="pt-2 border-t border-gray-100">
+                  <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider block mb-1">
+                    Access / Landmark Instructions
+                  </span>
+                  <p className="text-xs text-gray-900 leading-relaxed font-sans">{job.landmarkNotes}</p>
+                </div>
+              )}
+
+              {/* 3. UNIFIED ACTION ROW: [ Call ] [ WhatsApp ] [ Navigate ] */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-3 border-t border-gray-100">
+                {/* 1: Call Client */}
+                {customerPhoneClean ? (
+                  <a
+                    href={`tel:${customerPhoneClean}`}
+                    className="inline-flex items-center justify-center space-x-1.5 px-3 py-2 bg-white border border-gray-300 hover:bg-gray-50 text-gray-700 hover:text-gray-900 rounded-md text-xs font-bold transition-all shadow-2xs active:scale-95"
+                    title={`Call ${job.customerPhone}`}
+                  >
+                    <Phone className="h-3.5 w-3.5 text-blue-600" />
+                    <span>Call Client</span>
+                  </a>
+                ) : (
+                  <button
+                    disabled
+                    className="inline-flex items-center justify-center space-x-1.5 px-3 py-2 bg-gray-50 border border-gray-200 text-gray-400 rounded-md text-xs font-medium cursor-not-allowed opacity-60"
+                  >
+                    <Phone className="h-3.5 w-3.5 text-gray-300" />
+                    <span>Call (No Phone)</span>
+                  </button>
+                )}
+
+                {/* 2: WhatsApp */}
+                {whatsAppPhoneClean ? (
+                  <a
+                    href={`https://wa.me/${whatsAppPhoneClean}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center justify-center space-x-1.5 px-3 py-2 bg-white border border-gray-300 hover:bg-gray-50 text-gray-700 hover:text-gray-900 rounded-md text-xs font-bold transition-all shadow-2xs active:scale-95"
+                    title="Send WhatsApp Message"
+                  >
+                    <WhatsAppIcon className="h-3.5 w-3.5 text-[#25D366]" />
+                    <span>WhatsApp</span>
+                  </a>
+                ) : (
+                  <button
+                    disabled
+                    className="inline-flex items-center justify-center space-x-1.5 px-3 py-2 bg-gray-50 border border-gray-200 text-gray-400 rounded-md text-xs font-medium cursor-not-allowed opacity-60"
+                  >
+                    <WhatsAppIcon className="h-3.5 w-3.5 text-gray-300" />
+                    <span>WhatsApp</span>
+                  </button>
+                )}
+
+                {/* 3: Google Maps Navigation */}
+                {navUrl ? (
+                  <a
+                    href={navUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    data-testid="navigate-button"
+                    className="inline-flex items-center justify-center space-x-1.5 px-3 py-2 bg-white border border-gray-300 hover:bg-gray-50 text-gray-700 hover:text-gray-900 rounded-md text-xs font-bold transition-all shadow-2xs active:scale-95"
+                    title="Open in Google Maps & Navigate"
+                  >
+                    <Navigation className="h-3.5 w-3.5 text-brand-orange" />
+                    <span>Navigate</span>
+                    <ExternalLink className="h-2.5 w-2.5 text-gray-400" />
+                  </a>
+                ) : (
+                  <button
+                    disabled
+                    className="inline-flex items-center justify-center space-x-1.5 px-3 py-2 bg-gray-50 border border-gray-200 text-gray-400 rounded-md text-xs font-medium cursor-not-allowed opacity-60"
+                  >
+                    <Navigation className="h-3.5 w-3.5 text-gray-300" />
+                    <span>Navigate (No Map)</span>
+                  </button>
+                )}
+              </div>
             </div>
           </div>
 
@@ -555,38 +681,66 @@ export function TechnicianJobDetail() {
         </div>
       </div>
 
-      {/* MOBILE STICKY BOTTOM EXECUTION BAR (< sm screens) */}
-      <div className="sm:hidden fixed bottom-0 left-0 right-0 z-40 p-3 bg-white/95 backdrop-blur-md border-t border-slate-200 shadow-lg">
+      {/* 1. RELIABLE MOBILE STICKY BOTTOM WORKFLOW ACTION (< md screens) */}
+      {/* Positioned at bottom-16 to sit exactly above the h-16 mobile bottom nav without overlap */}
+      <div className="md:hidden fixed left-0 right-0 bottom-16 z-40 p-3 bg-white/95 backdrop-blur-md border-t border-gray-200 shadow-lg">
         {isCompleted && primaryInvoice ? (
           <Link
             to={`/tech/invoices/${primaryInvoice.id}`}
-            className="w-full py-3 px-4 rounded-xl bg-emerald-600 text-white font-black text-xs uppercase tracking-wider flex items-center justify-center space-x-2 shadow-md active:scale-98"
+            className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 px-6 rounded-lg text-center shadow-md flex items-center justify-center space-x-2 text-xs uppercase tracking-wider active:scale-98 transition-all"
           >
-            <Receipt className="h-4 w-4" />
+            <Receipt className="h-4 w-4 shrink-0" />
             <span>VIEW FINAL TAX INVOICE ({primaryInvoice.invoiceNumber})</span>
           </Link>
         ) : !isInProgress ? (
           <button
             onClick={() => startWorkMutation.mutate(jobId)}
             disabled={startWorkMutation.isPending}
-            className="w-full py-3 px-4 rounded-xl bg-brand-orange text-white font-black text-xs uppercase tracking-wider flex items-center justify-center space-x-2 shadow-md active:scale-98"
+            className="w-full bg-brand-orange hover:opacity-90 text-white font-bold py-3 px-6 rounded-lg text-center shadow-md flex items-center justify-center space-x-2 text-xs uppercase tracking-wider active:scale-98 transition-all disabled:opacity-50 cursor-pointer"
           >
-            <Play className="h-4 w-4 fill-current" />
-            <span>START WORK ORDER</span>
+            <Play className="h-4 w-4 fill-current shrink-0" />
+            <span>{startWorkMutation.isPending ? 'Starting Work...' : 'START WORK'}</span>
+          </button>
+        ) : !hasDiagnosis ? (
+          <button
+            onClick={() => {
+              setDiagnosticFindings(job.diagnosticFindings || '');
+              setEstimatedHours(job.estimatedLaborHours?.toString() || '');
+              setRecommendedScope(job.recommendedScope || '');
+              setDiagnosisOpen(true);
+            }}
+            className="w-full bg-purple-700 hover:bg-purple-800 text-white font-bold py-3 px-6 rounded-lg text-center shadow-md flex items-center justify-center space-x-2 text-xs uppercase tracking-wider active:scale-98 transition-all cursor-pointer"
+          >
+            <Stethoscope className="h-4 w-4 shrink-0" />
+            <span>RECORD DIAGNOSTIC</span>
           </button>
         ) : (
-          <button
-            onClick={() => setCompleteInvoiceOpen(true)}
-            disabled={!canComplete}
-            className={`w-full py-3 px-4 rounded-xl font-black text-xs uppercase tracking-wider flex items-center justify-center space-x-2 shadow-md active:scale-98 ${
-              canComplete
-                ? 'bg-[#00875A] text-white'
-                : 'bg-slate-200 text-slate-400 cursor-not-allowed'
-            }`}
-          >
-            <Receipt className="h-4 w-4" />
-            <span>GENERATE FINAL INVOICE & COMPLETE JOB</span>
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => {
+                setDiagnosticFindings(job.diagnosticFindings || '');
+                setEstimatedHours(job.estimatedLaborHours?.toString() || '');
+                setRecommendedScope(job.recommendedScope || '');
+                setDiagnosisOpen(true);
+              }}
+              className="px-3 py-3 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 font-bold text-xs flex items-center justify-center shrink-0"
+              title="Update Diagnostic Findings"
+            >
+              <Stethoscope className="h-4 w-4 text-purple-600" />
+            </button>
+            <button
+              onClick={() => setCompleteInvoiceOpen(true)}
+              disabled={!canComplete}
+              className={`flex-1 py-3 px-4 rounded-lg font-bold text-xs uppercase tracking-wider flex items-center justify-center space-x-1.5 shadow-md active:scale-98 transition-all ${
+                canComplete
+                  ? 'bg-[#00875A] hover:bg-[#007048] text-white cursor-pointer'
+                  : 'bg-slate-200 text-slate-400 cursor-not-allowed'
+              }`}
+            >
+              <Receipt className="h-4 w-4 shrink-0" />
+              <span>COMPLETE JOB & INVOICE</span>
+            </button>
+          </div>
         )}
       </div>
 

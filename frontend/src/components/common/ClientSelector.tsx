@@ -122,7 +122,7 @@ export function ClientSelector({
               className="text-[11px] font-extrabold text-brand-orange hover:text-brand-orange/80 flex items-center space-x-1"
             >
               <Plus className="h-3 w-3" />
-              <span>+ Register New Client</span>
+              <span>Register New Client</span>
             </button>
           </div>
 
@@ -227,9 +227,10 @@ export function ClientSelector({
             <button
               type="button"
               onClick={handleOpenQuickCreate}
-              className="text-brand-orange hover:underline font-bold"
+              className="text-brand-orange hover:underline font-bold inline-flex items-center space-x-1"
             >
-              + Create Client
+              <Plus className="h-3 w-3" />
+              <span>Create Client</span>
             </button>
           </div>
         </div>

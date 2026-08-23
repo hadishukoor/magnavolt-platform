@@ -73,10 +73,10 @@ export function CommercialTraceabilityChain({
   return (
     <div className={`bg-white border border-slate-200 rounded-xl p-3 sm:p-3.5 shadow-2xs font-sans ${className}`}>
       {/* Sleek Compact Horizontal Strip */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="flex items-center justify-between gap-2 overflow-x-auto whitespace-nowrap scrollbar-hide">
         
         {/* Left: Chain Nodes */}
-        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 text-xs">
+        <div className="flex items-center overflow-x-auto whitespace-nowrap scrollbar-hide py-1 space-x-2 text-xs">
           
           {/* Node 1: Service Job */}
           {serviceRequestId ? (

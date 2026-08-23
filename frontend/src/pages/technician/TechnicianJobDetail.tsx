@@ -26,7 +26,6 @@ import {
   AlertCircle,
   MapPin,
   Navigation,
-  ExternalLink,
 } from 'lucide-react';
 import {
   formatPersistedTimestamp,
@@ -204,7 +203,7 @@ export function TechnicianJobDetail() {
   const displayAddress = job.serviceAddress || job.serviceLocation || job.locationArea || 'Dubai, United Arab Emirates';
 
   return (
-    <div className="space-y-4 sm:space-y-5 max-w-5xl mx-auto font-sans pb-36 md:pb-12">
+    <div className="space-y-3 sm:space-y-4 max-w-5xl mx-auto font-sans pb-36 sm:pb-32 md:pb-12">
       {/* 5. Desktop Breadcrumbs vs Mobile Simplified Header */}
       <div className="hidden md:block">
         <Breadcrumbs
@@ -231,7 +230,7 @@ export function TechnicianJobDetail() {
       </div>
 
       {/* 1. HEADER BAR */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-3 border-b border-slate-200">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-2.5 pb-2.5 border-b border-slate-200">
         <div className="flex items-center space-x-3">
           <Link
             to="/tech/jobs"
@@ -259,7 +258,7 @@ export function TechnicianJobDetail() {
                 );
               })()}
             </div>
-            <h1 className="text-lg sm:text-xl font-bold text-slate-900 mt-1 truncate">
+            <h1 className="text-base sm:text-xl font-bold text-slate-900 mt-1 truncate">
               {job.businessName || job.companyName || job.customerName}
             </h1>
           </div>
@@ -319,8 +318,8 @@ export function TechnicianJobDetail() {
         </div>
       </div>
 
-      {/* Commercial Traceability Chain Bar */}
-      <div className="overflow-x-auto">
+      {/* 3. Horizontal Swipe Traceability Chain Bar */}
+      <div className="w-full overflow-x-auto whitespace-nowrap scrollbar-hide">
         <CommercialTraceabilityChain
           serviceRequestId={job.id}
           serviceRequestReference={job.referenceCode}
@@ -344,7 +343,7 @@ export function TechnicianJobDetail() {
 
       {/* ADMIN OVERRIDE BANNER (If Admin Intervened) */}
       {latestOverride && (
-        <div className="p-3.5 bg-amber-500/10 border border-amber-300 rounded-xl space-y-1 text-amber-950 text-xs">
+        <div className="p-3 bg-amber-500/10 border border-amber-300 rounded-xl space-y-1 text-amber-950 text-xs">
           <div className="flex items-center space-x-2 font-bold">
             <ShieldAlert className="h-4 w-4 text-amber-700 shrink-0" />
             <span>Administrative Workflow Update ({latestOverride.performedByUsername})</span>
@@ -358,7 +357,7 @@ export function TechnicianJobDetail() {
 
       {/* Contextual Warning if Diagnosis is Missing (In Progress) */}
       {isInProgress && !canComplete && (
-        <div className="p-3 rounded-xl bg-purple-50 border border-purple-200 text-xs text-purple-900 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="p-3 rounded-xl bg-purple-50 border border-purple-200 text-xs text-purple-900 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
           <div className="flex items-center space-x-2">
             <AlertCircle className="h-4 w-4 text-purple-600 shrink-0" />
             <span>
@@ -382,14 +381,14 @@ export function TechnicianJobDetail() {
         </div>
       )}
 
-      {/* MAIN CONTENT GRID */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-5">
+      {/* 4. MAIN CONTENT GRID (Tightened Vertical Spacing) */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-3 sm:gap-4">
         
         {/* LEFT 2 COLS: Work Order Operational Content */}
-        <div className="lg:col-span-2 space-y-4">
+        <div className="lg:col-span-2 space-y-3 sm:space-y-4">
           
-          {/* 4. HIGH PRIORITY: REPORTED ISSUE & DIAGNOSTICS CARD (Elevated for immediate technician focus) */}
-          <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-2xs space-y-3.5">
+          {/* HIGH PRIORITY: REPORTED ISSUE & DIAGNOSTICS CARD */}
+          <div className="bg-white border border-slate-200 rounded-xl p-3.5 sm:p-4 shadow-2xs space-y-3">
             <div>
               <span className="text-[10px] font-black text-slate-500 uppercase tracking-wider block mb-1">
                 Reported Issue
@@ -441,10 +440,10 @@ export function TechnicianJobDetail() {
             </div>
           </div>
 
-          {/* 2 & 3. UNIFIED "SITE & ACCESS DETAILS" CARD (Zero duplicate addresses or maps) */}
+          {/* 2. UNIFIED "SITE & ACCESS DETAILS" CARD WITH 3-COLUMN ACTION GRID */}
           <div className="bg-white border border-gray-200 rounded-xl shadow-2xs overflow-hidden">
             {/* Header Banner */}
-            <div className="bg-gray-50/80 px-4 py-2.5 border-b border-gray-100 flex items-center justify-between">
+            <div className="bg-gray-50/80 px-3.5 sm:px-4 py-2 border-b border-gray-100 flex items-center justify-between">
               <div className="flex items-center space-x-2">
                 <div className="p-1 rounded bg-orange-50 text-brand-orange">
                   <MapPin className="h-3.5 w-3.5" />
@@ -476,7 +475,7 @@ export function TechnicianJobDetail() {
             </div>
 
             {/* Card Body */}
-            <div className="p-4 space-y-3">
+            <div className="p-3.5 sm:p-4 space-y-2.5">
               {/* Customer / Client */}
               <div>
                 <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider block mb-0.5">
@@ -522,25 +521,25 @@ export function TechnicianJobDetail() {
                 </div>
               )}
 
-              {/* 3. UNIFIED ACTION ROW: [ Call ] [ WhatsApp ] [ Navigate ] */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-3 border-t border-gray-100">
+              {/* 2. COMPACT SIDE-BY-SIDE 3-COLUMN ACTION GRID */}
+              <div className="grid grid-cols-3 gap-2 pt-2.5 border-t border-gray-100 w-full">
                 {/* 1: Call Client */}
                 {customerPhoneClean ? (
                   <a
                     href={`tel:${customerPhoneClean}`}
-                    className="inline-flex items-center justify-center space-x-1.5 px-3 py-2 bg-white border border-gray-300 hover:bg-gray-50 text-gray-700 hover:text-gray-900 rounded-md text-xs font-bold transition-all shadow-2xs active:scale-95"
+                    className="flex flex-col items-center justify-center py-2 px-1 rounded-lg bg-white border border-gray-200 hover:bg-gray-50 text-gray-700 hover:text-gray-900 shadow-2xs text-xs font-bold transition-all active:scale-95 text-center"
                     title={`Call ${job.customerPhone}`}
                   >
-                    <Phone className="h-3.5 w-3.5 text-blue-600" />
-                    <span>Call Client</span>
+                    <Phone className="h-4 w-4 text-blue-600 mb-0.5" />
+                    <span className="text-[11px] font-bold">Call</span>
                   </a>
                 ) : (
                   <button
                     disabled
-                    className="inline-flex items-center justify-center space-x-1.5 px-3 py-2 bg-gray-50 border border-gray-200 text-gray-400 rounded-md text-xs font-medium cursor-not-allowed opacity-60"
+                    className="flex flex-col items-center justify-center py-2 px-1 rounded-lg bg-gray-50 border border-gray-200 text-gray-400 shadow-2xs text-xs font-medium cursor-not-allowed opacity-60 text-center"
                   >
-                    <Phone className="h-3.5 w-3.5 text-gray-300" />
-                    <span>Call (No Phone)</span>
+                    <Phone className="h-4 w-4 text-gray-300 mb-0.5" />
+                    <span className="text-[11px]">No Phone</span>
                   </button>
                 )}
 
@@ -550,19 +549,19 @@ export function TechnicianJobDetail() {
                     href={`https://wa.me/${whatsAppPhoneClean}`}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex items-center justify-center space-x-1.5 px-3 py-2 bg-white border border-gray-300 hover:bg-gray-50 text-gray-700 hover:text-gray-900 rounded-md text-xs font-bold transition-all shadow-2xs active:scale-95"
+                    className="flex flex-col items-center justify-center py-2 px-1 rounded-lg bg-white border border-gray-200 hover:bg-gray-50 text-gray-700 hover:text-gray-900 shadow-2xs text-xs font-bold transition-all active:scale-95 text-center"
                     title="Send WhatsApp Message"
                   >
-                    <WhatsAppIcon className="h-3.5 w-3.5 text-[#25D366]" />
-                    <span>WhatsApp</span>
+                    <WhatsAppIcon className="h-4 w-4 text-[#25D366] mb-0.5" />
+                    <span className="text-[11px] font-bold">WhatsApp</span>
                   </a>
                 ) : (
                   <button
                     disabled
-                    className="inline-flex items-center justify-center space-x-1.5 px-3 py-2 bg-gray-50 border border-gray-200 text-gray-400 rounded-md text-xs font-medium cursor-not-allowed opacity-60"
+                    className="flex flex-col items-center justify-center py-2 px-1 rounded-lg bg-gray-50 border border-gray-200 text-gray-400 shadow-2xs text-xs font-medium cursor-not-allowed opacity-60 text-center"
                   >
-                    <WhatsAppIcon className="h-3.5 w-3.5 text-gray-300" />
-                    <span>WhatsApp</span>
+                    <WhatsAppIcon className="h-4 w-4 text-gray-300 mb-0.5" />
+                    <span className="text-[11px]">No App</span>
                   </button>
                 )}
 
@@ -573,20 +572,19 @@ export function TechnicianJobDetail() {
                     target="_blank"
                     rel="noopener noreferrer"
                     data-testid="navigate-button"
-                    className="inline-flex items-center justify-center space-x-1.5 px-3 py-2 bg-white border border-gray-300 hover:bg-gray-50 text-gray-700 hover:text-gray-900 rounded-md text-xs font-bold transition-all shadow-2xs active:scale-95"
+                    className="flex flex-col items-center justify-center py-2 px-1 rounded-lg bg-white border border-gray-200 hover:bg-gray-50 text-gray-700 hover:text-gray-900 shadow-2xs text-xs font-bold transition-all active:scale-95 text-center"
                     title="Open in Google Maps & Navigate"
                   >
-                    <Navigation className="h-3.5 w-3.5 text-brand-orange" />
-                    <span>Navigate</span>
-                    <ExternalLink className="h-2.5 w-2.5 text-gray-400" />
+                    <Navigation className="h-4 w-4 text-brand-orange mb-0.5" />
+                    <span className="text-[11px] font-bold">Navigate</span>
                   </a>
                 ) : (
                   <button
                     disabled
-                    className="inline-flex items-center justify-center space-x-1.5 px-3 py-2 bg-gray-50 border border-gray-200 text-gray-400 rounded-md text-xs font-medium cursor-not-allowed opacity-60"
+                    className="flex flex-col items-center justify-center py-2 px-1 rounded-lg bg-gray-50 border border-gray-200 text-gray-400 shadow-2xs text-xs font-medium cursor-not-allowed opacity-60 text-center"
                   >
-                    <Navigation className="h-3.5 w-3.5 text-gray-300" />
-                    <span>Navigate (No Map)</span>
+                    <Navigation className="h-4 w-4 text-gray-300 mb-0.5" />
+                    <span className="text-[11px]">No Map</span>
                   </button>
                 )}
               </div>
@@ -601,7 +599,7 @@ export function TechnicianJobDetail() {
         </div>
 
         {/* RIGHT COLUMN: Contextual Actions & Linked Documents */}
-        <div className="space-y-4">
+        <div className="space-y-3 sm:space-y-4">
           
           {/* COMPLETED SUMMARY CARD (If Job Completed) */}
           {isCompleted && primaryInvoice ? (
@@ -611,14 +609,14 @@ export function TechnicianJobDetail() {
             />
           ) : (
             /* ACTIVE WORKFLOW ACTIONS (Only when not completed) */
-            <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-2xs space-y-3">
+            <div className="bg-white border border-slate-200 rounded-xl p-3.5 sm:p-4 shadow-2xs space-y-2.5">
               <span className="text-[10px] font-black text-slate-400 uppercase tracking-wider block">
                 Commercial Operations
               </span>
 
               <Link
                 to={`/tech/quotations/new?serviceRequestId=${job.id}&returnTo=job`}
-                className="w-full py-2.5 px-3 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 font-bold text-xs flex items-center justify-center space-x-1.5 transition-colors"
+                className="w-full py-2 px-3 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 font-bold text-xs flex items-center justify-center space-x-1.5 transition-colors"
               >
                 <Plus className="h-4 w-4 text-[#df9f4b]" />
                 <span>Create Proposal / Pre-Bill</span>
@@ -626,7 +624,7 @@ export function TechnicianJobDetail() {
 
               <Link
                 to="/tech/quick-fix"
-                className="w-full py-2.5 px-3 rounded-lg bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200 font-bold text-xs flex items-center justify-center space-x-1.5 transition-colors"
+                className="w-full py-2 px-3 rounded-lg bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200 font-bold text-xs flex items-center justify-center space-x-1.5 transition-colors"
               >
                 <Zap className="h-4 w-4 fill-current text-[#df9f4b]" />
                 <span>Convert to Quick Fix Job</span>
@@ -635,7 +633,7 @@ export function TechnicianJobDetail() {
           )}
 
           {/* LINKED DOCUMENTS WIDGET */}
-          <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-2xs space-y-2.5">
+          <div className="bg-white border border-slate-200 rounded-xl p-3.5 sm:p-4 shadow-2xs space-y-2">
             <span className="text-[10px] font-black text-slate-400 uppercase tracking-wider block">
               Linked Documents ({linkedQuotations.length + linkedInvoices.length})
             </span>
@@ -681,9 +679,9 @@ export function TechnicianJobDetail() {
         </div>
       </div>
 
-      {/* 1. RELIABLE MOBILE STICKY BOTTOM WORKFLOW ACTION (< md screens) */}
-      {/* Positioned at bottom-16 to sit exactly above the h-16 mobile bottom nav without overlap */}
-      <div className="md:hidden fixed left-0 right-0 bottom-16 z-40 p-3 bg-white/95 backdrop-blur-md border-t border-gray-200 shadow-lg">
+      {/* 1. SOLIDIFIED MOBILE STICKY BOTTOM DOCKING BAR (< md screens) */}
+      {/* Positioned at bottom-16 with solid bg-white to prevent content peeking through */}
+      <div className="md:hidden fixed bottom-16 left-0 right-0 w-full bg-white px-4 py-3 border-t border-gray-200 z-40 shadow-[0_-4px_12px_rgba(0,0,0,0.08)]">
         {isCompleted && primaryInvoice ? (
           <Link
             to={`/tech/invoices/${primaryInvoice.id}`}

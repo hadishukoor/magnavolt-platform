@@ -276,7 +276,16 @@ export function TechnicianJobDetail() {
           {isCompleted ? (
             primaryInvoice && (
               <Link
-                to={`/tech/invoices/${primaryInvoice.id}`}
+                to={{
+                  pathname: `/tech/invoices/${primaryInvoice.id}`,
+                  search: `?returnTo=job&serviceRequestId=${jobId}`,
+                }}
+                state={{
+                  from: `/tech/jobs/${jobId}`,
+                  serviceRequestId: jobId,
+                  serviceRequestReference: job.referenceCode,
+                  originLabel: 'Back to Job Details',
+                }}
                 className="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs inline-flex items-center space-x-1.5 transition-all shadow-xs"
               >
                 <Receipt className="h-3.5 w-3.5" />
@@ -657,7 +666,16 @@ export function TechnicianJobDetail() {
                 {linkedQuotations.map((q) => (
                   <Link
                     key={q.id}
-                    to={`/tech/quotations/${q.id}`}
+                    to={{
+                      pathname: `/tech/quotations/${q.id}`,
+                      search: `?returnTo=job&serviceRequestId=${jobId}`,
+                    }}
+                    state={{
+                      from: `/tech/jobs/${jobId}`,
+                      serviceRequestId: jobId,
+                      serviceRequestReference: job.referenceCode,
+                      originLabel: 'Back to Job Details',
+                    }}
                     className="p-2.5 rounded-lg bg-amber-50/60 border border-amber-200/80 hover:bg-amber-100 flex items-center justify-between text-xs transition-colors"
                   >
                     <div>
@@ -673,7 +691,16 @@ export function TechnicianJobDetail() {
                 {linkedInvoices.map((inv) => (
                   <Link
                     key={inv.id}
-                    to={`/tech/invoices/${inv.id}`}
+                    to={{
+                      pathname: `/tech/invoices/${inv.id}`,
+                      search: `?returnTo=job&serviceRequestId=${jobId}`,
+                    }}
+                    state={{
+                      from: `/tech/jobs/${jobId}`,
+                      serviceRequestId: jobId,
+                      serviceRequestReference: job.referenceCode,
+                      originLabel: 'Back to Job Details',
+                    }}
                     className="p-2.5 rounded-lg bg-emerald-50/60 border border-emerald-200/80 hover:bg-emerald-100 flex items-center justify-between text-xs transition-colors"
                   >
                     <div>
@@ -696,7 +723,16 @@ export function TechnicianJobDetail() {
       <div className="md:hidden fixed bottom-16 left-0 right-0 w-full bg-white px-4 py-3 border-t border-gray-200 z-40 shadow-[0_-4px_12px_rgba(0,0,0,0.08)]">
         {isCompleted && primaryInvoice ? (
           <Link
-            to={`/tech/invoices/${primaryInvoice.id}`}
+            to={{
+              pathname: `/tech/invoices/${primaryInvoice.id}`,
+              search: `?returnTo=job&serviceRequestId=${jobId}`,
+            }}
+            state={{
+              from: `/tech/jobs/${jobId}`,
+              serviceRequestId: jobId,
+              serviceRequestReference: job.referenceCode,
+              originLabel: 'Back to Job Details',
+            }}
             className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 px-6 rounded-lg text-center shadow-md flex items-center justify-center space-x-2 text-xs uppercase tracking-wider active:scale-98 transition-all"
           >
             <Receipt className="h-4 w-4 shrink-0" />

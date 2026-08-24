@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useParams, Link, useNavigate } from 'react-router-dom';
+import { useParams, Link, useNavigate, useLocation, useSearchParams } from 'react-router-dom';
 import {
   useInvoiceDetail,
   useSendInvoiceEmail,
@@ -25,6 +25,7 @@ import { QuickFixBadge } from '../../components/common/QuickFixBadge';
 import { CommercialTraceabilityChain } from '../../components/common/CommercialTraceabilityChain';
 import { InvoiceDocument } from '../../components/documents';
 import { formatUaeDate } from '../../utils/dateUtils';
+import { resolveDocumentBackNavigation } from '../../utils/navigationUtils';
 import {
   ArrowLeft,
   Download,
@@ -43,11 +44,22 @@ import {
 
 export function InvoiceDetail() {
   const { id } = useParams<{ id: string }>();
+  const location = useLocation();
+  const [searchParams] = useSearchParams();
   const invoiceId = Number(id);
   const navigate = useNavigate();
   const { addToast } = useToastStore();
 
   const { data: invoice, isLoading, isError } = useInvoiceDetail(invoiceId);
+
+  const backNav = resolveDocumentBackNavigation({
+    role: 'admin',
+    documentType: 'invoice',
+    serviceRequestId: invoice?.serviceRequestId,
+    serviceRequestReference: invoice?.serviceRequestReference,
+    locationState: location.state,
+    searchParams,
+  });
   const { data: partsList } = useParts();
   const recordPaymentMutation = useRecordInvoicePayment();
   const updateCommercialMutation = useUpdateInvoiceCommercial();
@@ -430,8 +442,11 @@ export function InvoiceDetail() {
       />
 
       <div className="flex items-center justify-between">
-        <Link to="/admin/invoices" className="inline-flex items-center text-xs font-semibold text-slate-500 hover:text-slate-900">
-          <ArrowLeft className="h-3.5 w-3.5 mr-1" /> Back to Invoices Ledger
+        <Link
+          to={backNav.path}
+          className="inline-flex items-center text-xs font-semibold text-slate-500 hover:text-slate-900 transition-colors"
+        >
+          <ArrowLeft className="h-3.5 w-3.5 mr-1" /> {backNav.label}
         </Link>
         <div className="flex items-center space-x-2">
           {(invoice.invoiceType === 'QuickFix' || invoice.invoiceType === 2 || invoice.invoiceType === 1) && (

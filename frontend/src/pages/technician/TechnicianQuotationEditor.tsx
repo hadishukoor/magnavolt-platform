@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useParams, useNavigate, useSearchParams, Link } from 'react-router-dom';
+import { useParams, useNavigate, useSearchParams, useLocation, Link } from 'react-router-dom';
 import { useQuotationDetail } from '../../features/quotations/hooks/useQuotations';
 import { useServiceRequestDetail } from '../../features/servicerequests/hooks/useServiceRequests';
 import { useInvoices } from '../../features/invoices/hooks/useInvoices';
@@ -18,6 +18,7 @@ import {
   isServiceRequestPendingReview,
   isServiceRequestCancelled,
 } from '../../utils/serviceRequestStatusUtils';
+import { resolveDocumentBackNavigation } from '../../utils/navigationUtils';
 import {
   ChevronLeft,
   Download,
@@ -26,6 +27,7 @@ import {
 
 export function TechnicianQuotationEditor() {
   const { id } = useParams<{ id: string }>();
+  const location = useLocation();
   const [searchParams] = useSearchParams();
   const returnTo = searchParams.get('returnTo');
   const serviceRequestIdParam = searchParams.get('serviceRequestId');
@@ -45,6 +47,15 @@ export function TechnicianQuotationEditor() {
     : existingQuotation?.serviceRequestId || 0;
 
   const { data: srDetail } = useServiceRequestDetail(selectedSrId || 0);
+
+  const backNav = resolveDocumentBackNavigation({
+    role: 'tech',
+    documentType: 'quotation',
+    serviceRequestId: selectedSrId,
+    serviceRequestReference: srDetail?.referenceCode || (existingQuotation as any)?.serviceRequestReference,
+    locationState: location.state,
+    searchParams,
+  });
 
   // Cross-Module Final Invoicing State
   const [completeInvoiceOpen, setCompleteInvoiceOpen] = useState(false);
@@ -120,7 +131,9 @@ export function TechnicianQuotationEditor() {
       <Breadcrumbs
         items={[
           { label: 'Field Operations', path: '/tech/jobs' },
-          { label: 'Commercial Quotations', path: '/tech/quotations' },
+          backNav.isReturnToJob
+            ? { label: backNav.label, path: backNav.path }
+            : { label: 'Commercial Quotations', path: '/tech/quotations' },
           { label: isNew ? 'New Proposal' : existingQuotation?.quotationNumber || `QT #${quotationId}` },
         ]}
       />
@@ -129,9 +142,9 @@ export function TechnicianQuotationEditor() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-200">
         <div className="flex items-center space-x-3">
           <Link
-            to={backLink}
+            to={backNav.path}
             className="p-2 rounded-lg bg-slate-100 text-slate-600 hover:text-slate-900 hover:bg-slate-200 transition-colors"
-            title="Back"
+            title={backNav.label}
           >
             <ChevronLeft className="h-5 w-5" />
           </Link>

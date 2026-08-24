@@ -23,8 +23,8 @@ import { QuickFixBadge } from '../common/QuickFixBadge';
 import { isQuickFixJob } from '../../utils/quickFixUtils';
 import {
   getServiceRequestStatusBadgeConfig,
-  isServiceRequestCompleted,
-  isServiceRequestQuoted,
+  getServiceRequestQuotationSummary,
+  getServiceRequestInvoiceSummary,
 } from '../../utils/serviceRequestStatusUtils';
 
 interface JobCardProps {
@@ -34,6 +34,8 @@ interface JobCardProps {
 export function JobCard({ job }: JobCardProps) {
   const hasDiagnosis = Boolean(job.diagnosticFindings && job.diagnosticFindings.trim().length > 0);
   const badgeConfig = getServiceRequestStatusBadgeConfig(job.status, hasDiagnosis);
+  const quotationSummary = getServiceRequestQuotationSummary(job);
+  const invoiceSummary = getServiceRequestInvoiceSummary(job);
 
   const clientName = job.businessName || job.companyName || job.customerName;
   const contactName = job.contactPerson || job.customerName;
@@ -109,8 +111,8 @@ export function JobCard({ job }: JobCardProps) {
               <FileText className="h-3 w-3 text-blue-600" />
               <span>Quotation</span>
             </span>
-            <span className="font-semibold text-slate-700 mt-0.5 block">
-              {isServiceRequestQuoted(job.status) ? 'Created' : 'Not Created'}
+            <span className={`mt-0.5 block truncate ${quotationSummary.badgeClass}`}>
+              {quotationSummary.label}
             </span>
           </div>
 
@@ -119,8 +121,8 @@ export function JobCard({ job }: JobCardProps) {
               <Receipt className="h-3 w-3 text-emerald-600" />
               <span>Invoice</span>
             </span>
-            <span className={`font-semibold mt-0.5 block ${isServiceRequestCompleted(job.status) ? 'text-emerald-700 font-bold' : 'text-slate-700'}`}>
-              {isServiceRequestCompleted(job.status) ? '✓ Closed' : 'Not Created'}
+            <span className={`mt-0.5 block truncate ${invoiceSummary.badgeClass}`}>
+              {invoiceSummary.label}
             </span>
           </div>
 

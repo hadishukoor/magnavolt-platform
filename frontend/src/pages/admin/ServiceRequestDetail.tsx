@@ -362,7 +362,18 @@ export function ServiceRequestDetail() {
               </div>
             </div>
             {linkedInvoices.length > 0 && (
-              <Link to={`/admin/invoices/${linkedInvoices[0].id}`}>
+              <Link
+                to={{
+                  pathname: `/admin/invoices/${linkedInvoices[0].id}`,
+                  search: `?returnTo=serviceRequest&serviceRequestId=${request.id}`,
+                }}
+                state={{
+                  from: `/admin/servicerequests/${request.id}`,
+                  serviceRequestId: request.id,
+                  serviceRequestReference: request.referenceCode,
+                  originLabel: 'Back to Service Request',
+                }}
+              >
                 <button
                   type="button"
                   className="bg-[#df9f4b] hover:bg-[#c98b3c] text-white font-bold py-2 px-4 rounded-md shadow-xs flex items-center space-x-2 text-xs uppercase tracking-wide cursor-pointer transition-all shrink-0"
@@ -449,7 +460,18 @@ export function ServiceRequestDetail() {
             )}
 
             {isCompleted && linkedInvoices.length > 0 && (
-              <Link to={`/admin/invoices/${linkedInvoices[0].id}`}>
+              <Link
+                to={{
+                  pathname: `/admin/invoices/${linkedInvoices[0].id}`,
+                  search: `?returnTo=serviceRequest&serviceRequestId=${request.id}`,
+                }}
+                state={{
+                  from: `/admin/servicerequests/${request.id}`,
+                  serviceRequestId: request.id,
+                  serviceRequestReference: request.referenceCode,
+                  originLabel: 'Back to Service Request',
+                }}
+              >
                 <Button
                   size="sm"
                   className="bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs uppercase tracking-wider px-4 rounded-md shadow-sm"
@@ -793,7 +815,16 @@ export function ServiceRequestDetail() {
                     {linkedQuotations.map((q) => (
                       <Link
                         key={q.id}
-                        to={`/admin/quotations/${q.id}`}
+                        to={{
+                          pathname: `/admin/quotations/${q.id}`,
+                          search: `?returnTo=serviceRequest&serviceRequestId=${request.id}`,
+                        }}
+                        state={{
+                          from: `/admin/servicerequests/${request.id}`,
+                          serviceRequestId: request.id,
+                          serviceRequestReference: request.referenceCode,
+                          originLabel: 'Back to Service Request',
+                        }}
                         className="flex items-center justify-between p-2.5 bg-gray-50 hover:bg-gray-100 rounded-lg border border-gray-200 transition-colors"
                       >
                         <div>
@@ -837,7 +868,19 @@ export function ServiceRequestDetail() {
                       return (
                         <div key={inv.id} className="bg-gray-50 rounded-lg p-3 border border-gray-200 space-y-2">
                           <div className="flex items-center justify-between">
-                            <Link to={`/admin/invoices/${inv.id}`} className="font-bold text-gray-900 text-xs hover:text-brand-orange underline">
+                            <Link
+                              to={{
+                                pathname: `/admin/invoices/${inv.id}`,
+                                search: `?returnTo=serviceRequest&serviceRequestId=${request.id}`,
+                              }}
+                              state={{
+                                from: `/admin/servicerequests/${request.id}`,
+                                serviceRequestId: request.id,
+                                serviceRequestReference: request.referenceCode,
+                                originLabel: 'Back to Service Request',
+                              }}
+                              className="font-bold text-gray-900 text-xs hover:text-brand-orange underline"
+                            >
                               {inv.invoiceNumber}
                             </Link>
                             {isPaid ? (
@@ -863,7 +906,18 @@ export function ServiceRequestDetail() {
                             </div>
                           </div>
                           <div className="flex justify-end">
-                            <Link to={`/admin/invoices/${inv.id}`}>
+                            <Link
+                              to={{
+                                pathname: `/admin/invoices/${inv.id}`,
+                                search: `?returnTo=serviceRequest&serviceRequestId=${request.id}`,
+                              }}
+                              state={{
+                                from: `/admin/servicerequests/${request.id}`,
+                                serviceRequestId: request.id,
+                                serviceRequestReference: request.referenceCode,
+                                originLabel: 'Back to Service Request',
+                              }}
+                            >
                               <Button size="xs" variant="outline" className="text-xs h-6 py-0 bg-white border-gray-300 text-gray-700 hover:bg-gray-50 shadow-2xs">
                                 View Invoice ➔
                               </Button>

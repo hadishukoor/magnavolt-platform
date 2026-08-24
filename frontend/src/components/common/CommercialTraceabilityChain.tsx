@@ -51,7 +51,7 @@ export function CommercialTraceabilityChain({
 }: CommercialTraceabilityProps) {
   const [isExpanded, setIsExpanded] = useState(defaultExpanded);
 
-  const baseJobPath = rolePrefix === 'admin' ? '/admin/service-requests' : '/tech/jobs';
+  const baseJobPath = rolePrefix === 'admin' ? '/admin/servicerequests' : '/tech/jobs';
   const baseQuotePath = rolePrefix === 'admin' ? '/admin/quotations' : '/tech/quotations';
   const baseInvPath = rolePrefix === 'admin' ? '/admin/invoices' : '/tech/invoices';
 
@@ -69,6 +69,17 @@ export function CommercialTraceabilityChain({
     String(invoiceStatus).toLowerCase() === 'partially paid' ||
     String(invoiceStatus) === '2' ||
     ((amountPaidAed ?? 0) > 0 && (balanceDueAed ?? 0) > 0);
+
+  const jobOriginState = {
+    from: serviceRequestId ? `${baseJobPath}/${serviceRequestId}` : undefined,
+    serviceRequestId,
+    serviceRequestReference,
+    originLabel: rolePrefix === 'admin' ? 'Back to Service Request' : 'Back to Job Details',
+  };
+
+  const jobOriginSearch = serviceRequestId
+    ? `?returnTo=${rolePrefix === 'admin' ? 'serviceRequest' : 'job'}&serviceRequestId=${serviceRequestId}`
+    : '';
 
   return (
     <div className={`bg-white border border-slate-200 rounded-xl p-3 sm:p-3.5 shadow-2xs font-sans ${className}`}>
@@ -104,7 +115,11 @@ export function CommercialTraceabilityChain({
           {/* Node 2: Quotation / Pre-Bill */}
           {quotationId ? (
             <Link
-              to={`${baseQuotePath}/${quotationId}`}
+              to={{
+                pathname: `${baseQuotePath}/${quotationId}`,
+                search: jobOriginSearch,
+              }}
+              state={jobOriginState}
               className="inline-flex items-center space-x-1.5 px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-950 font-mono font-bold transition-colors border border-amber-200"
               title="Commercial Proposal (Pre-Bill)"
             >
@@ -132,7 +147,11 @@ export function CommercialTraceabilityChain({
           {/* Node 3: Final Tax Invoice */}
           {invoiceId ? (
             <Link
-              to={`${baseInvPath}/${invoiceId}`}
+              to={{
+                pathname: `${baseInvPath}/${invoiceId}`,
+                search: jobOriginSearch,
+              }}
+              state={jobOriginState}
               className="inline-flex items-center space-x-1.5 px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-950 font-mono font-bold transition-colors border border-emerald-200"
               title="Authoritative Final Tax Invoice"
             >

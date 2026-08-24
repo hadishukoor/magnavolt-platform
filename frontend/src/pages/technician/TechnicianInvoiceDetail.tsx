@@ -1,5 +1,5 @@
 import { useState, useMemo, useEffect } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useParams, Link, useLocation, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
   useInvoiceDetail,
@@ -28,13 +28,25 @@ import { WhatsAppIcon } from '../../components/common/WhatsAppIcon';
 import { CommercialTraceabilityChain } from '../../components/common/CommercialTraceabilityChain';
 import { InvoiceDocument } from '../../components/documents';
 import { formatUaeDate } from '../../utils/dateUtils';
+import { resolveDocumentBackNavigation } from '../../utils/navigationUtils';
 
 export function TechnicianInvoiceDetail() {
   const { id } = useParams<{ id: string }>();
   const invoiceId = Number(id);
   const { addToast } = useToastStore();
+  const location = useLocation();
+  const [searchParams] = useSearchParams();
 
   const { data: invoice, isLoading, isError } = useInvoiceDetail(invoiceId);
+
+  const backNav = resolveDocumentBackNavigation({
+    role: 'tech',
+    documentType: 'invoice',
+    serviceRequestId: invoice?.serviceRequestId,
+    serviceRequestReference: (invoice as any)?.serviceRequestReference,
+    locationState: location.state,
+    searchParams,
+  });
 
   // Catalog Parts Query for Draft Editing
   const { data: catalogParts } = useQuery({
@@ -244,7 +256,9 @@ export function TechnicianInvoiceDetail() {
       <Breadcrumbs
         items={[
           { label: 'Field Operations', path: '/tech/jobs' },
-          { label: 'Invoices & Payments', path: '/tech/invoices' },
+          backNav.isReturnToJob
+            ? { label: backNav.label, path: backNav.path }
+            : { label: 'Invoices & Payments', path: '/tech/invoices' },
           { label: invoice.invoiceNumber || `INV #${invoiceId}` },
         ]}
       />
@@ -253,8 +267,9 @@ export function TechnicianInvoiceDetail() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200">
         <div className="flex items-center space-x-3">
           <Link
-            to="/tech/invoices"
+            to={backNav.path}
             className="p-2 rounded-lg bg-slate-100 text-slate-600 hover:text-slate-900 hover:bg-slate-200 transition-colors"
+            title={backNav.label}
           >
             <ChevronLeft className="h-5 w-5" />
           </Link>

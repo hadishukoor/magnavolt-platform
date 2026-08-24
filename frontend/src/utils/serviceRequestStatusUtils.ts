@@ -249,3 +249,228 @@ export function getServiceRequestStatusBadgeConfig(
       };
   }
 }
+
+export interface ServiceRequestQuotationSummary {
+  exists: boolean;
+  label: string; // 'Approved' | 'Draft' | 'Sent' | 'Invoiced' | 'Created' | 'Not Created'
+  quotationId?: number | null;
+  quotationNumber?: string | null;
+  quotationStatus?: string | null;
+  quotationTotalAed?: number | null;
+  badgeClass: string;
+}
+
+export interface ServiceRequestInvoiceSummary {
+  exists: boolean;
+  label: string; // '✓ Paid' | 'Partial' | 'Unpaid' | 'Draft' | 'Closed' | 'Not Created'
+  isPaid: boolean;
+  isPartial: boolean;
+  isUnpaid: boolean;
+  invoiceId?: number | null;
+  invoiceNumber?: string | null;
+  invoiceStatus?: string | null;
+  invoiceTotalAed?: number | null;
+  amountPaidAed?: number | null;
+  balanceDueAed?: number | null;
+  badgeClass: string;
+}
+
+/**
+ * Single authoritative source of truth for deriving Quotation summary state
+ * across Service Request cards, lists, tables, and detail headers.
+ */
+export function getServiceRequestQuotationSummary(
+  job: {
+    status?: unknown;
+    hasQuotation?: boolean;
+    primaryQuotationId?: number | null;
+    primaryQuotationNumber?: string | null;
+    quotationStatus?: string | number | null;
+    quotationTotalAed?: number | null;
+  },
+  allQuotations?: Array<{ id: number; quotationNumber?: string; serviceRequestId?: number | null; status?: unknown; totalAmountAed?: number | null }>
+): ServiceRequestQuotationSummary {
+  // 1. Direct DTO linkage
+  if (job.hasQuotation || (job.primaryQuotationId && job.primaryQuotationId > 0)) {
+    const rawStatus = String(job.quotationStatus || '').toLowerCase();
+    let label = 'Created';
+    let badgeClass = 'text-blue-700 font-bold';
+
+    if (rawStatus === 'approved' || rawStatus === '3') {
+      label = 'Approved';
+      badgeClass = 'text-emerald-700 font-bold';
+    } else if (rawStatus === 'invoiced' || rawStatus === 'convertedtoinvoice') {
+      label = 'Invoiced';
+      badgeClass = 'text-purple-700 font-bold';
+    } else if (rawStatus === 'draft' || rawStatus === '0') {
+      label = 'Draft';
+      badgeClass = 'text-amber-700 font-bold';
+    } else if (rawStatus === 'sent' || rawStatus === '1') {
+      label = 'Sent';
+      badgeClass = 'text-sky-700 font-bold';
+    }
+
+    return {
+      exists: true,
+      label,
+      quotationId: job.primaryQuotationId,
+      quotationNumber: job.primaryQuotationNumber || `QT-${job.primaryQuotationId}`,
+      quotationStatus: String(job.quotationStatus),
+      quotationTotalAed: job.quotationTotalAed,
+      badgeClass,
+    };
+  }
+
+  // 2. Query cache fallback (if array provided)
+  if (allQuotations && (job as any).id) {
+    const found = allQuotations.find((q) => q.serviceRequestId === (job as any).id);
+    if (found) {
+      const rawStatus = String(found.status || '').toLowerCase();
+      let label = 'Created';
+      let badgeClass = 'text-blue-700 font-bold';
+
+      if (rawStatus === 'approved' || rawStatus === '3') {
+        label = 'Approved';
+        badgeClass = 'text-emerald-700 font-bold';
+      } else if (rawStatus === 'invoiced' || rawStatus === 'convertedtoinvoice') {
+        label = 'Invoiced';
+        badgeClass = 'text-purple-700 font-bold';
+      } else if (rawStatus === 'draft' || rawStatus === '0') {
+        label = 'Draft';
+        badgeClass = 'text-amber-700 font-bold';
+      }
+
+      return {
+        exists: true,
+        label,
+        quotationId: found.id,
+        quotationNumber: found.quotationNumber || `QT-${found.id}`,
+        quotationStatus: String(found.status),
+        quotationTotalAed: found.totalAmountAed,
+        badgeClass,
+      };
+    }
+  }
+
+  // 3. Fallback to status enum check
+  if (isServiceRequestQuoted(job.status)) {
+    return {
+      exists: true,
+      label: 'Issued',
+      badgeClass: 'text-blue-700 font-bold',
+    };
+  }
+
+  return {
+    exists: false,
+    label: 'Not Created',
+    badgeClass: 'text-slate-600 font-semibold',
+  };
+}
+
+/**
+ * Single authoritative source of truth for deriving Invoice summary state
+ * across Service Request cards, lists, tables, and detail headers.
+ */
+export function getServiceRequestInvoiceSummary(
+  job: {
+    status?: unknown;
+    hasInvoice?: boolean;
+    primaryInvoiceId?: number | null;
+    primaryInvoiceNumber?: string | null;
+    invoiceStatus?: string | number | null;
+    invoiceTotalAed?: number | null;
+    invoiceAmountPaidAed?: number | null;
+    invoiceBalanceDueAed?: number | null;
+  },
+  allInvoices?: Array<{ id: number; invoiceNumber?: string; serviceRequestId?: number | null; status?: unknown; totalAmountAed?: number | null; amountPaidAed?: number | null; balanceDueAed?: number | null }>
+): ServiceRequestInvoiceSummary {
+  // 1. Direct DTO linkage
+  if (job.hasInvoice || (job.primaryInvoiceId && job.primaryInvoiceId > 0)) {
+    const rawStatus = String(job.invoiceStatus || '').toLowerCase();
+    const balance = job.invoiceBalanceDueAed ?? 0;
+    const total = job.invoiceTotalAed ?? 0;
+    const paid = job.invoiceAmountPaidAed ?? 0;
+
+    const isPaid = rawStatus === 'paid' || rawStatus === '3' || (total > 0 && balance === 0 && paid >= total);
+    const isPartial = rawStatus === 'partiallypaid' || rawStatus === 'partially paid' || rawStatus === '2' || (paid > 0 && balance > 0);
+    const isUnpaid = rawStatus === 'unpaid' || rawStatus === '1' || (!isPaid && !isPartial);
+
+    let label = isPaid ? '✓ Paid' : isPartial ? 'Partial' : isUnpaid ? 'Unpaid' : 'Issued';
+    let badgeClass = isPaid ? 'text-emerald-700 font-bold' : isPartial ? 'text-amber-700 font-bold' : 'text-rose-700 font-bold';
+
+    if (rawStatus === 'draft' || rawStatus === '0') {
+      label = 'Draft';
+      badgeClass = 'text-slate-700 font-bold';
+    }
+
+    return {
+      exists: true,
+      label,
+      isPaid,
+      isPartial,
+      isUnpaid,
+      invoiceId: job.primaryInvoiceId,
+      invoiceNumber: job.primaryInvoiceNumber || `INV-${job.primaryInvoiceId}`,
+      invoiceStatus: String(job.invoiceStatus),
+      invoiceTotalAed: job.invoiceTotalAed,
+      amountPaidAed: job.invoiceAmountPaidAed,
+      balanceDueAed: job.invoiceBalanceDueAed,
+      badgeClass,
+    };
+  }
+
+  // 2. Query cache fallback
+  if (allInvoices && (job as any).id) {
+    const found = allInvoices.find((i) => i.serviceRequestId === (job as any).id);
+    if (found) {
+      const rawStatus = String(found.status || '').toLowerCase();
+      const balance = found.balanceDueAed ?? 0;
+      const total = found.totalAmountAed ?? 0;
+      const paid = found.amountPaidAed ?? 0;
+
+      const isPaid = rawStatus === 'paid' || rawStatus === '3' || (total > 0 && balance === 0 && paid >= total);
+      const isPartial = rawStatus === 'partiallypaid' || rawStatus === '2' || (paid > 0 && balance > 0);
+      const isUnpaid = rawStatus === 'unpaid' || rawStatus === '1' || (!isPaid && !isPartial);
+
+      const label = isPaid ? '✓ Paid' : isPartial ? 'Partial' : isUnpaid ? 'Unpaid' : 'Issued';
+      const badgeClass = isPaid ? 'text-emerald-700 font-bold' : isPartial ? 'text-amber-700 font-bold' : 'text-rose-700 font-bold';
+
+      return {
+        exists: true,
+        label,
+        isPaid,
+        isPartial,
+        isUnpaid,
+        invoiceId: found.id,
+        invoiceNumber: found.invoiceNumber || `INV-${found.id}`,
+        invoiceStatus: String(found.status),
+        invoiceTotalAed: found.totalAmountAed,
+        amountPaidAed: found.amountPaidAed,
+        balanceDueAed: found.balanceDueAed,
+        badgeClass,
+      };
+    }
+  }
+
+  // 3. Fallback to status enum check
+  if (isServiceRequestCompleted(job.status)) {
+    return {
+      exists: true,
+      label: '✓ Closed',
+      isPaid: true,
+      isPartial: false,
+      isUnpaid: false,
+      badgeClass: 'text-emerald-700 font-bold',
+    };
+  }
+
+  return {
+    exists: false,
+    label: 'Not Created',
+    isPaid: false,
+    isPartial: false,
+    isUnpaid: true,
+    badgeClass: 'text-slate-600 font-semibold',
+  };
+}

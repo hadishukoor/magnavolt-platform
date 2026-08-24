@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useParams, Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { useParams, Link, useNavigate, useSearchParams, useLocation } from 'react-router-dom';
 import {
   useQuotationDetail,
   useSendQuotationEmail,
@@ -31,12 +31,13 @@ import { QuotationDocument } from '../../components/documents';
 import { CommercialQuotationEditor } from '../../components/quotations/CommercialQuotationEditor';
 import { CompleteAndInvoiceModal } from '../../components/technician/CompleteAndInvoiceModal';
 import { formatUaeDate } from '../../utils/dateUtils';
+import { resolveDocumentBackNavigation } from '../../utils/navigationUtils';
 
 export function QuotationDetail() {
   const { id } = useParams<{ id: string }>();
+  const location = useLocation();
   const [searchParams] = useSearchParams();
   const returnTo = searchParams.get('returnTo');
-  const returnSrId = searchParams.get('serviceRequestId');
 
   const quotationId = Number(id);
   const navigate = useNavigate();
@@ -50,6 +51,15 @@ export function QuotationDetail() {
       inv.quotationId === quotationId ||
       (quotation?.serviceRequestId && inv.serviceRequestId === quotation.serviceRequestId)
   );
+
+  const backNav = resolveDocumentBackNavigation({
+    role: 'admin',
+    documentType: 'quotation',
+    serviceRequestId: quotation?.serviceRequestId,
+    serviceRequestReference: quotation?.serviceRequestReference || srDetail?.referenceCode,
+    locationState: location.state,
+    searchParams,
+  });
 
   const sendEmailMutation = useSendQuotationEmail();
 
@@ -193,18 +203,12 @@ export function QuotationDetail() {
       />
 
       <div className="flex items-center justify-between">
-        {returnSrId || returnTo === 'serviceRequest' ? (
-          <Link
-            to={`/admin/servicerequests/${returnSrId || quotation.serviceRequestId}`}
-            className="inline-flex items-center text-xs font-semibold text-slate-500 hover:text-slate-900"
-          >
-            <ArrowLeft className="h-3.5 w-3.5 mr-1" /> Back to Service Request
-          </Link>
-        ) : (
-          <Link to="/admin/quotations" className="inline-flex items-center text-xs font-semibold text-slate-500 hover:text-slate-900">
-            <ArrowLeft className="h-3.5 w-3.5 mr-1" /> Back to Quotations Ledger
-          </Link>
-        )}
+        <Link
+          to={backNav.path}
+          className="inline-flex items-center text-xs font-semibold text-slate-500 hover:text-slate-900 transition-colors"
+        >
+          <ArrowLeft className="h-3.5 w-3.5 mr-1" /> {backNav.label}
+        </Link>
       </div>
 
       {/* 2. Commercial Traceability Chain Bar */}

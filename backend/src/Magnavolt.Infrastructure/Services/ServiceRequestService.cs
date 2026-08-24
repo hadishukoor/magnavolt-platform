@@ -220,6 +220,8 @@ public class ServiceRequestService : IServiceRequestService
             .Include(s => s.CreatedByUser)
             .Include(s => s.Attachments)
             .Include(s => s.RequiredParts)
+            .Include(s => s.Quotations)
+            .Include(s => s.Invoices)
             .FirstOrDefaultAsync(s => s.Id == id, cancellationToken);
 
         if (sr is null)
@@ -251,7 +253,9 @@ public class ServiceRequestService : IServiceRequestService
             .Include(s => s.AssignedStaffMember)
             .Include(s => s.CreatedByUser)
             .Include(s => s.Attachments)
-            .Include(s => s.RequiredParts);
+            .Include(s => s.RequiredParts)
+            .Include(s => s.Quotations)
+            .Include(s => s.Invoices);
 
         // Tenancy filtering for Technician role
         if (_currentUserService.IsAuthenticated && _currentUserService.IsTechnician)
@@ -277,6 +281,8 @@ public class ServiceRequestService : IServiceRequestService
             .Include(s => s.Attachments)
             .Include(s => s.RequiredParts)
                 .ThenInclude(p => p.Part)
+            .Include(s => s.Quotations)
+            .Include(s => s.Invoices)
             .FirstOrDefaultAsync(s => s.Id == id, cancellationToken);
 
         if (sr is null)
@@ -1996,6 +2002,8 @@ public class ServiceRequestService : IServiceRequestService
         )).ToList() ?? new List<ServiceRequestPartDto>();
 
         var partsSubtotal = requiredParts.Sum(p => p.TotalPriceAed);
+        var primaryQuote = sr.Quotations?.OrderByDescending(q => q.CreatedAt).FirstOrDefault();
+        var primaryInvoice = sr.Invoices?.OrderByDescending(i => i.CreatedAt).FirstOrDefault();
 
         return new ServiceRequestDto(
             sr.Id,
@@ -2041,7 +2049,19 @@ public class ServiceRequestService : IServiceRequestService
             sr.Longitude,
             sr.CreationSource,
             sr.CreatedByUserId,
-            sr.CreatedByUser?.Username
+            sr.CreatedByUser?.Username,
+            primaryQuote?.Id,
+            primaryQuote?.QuotationNumber,
+            primaryQuote?.Status.ToString(),
+            primaryQuote?.GrandTotal,
+            primaryQuote != null,
+            primaryInvoice?.Id,
+            primaryInvoice?.InvoiceNumber,
+            primaryInvoice?.Status.ToString(),
+            primaryInvoice?.GrandTotal,
+            primaryInvoice?.AmountPaid,
+            primaryInvoice?.BalanceDue,
+            primaryInvoice != null
         );
     }
 }

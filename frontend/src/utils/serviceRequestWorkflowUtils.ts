@@ -41,13 +41,36 @@ export function getServiceRequestOperationalInfo(
   const isQuickFix = String(sr.serviceType || '').toLowerCase() === 'quickfix' || String(sr.serviceType) === '2';
   
   const linkedQuotes = (quotations || []).filter((q) => q.serviceRequestId === sr.id);
-  const latestQuote = linkedQuotes.length > 0 ? linkedQuotes[linkedQuotes.length - 1] : undefined;
+  const latestQuote = linkedQuotes.length > 0 
+    ? linkedQuotes[linkedQuotes.length - 1] 
+    : (sr.hasQuotation || Boolean(sr.primaryQuotationId))
+    ? ({
+        id: sr.primaryQuotationId || 0,
+        quotationNumber: sr.primaryQuotationNumber || `QT-${sr.primaryQuotationId}`,
+        serviceRequestId: sr.id,
+        status: sr.quotationStatus || 'Created',
+        createdAt: sr.createdAt,
+        totalAmountAed: sr.quotationTotalAed,
+      } as any)
+    : undefined;
+
   const isQuoteApproved = latestQuote && (String(latestQuote.status).toLowerCase() === 'approved' || String(latestQuote.status) === '3');
   
   const linkedInvs = (invoices || []).filter(
     (inv) => inv.serviceRequestId === sr.id || (latestQuote && inv.quotationNumber === latestQuote.quotationNumber)
   );
-  const latestInvoice = linkedInvs.length > 0 ? linkedInvs[linkedInvs.length - 1] : undefined;
+  const latestInvoice = linkedInvs.length > 0 
+    ? linkedInvs[linkedInvs.length - 1] 
+    : (sr.hasInvoice || Boolean(sr.primaryInvoiceId))
+    ? ({
+        id: sr.primaryInvoiceId || 0,
+        invoiceNumber: sr.primaryInvoiceNumber || `INV-${sr.primaryInvoiceId}`,
+        serviceRequestId: sr.id,
+        status: sr.invoiceStatus || 'Issued',
+        createdAt: sr.closedAt || sr.updatedAt,
+        totalAmountAed: sr.invoiceTotalAed,
+      } as any)
+    : undefined;
 
   const isCompleted = isServiceRequestCompleted(sr.status);
   const isCancelled = isServiceRequestCancelled(sr.status);

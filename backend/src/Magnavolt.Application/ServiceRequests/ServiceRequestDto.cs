@@ -48,5 +48,17 @@ public record ServiceRequestDto(
     double? Longitude = null,
     string? CreationSource = null,
     long? CreatedByUserId = null,
-    string? CreatedByName = null
+    string? CreatedByName = null,
+    long? PrimaryQuotationId = null,
+    string? PrimaryQuotationNumber = null,
+    string? QuotationStatus = null,
+    decimal? QuotationTotalAed = null,
+    bool HasQuotation = false,
+    long? PrimaryInvoiceId = null,
+    string? PrimaryInvoiceNumber = null,
+    string? InvoiceStatus = null,
+    decimal? InvoiceTotalAed = null,
+    decimal? InvoiceAmountPaidAed = null,
+    decimal? InvoiceBalanceDueAed = null,
+    bool HasInvoice = false
 );

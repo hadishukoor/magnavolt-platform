@@ -127,6 +127,19 @@ export interface ServiceRequestDto {
   additionalNotes?: string;
   requiredParts?: ServiceRequestPartDto[];
   partsSubtotalAed?: number;
+  // Authoritative Commercial & Lifecycle Summary
+  primaryQuotationId?: number | null;
+  primaryQuotationNumber?: string | null;
+  quotationStatus?: string | number | null;
+  quotationTotalAed?: number | null;
+  hasQuotation?: boolean;
+  primaryInvoiceId?: number | null;
+  primaryInvoiceNumber?: string | null;
+  invoiceStatus?: string | number | null;
+  invoiceTotalAed?: number | null;
+  invoiceAmountPaidAed?: number | null;
+  invoiceBalanceDueAed?: number | null;
+  hasInvoice?: boolean;
 }
 
 export interface CreateServiceRequestDto {

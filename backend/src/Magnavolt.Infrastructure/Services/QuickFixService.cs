@@ -405,18 +405,22 @@ public class QuickFixService : IQuickFixService
             await transaction.CommitAsync(cancellationToken);
 
             // 11. Return Results
+            var equipmentSummary = !string.IsNullOrWhiteSpace(serviceRequest.EquipmentType) 
+                ? $"{serviceRequest.EquipmentType} {serviceRequest.EquipmentModel}".Trim() 
+                : null;
+
             var srDto = new ServiceRequestDto(
                 serviceRequest.Id,
                 serviceRequest.ReferenceCode,
                 serviceRequest.CustomerId,
                 $"{customer.FirstName} {customer.LastName}",
                 customer.Company?.CompanyName,
-                null,
+                customer.Company?.Address ?? customer.Company?.City,
                 serviceRequest.EquipmentId,
-                null,
+                equipmentSummary,
                 serviceRequest.AssignedStaffMemberId,
-                null,
-                null,
+                serviceRequest.AssignedStaffMember?.StaffName,
+                serviceRequest.AssignedStaffMember?.PhoneNumber,
                 serviceRequest.Priority,
                 serviceRequest.Status,
                 null,
@@ -429,7 +433,39 @@ public class QuickFixService : IQuickFixService
                 serviceRequest.CreatedAt,
                 serviceRequest.UpdatedAt,
                 new List<ServiceRequestAttachmentDto>(),
-                serviceRequest.ServiceType
+                serviceRequest.ServiceType,
+                customer.Phone,
+                customer.Email,
+                customer.Company?.CompanyName,
+                $"{customer.FirstName} {customer.LastName}",
+                customer.Phone,
+                customer.Company?.City,
+                customer.Company?.Address,
+                null,
+                serviceRequest.EquipmentType,
+                serviceRequest.EquipmentModel,
+                serviceRequest.AdditionalNotes,
+                null,
+                0.00m,
+                serviceRequest.LocationName,
+                serviceRequest.MapUrl,
+                serviceRequest.Latitude,
+                serviceRequest.Longitude,
+                serviceRequest.CreationSource,
+                serviceRequest.CreatedByUserId,
+                null,
+                null,
+                null,
+                null,
+                null,
+                false,
+                invoice.Id,
+                invoice.InvoiceNumber,
+                invoice.Status.ToString(),
+                invoice.GrandTotal,
+                invoice.AmountPaid,
+                invoice.BalanceDue,
+                true
             );
 
             var itemDtos = invoice.Items.Select(i =>

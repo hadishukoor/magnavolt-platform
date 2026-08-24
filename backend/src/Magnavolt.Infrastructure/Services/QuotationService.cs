@@ -697,6 +697,8 @@ public class QuotationService : IQuotationService
             .Include(s => s.AssignedStaffMember)
             .Include(s => s.Attachments)
             .Include(s => s.RequiredParts)
+            .Include(s => s.Quotations)
+            .Include(s => s.Invoices)
             .Where(s => s.Status != ServiceRequestStatus.Completed
                      && !_dbContext.Quotations.Any(q => q.ServiceRequestId == s.Id && q.Status != QuotationStatus.Rejected && q.ParentQuotationId == null))
             .OrderByDescending(s => s.CreatedAt)
@@ -765,6 +767,9 @@ public class QuotationService : IQuotationService
 
         var partsSubtotal = requiredParts.Sum(p => p.TotalPriceAed);
 
+        var primaryQuote = sr.Quotations?.OrderByDescending(q => q.CreatedAt).FirstOrDefault();
+        var primaryInvoice = sr.Invoices?.OrderByDescending(i => i.CreatedAt).FirstOrDefault();
+
         return new ServiceRequestDto(
             sr.Id,
             sr.ReferenceCode,
@@ -809,7 +814,19 @@ public class QuotationService : IQuotationService
             sr.Longitude,
             sr.CreationSource,
             sr.CreatedByUserId,
-            sr.CreatedByUser?.Username
+            sr.CreatedByUser?.Username,
+            primaryQuote?.Id,
+            primaryQuote?.QuotationNumber,
+            primaryQuote?.Status.ToString(),
+            primaryQuote?.GrandTotal,
+            primaryQuote != null,
+            primaryInvoice?.Id,
+            primaryInvoice?.InvoiceNumber,
+            primaryInvoice?.Status.ToString(),
+            primaryInvoice?.GrandTotal,
+            primaryInvoice?.AmountPaid,
+            primaryInvoice?.BalanceDue,
+            primaryInvoice != null
         );
     }
 

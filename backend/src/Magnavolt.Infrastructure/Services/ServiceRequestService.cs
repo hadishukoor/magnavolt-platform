@@ -432,6 +432,8 @@ public class ServiceRequestService : IServiceRequestService
             .Include(s => s.Equipment)
             .Include(s => s.AssignedStaffMember)
             .Include(s => s.Attachments)
+            .Include(s => s.Quotations)
+            .Include(s => s.Invoices)
             .FirstOrDefaultAsync(s => s.Id == id, cancellationToken);
 
         if (sr is null)
@@ -505,6 +507,8 @@ public class ServiceRequestService : IServiceRequestService
             .Include(s => s.Equipment)
             .Include(s => s.AssignedStaffMember)
             .Include(s => s.Attachments)
+            .Include(s => s.Quotations)
+            .Include(s => s.Invoices)
             .FirstOrDefaultAsync(s => s.Id == id, cancellationToken);
 
         if (sr is null)
@@ -619,6 +623,8 @@ public class ServiceRequestService : IServiceRequestService
             .Include(s => s.AssignedStaffMember)
             .Include(s => s.Attachments)
             .Include(s => s.RequiredParts)
+            .Include(s => s.Quotations)
+            .Include(s => s.Invoices)
             .FirstOrDefaultAsync(s => s.Id == id, cancellationToken);
 
         if (sr is null)
@@ -1164,6 +1170,8 @@ public class ServiceRequestService : IServiceRequestService
             .Include(s => s.AssignedStaffMember)
             .Include(s => s.Attachments)
             .Include(s => s.RequiredParts)
+            .Include(s => s.Quotations)
+            .Include(s => s.Invoices)
             .FirstOrDefaultAsync(s => s.Id == id, cancellationToken);
 
         if (sr is null)

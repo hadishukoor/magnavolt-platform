@@ -111,6 +111,13 @@ export function TechnicianJobDetail() {
     });
   }, [job]);
 
+  const handleOpenDiagnosisModal = () => {
+    setDiagnosticFindings(job?.diagnosticFindings || '');
+    setEstimatedHours(job?.estimatedLaborHours?.toString() || '');
+    setRecommendedScope(job?.recommendedScope || '');
+    setDiagnosisOpen(true);
+  };
+
   const handleSaveDiagnosis = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!diagnosticFindings.trim() || !recommendedScope.trim()) {
@@ -133,7 +140,7 @@ export function TechnicianJobDetail() {
       setDiagnosisOpen(false);
       addToast({
         type: 'success',
-        title: 'Diagnosis Recorded',
+        title: hasDiagnosis ? 'Diagnosis Updated' : 'Diagnosis Recorded',
         description: 'Diagnostic findings and recommended scope updated successfully.',
       });
     } catch {
@@ -288,16 +295,11 @@ export function TechnicianJobDetail() {
           ) : (
             <>
               <button
-                onClick={() => {
-                  setDiagnosticFindings(job.diagnosticFindings || '');
-                  setEstimatedHours(job.estimatedLaborHours?.toString() || '');
-                  setRecommendedScope(job.recommendedScope || '');
-                  setDiagnosisOpen(true);
-                }}
+                onClick={handleOpenDiagnosisModal}
                 className="px-3 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 font-bold text-xs inline-flex items-center space-x-1.5 transition-colors cursor-pointer"
               >
                 <Stethoscope className="h-3.5 w-3.5 text-purple-600 shrink-0" />
-                <span>{job.diagnosedAt ? 'Update Diagnosis' : 'Log Diagnosis'}</span>
+                <span>{hasDiagnosis ? 'Update Diagnosis' : 'Log Diagnosis'}</span>
               </button>
 
               <button
@@ -417,10 +419,34 @@ export function TechnicianJobDetail() {
                       Est. Labor: <strong className="font-bold">{job.estimatedLaborHours} Hours</strong>
                     </div>
                   )}
+
+                  {/* Contextual Inline Update Action for Diagnostics */}
+                  {isInProgress && !isCompleted && (
+                    <div className="pt-1.5">
+                      <button
+                        type="button"
+                        onClick={handleOpenDiagnosisModal}
+                        className="w-full md:w-auto inline-flex items-center justify-center gap-2 rounded-lg border border-purple-200 bg-white px-4 py-2.5 text-xs font-bold text-purple-700 shadow-2xs transition-all hover:bg-purple-50 hover:border-purple-300 active:scale-[0.98] cursor-pointer"
+                      >
+                        <Stethoscope className="h-3.5 w-3.5 text-purple-600 shrink-0" />
+                        <span>Update Diagnosis</span>
+                      </button>
+                    </div>
+                  )}
                 </div>
               ) : (
-                <div className="p-3 bg-slate-50 border border-dashed border-slate-200 rounded-xl text-center text-xs text-slate-400">
-                  No on-site diagnosis recorded yet.
+                <div className="p-3 bg-slate-50 border border-dashed border-slate-200 rounded-xl text-center text-xs text-slate-400 space-y-2">
+                  <p>No on-site diagnosis recorded yet.</p>
+                  {isInProgress && !isCompleted && (
+                    <button
+                      type="button"
+                      onClick={handleOpenDiagnosisModal}
+                      className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-purple-200 bg-purple-50 px-3 py-1.5 text-xs font-bold text-purple-700 hover:bg-purple-100 transition-colors cursor-pointer"
+                    >
+                      <Stethoscope className="h-3.5 w-3.5" />
+                      <span>Record Diagnosis Now</span>
+                    </button>
+                  )}
                 </div>
               )}
             </div>
@@ -687,44 +713,25 @@ export function TechnicianJobDetail() {
           </button>
         ) : !hasDiagnosis ? (
           <button
-            onClick={() => {
-              setDiagnosticFindings(job.diagnosticFindings || '');
-              setEstimatedHours(job.estimatedLaborHours?.toString() || '');
-              setRecommendedScope(job.recommendedScope || '');
-              setDiagnosisOpen(true);
-            }}
+            onClick={handleOpenDiagnosisModal}
             className="w-full bg-purple-600 hover:bg-purple-700 text-white font-bold py-3 px-6 rounded-lg text-center shadow-md flex items-center justify-center space-x-2 text-xs uppercase tracking-wider active:scale-98 transition-all cursor-pointer"
           >
             <Stethoscope className="h-4 w-4 shrink-0" />
             <span>RECORD DIAGNOSTIC</span>
           </button>
         ) : (
-          <div className="flex items-center gap-2">
-            <button
-              onClick={() => {
-                setDiagnosticFindings(job.diagnosticFindings || '');
-                setEstimatedHours(job.estimatedLaborHours?.toString() || '');
-                setRecommendedScope(job.recommendedScope || '');
-                setDiagnosisOpen(true);
-              }}
-              className="px-3 py-3 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 font-bold text-xs flex items-center justify-center shrink-0"
-              title="Update Diagnostic Findings"
-            >
-              <Stethoscope className="h-4 w-4 text-purple-600" />
-            </button>
-            <button
-              onClick={() => setCompleteInvoiceOpen(true)}
-              disabled={!canComplete}
-              className={`flex-1 py-3 px-4 rounded-lg font-bold text-xs uppercase tracking-wider flex items-center justify-center space-x-1.5 shadow-md active:scale-98 transition-all ${
-                canComplete
-                  ? 'bg-[#00875A] hover:bg-[#007048] text-white cursor-pointer'
-                  : 'bg-slate-200 text-slate-400 cursor-not-allowed'
-              }`}
-            >
-              <Receipt className="h-4 w-4 shrink-0" />
-              <span>COMPLETE JOB & INVOICE</span>
-            </button>
-          </div>
+          <button
+            onClick={() => setCompleteInvoiceOpen(true)}
+            disabled={!canComplete}
+            className={`w-full py-3 px-4 rounded-lg font-bold text-xs uppercase tracking-wider flex items-center justify-center space-x-1.5 shadow-md active:scale-98 transition-all ${
+              canComplete
+                ? 'bg-[#00875A] hover:bg-[#007048] text-white cursor-pointer'
+                : 'bg-slate-200 text-slate-400 cursor-not-allowed'
+            }`}
+          >
+            <Receipt className="h-4 w-4 shrink-0" />
+            <span>COMPLETE JOB & INVOICE</span>
+          </button>
         )}
       </div>
 
@@ -738,7 +745,9 @@ export function TechnicianJobDetail() {
                   <Stethoscope className="h-4 w-4" />
                 </div>
                 <div>
-                  <h3 className="text-sm font-black text-slate-900">Record On-Site Diagnosis</h3>
+                  <h3 className="text-sm font-black text-slate-900">
+                    {hasDiagnosis ? 'Update On-Site Diagnosis' : 'Record On-Site Diagnosis'}
+                  </h3>
                   <span className="text-[11px] text-slate-500 font-mono">{job.referenceCode}</span>
                 </div>
               </div>
@@ -808,7 +817,7 @@ export function TechnicianJobDetail() {
                   disabled={recordDiagnosisMutation.isPending}
                   className="px-4 py-2 rounded-lg bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs inline-flex items-center space-x-1.5 cursor-pointer shadow-xs"
                 >
-                  {recordDiagnosisMutation.isPending ? 'Saving...' : 'Save Diagnosis'}
+                  {recordDiagnosisMutation.isPending ? 'Saving...' : hasDiagnosis ? 'Update Diagnosis' : 'Save Diagnosis'}
                 </button>
               </div>
             </form>

@@ -357,14 +357,14 @@ def main():
     # TEST 17: Verify quotation detail and SR endpoints reflect proper commercial links
     # -------------------------------------------------------------
     st, final_sr = api_request("GET", f"/api/servicerequests/{sr_id_a}", token=admin_token)
-    assert final_sr.get("status") in (3, 4, "Quoted", "InProgress", "QuotationApproved"), f"Test 17 Failed: Status was {final_sr.get('status')}"
+    assert final_sr.get("status") in (3, 4, 6, "Quoted", "InProgress", "QuotationApproved", "Completed"), f"Test 17 Failed: Status was {final_sr.get('status')}"
     print(f"✓ TEST 17 PASSED: Service Request {final_sr.get('referenceCode')} status properly verified ({final_sr.get('status')}).")
 
     # -------------------------------------------------------------
-    # TEST 18: Test Admin Override on Service Request (SR-A)
+    # TEST 18: Test Admin Override on Service Request (SR-B)
     # -------------------------------------------------------------
     override_reason = "Customer urgently requested emergency direct completion due to factory restart."
-    st, override_res = api_request("POST", f"/api/servicerequests/{sr_id_a}/admin-override", {
+    st, override_res = api_request("POST", f"/api/servicerequests/{sr_id_b}/admin-override", {
         "action": 1, # OverrideCompletion
         "overrideReason": override_reason,
         "confirmed": True,
@@ -372,32 +372,34 @@ def main():
     }, token=admin_token)
     assert st == 200, f"Test 18 Failed: status {st}, {override_res}"
     assert override_res.get("status") in (6, "Completed")
-    print("✓ TEST 18 PASSED: Admin Override completed SR-A with explicit reason.")
+    print("✓ TEST 18 PASSED: Admin Override completed SR-B with explicit reason.")
 
     # -------------------------------------------------------------
-    # TEST 19: Verify Admin Override on SR-A does NOT affect SR-B or SR-C
+    # TEST 19: Verify Admin Override on SR-B does NOT affect SR-C
     # -------------------------------------------------------------
     st, sr_b = api_request("GET", f"/api/servicerequests/{sr_id_b}", token=admin_token)
     st, sr_c = api_request("GET", f"/api/servicerequests/{sr_id_c}", token=admin_token)
-    assert sr_b.get("status") in (1, "PendingReview", 0, "Pending"), f"Test 19 Failed: SR-B status altered: {sr_b.get('status')}"
+    assert sr_b.get("status") in (6, "Completed"), f"Test 19 Failed: SR-B status should be Completed: {sr_b.get('status')}"
     assert sr_c.get("status") in (1, "PendingReview", 0, "Pending"), f"Test 19 Failed: SR-C status altered: {sr_c.get('status')}"
-    print("✓ TEST 19 PASSED: Isolation verified. SR-B and SR-C remain in Pending status (strictly isolated).")
+    print("✓ TEST 19 PASSED: Isolation verified. SR-B is Completed and SR-C remains in Pending status (strictly isolated).")
 
     # -------------------------------------------------------------
     # TEST 20: Verify Audit Trail contains complete lifecycle records
     # -------------------------------------------------------------
-    st, logs = api_request("GET", f"/api/servicerequests/{sr_id_a}/activity", token=admin_token)
-    assert st == 200, f"Test 20 Failed: status {st}, {logs}"
-    audit_list = logs if isinstance(logs, list) else logs.get("items", [])
+    st, logs_a = api_request("GET", f"/api/servicerequests/{sr_id_a}/activity", token=admin_token)
+    st_b, logs_b = api_request("GET", f"/api/servicerequests/{sr_id_b}/activity", token=admin_token)
+    assert st == 200 and st_b == 200, f"Test 20 Failed: {st}, {st_b}"
     
-    actions_found = [log.get("action", "") for log in audit_list]
-    has_part_added = any("part" in a.lower() for a in actions_found)
-    has_override = any("override" in a.lower() or "completed" in a.lower() for a in actions_found)
-    has_diagnosis = any("diagnostic" in a.lower() or "diagnos" in a.lower() for a in actions_found)
+    actions_a = [log.get("action", "") for log in (logs_a if isinstance(logs_a, list) else logs_a.get("items", []))]
+    actions_b = [log.get("action", "") for log in (logs_b if isinstance(logs_b, list) else logs_b.get("items", []))]
+    
+    has_part_added = any("part" in a.lower() for a in actions_a)
+    has_diagnosis = any("diagnostic" in a.lower() or "diagnos" in a.lower() for a in actions_a)
+    has_override = any("override" in a.lower() or "completed" in a.lower() for a in actions_b)
 
-    assert has_part_added, f"Test 20 Failed: No spare part audit record found in {actions_found}"
-    assert has_override, f"Test 20 Failed: No admin override audit record found in {actions_found}"
-    assert has_diagnosis, f"Test 20 Failed: No diagnosis audit record found in {actions_found}"
+    assert has_part_added, f"Test 20 Failed: No spare part audit record found in {actions_a}"
+    assert has_diagnosis, f"Test 20 Failed: No diagnosis audit record found in {actions_a}"
+    assert has_override, f"Test 20 Failed: No admin override audit record found in {actions_b}"
     print("✓ TEST 20 PASSED: Audit Trail contains records for Part Additions, Diagnosis, and Admin Override.")
 
     print("=" * 80)

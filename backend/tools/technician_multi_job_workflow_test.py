@@ -259,16 +259,36 @@ def main():
     assert "diaphragm" not in s1_resumed["diagnosticFindings"], "SR3 data leaked into SR1!"
     print("✓ Resumable workflow state confirmed: SR1 retains original findings without data cross-talk.")
 
-    # 16 & 17. Complete SR-001 workflow
-    print("\n--- TEST 16 & 17: Complete SR1 & Verify SR2/SR3 Remain Active ---")
-    complete_payload = {
-        "completionNotes": "New SKF 6205 bearing installed with high-temp grease. Vibration test normal at 1400 RPM.",
-        "actualLaborHours": 3.5
+    # 16 & 17. Complete SR-001 via Quotation -> Final Invoice workflow
+    print("\n--- TEST 16 & 17: Complete SR1 via Quotation & Final Invoice & Verify SR2/SR3 Remain Active ---")
+    quote_payload = {
+        "serviceRequestId": sr1_id,
+        "items": [
+            {
+                "itemDescription": "Industrial Pump Bearing (SP-PB-002)",
+                "quantity": 1,
+                "unitPriceAed": 240.00,
+                "itemType": "Part"
+            },
+            {
+                "itemDescription": "Specialist Bearing Replacement Labor",
+                "quantity": 1,
+                "unitPriceAed": 350.00,
+                "itemType": "Labor"
+            }
+        ],
+        "scopeSummary": "New SKF 6205 bearing installed with high-temp grease. Vibration test normal at 1400 RPM."
     }
-    status, s1_completed = request("POST", f"/api/servicerequests/{sr1_id}/finish-work", complete_payload, token=faisal_token)
-    assert status == 200, f"Failed to complete SR1: {s1_completed}"
+    status, q1 = request("POST", "/api/quotations", quote_payload, token=faisal_token)
+    assert status in [200, 201], f"Failed to create quotation for SR1: {q1}"
+    
+    status, inv1 = request("POST", "/api/invoices", {"quotationId": q1["id"]}, token=faisal_token)
+    assert status in [200, 201], f"Failed to generate invoice for SR1: {inv1}"
+
+    status, s1_completed = request("GET", f"/api/servicerequests/{sr1_id}", token=faisal_token)
+    assert status == 200, f"Failed to fetch SR1: {s1_completed}"
     assert s1_completed["status"] in ["Completed", 6], f"SR1 not completed: {s1_completed['status']}"
-    print(f"✓ SR1 ({sr1_ref}) completed successfully.")
+    print(f"✓ SR1 ({sr1_ref}) completed successfully via Invoice #{inv1['invoiceNumber']}.")
 
     # Check SR2 & SR3 status
     status, s2_check = request("GET", f"/api/servicerequests/{sr2_id}", token=faisal_token)
@@ -295,9 +315,9 @@ def main():
     assert status == 403, f"Expected 403 Forbidden for Saif on SR2 Diagnosis, got {status}"
     print("✓ IDOR PASS: Saif denied modifying Faisal's SR2 diagnosis (403 Forbidden).")
 
-    status, res = request("POST", f"/api/servicerequests/{sr2_id}/finish-work", complete_payload, token=saif_token)
-    assert status == 403, f"Expected 403 Forbidden for Saif on SR2 FinishWork, got {status}"
-    print("✓ IDOR PASS: Saif denied finishing Faisal's SR2 (403 Forbidden).")
+    status, res = request("POST", "/api/quotations", {"serviceRequestId": sr2_id, "items": [{"itemDescription": "Unauthorized Item", "quantity": 1, "unitPriceAed": 100}]}, token=saif_token)
+    assert status == 403, f"Expected 403 Forbidden for Saif on SR2 Quotation, got {status}"
+    print("✓ IDOR PASS: Saif denied creating quotation on Faisal's SR2 (403 Forbidden).")
 
     # 21. Admin Workload Oversight
     print("\n--- TEST 21: Admin Workload Breakdown Verification ---")

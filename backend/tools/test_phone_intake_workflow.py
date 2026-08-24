@@ -159,15 +159,34 @@ def main():
         assert status == 200, f"Record diagnosis failed: {diag_res}"
         print("✓ Diagnostic findings logged successfully")
 
-        # Tech finishes work
-        status, finish_res = make_request(
+        # Tech completes work via Quotation -> Final Invoice
+        status, quote_res = make_request(
             "POST",
-            f"/api/servicerequests/{sr_id}/finish-work",
-            {"completionNotes": "Replaced damper assemblies, balanced drum dynamically at 1200 RPM, cleared fault codes."},
+            "/api/quotations",
+            {
+                "serviceRequestId": sr_id,
+                "items": [
+                    {
+                        "itemDescription": "Damper Shock Absorbers & Calibration",
+                        "quantity": 1,
+                        "unitPriceAed": 850.00,
+                        "itemType": "Labor"
+                    }
+                ],
+                "scopeSummary": "Replaced damper assemblies, balanced drum dynamically at 1200 RPM, cleared fault codes."
+            },
             token=tech_token
         )
-        assert status == 200, f"Finish work failed: {finish_res}"
-        print(f"✓ Work finished on {ref_code}")
+        assert status in (200, 201), f"Quotation creation failed: {quote_res}"
+
+        status, finish_res = make_request(
+            "POST",
+            "/api/invoices",
+            {"quotationId": quote_res["id"]},
+            token=tech_token
+        )
+        assert status in (200, 201), f"Invoice generation failed: {finish_res}"
+        print(f"✓ Work completed on {ref_code} via Invoice #{finish_res['invoiceNumber']}")
 
         # Check tech status is Active and active jobs count reduced
         status, staff_check2 = make_request("GET", "/api/staff?includeInactive=true", token=token)

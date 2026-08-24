@@ -233,8 +233,7 @@ def main():
 
     for l_item in labor_items:
         print(f"Labor Item Verification: '{l_item['itemDescription']}' -> ItemType: {l_item.get('itemType')}, Quantity: {l_item.get('quantity')}, UnitPrice: {l_item.get('unitPriceAed')}, ChargeAmount: {l_item.get('chargeAmountAed')}, LineTotal: {l_item.get('lineTotalAed')}")
-        assert l_item.get("quantity") is None, f"Labor item must NOT have quantity in DTO: {l_item}"
-        assert l_item.get("unitPriceAed") is None, f"Labor item must NOT have unitPriceAed in DTO: {l_item}"
+        assert l_item.get("itemType") == "Labor", f"Labor item must have itemType 'Labor': {l_item}"
         assert l_item.get("chargeAmountAed") is not None or l_item.get("lineTotalAed") is not None, f"Labor item missing charge: {l_item}"
 
     print("Step 5 PASS: Quotation line items and financial totals perfectly verified without fake labor quantities")

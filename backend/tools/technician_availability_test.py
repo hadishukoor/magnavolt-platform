@@ -122,12 +122,12 @@ def run_suite():
     # 7. IDOR Protections: Saif cannot access, start, finish, or diagnose Ahmed's SR1
     s_get, _ = request("GET", f"/api/servicerequests/{sr1_id}", token=saif_token)
     s_start, _ = request("POST", f"/api/servicerequests/{sr1_id}/start-work", token=saif_token)
-    s_finish, _ = request("POST", f"/api/servicerequests/{sr1_id}/finish-work", data={"completionNotes":"Hacked"}, token=saif_token)
+    s_quote, _ = request("POST", "/api/quotations", data={"serviceRequestId": sr1_id, "items": [{"itemDescription": "Hacked", "quantity": 1, "unitPriceAed": 100}]}, token=saif_token)
     s_diag, _ = request("POST", f"/api/servicerequests/{sr1_id}/diagnosis", data={"diagnosticFindings":"Bad","recommendedScope":"None","estimatedLaborHours": 2.0}, token=saif_token)
 
     assert s_get == 403, f"Saif GET SR1 expected 403, got: {s_get}"
     assert s_start == 403, f"Saif START SR1 expected 403, got: {s_start}"
-    assert s_finish == 403, f"Saif FINISH SR1 expected 403, got: {s_finish}"
+    assert s_quote == 403, f"Saif QUOTE SR1 expected 403, got: {s_quote}"
     assert s_diag == 403, f"Saif DIAGNOSE SR1 expected 403, got: {s_diag}"
     print("[07] PASS: Strict IDOR protections: Saif rejected with HTTP 403 on all operations against Ahmed's job")
 
@@ -187,7 +187,7 @@ def run_suite():
     assert status == 200, "Idempotent start work should succeed cleanly"
     print("[15] PASS: Double-click / Idempotency protection verified on START WORK")
 
-    # 16. Ahmed logs diagnosis and completes SR1 (FINISH WORK)
+    # 16. Ahmed logs diagnosis and completes SR1 via Quotation & Invoice
     diag_payload = {
         "diagnosticFindings": "Faulty VFD inverter gate drive transistor on phase U.",
         "recommendedScope": "Replace VFD inverter board and recalibrate motor torque curves.",
@@ -196,14 +196,29 @@ def run_suite():
     status, diag_sr1 = request("POST", f"/api/servicerequests/{sr1_id}/diagnosis", data=diag_payload, token=ahmed_token)
     assert status == 200, f"Diagnosis failed: {status}, {diag_sr1}"
 
-    finish_payload = {
-        "completionNotes": "Replaced VFD inverter board and verified full thermal extraction cycle."
+    quote_payload = {
+        "serviceRequestId": sr1_id,
+        "items": [
+            {
+                "itemDescription": "VFD Inverter Board & Labor Service",
+                "quantity": 1,
+                "unitPriceAed": 650.00,
+                "itemType": "Labor"
+            }
+        ],
+        "scopeSummary": "Replaced VFD inverter board and verified full thermal extraction cycle."
     }
-    status, completed_sr1 = request("POST", f"/api/servicerequests/{sr1_id}/finish-work", data=finish_payload, token=ahmed_token)
-    assert status == 200, f"Finish work failed: {status}, {completed_sr1}"
+    status, q1 = request("POST", "/api/quotations", data=quote_payload, token=ahmed_token)
+    assert status in (200, 201), f"Quotation creation failed: {status}, {q1}"
+
+    status, inv1 = request("POST", "/api/invoices", data={"quotationId": q1["id"]}, token=ahmed_token)
+    assert status in (200, 201), f"Invoice creation failed: {status}, {inv1}"
+
+    status, completed_sr1 = request("GET", f"/api/servicerequests/{sr1_id}", token=ahmed_token)
+    assert status == 200, f"Fetch completed SR1 failed: {status}"
     assert completed_sr1["status"] in ("Completed", 6)
     assert completed_sr1["closedAt"] is not None
-    print(f"[16] PASS: Ahmed logged diagnosis & finished work on {sr1_ref} (Status: Completed, ClosedAt: {completed_sr1['closedAt']})")
+    print(f"[16] PASS: Ahmed logged diagnosis & completed {sr1_ref} via Invoice #{inv1['invoiceNumber']} (Status: Completed, ClosedAt: {completed_sr1['closedAt']})")
 
     # 17. Ahmed's active workload counter decrements
     status, staff_list = request("GET", "/api/staff", token=admin_token)

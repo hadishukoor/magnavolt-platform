@@ -4,7 +4,13 @@ using Magnavolt.Application.Common.Interfaces;
 using Magnavolt.Application.Common.Models;
 using Magnavolt.Application.Pdf;
 using Magnavolt.Core.Entities;
+using Magnavolt.Core.Enums;
 using Magnavolt.Infrastructure.Data;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
 
 namespace Magnavolt.Infrastructure.Pdf;
 
@@ -24,6 +30,8 @@ public class PdfService : IPdfService
         var quotation = await _dbContext.Quotations
             .AsNoTracking()
             .Include(q => q.Items)
+            .Include(q => q.Customer)
+                .ThenInclude(c => c.Company)
             .Include(q => q.ServiceRequest)
                 .ThenInclude(sr => sr.Customer)
                     .ThenInclude(c => c.Company)
@@ -42,6 +50,11 @@ public class PdfService : IPdfService
         // Server-Side Tenancy & RBAC Enforcement (IDOR Protection)
         if (_currentUserService.IsTechnician && _currentUserService.StaffMemberId.HasValue)
         {
+            if (quotation.QuotationType == QuotationType.Commercial)
+            {
+                return Result.Failure<byte[]>(new Error("Access.Forbidden", "Technicians are not authorized to download PDF for commercial quotations."));
+            }
+
             var assignedStaffId = quotation.ServiceRequest?.AssignedStaffMemberId;
             if (assignedStaffId != _currentUserService.StaffMemberId.Value)
             {
@@ -49,8 +62,17 @@ public class PdfService : IPdfService
             }
         }
 
+        User? creatorUser = null;
+        if (quotation.CreatedByUserId.HasValue)
+        {
+            creatorUser = await _dbContext.Users
+                .AsNoTracking()
+                .Include(u => u.StaffMember)
+                .FirstOrDefaultAsync(u => u.Id == quotation.CreatedByUserId.Value, cancellationToken);
+        }
+
         var primaryCompany = await GetPrimaryCompanyAsync(cancellationToken);
-        var viewModel = MapToQuotationViewModel(quotation, primaryCompany);
+        var viewModel = MapToQuotationViewModel(quotation, primaryCompany, creatorUser);
 
         var document = new QuotationPdfDocument(viewModel);
         var pdfBytes = document.GeneratePdf();
@@ -98,8 +120,17 @@ public class PdfService : IPdfService
             }
         }
 
+        User? creatorUser = null;
+        if (invoice.CreatedByUserId.HasValue)
+        {
+            creatorUser = await _dbContext.Users
+                .AsNoTracking()
+                .Include(u => u.StaffMember)
+                .FirstOrDefaultAsync(u => u.Id == invoice.CreatedByUserId.Value, cancellationToken);
+        }
+
         var primaryCompany = await GetPrimaryCompanyAsync(cancellationToken);
-        var viewModel = MapToInvoiceViewModel(invoice, serviceRequest, primaryCompany);
+        var viewModel = MapToInvoiceViewModel(invoice, serviceRequest, primaryCompany, creatorUser);
 
         var document = new InvoicePdfDocument(viewModel);
         var pdfBytes = document.GeneratePdf();
@@ -121,13 +152,13 @@ public class PdfService : IPdfService
         {
             Id = 1,
             CompanyName = "MAGNAVOLT TECHNICAL SERVICES L.L.C - S.P.C",
-            Address = "P.O. Box 94821, Dubai & Abu Dhabi, United Arab Emirates",
-            City = "Dubai",
-            TrnNumber = "100492817200003",
-            TradeLicenseNumber = "CN-1092834",
-            ContactPhone = "+971 4 888 9900",
-            ContactEmail = "info@magnavolt.ae",
-            Website = "www.magnavolt.ae",
+            Address = "Musaffah 32, Abu Dhabi, United Arab Emirates",
+            City = "Abu Dhabi",
+            TrnNumber = "",
+            TradeLicenseNumber = "CN-6650361",
+            ContactPhone = "+971 55 962 0032",
+            ContactEmail = "info@magnavoltuae.com",
+            Website = "magnavoltuae.com",
             BankName = "Commercial Bank of Dubai (CBD) / First Abu Dhabi Bank (FAB)",
             BankAccountName = "MAGNAVOLT TECHNICAL SERVICES L.L.C - S.P.C",
             Iban = "AE48 0260 0000 1234 5678 901",
@@ -135,14 +166,15 @@ public class PdfService : IPdfService
         };
     }
 
-    private static QuotationPdfViewModel MapToQuotationViewModel(Quotation q, Company company)
+    private static QuotationPdfViewModel MapToQuotationViewModel(Quotation q, Company company, User? creatorUser)
     {
-        var customer = q.ServiceRequest?.Customer;
+        var customer = q.Customer ?? q.ServiceRequest?.Customer;
         var clientComp = customer?.Company;
+        var isCommercial = q.QuotationType == QuotationType.Commercial;
 
-        var items = q.Items?.Select((item, idx) =>
+        var items = q.Items?.OrderBy(i => i.SortOrder).Select((item, idx) =>
         {
-            var isLabor = item.PartId == null && (
+            var isLabor = item.PartId == null && !isCommercial && (
                 item.ItemDescription.Contains("Labor", StringComparison.OrdinalIgnoreCase) ||
                 item.ItemDescription.Contains("Service", StringComparison.OrdinalIgnoreCase) ||
                 item.ItemDescription.Contains("Repair", StringComparison.OrdinalIgnoreCase) ||
@@ -151,16 +183,32 @@ public class PdfService : IPdfService
                 item.ItemDescription.Contains("Calibration", StringComparison.OrdinalIgnoreCase) ||
                 item.ItemDescription.Contains("Inspection", StringComparison.OrdinalIgnoreCase) ||
                 item.ItemDescription.Contains("Replacement &", StringComparison.OrdinalIgnoreCase) ||
-                item.ItemDescription.Contains("Installation", StringComparison.OrdinalIgnoreCase)
+                item.ItemDescription.Contains("Installation", StringComparison.OrdinalIgnoreCase) ||
+                (!string.IsNullOrEmpty(item.ItemName) && (
+                    item.ItemName.Contains("Labor", StringComparison.OrdinalIgnoreCase) ||
+                    item.ItemName.Contains("Service", StringComparison.OrdinalIgnoreCase) ||
+                    item.ItemName.Contains("Repair", StringComparison.OrdinalIgnoreCase) ||
+                    item.ItemName.Contains("Overhaul", StringComparison.OrdinalIgnoreCase) ||
+                    item.ItemName.Contains("Calibration", StringComparison.OrdinalIgnoreCase)
+                ))
             );
+
+            var description = !string.IsNullOrWhiteSpace(item.ItemName) && !string.IsNullOrWhiteSpace(item.ItemDescription) && !item.ItemDescription.StartsWith(item.ItemName, StringComparison.OrdinalIgnoreCase)
+                ? $"{item.ItemName}: {item.ItemDescription}"
+                : (!string.IsNullOrWhiteSpace(item.ItemDescription) ? item.ItemDescription : (item.ItemName ?? "Item"));
 
             return new QuotationPdfItemViewModel(
                 idx + 1,
-                item.ItemDescription,
+                description,
                 isLabor ? null : item.Quantity,
                 isLabor ? null : item.UnitPrice,
                 item.TotalPrice,
-                isLabor
+                isLabor,
+                item.ItemName,
+                item.Brand,
+                item.Model,
+                !string.IsNullOrWhiteSpace(item.Unit) ? item.Unit : "PCS",
+                item.DiscountAmount
             );
         }).ToList() ?? new List<QuotationPdfItemViewModel>();
 
@@ -174,7 +222,17 @@ public class PdfService : IPdfService
             if (parts.Length > 1 && int.TryParse(parts[1], out var r)) revNum = r;
         }
 
-        var leadEng = q.TechnicianNameSnapshot ?? q.ServiceRequest?.AssignedStaffMember?.StaffName ?? string.Empty;
+        // Assigned Specialist on Ticket
+        string assignedSpecialist;
+        if (isCommercial)
+        {
+            assignedSpecialist = string.Empty;
+        }
+        else
+        {
+            var techOnTicket = q.TechnicianNameSnapshot ?? q.ServiceRequest?.AssignedStaffMember?.StaffName;
+            assignedSpecialist = !string.IsNullOrWhiteSpace(techOnTicket) ? techOnTicket : "Unassigned";
+        }
 
         var compSignatory = company.DocumentSignatory == "Manager"
             ? (!string.IsNullOrWhiteSpace(company.ManagerName) ? company.ManagerName : company.OwnerName)
@@ -184,29 +242,54 @@ public class PdfService : IPdfService
             ? (!string.IsNullOrWhiteSpace(company.ManagerDesignation) ? company.ManagerDesignation : "General Manager")
             : (!string.IsNullOrWhiteSpace(company.OwnerDesignation) ? company.OwnerDesignation : "Managing Director");
 
-        var compReviewer = company.DocumentSignatory == "Manager"
-            ? company.OwnerName
-            : company.ManagerName;
+        // 1. Resolve Creator Name & Legitimate Role (No Fabricated Roles!)
+        string preparedName;
+        string? preparedRole = null;
 
-        var preparedName = q.PreparedByStaff?.StaffName ?? q.CreatedByName ?? (q.ServiceRequest?.AssignedStaffMember?.StaffName ?? string.Empty);
-        var preparedRole = q.PreparedByStaff?.Expertise ?? "Field Specialist";
-        var reviewedName = q.ReviewedByStaff?.StaffName ?? (compReviewer != null ? $"{compReviewer} (Reviewer)" : string.Empty);
-        var reviewedRole = q.ReviewedByStaff?.Expertise ?? "Operations Engineer";
-        var approvedName = q.ApprovedByName ?? q.ApprovedByStaff?.StaffName ?? (!string.IsNullOrWhiteSpace(q.SignatoryName) ? q.SignatoryName : (!string.IsNullOrWhiteSpace(compSignatory) ? compSignatory : string.Empty));
-        var approvedRole = q.ApprovedByStaff?.Expertise ?? (!string.IsNullOrWhiteSpace(q.SignatoryDesignation) ? q.SignatoryDesignation : (!string.IsNullOrWhiteSpace(compSignatoryRole) ? compSignatoryRole : "Director of Technical Operations"));
+        if (q.PreparedByStaff != null)
+        {
+            preparedName = q.PreparedByStaff.StaffName;
+            preparedRole = !string.IsNullOrWhiteSpace(q.PreparedByStaff.Expertise) ? q.PreparedByStaff.Expertise : "Technician";
+        }
+        else if (creatorUser?.StaffMember != null)
+        {
+            preparedName = creatorUser.StaffMember.StaffName;
+            preparedRole = !string.IsNullOrWhiteSpace(creatorUser.StaffMember.Expertise) ? creatorUser.StaffMember.Expertise : "Technician";
+        }
+        else if (creatorUser != null && (creatorUser.Role == "Admin" || creatorUser.Username.Equals("admin", StringComparison.OrdinalIgnoreCase)))
+        {
+            preparedName = !string.IsNullOrWhiteSpace(q.CreatedByName) ? q.CreatedByName : creatorUser.Username;
+            preparedRole = "Administrator";
+        }
+        else if (!string.IsNullOrWhiteSpace(q.CreatedByName))
+        {
+            preparedName = q.CreatedByName;
+            preparedRole = q.CreatedByName.Equals("admin", StringComparison.OrdinalIgnoreCase) ? "Administrator" : null;
+        }
+        else
+        {
+            preparedName = "Authorized Specialist";
+            preparedRole = null;
+        }
+
+        var reviewedName = q.ReviewedByStaff?.StaffName ?? string.Empty;
+        var reviewedRole = q.ReviewedByStaff?.Expertise;
+        var approvedName = q.ApprovedByName ?? q.ApprovedByStaff?.StaffName ?? (!string.IsNullOrWhiteSpace(q.SignatoryName) ? q.SignatoryName : (!string.IsNullOrWhiteSpace(compSignatory) ? compSignatory : "Authorized Representative"));
+        var approvedRole = q.ApprovedByStaff?.Expertise ?? (!string.IsNullOrWhiteSpace(q.SignatoryDesignation) ? q.SignatoryDesignation : (!string.IsNullOrWhiteSpace(compSignatoryRole) ? compSignatoryRole : "Management"));
 
         return new QuotationPdfViewModel
         {
             CompanyName = !string.IsNullOrWhiteSpace(company.CompanyName) ? company.CompanyName : "MAGNAVOLT TECHNICAL SERVICES L.L.C - S.P.C",
-            CompanyAddress = !string.IsNullOrWhiteSpace(company.Address) ? company.Address : "P.O. Box 94821, Dubai & Abu Dhabi, United Arab Emirates",
-            CompanyCity = !string.IsNullOrWhiteSpace(company.City) ? company.City : "Dubai",
-            CompanyPhone = !string.IsNullOrWhiteSpace(company.ContactPhone) ? company.ContactPhone : "+971 4 888 9900",
-            CompanyEmail = !string.IsNullOrWhiteSpace(company.ContactEmail) ? company.ContactEmail : "info@magnavolt.ae",
-            CompanyWebsite = !string.IsNullOrWhiteSpace(company.Website) ? company.Website : "www.magnavolt.ae",
-            TradeLicenseNumber = !string.IsNullOrWhiteSpace(company.TradeLicenseNumber) ? company.TradeLicenseNumber : "CN-1092834",
-            CompanyTrn = !string.IsNullOrWhiteSpace(company.TrnNumber) ? company.TrnNumber : "100492817200003",
+            CompanyAddress = !string.IsNullOrWhiteSpace(company.Address) ? company.Address : "Musaffah 32, Abu Dhabi, United Arab Emirates",
+            CompanyCity = !string.IsNullOrWhiteSpace(company.City) ? company.City : "Abu Dhabi",
+            CompanyPhone = !string.IsNullOrWhiteSpace(company.ContactPhone) ? company.ContactPhone : "+971 55 962 0032",
+            CompanyEmail = !string.IsNullOrWhiteSpace(company.ContactEmail) ? company.ContactEmail : "info@magnavoltuae.com",
+            CompanyWebsite = !string.IsNullOrWhiteSpace(company.Website) ? company.Website : "magnavoltuae.com",
+            TradeLicenseNumber = !string.IsNullOrWhiteSpace(company.TradeLicenseNumber) ? company.TradeLicenseNumber : "CN-6650361",
+            CompanyTrn = company.TrnNumber ?? string.Empty,
 
             QuotationNumber = q.QuotationNumber,
+            IsCommercialQuotation = isCommercial,
             RevisionText = revNum > 0 ? $"Revision: {revNum}" : "Version: 1",
             StatusText = q.Status.ToString(),
             IssueDate = q.CreatedAt,
@@ -215,21 +298,31 @@ public class PdfService : IPdfService
             CustomerName = q.CustomerNameSnapshot ?? (customer != null ? $"{customer.FirstName} {customer.LastName}".Trim() : (q.ServiceRequest?.ContactPerson ?? string.Empty)),
             ClientCompanyName = q.CompanyNameSnapshot ?? clientComp?.CompanyName ?? (q.ServiceRequest?.BusinessName ?? string.Empty),
             CustomerPhone = q.PhoneSnapshot ?? customer?.Phone ?? (q.ServiceRequest?.CustomerPhone ?? string.Empty),
-            CustomerEmail = customer?.Email ?? string.Empty,
-            ClientTrn = clientComp?.TrnNumber ?? string.Empty,
+            CustomerEmail = q.CustomerEmailSnapshot ?? customer?.Email ?? string.Empty,
+            ClientTrn = q.CustomerTrnSnapshot ?? clientComp?.TrnNumber ?? string.Empty,
             ServiceAddress = q.ServiceAddressSnapshot ?? q.ServiceRequest?.ServiceAddress ?? (clientComp?.Address ?? string.Empty),
 
             ServiceTicketRef = q.ServiceRequest?.ReferenceCode ?? string.Empty,
             LinkedQuotationRef = q.QuotationNumber,
-            PaymentTerms = !string.IsNullOrWhiteSpace(q.PaymentTerms) ? q.PaymentTerms : "Net 30 Days",
+            ProjectName = q.ProjectName ?? string.Empty,
+            CustomerReference = q.CustomerReference ?? string.Empty,
+            AttentionTo = q.AttentionTo ?? string.Empty,
+
+            PaymentTerms = q.PaymentTerms,
+            DeliveryTerms = q.DeliveryTerms,
+            DeliveryTimeline = q.DeliveryTimeline,
+            InstallationScope = q.InstallationScope ?? string.Empty,
+            Exclusions = q.Exclusions ?? string.Empty,
+            GeneralTerms = q.GeneralTerms ?? string.Empty,
             CurrencyCode = q.CurrencyCode ?? "AED",
 
-            LeadEngineerName = leadEng,
-            EstimatedDuration = "1 - 2 Days On-Site",
-            ScopeSummary = !string.IsNullOrWhiteSpace(q.ScopeSummary) ? q.ScopeSummary : (q.ServiceRequest?.ProblemDescription ?? string.Empty),
+            LeadEngineerName = assignedSpecialist,
+            ScopeSummary = q.ScopeSummary ?? q.ServiceRequest?.ProblemDescription ?? q.ProjectName ?? string.Empty,
             DiagnosticFindings = q.DiagnosticFindingsSnapshot ?? q.ServiceRequest?.DiagnosticFindings ?? string.Empty,
             RecommendedScope = q.RecommendedScopeSnapshot ?? q.ServiceRequest?.RecommendedScope ?? string.Empty,
-            WarrantyFormatted = $"{q.WarrantyDuration} {q.WarrantyUnit} — {q.WarrantyDescription}",
+            WarrantyFormatted = q.WarrantyDuration > 0 
+                ? $"{q.WarrantyDuration} {(!string.IsNullOrWhiteSpace(q.WarrantyUnit) ? q.WarrantyUnit : "Days")}{(!string.IsNullOrWhiteSpace(q.WarrantyDescription) ? $" — {q.WarrantyDescription}" : string.Empty)}" 
+                : (string.IsNullOrWhiteSpace(q.WarrantyDescription) ? string.Empty : q.WarrantyDescription),
 
             // Server-Authoritative Commercial Breakdown
             SparePartsSubtotalAed = sparePartsSubtotal,
@@ -242,6 +335,7 @@ public class PdfService : IPdfService
             VatAmountAed = q.VatAmount,
             GrandTotalAed = q.GrandTotal,
 
+            // Authorization & Signatories
             PreparedByName = preparedName,
             PreparedByRole = preparedRole,
             ReviewedByName = reviewedName,
@@ -253,12 +347,70 @@ public class PdfService : IPdfService
         };
     }
 
-    private static InvoicePdfViewModel MapToInvoiceViewModel(Invoice inv, ServiceRequest? serviceRequest, Company company)
+    private static InvoicePdfViewModel MapToInvoiceViewModel(Invoice inv, ServiceRequest? serviceRequest, Company company, User? creatorUser)
     {
         var customer = serviceRequest?.Customer;
         var clientComp = customer?.Company;
 
-        var items = inv.Items?.Select((item, idx) =>
+        var hasBankOverride = inv.HasBankOverride && !string.IsNullOrWhiteSpace(inv.OverrideIban);
+        var hasCompanyBank = !string.IsNullOrWhiteSpace(company.Iban);
+        var hasBankConfigured = hasBankOverride || hasCompanyBank;
+
+        var bankName = hasBankOverride ? (inv.OverrideBankName ?? string.Empty) : (hasCompanyBank ? (company.BankName ?? string.Empty) : string.Empty);
+        var bankAccountName = hasBankOverride ? (inv.OverrideBankAccountName ?? string.Empty) : (hasCompanyBank ? (company.BankAccountName ?? string.Empty) : string.Empty);
+        var iban = hasBankOverride ? (inv.OverrideIban ?? string.Empty) : (hasCompanyBank ? (company.Iban ?? string.Empty) : string.Empty);
+        var swiftCode = hasBankOverride ? (inv.OverrideSwiftCode ?? string.Empty) : (hasCompanyBank ? (company.SwiftCode ?? string.Empty) : string.Empty);
+
+        var latestPayment = inv.Payments?.OrderByDescending(p => p.PaymentDate).FirstOrDefault();
+
+        var compSignatory = company.DocumentSignatory == "Manager"
+            ? (!string.IsNullOrWhiteSpace(company.ManagerName) ? company.ManagerName : company.OwnerName)
+            : (!string.IsNullOrWhiteSpace(company.OwnerName) ? company.OwnerName : company.ManagerName);
+
+        var compSignatoryRole = company.DocumentSignatory == "Manager"
+            ? (!string.IsNullOrWhiteSpace(company.ManagerDesignation) ? company.ManagerDesignation : "General Manager")
+            : (!string.IsNullOrWhiteSpace(company.OwnerDesignation) ? company.OwnerDesignation : "Managing Director");
+
+        // 1. Resolve Creator Name & Legitimate Role (No Fabricated Roles!)
+        string preparedName;
+        string? preparedRole = null;
+
+        if (inv.PreparedByStaff != null)
+        {
+            preparedName = inv.PreparedByStaff.StaffName;
+            preparedRole = !string.IsNullOrWhiteSpace(inv.PreparedByStaff.Expertise) ? inv.PreparedByStaff.Expertise : "Technician";
+        }
+        else if (creatorUser?.StaffMember != null)
+        {
+            preparedName = creatorUser.StaffMember.StaffName;
+            preparedRole = !string.IsNullOrWhiteSpace(creatorUser.StaffMember.Expertise) ? creatorUser.StaffMember.Expertise : "Technician";
+        }
+        else if (creatorUser != null && (creatorUser.Role == "Admin" || creatorUser.Username.Equals("admin", StringComparison.OrdinalIgnoreCase)))
+        {
+            preparedName = !string.IsNullOrWhiteSpace(inv.CreatedByName) ? inv.CreatedByName : creatorUser.Username;
+            preparedRole = "Administrator";
+        }
+        else if (!string.IsNullOrWhiteSpace(inv.CreatedByName))
+        {
+            preparedName = inv.CreatedByName;
+            preparedRole = inv.CreatedByName.Equals("admin", StringComparison.OrdinalIgnoreCase) ? "Administrator" : null;
+        }
+        else
+        {
+            preparedName = "Authorized Specialist";
+            preparedRole = null;
+        }
+
+        // 2. Resolve Assigned Specialist on Ticket
+        var techOnTicket = inv.TechnicianNameSnapshot ?? serviceRequest?.AssignedStaffMember?.StaffName;
+        var assignedSpecialist = !string.IsNullOrWhiteSpace(techOnTicket) ? techOnTicket : "Unassigned";
+
+        var reviewedName = inv.ReviewedByStaff?.StaffName ?? string.Empty;
+        var reviewedRole = inv.ReviewedByStaff?.Expertise;
+        var approvedName = inv.ApprovedByName ?? inv.ApprovedByStaff?.StaffName ?? (!string.IsNullOrWhiteSpace(inv.SignatoryName) ? inv.SignatoryName : (!string.IsNullOrWhiteSpace(compSignatory) ? compSignatory : "Authorized Representative"));
+        var approvedRole = inv.ApprovedByStaff?.Expertise ?? (!string.IsNullOrWhiteSpace(inv.SignatoryDesignation) ? inv.SignatoryDesignation : (!string.IsNullOrWhiteSpace(compSignatoryRole) ? compSignatoryRole : "Management"));
+
+        var invoiceItems = inv.Items?.Select((item, idx) =>
         {
             var isLabor = item.PartId == null && (
                 item.ItemDescription.Contains("Labor", StringComparison.OrdinalIgnoreCase) ||
@@ -282,66 +434,33 @@ public class PdfService : IPdfService
             );
         }).ToList() ?? new List<InvoicePdfItemViewModel>();
 
-        var sparePartsSubtotal = items.Where(i => !i.IsLabor).Sum(i => i.TotalPriceAed);
-        var laborSubtotal = items.Where(i => i.IsLabor).Sum(i => i.TotalPriceAed);
-
-        var leadEng = inv.TechnicianNameSnapshot ?? serviceRequest?.AssignedStaffMember?.StaffName ?? string.Empty;
-
-        // Bank Remittance Resolution: Conditional based on actual configuration
-        var hasBankOverride = inv.HasBankOverride && !string.IsNullOrWhiteSpace(inv.OverrideIban);
-        var hasCompanyBank = !string.IsNullOrWhiteSpace(company.Iban);
-        var hasBankConfigured = hasBankOverride || hasCompanyBank;
-
-        var bankName = hasBankOverride ? (inv.OverrideBankName ?? string.Empty) : (hasCompanyBank ? (company.BankName ?? string.Empty) : string.Empty);
-        var bankAccountName = hasBankOverride ? (inv.OverrideBankAccountName ?? string.Empty) : (hasCompanyBank ? (company.BankAccountName ?? string.Empty) : string.Empty);
-        var iban = hasBankOverride ? (inv.OverrideIban ?? string.Empty) : (hasCompanyBank ? (company.Iban ?? string.Empty) : string.Empty);
-        var swiftCode = hasBankOverride ? (inv.OverrideSwiftCode ?? string.Empty) : (hasCompanyBank ? (company.SwiftCode ?? string.Empty) : string.Empty);
-
-        var latestPayment = inv.Payments?.OrderByDescending(p => p.PaymentDate).FirstOrDefault();
-
-        var compSignatory = company.DocumentSignatory == "Manager"
-            ? (!string.IsNullOrWhiteSpace(company.ManagerName) ? company.ManagerName : company.OwnerName)
-            : (!string.IsNullOrWhiteSpace(company.OwnerName) ? company.OwnerName : company.ManagerName);
-
-        var compSignatoryRole = company.DocumentSignatory == "Manager"
-            ? (!string.IsNullOrWhiteSpace(company.ManagerDesignation) ? company.ManagerDesignation : "General Manager")
-            : (!string.IsNullOrWhiteSpace(company.OwnerDesignation) ? company.OwnerDesignation : "Managing Director");
-
-        var compReviewer = company.DocumentSignatory == "Manager"
-            ? company.OwnerName
-            : company.ManagerName;
-
-        var preparedName = inv.PreparedByStaff?.StaffName ?? inv.CreatedByName ?? (serviceRequest?.AssignedStaffMember?.StaffName ?? string.Empty);
-        var preparedRole = inv.PreparedByStaff?.Expertise ?? "Billing Specialist";
-        var reviewedName = inv.ReviewedByStaff?.StaffName ?? (compReviewer != null ? $"{compReviewer} (Reviewer)" : string.Empty);
-        var reviewedRole = inv.ReviewedByStaff?.Expertise ?? "Finance Controller";
-        var approvedName = inv.ApprovedByName ?? inv.ApprovedByStaff?.StaffName ?? (!string.IsNullOrWhiteSpace(inv.SignatoryName) ? inv.SignatoryName : (!string.IsNullOrWhiteSpace(compSignatory) ? compSignatory : string.Empty));
-        var approvedRole = inv.ApprovedByStaff?.Expertise ?? (!string.IsNullOrWhiteSpace(inv.SignatoryDesignation) ? inv.SignatoryDesignation : (!string.IsNullOrWhiteSpace(compSignatoryRole) ? compSignatoryRole : "Director of Technical Operations"));
+        var sparePartsSubtotal = invoiceItems.Where(i => !i.IsLabor).Sum(i => i.TotalPriceAed);
+        var laborSubtotal = invoiceItems.Where(i => i.IsLabor).Sum(i => i.TotalPriceAed);
 
         return new InvoicePdfViewModel
         {
             CompanyName = !string.IsNullOrWhiteSpace(company.CompanyName) ? company.CompanyName : "MAGNAVOLT TECHNICAL SERVICES L.L.C - S.P.C",
-            CompanyAddress = !string.IsNullOrWhiteSpace(company.Address) ? company.Address : "P.O. Box 94821, Dubai & Abu Dhabi, United Arab Emirates",
-            CompanyCity = !string.IsNullOrWhiteSpace(company.City) ? company.City : "Dubai",
-            CompanyPhone = !string.IsNullOrWhiteSpace(company.ContactPhone) ? company.ContactPhone : "+971 4 888 9900",
-            CompanyEmail = !string.IsNullOrWhiteSpace(company.ContactEmail) ? company.ContactEmail : "info@magnavolt.ae",
-            CompanyWebsite = !string.IsNullOrWhiteSpace(company.Website) ? company.Website : "www.magnavolt.ae",
-            TradeLicenseNumber = !string.IsNullOrWhiteSpace(company.TradeLicenseNumber) ? company.TradeLicenseNumber : "CN-1092834",
-            CompanyTrn = !string.IsNullOrWhiteSpace(company.TrnNumber) ? company.TrnNumber : "100492817200003",
+            CompanyAddress = !string.IsNullOrWhiteSpace(company.Address) ? company.Address : "Musaffah 32, Abu Dhabi, United Arab Emirates",
+            CompanyCity = !string.IsNullOrWhiteSpace(company.City) ? company.City : "Abu Dhabi",
+            CompanyPhone = !string.IsNullOrWhiteSpace(company.ContactPhone) ? company.ContactPhone : "+971 55 962 0032",
+            CompanyEmail = !string.IsNullOrWhiteSpace(company.ContactEmail) ? company.ContactEmail : "info@magnavoltuae.com",
+            CompanyWebsite = !string.IsNullOrWhiteSpace(company.Website) ? company.Website : "magnavoltuae.com",
+            TradeLicenseNumber = !string.IsNullOrWhiteSpace(company.TradeLicenseNumber) ? company.TradeLicenseNumber : "CN-6650361",
+            CompanyTrn = company.TrnNumber ?? string.Empty,
 
             InvoiceNumber = inv.InvoiceNumber,
             InvoiceType = inv.InvoiceType.ToString(),
             InvoiceStatusText = inv.Status switch
             {
-                Core.Enums.InvoiceStatus.Draft => "Draft",
-                Core.Enums.InvoiceStatus.Issued => "Issued",
-                Core.Enums.InvoiceStatus.PartiallyPaid => "Partially Paid",
-                Core.Enums.InvoiceStatus.Paid => "Paid",
-                Core.Enums.InvoiceStatus.Overdue => "Overdue",
-                Core.Enums.InvoiceStatus.Cancelled => "Cancelled",
+                InvoiceStatus.Draft => "Draft",
+                InvoiceStatus.Issued => "Issued",
+                InvoiceStatus.PartiallyPaid => "Partially Paid",
+                InvoiceStatus.Paid => "Paid",
+                InvoiceStatus.Overdue => "Overdue",
+                InvoiceStatus.Cancelled => "Cancelled",
                 _ => inv.Status.ToString()
             },
-            IsPaid = inv.Status == Core.Enums.InvoiceStatus.Paid,
+            IsPaid = inv.Status == InvoiceStatus.Paid,
             IssuedAt = inv.IssuedAt,
             DueDate = inv.DueDate,
             DateOfSupply = inv.FinalizedAt ?? serviceRequest?.DiagnosedAt ?? serviceRequest?.ClosedAt,
@@ -355,23 +474,18 @@ public class PdfService : IPdfService
             ServiceAddress = inv.ServiceAddressSnapshot ?? serviceRequest?.ServiceAddress ?? (clientComp?.Address ?? string.Empty),
 
             ServiceTicketRef = serviceRequest?.ReferenceCode ?? string.Empty,
-            LinkedQuotationRef = inv.Quotation?.QuotationNumber,
-            PaymentTerms = !string.IsNullOrWhiteSpace(inv.PaymentTerms) ? inv.PaymentTerms : "Net 30 Days",
+            LinkedQuotationRef = inv.Quotation?.QuotationNumber ?? string.Empty,
+            PaymentTerms = inv.PaymentTerms,
             CurrencyCode = inv.CurrencyCode ?? "AED",
 
-            LeadEngineerName = leadEng,
-            EstimatedDuration = "Completed Execution",
-            ScopeSummary = !string.IsNullOrWhiteSpace(inv.ScopeSummary) ? inv.ScopeSummary : (inv.Quotation?.ScopeSummary ?? serviceRequest?.ProblemDescription ?? string.Empty),
-            WarrantyFormatted = $"{inv.WarrantyDuration} {inv.WarrantyUnit} — {inv.WarrantyDescription}",
+            LeadEngineerName = assignedSpecialist,
+            EstimatedDuration = serviceRequest?.EstimatedLaborHours.HasValue == true ? $"{serviceRequest.EstimatedLaborHours.Value} Hours" : string.Empty,
+            ScopeSummary = inv.ScopeSummary ?? serviceRequest?.ProblemDescription ?? string.Empty,
+            WarrantyFormatted = inv.WarrantyDuration > 0 
+                ? $"{inv.WarrantyDuration} {(!string.IsNullOrWhiteSpace(inv.WarrantyUnit) ? inv.WarrantyUnit : "Days")}{(!string.IsNullOrWhiteSpace(inv.WarrantyDescription) ? $" — {inv.WarrantyDescription}" : string.Empty)}" 
+                : (string.IsNullOrWhiteSpace(inv.WarrantyDescription) ? string.Empty : inv.WarrantyDescription),
 
-            // Bank Remittance
-            HasBankConfigured = hasBankConfigured,
-            BankName = bankName,
-            BankAccountName = bankAccountName,
-            Iban = iban,
-            SwiftCode = swiftCode,
-
-            // Commercial Totals
+            // Server-Authoritative Commercial Breakdown
             SparePartsSubtotalAed = sparePartsSubtotal,
             LaborSubtotalAed = laborSubtotal,
             SubtotalAed = inv.Subtotal,
@@ -384,10 +498,19 @@ public class PdfService : IPdfService
             PaidAmountAed = inv.AmountPaid,
             BalanceDueAed = inv.BalanceDue,
 
+            // Settlement & Payment Details
             PaymentMethod = latestPayment?.PaymentMethod,
             PaymentDate = latestPayment?.PaymentDate,
             PaymentReference = latestPayment?.PaymentReference,
 
+            // Bank Remittance
+            HasBankConfigured = hasBankConfigured,
+            BankName = bankName,
+            BankAccountName = bankAccountName,
+            Iban = iban,
+            SwiftCode = swiftCode,
+
+            // Authorization & Signatories
             PreparedByName = preparedName,
             PreparedByRole = preparedRole,
             ReviewedByName = reviewedName,
@@ -395,7 +518,7 @@ public class PdfService : IPdfService
             ApprovedByName = approvedName,
             ApprovedByRole = approvedRole,
 
-            Items = items
+            Items = invoiceItems
         };
     }
 }

@@ -21,9 +21,9 @@ export const DocumentHeader: React.FC<DocumentHeaderProps> = ({
   dateOfSupply,
   revisionNumber,
   companyName = 'MAGNAVOLT TECHNICAL SERVICES L.L.C - S.P.C',
-  companyAddress = 'P.O. Box 94821, Dubai & Abu Dhabi, United Arab Emirates',
-  companyTrn = '100492817200003',
-  tradeLicenseNumber = 'CN-1092834',
+  companyAddress = 'Musaffah 32, Abu Dhabi, United Arab Emirates',
+  companyTrn: _companyTrn = null,
+  tradeLicenseNumber = 'CN-6650361',
 }) => {
   const isInvoice = documentType === 'Invoice';
 
@@ -46,7 +46,7 @@ export const DocumentHeader: React.FC<DocumentHeaderProps> = ({
               {companyAddress}
             </p>
             <p className="text-[11px] text-slate-300 font-mono font-medium">
-              TRN: {companyTrn} &nbsp;|&nbsp; Trade License: {tradeLicenseNumber}
+              Commercial License: {tradeLicenseNumber}
             </p>
           </div>
         </div>

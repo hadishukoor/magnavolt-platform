@@ -66,4 +66,14 @@ export const quotationService = {
     const response = await apiClient.put<QuotationDto>(`/api/quotations/${id}/commercial`, data);
     return response.data;
   },
+
+  createCommercial: async (data: any): Promise<QuotationDto> => {
+    const response = await apiClient.post<QuotationDto>('/api/quotations/commercial', data);
+    return response.data;
+  },
+
+  updateCommercialFull: async (id: number, data: any): Promise<QuotationDto> => {
+    const response = await apiClient.put<QuotationDto>(`/api/quotations/${id}/commercial-full`, data);
+    return response.data;
+  },
 };

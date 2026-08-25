@@ -7,7 +7,7 @@ public record QuotationDto(
     string QuotationNumber,
     int RevisionNumber,
     long? ParentQuotationId,
-    long ServiceRequestId,
+    long? ServiceRequestId,
     long? CustomerId,
     string CustomerName,
     long? CompanyId,
@@ -59,5 +59,17 @@ public record QuotationDto(
     string? CompanyTrn = null,
     string? TradeLicenseNumber = null,
     string? CompanyAddress = null,
-    string? CompanyPhone = null
+    string? CompanyPhone = null,
+    QuotationType QuotationType = QuotationType.Service,
+    string? ProjectName = null,
+    string? CustomerReference = null,
+    string? AttentionTo = null,
+    string? DeliveryTerms = null,
+    string? DeliveryTimeline = null,
+    string? InstallationScope = null,
+    string? Exclusions = null,
+    string? GeneralTerms = null,
+    decimal AdditionalChargesAed = 0.00m,
+    string? AdditionalChargesDescription = null,
+    bool IsAdminOverride = false
 );

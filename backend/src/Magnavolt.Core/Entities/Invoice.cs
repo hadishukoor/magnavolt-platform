@@ -10,7 +10,7 @@ public class Invoice
     public long? ServiceRequestId { get; set; }
     public InvoiceType InvoiceType { get; set; } = InvoiceType.Standard;
     public InvoiceStatus Status { get; set; } = InvoiceStatus.Issued;
-    public string PaymentTerms { get; set; } = "Net 30 Days";
+    public string PaymentTerms { get; set; } = string.Empty;
     public string CurrencyCode { get; set; } = "AED";
     public decimal Subtotal { get; set; } = 0.00m;
     public decimal DiscountAmount { get; set; } = 0.00m;
@@ -47,10 +47,10 @@ public class Invoice
     public string? TechnicianNameSnapshot { get; set; }
 
     // Permanent Financial Snapshot Properties (copied from Quotation upon generation)
-    public int WarrantyDuration { get; set; } = 90;
-    public string WarrantyUnit { get; set; } = "Days";
-    public string WarrantyDescription { get; set; } = "Commercial warranty on OEM spare parts & workmanship";
-    public string? ScopeSummary { get; set; }
+    public int WarrantyDuration { get; set; } = 0;
+    public string WarrantyUnit { get; set; } = string.Empty;
+    public string WarrantyDescription { get; set; } = string.Empty;
+    public string ScopeSummary { get; set; } = string.Empty;
     public string? Notes { get; set; }
 
     // Relational Signatory References

@@ -60,10 +60,10 @@ export function TechnicianSidebar() {
             Technical escalation & warehouse parts support.
           </p>
           <a
-            href="tel:+97148889900"
+            href="tel:+971559620032"
             className="mt-2.5 block text-center py-1.5 rounded-lg bg-[#E09C47]/15 hover:bg-[#E09C47]/25 border border-[#E09C47]/30 text-[#E09C47] font-bold text-xs transition-colors"
           >
-            +971 4 888 9900
+            +971 55 962 0032
           </a>
         </div>
       </div>

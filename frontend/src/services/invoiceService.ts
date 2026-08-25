@@ -18,7 +18,7 @@ export const invoiceService = {
     return response.data;
   },
 
-  createFromQuotation: async (quotationId: number, paymentTerms: string = 'Net 30 Days'): Promise<InvoiceDto> => {
+  createFromQuotation: async (quotationId: number, paymentTerms?: string): Promise<InvoiceDto> => {
     const response = await apiClient.post<InvoiceDto>('/api/invoices', {
       quotationId,
       paymentTerms,

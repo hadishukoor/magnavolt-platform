@@ -67,12 +67,10 @@ export const CommercialQuotationEditor: React.FC<CommercialQuotationEditorProps>
   const [discountAmount, setDiscountAmount] = useState<number>(0);
   const [notes, setNotes] = useState<string>('');
   const [scopeSummary, setScopeSummary] = useState<string>('');
-  const [paymentTerms, setPaymentTerms] = useState<string>('Net 30 Days');
-  const [warrantyDuration, setWarrantyDuration] = useState<number>(90);
-  const [warrantyUnit, setWarrantyUnit] = useState<string>('Days');
-  const [warrantyDescription, setWarrantyDescription] = useState<string>(
-    'Commercial warranty on OEM spare parts & workmanship'
-  );
+  const [paymentTerms, setPaymentTerms] = useState<string>('');
+  const [warrantyDuration, setWarrantyDuration] = useState<number>(0);
+  const [warrantyUnit, setWarrantyUnit] = useState<string>('');
+  const [warrantyDescription, setWarrantyDescription] = useState<string>('');
 
   // Signatories (Admin role)
   const [preparedByStaffId, setPreparedByStaffId] = useState<number | undefined>();
@@ -99,17 +97,15 @@ export const CommercialQuotationEditor: React.FC<CommercialQuotationEditorProps>
   useEffect(() => {
     if (!isNew && quotation && loadedQuotationIdRef.current !== quotation.id) {
       loadedQuotationIdRef.current = quotation.id;
-      setSelectedServiceRequestId(quotation.serviceRequestId);
+      setSelectedServiceRequestId(quotation.serviceRequestId ?? 0);
       setIsVatApplied(quotation.isVatApplied ?? true);
       setDiscountAmount(quotation.discountAmountAed || 0);
       setNotes(quotation.notes || '');
       setScopeSummary(quotation.scopeSummary || '');
-      setPaymentTerms(quotation.paymentTerms || 'Net 30 Days');
-      setWarrantyDuration(quotation.warrantyDuration || 90);
-      setWarrantyUnit(quotation.warrantyUnit || 'Days');
-      setWarrantyDescription(
-        quotation.warrantyDescription || 'Commercial warranty on OEM spare parts & workmanship'
-      );
+      setPaymentTerms(quotation.paymentTerms || '');
+      setWarrantyDuration(quotation.warrantyDuration || 0);
+      setWarrantyUnit(quotation.warrantyUnit || '');
+      setWarrantyDescription(quotation.warrantyDescription || '');
       setPreparedByStaffId(quotation.preparedByStaffId);
       setReviewedByStaffId(quotation.reviewedByStaffId);
       setApprovedByStaffId(quotation.approvedByStaffId);
@@ -359,8 +355,8 @@ export const CommercialQuotationEditor: React.FC<CommercialQuotationEditorProps>
           discountAmountAed: Math.max(0, Number(discountAmount) || 0),
           notes: notes.trim(),
           paymentTerms: paymentTerms.trim(),
-          warrantyDuration: Number(warrantyDuration) || 90,
-          warrantyUnit: warrantyUnit.trim() || 'Days',
+          warrantyDuration: Number(warrantyDuration) > 0 ? Number(warrantyDuration) : 0,
+          warrantyUnit: Number(warrantyDuration) > 0 ? (warrantyUnit.trim() || 'Days') : '',
           warrantyDescription: warrantyDescription.trim(),
           scopeSummary: scopeSummary.trim(),
           preparedByStaffId,
@@ -392,8 +388,8 @@ export const CommercialQuotationEditor: React.FC<CommercialQuotationEditorProps>
             discountAmountAed: Math.max(0, Number(discountAmount) || 0),
             notes: notes.trim(),
             paymentTerms: paymentTerms.trim(),
-            warrantyDuration: Number(warrantyDuration) || 90,
-            warrantyUnit: warrantyUnit.trim() || 'Days',
+            warrantyDuration: Number(warrantyDuration) > 0 ? Number(warrantyDuration) : 0,
+            warrantyUnit: Number(warrantyDuration) > 0 ? (warrantyUnit.trim() || 'Days') : '',
             warrantyDescription: warrantyDescription.trim(),
             scopeSummary: scopeSummary.trim(),
             preparedByStaffId,

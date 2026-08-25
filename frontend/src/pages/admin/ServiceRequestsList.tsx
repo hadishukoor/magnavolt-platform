@@ -823,7 +823,7 @@ export function ServiceRequestsList() {
                 <option value="">-- Unassigned (Assign Later in Ledger) --</option>
                 {(staffList || []).map((s) => (
                   <option key={s.id} value={s.id}>
-                    {s.staffName} — {s.expertise || 'Field Specialist'} ({s.phoneNumber})
+                    {s.staffName} — {s.expertise || 'Technician'} ({s.phoneNumber})
                   </option>
                 ))}
               </select>

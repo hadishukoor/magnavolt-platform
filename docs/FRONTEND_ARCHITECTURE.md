@@ -137,9 +137,9 @@ Designed for MAGNAVOLT operational staff and commercial administrators:
 
 ### B. Public Corporate Website Layout (`PublicLayout.tsx`)
 Designed for commercial customers, hotel laundry managers, and commercial inquiries:
-- **Header**: Corporate logo, emergency service phone pill (`+971 4 888 9900`), navigation links (Home, Commercial Catalog, Service Ticket Tracker, Book Inspection, Contact Us).
+- **Header**: Corporate logo, emergency service phone pill (`+971 55 962 0032`), navigation links (Home, Commercial Catalog, Service Ticket Tracker, Book Inspection, Contact Us).
 - **Hero / Page Container**: Full-width dynamic section container.
-- **Footer**: Master TRN tax details (`TRN: 100293847500003`), Trade License (`CN-1092834`), branch locations (Dubai / Abu Dhabi), quick WhatsApp contact button.
+- **Footer**: Trade License (`CN-6650361`), branch locations (Musaffah 32, Abu Dhabi), quick WhatsApp contact button.
 
 ---
 

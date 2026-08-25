@@ -88,7 +88,7 @@ def clean_transactional_data():
             cursor.execute(
                 """
                 INSERT INTO users (username, email, password_hash, role, staff_member_id, is_active, created_at, updated_at)
-                VALUES ('tech.faisal', 'faisal.khan@magnavolt.ae', %s, 'Technician', 3, 1, UTC_TIMESTAMP(), UTC_TIMESTAMP());
+                VALUES ('tech.faisal', 'faisal.khan@magnavoltuae.com', %s, 'Technician', 3, 1, UTC_TIMESTAMP(), UTC_TIMESTAMP());
                 """,
                 (password_hash,)
             )

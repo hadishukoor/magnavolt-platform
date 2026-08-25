@@ -588,7 +588,7 @@ export const PublicRequestService: React.FC = () => {
                         {displayPhone}
                       </a>
                     ) : (
-                      <span className="font-extrabold text-slate-900 text-sm font-mono">+971 4 888 9900</span>
+                      <span className="font-extrabold text-slate-900 text-sm font-mono">+971 55 962 0032</span>
                     )}
                   </div>
                 </div>
@@ -597,8 +597,8 @@ export const PublicRequestService: React.FC = () => {
                   <Mail className="w-4 h-4 text-[#E09C47] shrink-0 mt-0.5" />
                   <div>
                     <span className="text-[10px] font-mono text-slate-400 uppercase block font-bold">SUPPORT EMAIL</span>
-                    <a href="mailto:service@magnavolt.ae" className="font-bold text-slate-900 hover:text-[#E09C47] font-mono">
-                      service@magnavolt.ae
+                    <a href="mailto:info@magnavoltuae.com" className="font-bold text-slate-900 hover:text-[#E09C47] font-mono">
+                      info@magnavoltuae.com
                     </a>
                   </div>
                 </div>

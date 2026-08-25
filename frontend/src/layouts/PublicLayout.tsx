@@ -274,7 +274,7 @@ function PublicLayoutContent() {
               <button aria-label="Share page" className="p-2 rounded bg-slate-800/80 hover:bg-slate-700 hover:text-white transition-colors focus:outline-none focus:ring-1 focus:ring-slate-400">
                 <Share2 className="w-4 h-4" />
               </button>
-              <a href={`mailto:${companyInfo?.contactEmail || 'info@magnavolt.ae'}`} aria-label="Email support" className="p-2 rounded bg-slate-800/80 hover:bg-slate-700 hover:text-white transition-colors focus:outline-none focus:ring-1 focus:ring-slate-400">
+              <a href={`mailto:${companyInfo?.contactEmail || 'info@magnavoltuae.com'}`} aria-label="Email support" className="p-2 rounded bg-slate-800/80 hover:bg-slate-700 hover:text-white transition-colors focus:outline-none focus:ring-1 focus:ring-slate-400">
                 <Mail className="w-4 h-4" />
               </a>
             </div>
@@ -306,7 +306,7 @@ function PublicLayoutContent() {
           <div className="space-y-3">
             <h4 className="text-xs font-extrabold uppercase tracking-widest text-slate-300 mb-2 font-mono">HQ LOCATION</h4>
             <div className="bg-slate-900/90 border border-slate-800 p-4 rounded-lg space-y-2 text-xs text-slate-300">
-              <p className="font-bold text-white">{companyInfo?.address || 'Riyadh Street, Oud Metha, Dubai - UAE'}</p>
+              <p className="font-bold text-white">{companyInfo?.address || 'Musaffah 32, Abu Dhabi, United Arab Emirates'}</p>
               <p className="text-slate-400 text-[11px]">Operations & Technical Services Center</p>
               {displayPhone && (
                 <div className="space-y-1 pt-1 text-xs font-mono">
@@ -321,7 +321,7 @@ function PublicLayoutContent() {
                 </div>
               )}
               <div className="w-full h-14 bg-slate-800/80 rounded border border-slate-700/60 flex items-center justify-center text-[10px] text-slate-500 font-mono">
-                [DUBAI OPERATIONS MAP LOCATION]
+                [UAE OPERATIONS MAP LOCATION]
               </div>
             </div>
           </div>

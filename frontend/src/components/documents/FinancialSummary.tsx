@@ -2,6 +2,7 @@ import React from 'react';
 
 export interface FinancialSummaryProps {
   isInvoice?: boolean;
+  hideVat?: boolean;
   partsSubtotal?: number | null;
   laborSubtotal?: number | null;
   grossSubtotal?: number | null;
@@ -17,6 +18,7 @@ export interface FinancialSummaryProps {
 
 export const FinancialSummary: React.FC<FinancialSummaryProps> = ({
   isInvoice = false,
+  hideVat = false,
   partsSubtotal,
   laborSubtotal,
   grossSubtotal = 0,
@@ -43,55 +45,59 @@ export const FinancialSummary: React.FC<FinancialSummaryProps> = ({
   return (
     <div className="w-full max-w-sm ml-auto space-y-2 font-mono text-xs">
       <div className="bg-slate-50/80 border border-slate-200/80 rounded-xl p-4 space-y-2 print:bg-slate-50 print:border-slate-300">
-        {safeParts > 0 && (
+        {!hideVat && safeParts > 0 && (
           <div className="flex justify-between text-slate-600 font-sans">
             <span>Spare Parts Subtotal:</span>
             <span className="font-bold text-slate-900 font-mono">{safeParts.toFixed(2)} AED</span>
           </div>
         )}
 
-        {safeLabor > 0 && (
+        {!hideVat && safeLabor > 0 && (
           <div className="flex justify-between text-slate-600 font-sans">
             <span>{isInvoice ? 'Services Subtotal:' : 'Labor / Service Charges:'}</span>
             <span className="font-bold text-slate-900 font-mono">{safeLabor.toFixed(2)} AED</span>
           </div>
         )}
 
-        <div className="flex justify-between text-slate-700 font-sans pt-1 border-t border-slate-200/60">
-          <span>Gross Subtotal:</span>
+        <div className={`flex justify-between text-slate-700 font-sans ${!hideVat && (safeParts > 0 || safeLabor > 0) ? 'pt-1 border-t border-slate-200/60' : ''}`}>
+          <span>Subtotal:</span>
           <span className="font-bold text-slate-900 font-mono">{safeGross.toFixed(2)} AED</span>
         </div>
 
         {safeDiscount > 0 && (
           <>
             <div className="flex justify-between text-rose-600 font-sans">
-              <span>Commercial Discount:</span>
+              <span>Discount:</span>
               <span className="font-bold font-mono">-{safeDiscount.toFixed(2)} AED</span>
             </div>
-            <div className="flex justify-between text-slate-700 font-sans">
-              <span>Taxable Subtotal:</span>
-              <span className="font-bold text-slate-900 font-mono">{effectiveTaxable.toFixed(2)} AED</span>
-            </div>
+            {!hideVat && (
+              <div className="flex justify-between text-slate-700 font-sans">
+                <span>Taxable Subtotal:</span>
+                <span className="font-bold text-slate-900 font-mono">{effectiveTaxable.toFixed(2)} AED</span>
+              </div>
+            )}
           </>
         )}
 
-        <div className="flex justify-between text-slate-700 font-sans items-center">
-          <div className="flex items-center space-x-1.5">
-            <span>UAE VAT ({isVatApplied && safeVatRate > 0 ? `${safeVatRate}%` : '5%'}):</span>
-            {isVatApplied && safeVatAmount > 0 ? (
-              <span className="text-[9px] font-extrabold uppercase px-1.5 py-0.2 rounded bg-emerald-100 text-emerald-800 border border-emerald-200">
-                5% APPLIED
-              </span>
-            ) : (
-              <span className="text-[9px] font-extrabold uppercase px-1.5 py-0.2 rounded bg-slate-200 text-slate-700">
-                EXEMPT
-              </span>
-            )}
+        {!hideVat && (
+          <div className="flex justify-between text-slate-700 font-sans items-center">
+            <div className="flex items-center space-x-1.5">
+              <span>UAE VAT ({isVatApplied && safeVatRate > 0 ? `${safeVatRate}%` : '5%'}):</span>
+              {isVatApplied && safeVatAmount > 0 ? (
+                <span className="text-[9px] font-extrabold uppercase px-1.5 py-0.2 rounded bg-emerald-100 text-emerald-800 border border-emerald-200">
+                  5% APPLIED
+                </span>
+              ) : (
+                <span className="text-[9px] font-extrabold uppercase px-1.5 py-0.2 rounded bg-slate-200 text-slate-700">
+                  EXEMPT
+                </span>
+              )}
+            </div>
+            <span className="font-bold text-slate-900 font-mono">
+              {isVatApplied && safeVatAmount > 0 ? `+${safeVatAmount.toFixed(2)}` : '0.00'} AED
+            </span>
           </div>
-          <span className="font-bold text-slate-900 font-mono">
-            {isVatApplied && safeVatAmount > 0 ? `+${safeVatAmount.toFixed(2)}` : '0.00'} AED
-          </span>
-        </div>
+        )}
 
         {/* Highlighted Total Banner */}
         <div className="bg-slate-900 text-white rounded-lg p-3.5 flex justify-between items-center shadow-inner mt-2 print:bg-slate-900 print:text-white">

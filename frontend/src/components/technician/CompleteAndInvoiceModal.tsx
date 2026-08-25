@@ -48,7 +48,7 @@ export function CompleteAndInvoiceModal({
   const [discountAmount, setDiscountAmount] = useState<number>(0);
   const [isVatApplied, setIsVatApplied] = useState<boolean>(true);
   const [vatRate] = useState<number>(5.0);
-  const [paymentTerms] = useState<string>('Immediate Cash');
+  const [paymentTerms, setPaymentTerms] = useState<string>('');
 
   // Progressive Payment States
   const [collectPaymentNow, setCollectPaymentNow] = useState<boolean>(true);
@@ -59,28 +59,38 @@ export function CompleteAndInvoiceModal({
   // Work & Warranty States
   const [completionNotes, setCompletionNotes] = useState<string>('');
   const [provideWarranty, setProvideWarranty] = useState<boolean>(false);
-  const [warrantyDuration, setWarrantyDuration] = useState<number>(90);
-  const [warrantyUnit, setWarrantyUnit] = useState<string>('Days');
-  const [warrantyDescription, setWarrantyDescription] = useState<string>(
-    'Commercial warranty on OEM spare parts & workmanship'
-  );
+  const [warrantyDuration, setWarrantyDuration] = useState<number>(0);
+  const [warrantyUnit, setWarrantyUnit] = useState<string>('');
+  const [warrantyDescription, setWarrantyDescription] = useState<string>('');
 
   // Progressive UI Expanders
   const [showPartsDetails, setShowPartsDetails] = useState<boolean>(false);
 
+  // Filter out superseded and rejected revisions
+  const validQuotations = useMemo(() => {
+    return (linkedQuotations || []).filter(
+      (q) =>
+        q.status !== 'Revised' &&
+        String(q.status) !== '5' &&
+        q.status !== 'Rejected' &&
+        String(q.status) !== '4'
+    );
+  }, [linkedQuotations]);
+
   // Synchronize when modal opens or initialQuotation changes
   useEffect(() => {
     if (isOpen) {
-      if (initialQuotation) {
-        setSelectedQuotationId(initialQuotation.id);
-        const laborItem = initialQuotation.items?.find(
+      const targetQuotation = initialQuotation || (validQuotations.length > 0 ? validQuotations[0] : null);
+      if (targetQuotation) {
+        setSelectedQuotationId(targetQuotation.id);
+        const laborItem = targetQuotation.items?.find(
           (i) => i.itemType === 'Labor' || String(i.itemType) === '1'
         );
         if (laborItem) {
           setLaborCharge(laborItem.unitPriceAed || laborItem.chargeAmountAed || 150);
         }
-        setDiscountAmount(initialQuotation.discountAmountAed || 0);
-        setIsVatApplied(initialQuotation.isVatApplied ?? true);
+        setDiscountAmount(targetQuotation.discountAmountAed || 0);
+        setIsVatApplied(targetQuotation.isVatApplied ?? true);
       } else {
         setSelectedQuotationId(null);
         setLaborCharge(150);
@@ -98,7 +108,7 @@ export function CompleteAndInvoiceModal({
       setPaymentAmount('');
       setPaymentReference('');
     }
-  }, [isOpen, initialQuotation, serviceRequest]);
+  }, [isOpen, initialQuotation, serviceRequest, validQuotations]);
 
   // Selected Quotation Entity
   const activeQuotation = useMemo(() => {
@@ -106,8 +116,8 @@ export function CompleteAndInvoiceModal({
       return initialQuotation;
     }
     if (!selectedQuotationId) return null;
-    return linkedQuotations.find((q) => q.id === selectedQuotationId) || null;
-  }, [selectedQuotationId, initialQuotation, linkedQuotations]);
+    return validQuotations.find((q) => q.id === selectedQuotationId) || null;
+  }, [selectedQuotationId, initialQuotation, validQuotations]);
 
   // Financial Subtotals
   const partsSubtotal = useMemo(() => {
@@ -178,14 +188,14 @@ export function CompleteAndInvoiceModal({
         discountAmount: discountAmount || 0,
         isVatApplied,
         vatRate: isVatApplied ? vatRate : 0,
-        paymentTerms,
+        paymentTerms: !collectPaymentNow && paymentTerms.trim() ? paymentTerms.trim() : undefined,
         completionNotes: completionNotes.trim() || 'Work completed in accordance with service specification.',
       };
 
-      if (provideWarranty) {
+      if (provideWarranty && warrantyDuration > 0) {
         payload.warrantyDuration = warrantyDuration;
-        payload.warrantyUnit = warrantyUnit;
-        payload.warrantyDescription = warrantyDescription;
+        payload.warrantyUnit = warrantyUnit || 'Days';
+        payload.warrantyDescription = warrantyDescription.trim();
       }
 
       if (collectPaymentNow && numericPaymentAmount > 0) {
@@ -284,7 +294,7 @@ export function CompleteAndInvoiceModal({
             </div>
 
             {/* Quotation Selector (if multiple available) */}
-            {linkedQuotations.length > 1 && !initialQuotation && (
+            {validQuotations.length > 1 && !initialQuotation && (
               <div>
                 <label className="block text-[10px] font-bold uppercase text-gray-500 mb-1">
                   Source Proposal (Pre-Bill)
@@ -295,7 +305,7 @@ export function CompleteAndInvoiceModal({
                   className="w-full px-3 py-2 bg-white border border-gray-300 rounded-lg text-xs font-medium focus:ring-2 focus:ring-slate-900 focus:border-slate-900"
                 >
                   <option value="">Direct Service Completion (No Pre-Bill)</option>
-                  {linkedQuotations.map((q) => (
+                  {validQuotations.map((q) => (
                     <option key={q.id} value={q.id}>
                       {q.quotationNumber} — AED {q.totalAmountAed?.toFixed(2)}
                     </option>
@@ -442,7 +452,7 @@ export function CompleteAndInvoiceModal({
               </label>
             </div>
 
-            {/* Progressive Payment Inputs */}
+            {/* If Collect Payment Now */}
             {collectPaymentNow && (
               <div className="space-y-3.5 pt-1 animate-in fade-in duration-150">
                 {/* Payment Method Pills */}
@@ -468,7 +478,7 @@ export function CompleteAndInvoiceModal({
                   </div>
                 </div>
 
-                {/* Amount Received & Reference Input (Stack on mobile, side-by-side on desktop) */}
+                {/* Amount Received & Reference Input */}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
                   <div>
                     <div className="flex items-center justify-between mb-1">
@@ -522,6 +532,69 @@ export function CompleteAndInvoiceModal({
                     <span className={`font-bold text-xs sm:text-sm ${remainingBalance > 0 ? 'text-rose-600' : 'text-gray-700'}`}>
                       {remainingBalance.toFixed(2)} AED
                     </span>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* If Invoice on Terms (Unpaid) */}
+            {!collectPaymentNow && (
+              <div className="space-y-3 pt-1 animate-in fade-in duration-150">
+                <div>
+                  <div className="flex items-center justify-between mb-1.5">
+                    <label className="text-[10px] font-bold text-gray-600 uppercase">
+                      Payment Terms / Credit Schedule (Optional)
+                    </label>
+                    {paymentTerms && (
+                      <button
+                        type="button"
+                        onClick={() => setPaymentTerms('')}
+                        className="text-[10px] text-gray-400 hover:text-gray-600 underline cursor-pointer"
+                      >
+                        Clear terms
+                      </button>
+                    )}
+                  </div>
+                  
+                  {/* Preset Click Helpers (Only if user selects) */}
+                  <div className="flex flex-wrap gap-1.5 mb-2">
+                    {['Net 15 Days', 'Net 30 Days', 'Net 60 Days', 'Due upon receipt'].map((preset) => (
+                      <button
+                        key={preset}
+                        type="button"
+                        onClick={() => setPaymentTerms(paymentTerms === preset ? '' : preset)}
+                        className={`text-[11px] px-2.5 py-1 rounded-md border font-medium cursor-pointer transition-colors ${
+                          paymentTerms === preset
+                            ? 'bg-slate-900 text-white border-slate-900'
+                            : 'bg-white text-gray-700 border-gray-200 hover:bg-gray-50'
+                        }`}
+                      >
+                        {preset}
+                      </button>
+                    ))}
+                  </div>
+
+                  <input
+                    type="text"
+                    value={paymentTerms}
+                    onChange={(e) => setPaymentTerms(e.target.value)}
+                    placeholder="e.g. Net 30 Days / Custom terms (starts blank)"
+                    className="w-full px-3 py-2 bg-white border border-gray-300 rounded-lg text-gray-900 text-xs font-mono focus:ring-2 focus:ring-slate-900"
+                  />
+                  <p className="text-[10px] text-gray-400 mt-1 italic">
+                    Starts blank. No payment terms are recorded or printed unless explicitly selected or entered above.
+                  </p>
+                </div>
+
+                {/* Terms Summary Metrics */}
+                <div className="bg-slate-50 p-3 rounded-lg border border-slate-200 font-mono text-center flex items-center justify-between">
+                  <div className="text-left">
+                    <span className="text-[9px] uppercase font-bold text-slate-500 block">Settlement Status</span>
+                    <span className="font-bold text-slate-800 text-xs">UNPAID / TERMS (Balance: {grandTotal.toFixed(2)} AED)</span>
+                  </div>
+                  <div className="text-right">
+                    <span className="text-[9px] uppercase font-bold text-slate-500 block">Selected Terms</span>
+                    <span className="font-bold text-slate-700 text-xs">{paymentTerms || 'None (Standard)'}</span>
                   </div>
                 </div>
               </div>

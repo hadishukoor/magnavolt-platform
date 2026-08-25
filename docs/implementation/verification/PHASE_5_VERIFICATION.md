@@ -35,8 +35,8 @@
    - Quick Fix invoices render `QUICK FIX INVOICE` with `Workflow Type: Quick Fix Immediate Service` and direct `ServiceRequestId` linkage (`QuotationId = null`).
 6. **Master Company Single Source of Truth**:
    - Legal Name: `MAGNAVOLT TECHNICAL SERVICES L.L.C - S.P.C`
-   - TRN: `100492817200003` | Trade License: `CN-1092834`
-   - Primary Address: `P.O. Box 94821, Dubai & Abu Dhabi, United Arab Emirates`
+   - Trade License: `CN-6650361`
+   - Primary Address: `Musaffah 32, Abu Dhabi, United Arab Emirates`
    - Bank Remittance: `Commercial Bank of Dubai (CBD) / First Abu Dhabi Bank (FAB)` with dynamic invoice-level bank override support.
 7. **Document Authorization & IDOR Protection**:
    - Anonymous requests to `/api/quotations/{id}/pdf` or `/api/invoices/{id}/pdf` return `401 Unauthorized`.

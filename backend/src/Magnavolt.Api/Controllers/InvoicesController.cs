@@ -29,6 +29,7 @@ public class InvoicesController : ControllerBase
     }
 
     [HttpPost]
+    [HttpPost("from-quotation")]
     public async Task<IActionResult> CreateFromQuotation([FromBody] CreateInvoiceDto request, CancellationToken cancellationToken)
     {
         var result = await _invoiceService.CreateFromQuotationAsync(request, cancellationToken);

@@ -106,7 +106,7 @@ def run_tests():
         "isActive": True,
         "createTechnicianAccount": True,
         "username": "tech.tariq",
-        "email": "tariq@magnavolt.ae",
+        "email": "tariq@magnavoltuae.com",
         "password": "Password123!"
     }, token=admin_token)
     tariq_staff_id = r01.get("id") if s01 in [200, 201] else None

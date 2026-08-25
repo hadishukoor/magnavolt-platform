@@ -56,10 +56,15 @@ public class InvoiceService : IInvoiceService
             }
         }
 
-        // 1. Quotation Validity Guard
+        // 1. Quotation Validity & Active Revision Guard
         if (quotation.Status == QuotationStatus.Rejected)
         {
             return Result.Failure<InvoiceDto>(new Error("Invoice.QuotationRejected", "Cannot generate an invoice from a rejected quotation."));
+        }
+
+        if (quotation.Status == QuotationStatus.Revised)
+        {
+            return Result.Failure<InvoiceDto>(new Error("Invoice.CannotInvoiceSupersededQuotation", "Cannot generate an invoice from a superseded quotation revision. Please invoice the latest active revision."));
         }
 
         // 2. Zero-Item Guard
@@ -68,13 +73,24 @@ public class InvoiceService : IInvoiceService
             return Result.Failure<InvoiceDto>(new Error("Invoice.EmptyQuotationItems", "Cannot generate an invoice for a quotation with no items."));
         }
 
-        // 3. 1-to-1 Conversion Guard: 1 invoice per quotation
+        // 3. 1-to-1 Conversion Guard: 1 invoice per quotation and 1 invoice per Service Request
         var alreadyInvoiced = await _dbContext.Invoices
-            .AnyAsync(i => i.QuotationId == quotation.Id, cancellationToken);
+            .AnyAsync(i => i.QuotationId == quotation.Id && i.Status != InvoiceStatus.Cancelled, cancellationToken);
 
         if (alreadyInvoiced)
         {
             return Result.Failure<InvoiceDto>(new Error("Invoice.AlreadyInvoiced", "An invoice has already been generated for this quotation."));
+        }
+
+        if (quotation.ServiceRequestId.HasValue)
+        {
+            var alreadyInvoicedSr = await _dbContext.Invoices
+                .AnyAsync(i => i.ServiceRequestId == quotation.ServiceRequestId.Value && i.Status != InvoiceStatus.Cancelled, cancellationToken);
+
+            if (alreadyInvoicedSr)
+            {
+                return Result.Failure<InvoiceDto>(new Error("Invoice.AlreadyInvoiced", "A final invoice has already been generated for this service request."));
+            }
         }
 
         var currentYear = DateTime.UtcNow.Year;
@@ -106,6 +122,22 @@ public class InvoiceService : IInvoiceService
             : (!string.IsNullOrWhiteSpace(quotation.ServiceRequest?.EquipmentType) ? $"{quotation.ServiceRequest.EquipmentType} {quotation.ServiceRequest.EquipmentModel}".Trim() : null));
         var techSnap = quotation.TechnicianNameSnapshot ?? quotation.ServiceRequest?.AssignedStaffMember?.StaffName;
 
+        var isTechnician = _currentUserService.IsAuthenticated && _currentUserService.IsTechnician;
+        string createdByName;
+        long? createdByUserId = _currentUserService.UserId ?? 1;
+        long? preparedByStaffId = request.PreparedByStaffId;
+
+        if (isTechnician)
+        {
+            var techStaff = await _dbContext.StaffMembers.AsNoTracking().FirstOrDefaultAsync(s => s.Id == _currentUserService.StaffMemberId || s.UserId == _currentUserService.UserId, cancellationToken);
+            createdByName = techStaff?.StaffName ?? _currentUserService.Username ?? "Technician";
+            preparedByStaffId = techStaff?.Id ?? request.PreparedByStaffId;
+        }
+        else
+        {
+            createdByName = _currentUserService.Username ?? "admin";
+        }
+
         var invoice = new Invoice
         {
             InvoiceNumber = invoiceNumber,
@@ -126,18 +158,18 @@ public class InvoiceService : IInvoiceService
             BalanceDue = quotation.GrandTotal,
             IssuedAt = issuedAt,
             DueDate = dueDate,
-            FinalizedAt = null,
-            WarrantyDuration = quotation.WarrantyDuration > 0 ? quotation.WarrantyDuration : 90,
-            WarrantyUnit = !string.IsNullOrWhiteSpace(quotation.WarrantyUnit) ? quotation.WarrantyUnit : "Days",
-            WarrantyDescription = !string.IsNullOrWhiteSpace(quotation.WarrantyDescription) ? quotation.WarrantyDescription : "Commercial warranty on OEM spare parts & workmanship",
+            WarrantyDuration = quotation.WarrantyDuration,
+            WarrantyUnit = !string.IsNullOrWhiteSpace(quotation.WarrantyUnit) ? quotation.WarrantyUnit : (quotation.WarrantyDuration > 0 ? "Days" : string.Empty),
+            WarrantyDescription = quotation.WarrantyDescription ?? string.Empty,
             ScopeSummary = quotation.ScopeSummary ?? quotation.ServiceRequest?.ProblemDescription ?? "Service Invoice",
             Notes = quotation.Notes,
 
             // Dynamic Authenticated Actor Tracking
-            CreatedByUserId = _currentUserService.UserId ?? 1,
-            CreatedByName = _currentUserService.Username ?? "Administrator",
-            IssuedByUserId = _currentUserService.UserId ?? 1,
-            IssuedByName = _currentUserService.Username ?? "Administrator",
+            CreatedByUserId = createdByUserId,
+            CreatedByName = createdByName,
+            IssuedByUserId = createdByUserId,
+            IssuedByName = createdByName,
+            PreparedByStaffId = preparedByStaffId,
             ApprovedByUserId = quotation.ApprovedByUserId,
             ApprovedByName = quotation.ApprovedByName,
             ApprovedAt = quotation.ApprovedAt,
@@ -152,7 +184,6 @@ public class InvoiceService : IInvoiceService
             EquipmentSummarySnapshot = equipSnap,
             TechnicianNameSnapshot = techSnap,
 
-            PreparedByStaffId = request.PreparedByStaffId ?? quotation.PreparedByStaffId ?? _currentUserService.StaffMemberId,
             ReviewedByStaffId = request.ReviewedByStaffId ?? quotation.ReviewedByStaffId,
             ApprovedByStaffId = request.ApprovedByStaffId ?? quotation.ApprovedByStaffId,
             HasBankOverride = request.HasBankOverride ?? false,
@@ -713,7 +744,7 @@ public class InvoiceService : IInvoiceService
         var companyName = invoice.CompanyNameSnapshot ?? sr?.BusinessName ?? company?.CompanyName;
         var companyId = company?.Id ?? customer?.CompanyId;
 
-        var leadEng = invoice.TechnicianNameSnapshot ?? sr?.AssignedStaffMember?.StaffName ?? "Senior Engineering Specialist";
+        var leadEng = invoice.TechnicianNameSnapshot ?? sr?.AssignedStaffMember?.StaffName ?? "Unassigned";
 
         // Bank Remittance Resolution: Check if bank details are actually configured (override vs company)
         var hasBankOverride = invoice.HasBankOverride && !string.IsNullOrWhiteSpace(invoice.OverrideIban);
@@ -744,16 +775,12 @@ public class InvoiceService : IInvoiceService
             ? (!string.IsNullOrWhiteSpace(primaryCompany.ManagerDesignation) ? primaryCompany.ManagerDesignation : "General Manager")
             : (!string.IsNullOrWhiteSpace(primaryCompany?.OwnerDesignation) ? primaryCompany.OwnerDesignation : "Managing Director");
 
-        var compReviewer = primaryCompany != null && primaryCompany.DocumentSignatory == "Manager"
-            ? primaryCompany.OwnerName
-            : primaryCompany?.ManagerName;
-
-        var preparedName = invoice.PreparedByStaff?.StaffName ?? invoice.CreatedByName ?? (sr?.AssignedStaffMember?.StaffName ?? "Accounts & Billing");
-        var preparedRole = invoice.PreparedByStaff?.Expertise ?? "Billing Specialist";
-        var reviewedName = invoice.ReviewedByStaff?.StaffName ?? (compReviewer != null ? $"{compReviewer} (Reviewer)" : "Finance Controller");
-        var reviewedRole = invoice.ReviewedByStaff?.Expertise ?? "Finance Controller";
-        var approvedName = invoice.ApprovedByName ?? invoice.ApprovedByStaff?.StaffName ?? (!string.IsNullOrWhiteSpace(invoice.SignatoryName) ? invoice.SignatoryName : (!string.IsNullOrWhiteSpace(compSignatory) ? compSignatory : "Authorized Approver"));
-        var approvedRole = invoice.ApprovedByStaff?.Expertise ?? (!string.IsNullOrWhiteSpace(invoice.SignatoryDesignation) ? invoice.SignatoryDesignation : (!string.IsNullOrWhiteSpace(compSignatoryRole) ? compSignatoryRole : "Director of Technical Operations"));
+        var preparedName = invoice.PreparedByStaff?.StaffName ?? invoice.CreatedByName ?? "Administrator";
+        var preparedRole = invoice.PreparedByStaff?.Expertise ?? (string.Equals(invoice.CreatedByName, "admin", StringComparison.OrdinalIgnoreCase) ? "Administrator" : string.Empty);
+        var reviewedName = invoice.ReviewedByStaff?.StaffName ?? string.Empty;
+        var reviewedRole = invoice.ReviewedByStaff?.Expertise;
+        var approvedName = invoice.ApprovedByName ?? invoice.ApprovedByStaff?.StaffName ?? (!string.IsNullOrWhiteSpace(invoice.SignatoryName) ? invoice.SignatoryName : (!string.IsNullOrWhiteSpace(compSignatory) ? compSignatory : "Authorized Representative"));
+        var approvedRole = invoice.ApprovedByStaff?.Expertise ?? (!string.IsNullOrWhiteSpace(invoice.SignatoryDesignation) ? invoice.SignatoryDesignation : (!string.IsNullOrWhiteSpace(compSignatoryRole) ? compSignatoryRole : "Management"));
 
         var itemDtos = invoice.Items?.Select(i =>
         {
@@ -809,10 +836,10 @@ public class InvoiceService : IInvoiceService
         var customerEmail = customer?.Email;
         var customerTrn = customer?.Company?.TrnNumber;
         var dateOfSupply = invoice.FinalizedAt ?? sr?.DiagnosedAt ?? sr?.ClosedAt;
-        var compTrn = primaryCompany?.TrnNumber ?? "100492817200003";
-        var tradeLic = primaryCompany?.TradeLicenseNumber ?? "CN-1092834";
-        var compAddr = primaryCompany?.Address ?? "P.O. Box 94821, Dubai & Abu Dhabi, United Arab Emirates";
-        var compPhone = primaryCompany?.ContactPhone ?? "+971 4 888 9900";
+        var compTrn = primaryCompany?.TrnNumber ?? string.Empty;
+        var tradeLic = primaryCompany?.TradeLicenseNumber ?? "CN-6650361";
+        var compAddr = primaryCompany?.Address ?? "Musaffah 32, Abu Dhabi, United Arab Emirates";
+        var compPhone = primaryCompany?.ContactPhone ?? "+971 55 962 0032";
 
         return new InvoiceDto(
             invoice.Id,
@@ -825,23 +852,23 @@ public class InvoiceService : IInvoiceService
             companyId,
             companyName,
             invoice.Status,
-            invoice.PaymentTerms,
+            invoice.PaymentTerms ?? string.Empty,
             invoice.IssuedAt,
             invoice.DueDate,
             invoice.WarrantyDuration,
-            invoice.WarrantyUnit ?? "Days",
-            invoice.WarrantyDescription ?? "Commercial warranty on OEM spare parts & workmanship",
+            !string.IsNullOrWhiteSpace(invoice.WarrantyUnit) ? invoice.WarrantyUnit : (invoice.WarrantyDuration > 0 ? "Days" : string.Empty),
+            invoice.WarrantyDescription ?? string.Empty,
             invoice.ScopeSummary ?? sr?.ProblemDescription ?? "Service Invoice",
             leadEng,
             invoice.PreparedByStaffId,
             preparedName,
-            preparedRole,
+            preparedRole ?? string.Empty,
             invoice.ReviewedByStaffId,
             reviewedName,
-            reviewedRole,
+            reviewedRole ?? string.Empty,
             invoice.ApprovedByStaffId,
             approvedName,
-            approvedRole,
+            approvedRole ?? string.Empty,
             invoice.HasBankOverride,
             bankName,
             bankAccountName,

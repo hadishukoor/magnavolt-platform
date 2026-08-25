@@ -205,20 +205,18 @@ export const InvoiceDocument: React.FC<InvoiceDocumentProps> = ({
 
           {/* Signature & Authorization Section */}
           <DocumentSignatures
-            preparedByName={invoice.preparedByStaffName}
-            preparedByRole={invoice.preparedByStaffRole}
-            reviewedByName={invoice.reviewedByStaffName}
-            reviewedByRole={invoice.reviewedByStaffRole}
-            approvedByName={invoice.approvedByStaffName}
-            approvedByRole={invoice.approvedByStaffRole}
+            preparedByName={invoice.preparedByStaffName || invoice.createdByName || 'Authorized Specialist'}
+            preparedByRole={invoice.preparedByStaffRole || (invoice.createdByName?.toLowerCase() === 'admin' ? 'Administrator' : null)}
+            approvedByName={invoice.approvedByName || invoice.approvedByStaffName || invoice.signatoryName || 'Authorized Representative'}
+            approvedByRole={invoice.approvedByStaffRole || invoice.signatoryDesignation || 'Management'}
             isInvoice={true}
           />
         </CardContent>
 
         {/* Official Legal Footer */}
         <div className="bg-slate-50 border-t border-slate-200/80 px-8 py-3 text-[11px] text-slate-500 flex flex-row justify-between items-center gap-2 print:bg-white">
-          <span>© 2026 MAGNAVOLT TECHNICAL SERVICES L.L.C – S.P.C (UAE). All rights reserved.</span>
-          <span>TRN: {invoice.companyTrn || '100492817200003'} &nbsp;•&nbsp; Dubai, United Arab Emirates</span>
+          <span>© 2026 MAGNAVOLT TECHNICAL SERVICES L.L.C - S.P.C. All rights reserved.</span>
+          <span>Musaffah 32, Abu Dhabi, United Arab Emirates &nbsp;•&nbsp; +971 55 962 0032 &nbsp;•&nbsp; info@magnavoltuae.com</span>
         </div>
       </Card>
     </DocumentPreviewViewport>

@@ -26,6 +26,9 @@ import {
   AlertCircle,
   MapPin,
   Navigation,
+  FileText,
+  ChevronDown,
+  ChevronUp,
 } from 'lucide-react';
 import {
   formatPersistedTimestamp,
@@ -75,15 +78,34 @@ export function TechnicianJobDetail() {
 
   // Derived linked commercial entities
   const linkedQuotations = useMemo(
-    () => allQuotations?.filter((q) => q.serviceRequestId === jobId) || [],
+    () => (allQuotations?.filter((q) => q.serviceRequestId === jobId) || []).sort((a, b) => b.id - a.id),
     [allQuotations, jobId]
   );
+  const activeQuotation = useMemo(() => {
+    if (linkedQuotations.length === 0) return null;
+    return (
+      linkedQuotations.find(
+        (q) =>
+          q.status !== 'Revised' &&
+          String(q.status) !== '5' &&
+          q.status !== 'Rejected' &&
+          String(q.status) !== '4'
+      ) || linkedQuotations[0]
+    );
+  }, [linkedQuotations]);
+
+  const supersededRevisions = useMemo(() => {
+    if (!activeQuotation) return [];
+    return linkedQuotations.filter((q) => q.id !== activeQuotation.id);
+  }, [linkedQuotations, activeQuotation]);
+
   const linkedInvoices = useMemo(
-    () => allInvoices?.filter((inv) => inv.serviceRequestId === jobId) || [],
+    () => (allInvoices?.filter((inv) => inv.serviceRequestId === jobId) || []).sort((a, b) => b.id - a.id),
     [allInvoices, jobId]
   );
-  const primaryQuotation = linkedQuotations.length > 0 ? linkedQuotations[0] : null;
+  const primaryQuotation = activeQuotation;
   const primaryInvoice = linkedInvoices.length > 0 ? linkedInvoices[0] : null;
+  const [showRevisionHistory, setShowRevisionHistory] = useState(false);
 
   // Identify any active Admin Overrides on this job
   const overrideActivities = (activities || []).filter(
@@ -635,13 +657,26 @@ export function TechnicianJobDetail() {
                 Commercial Operations
               </span>
 
-              <Link
-                to={`/tech/quotations/new?serviceRequestId=${job.id}&returnTo=job`}
-                className="w-full py-2 px-3 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 font-bold text-xs flex items-center justify-center space-x-1.5 transition-colors"
-              >
-                <Plus className="h-4 w-4 text-[#df9f4b]" />
-                <span>Create Proposal / Pre-Bill</span>
-              </Link>
+              {activeQuotation ? (
+                <Link
+                  to={`/tech/quotations/${activeQuotation.id}`}
+                  className="w-full py-2 px-3 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 font-bold text-xs flex items-center justify-center space-x-1.5 transition-colors"
+                >
+                  <FileText className="h-4 w-4 text-brand-orange" />
+                  <span>
+                    View / Revise Quotation ({activeQuotation.quotationNumber})
+                    {supersededRevisions.length > 0 ? ` [v${supersededRevisions.length + 1}]` : ''}
+                  </span>
+                </Link>
+              ) : (
+                <Link
+                  to={`/tech/quotations/new?serviceRequestId=${job.id}&returnTo=job`}
+                  className="w-full py-2 px-3 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 font-bold text-xs flex items-center justify-center space-x-1.5 transition-colors"
+                >
+                  <Plus className="h-4 w-4 text-[#df9f4b]" />
+                  <span>Create Service Quotation</span>
+                </Link>
+              )}
 
               <Link
                 to="/tech/quick-fix"
@@ -656,38 +691,103 @@ export function TechnicianJobDetail() {
           {/* LINKED DOCUMENTS WIDGET */}
           <div className="bg-white border border-slate-200 rounded-xl p-3.5 sm:p-4 shadow-2xs space-y-2">
             <span className="text-[10px] font-black text-slate-400 uppercase tracking-wider block">
-              Linked Documents ({linkedQuotations.length + linkedInvoices.length})
+              Linked Documents ({(activeQuotation ? 1 : 0) + linkedInvoices.length})
             </span>
 
             {linkedQuotations.length === 0 && linkedInvoices.length === 0 ? (
               <p className="text-[11px] text-slate-400 py-1 font-medium">No quotations or invoices generated yet.</p>
             ) : (
-              <div className="space-y-1.5">
-                {linkedQuotations.map((q) => (
-                  <Link
-                    key={q.id}
-                    to={{
-                      pathname: `/tech/quotations/${q.id}`,
-                      search: `?returnTo=job&serviceRequestId=${jobId}`,
-                    }}
-                    state={{
-                      from: `/tech/jobs/${jobId}`,
-                      serviceRequestId: jobId,
-                      serviceRequestReference: job.referenceCode,
-                      originLabel: 'Back to Job Details',
-                    }}
-                    className="p-2.5 rounded-lg bg-amber-50/60 border border-amber-200/80 hover:bg-amber-100 flex items-center justify-between text-xs transition-colors"
-                  >
-                    <div>
-                      <span className="font-mono font-bold text-amber-950 block">{q.quotationNumber}</span>
-                      <span className="text-[10px] text-amber-800">Proposal • {q.status}</span>
-                    </div>
-                    <span className="font-mono font-bold text-amber-900 text-xs">
-                      {q.totalAmountAed?.toFixed(2)} AED
-                    </span>
-                  </Link>
-                ))}
+              <div className="space-y-2">
+                {/* Active Service Quotation */}
+                {activeQuotation && (
+                  <div>
+                    <Link
+                      to={{
+                        pathname: `/tech/quotations/${activeQuotation.id}`,
+                        search: `?returnTo=job&serviceRequestId=${jobId}`,
+                      }}
+                      state={{
+                        from: `/tech/jobs/${jobId}`,
+                        serviceRequestId: jobId,
+                        serviceRequestReference: job.referenceCode,
+                        originLabel: 'Back to Job Details',
+                      }}
+                      className="p-2.5 rounded-lg bg-amber-50/70 border border-amber-200/90 hover:bg-amber-100 flex items-center justify-between text-xs transition-colors shadow-2xs"
+                    >
+                      <div>
+                        <div className="flex items-center space-x-1.5">
+                          <span className="font-mono font-bold text-amber-950 block">
+                            {activeQuotation.quotationNumber}
+                          </span>
+                          {supersededRevisions.length > 0 && (
+                            <span className="px-1.5 py-0.2 rounded bg-amber-200/80 text-amber-900 font-mono text-[9px] font-black">
+                              REV {supersededRevisions.length}
+                            </span>
+                          )}
+                        </div>
+                        <span className="text-[10px] text-amber-800 font-semibold">
+                          Service Quotation • {String(activeQuotation.status).toUpperCase()}
+                        </span>
+                      </div>
+                      <span className="font-mono font-bold text-amber-900 text-xs">
+                        {activeQuotation.totalAmountAed?.toFixed(2)} AED
+                      </span>
+                    </Link>
 
+                    {/* Superseded Revisions Accordion */}
+                    {supersededRevisions.length > 0 && (
+                      <div className="pt-1 pl-1">
+                        <button
+                          type="button"
+                          onClick={() => setShowRevisionHistory(!showRevisionHistory)}
+                          className="text-[10px] font-bold text-slate-500 hover:text-slate-800 flex items-center space-x-1 cursor-pointer py-0.5"
+                        >
+                          <span>Revision History ({supersededRevisions.length})</span>
+                          {showRevisionHistory ? (
+                            <ChevronUp className="h-2.5 w-2.5 text-slate-500" />
+                          ) : (
+                            <ChevronDown className="h-2.5 w-2.5 text-slate-500" />
+                          )}
+                        </button>
+
+                        {showRevisionHistory && (
+                          <div className="mt-1 pl-2 border-l-2 border-amber-200 space-y-1">
+                            {supersededRevisions.map((rev) => (
+                              <Link
+                                key={rev.id}
+                                to={{
+                                  pathname: `/tech/quotations/${rev.id}`,
+                                  search: `?returnTo=job&serviceRequestId=${jobId}`,
+                                }}
+                                state={{
+                                  from: `/tech/jobs/${jobId}`,
+                                  serviceRequestId: jobId,
+                                  serviceRequestReference: job.referenceCode,
+                                  originLabel: 'Back to Job Details',
+                                }}
+                                className="p-1.5 rounded bg-slate-50 border border-slate-200 hover:bg-slate-100 flex items-center justify-between text-[11px] transition-colors"
+                              >
+                                <div>
+                                  <span className="font-mono text-slate-700 font-medium block">
+                                    {rev.quotationNumber}
+                                  </span>
+                                  <span className="text-[9px] text-slate-400 font-mono">
+                                    {rev.totalAmountAed?.toFixed(2)} AED
+                                  </span>
+                                </div>
+                                <span className="text-[9px] uppercase font-bold text-slate-500 bg-slate-200 px-1 py-0.5 rounded">
+                                  Superseded
+                                </span>
+                              </Link>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {/* LinkedInvoices */}
                 {linkedInvoices.map((inv) => (
                   <Link
                     key={inv.id}
@@ -705,7 +805,7 @@ export function TechnicianJobDetail() {
                   >
                     <div>
                       <span className="font-mono font-bold text-emerald-950 block">{inv.invoiceNumber}</span>
-                      <span className="text-[10px] text-emerald-800">Tax Invoice • {inv.status}</span>
+                      <span className="text-[10px] text-emerald-800">Tax Invoice • {String(inv.status)}</span>
                     </div>
                     <span className="font-mono font-bold text-emerald-900 text-xs">
                       {inv.totalAmountAed?.toFixed(2)} AED

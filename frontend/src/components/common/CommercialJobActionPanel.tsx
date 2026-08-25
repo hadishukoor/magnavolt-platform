@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { Wrench, CheckCircle2, Receipt, ExternalLink, FileText } from 'lucide-react';
 
 export interface CommercialJobActionPanelProps {
-  serviceRequestId: number;
+  serviceRequestId?: number | null;
   serviceRequestReference?: string;
   customerName?: string;
   companyName?: string;
@@ -31,10 +31,11 @@ export const CommercialJobActionPanel: React.FC<CommercialJobActionPanelProps> =
   onCreateInvoiceClick,
   className = '',
 }) => {
-  const jobLink =
-    rolePrefix === 'admin'
+  const jobLink = serviceRequestId
+    ? rolePrefix === 'admin'
       ? `/admin/servicerequests/${serviceRequestId}`
-      : `/tech/jobs/${serviceRequestId}`;
+      : `/tech/jobs/${serviceRequestId}`
+    : null;
 
   const invoiceLink = linkedInvoice
     ? rolePrefix === 'admin'
@@ -77,13 +78,15 @@ export const CommercialJobActionPanel: React.FC<CommercialJobActionPanelProps> =
         </div>
 
         <div className="flex items-center space-x-2 self-start sm:self-auto shrink-0">
-          <Link
-            to={jobLink}
-            className="px-3 py-1.5 rounded-lg font-bold text-xs inline-flex items-center space-x-1.5 bg-white border border-emerald-300 text-emerald-900 hover:bg-emerald-100 transition-colors shadow-2xs"
-          >
-            <span>Open Job</span>
-            <ExternalLink className="h-3 w-3" />
-          </Link>
+          {jobLink && (
+            <Link
+              to={jobLink}
+              className="px-3 py-1.5 rounded-lg font-bold text-xs inline-flex items-center space-x-1.5 bg-white border border-emerald-300 text-emerald-900 hover:bg-emerald-100 transition-colors shadow-2xs"
+            >
+              <span>Open Job</span>
+              <ExternalLink className="h-3 w-3" />
+            </Link>
+          )}
           <Link
             to={invoiceLink}
             className="px-3.5 py-1.5 rounded-lg font-bold text-xs inline-flex items-center space-x-1.5 bg-emerald-700 hover:bg-emerald-800 text-white transition-colors shadow-xs"
@@ -120,13 +123,15 @@ export const CommercialJobActionPanel: React.FC<CommercialJobActionPanelProps> =
         </div>
 
         <div className="flex items-center space-x-2 self-start sm:self-auto shrink-0">
-          <Link
-            to={jobLink}
-            className="px-3 py-1.5 rounded-lg font-bold text-xs inline-flex items-center space-x-1.5 bg-white border border-amber-300 text-amber-900 hover:bg-amber-100 transition-colors shadow-2xs"
-          >
-            <span>Open Job</span>
-            <ExternalLink className="h-3 w-3" />
-          </Link>
+          {jobLink && (
+            <Link
+              to={jobLink}
+              className="px-3 py-1.5 rounded-lg font-bold text-xs inline-flex items-center space-x-1.5 bg-white border border-amber-300 text-amber-900 hover:bg-amber-100 transition-colors shadow-2xs"
+            >
+              <span>Open Job</span>
+              <ExternalLink className="h-3 w-3" />
+            </Link>
+          )}
           <Link
             to={invoiceLink}
             className="px-3.5 py-1.5 rounded-lg font-bold text-xs inline-flex items-center space-x-1.5 bg-amber-600 hover:bg-amber-700 text-white transition-colors shadow-xs"
@@ -162,13 +167,15 @@ export const CommercialJobActionPanel: React.FC<CommercialJobActionPanelProps> =
       </div>
 
       <div className="flex items-center space-x-2 self-start sm:self-auto shrink-0">
-        <Link
-          to={jobLink}
-          className="px-3 py-1.5 rounded-lg font-bold text-xs inline-flex items-center space-x-1.5 bg-slate-800 border border-slate-700 text-slate-200 hover:bg-slate-700 hover:text-white transition-colors shadow-2xs"
-        >
-          <span>Open Job</span>
-          <ExternalLink className="h-3 w-3" />
-        </Link>
+        {jobLink && (
+          <Link
+            to={jobLink}
+            className="px-3 py-1.5 rounded-lg font-bold text-xs inline-flex items-center space-x-1.5 bg-slate-800 border border-slate-700 text-slate-200 hover:bg-slate-700 hover:text-white transition-colors shadow-2xs"
+          >
+            <span>Open Job</span>
+            <ExternalLink className="h-3 w-3" />
+          </Link>
+        )}
 
         {isJobReadyForInvoice && onCreateInvoiceClick && (
           <button

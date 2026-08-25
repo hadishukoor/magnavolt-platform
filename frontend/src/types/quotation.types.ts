@@ -3,9 +3,12 @@ export type QuotationStatus =
   | 'SentToCustomer'
   | 'Approved'
   | 'Rejected'
+  | 'Revised'
   | 'Expired'
   | 'Invoiced'
   | number;
+
+export type QuotationType = 'Service' | 'Commercial' | 1 | 2;
 
 export interface QuotationItemDto {
   id: number;
@@ -14,8 +17,14 @@ export interface QuotationItemDto {
   quantity?: number | null;
   unitPriceAed?: number | null;
   lineTotalAed: number;
-  itemType?: 'Part' | 'Labor' | string;
+  itemType?: 'Part' | 'Labor' | 'Product' | string;
   chargeAmountAed?: number | null;
+  itemName?: string | null;
+  brand?: string | null;
+  model?: string | null;
+  unit?: string;
+  discountAmountAed?: number;
+  sortOrder?: number;
 }
 
 export interface CreateQuotationItemDto {
@@ -24,21 +33,71 @@ export interface CreateQuotationItemDto {
   quantity?: number | null;
   unitPriceAed?: number | null;
   chargeAmountAed?: number | null;
-  itemType?: 'Part' | 'Labor' | string;
+  itemType?: 'Part' | 'Labor' | 'Product' | string;
+}
+
+export interface CommercialQuotationItemInputDto {
+  partId?: number | null;
+  itemName?: string;
+  itemDescription: string;
+  brand?: string;
+  model?: string;
+  unit?: string;
+  quantity: number;
+  unitPriceAed: number;
+  discountAmountAed?: number;
+  itemType?: string;
+  sortOrder?: number;
+}
+
+export interface CreateCommercialQuotationDto {
+  customerId?: number | null;
+  customerName?: string;
+  companyName?: string;
+  customerPhone?: string;
+  customerEmail?: string;
+  customerTrn?: string;
+  serviceAddress?: string;
+  projectName?: string;
+  customerReference?: string;
+  attentionTo?: string;
+  validityDays?: number;
+  discountAmountAed?: number;
+  additionalChargesAed?: number;
+  additionalChargesDescription?: string;
+  isVatApplied?: boolean;
+  vatRate?: number;
+  paymentTerms?: string;
+  deliveryTerms?: string;
+  deliveryTimeline?: string;
+  warrantyDuration?: number;
+  warrantyUnit?: string;
+  warrantyDescription?: string;
+  installationScope?: string;
+  exclusions?: string;
+  generalTerms?: string;
+  notes?: string;
+  preparedByStaffId?: number | null;
+  reviewedByStaffId?: number | null;
+  approvedByStaffId?: number | null;
+  items: CommercialQuotationItemInputDto[];
 }
 
 export interface QuotationDto {
   id: number;
   quotationNumber: string;
+  quotationType?: QuotationType;
   revisionNumber: number;
   parentQuotationId?: number;
-  serviceRequestId: number;
+  serviceRequestId?: number | null;
   customerId?: number;
   customerName: string;
   companyId?: number;
   companyName?: string;
   subtotalAed: number;
   discountAmountAed: number;
+  additionalChargesAed?: number;
+  additionalChargesDescription?: string;
   taxableSubtotalAed?: number;
   isVatApplied?: boolean;
   vatRate?: number;
@@ -47,6 +106,14 @@ export interface QuotationDto {
   status: QuotationStatus;
   validUntil: string;
   paymentTerms?: string;
+  deliveryTerms?: string;
+  deliveryTimeline?: string;
+  installationScope?: string;
+  exclusions?: string;
+  generalTerms?: string;
+  projectName?: string;
+  customerReference?: string;
+  attentionTo?: string;
   warrantyDuration?: number;
   warrantyUnit?: string;
   warrantyDescription?: string;
@@ -66,7 +133,7 @@ export interface QuotationDto {
   createdAt: string;
   updatedAt: string;
 
-  // New Service Request Reference & Snapshots
+  // Service Request Reference & Snapshots
   serviceRequestReference?: string;
   assignedTechnicianName?: string;
   customerPhone?: string;
@@ -90,6 +157,7 @@ export interface QuotationDto {
   tradeLicenseNumber?: string;
   companyAddress?: string;
   companyPhone?: string;
+  isAdminOverride?: boolean;
 }
 
 export interface CreateQuotationDto {

@@ -807,6 +807,12 @@ public class ServiceRequestService : IServiceRequestService
                     return Result.Failure<ServiceRequestCompletionResultDto>(new Error("Invoice.QuotationRejected", "Cannot generate final invoice from a rejected quotation."));
                 }
 
+                if (quotation.Status == QuotationStatus.Revised)
+                {
+                    await transaction.RollbackAsync(cancellationToken);
+                    return Result.Failure<ServiceRequestCompletionResultDto>(new Error("Invoice.CannotInvoiceSupersededQuotation", "Cannot generate final invoice from a superseded quotation revision. Please select the active revision."));
+                }
+
                 if (quotation.Items is null || quotation.Items.Count == 0)
                 {
                     await transaction.RollbackAsync(cancellationToken);
@@ -909,7 +915,20 @@ public class ServiceRequestService : IServiceRequestService
                 : (!string.IsNullOrWhiteSpace(sr.EquipmentType) ? $"{sr.EquipmentType} {sr.EquipmentModel}".Trim() : null));
             var techSnap = quotation?.TechnicianNameSnapshot ?? sr.AssignedStaffMember?.StaffName;
 
-            var performerName = _currentUserService.Username ?? (isAdmin ? "Administrator" : "Technician");
+            string createdByName;
+            long? createdByUserId = _currentUserService.UserId ?? 1;
+            long? preparedByStaffId = null;
+
+            if (isTechnician)
+            {
+                var techStaff = await _dbContext.StaffMembers.AsNoTracking().FirstOrDefaultAsync(s => s.Id == _currentUserService.StaffMemberId || s.UserId == _currentUserService.UserId, cancellationToken);
+                createdByName = techStaff?.StaffName ?? _currentUserService.Username ?? "Technician";
+                preparedByStaffId = techStaff?.Id ?? sr.AssignedStaffMemberId;
+            }
+            else
+            {
+                createdByName = _currentUserService.Username ?? "admin";
+            }
 
             var invoice = new Invoice
             {
@@ -918,7 +937,7 @@ public class ServiceRequestService : IServiceRequestService
                 ServiceRequestId = sr.Id,
                 InvoiceType = InvoiceType.Standard,
                 Status = InvoiceStatus.Issued,
-                PaymentTerms = !string.IsNullOrWhiteSpace(request.PaymentTerms) ? request.PaymentTerms : (quotation?.PaymentTerms ?? "Immediate Cash"),
+                PaymentTerms = !string.IsNullOrWhiteSpace(request.PaymentTerms) ? request.PaymentTerms : (quotation?.PaymentTerms ?? string.Empty),
                 CurrencyCode = quotation?.CurrencyCode ?? "AED",
                 Subtotal = grossSubtotal,
                 DiscountAmount = discountAmount,
@@ -932,16 +951,17 @@ public class ServiceRequestService : IServiceRequestService
                 IssuedAt = issuedAt,
                 DueDate = dueDate,
                 FinalizedAt = null,
-                WarrantyDuration = request.WarrantyDuration ?? quotation?.WarrantyDuration ?? 90,
-                WarrantyUnit = !string.IsNullOrWhiteSpace(request.WarrantyUnit) ? request.WarrantyUnit : (quotation?.WarrantyUnit ?? "Days"),
-                WarrantyDescription = !string.IsNullOrWhiteSpace(request.WarrantyDescription) ? request.WarrantyDescription : (quotation?.WarrantyDescription ?? "Commercial warranty on OEM spare parts & workmanship"),
-                ScopeSummary = request.CompletionNotes,
+                WarrantyDuration = request.WarrantyDuration ?? quotation?.WarrantyDuration ?? 0,
+                WarrantyUnit = !string.IsNullOrWhiteSpace(request.WarrantyUnit) ? request.WarrantyUnit : (quotation?.WarrantyUnit ?? string.Empty),
+                WarrantyDescription = !string.IsNullOrWhiteSpace(request.WarrantyDescription) ? request.WarrantyDescription : (quotation?.WarrantyDescription ?? string.Empty),
+                ScopeSummary = request.CompletionNotes ?? string.Empty,
                 Notes = quotation?.Notes ?? $"Field service completed on {sr.ReferenceCode}.",
 
-                CreatedByUserId = _currentUserService.UserId ?? 1,
-                CreatedByName = performerName,
-                IssuedByUserId = _currentUserService.UserId ?? 1,
-                IssuedByName = performerName,
+                CreatedByUserId = createdByUserId,
+                CreatedByName = createdByName,
+                IssuedByUserId = createdByUserId,
+                IssuedByName = createdByName,
+                PreparedByStaffId = preparedByStaffId,
                 ApprovedByUserId = quotation?.ApprovedByUserId,
                 ApprovedByName = quotation?.ApprovedByName,
                 ApprovedAt = quotation?.ApprovedAt,
@@ -955,7 +975,6 @@ public class ServiceRequestService : IServiceRequestService
                 EquipmentSummarySnapshot = equipSnap,
                 TechnicianNameSnapshot = techSnap,
 
-                PreparedByStaffId = quotation?.PreparedByStaffId ?? sr.AssignedStaffMemberId ?? _currentUserService.StaffMemberId,
                 ReviewedByStaffId = quotation?.ReviewedByStaffId,
                 ApprovedByStaffId = quotation?.ApprovedByStaffId,
 
@@ -1033,7 +1052,7 @@ public class ServiceRequestService : IServiceRequestService
             {
                 EntityName = "Invoice",
                 EntityId = invoice.Id,
-                Action = $"Final Invoice {invoiceNumber} created and linked to completed Service Request {sr.ReferenceCode} with total AED {grandTotal:F2} by {performerName}.",
+                Action = $"Final Invoice {invoiceNumber} created and linked to completed Service Request {sr.ReferenceCode} with total AED {grandTotal:F2} by {createdByName}.",
                 PerformedByUserId = _currentUserService.UserId ?? 1,
                 CreatedAt = DateTime.UtcNow
             };
@@ -1043,7 +1062,7 @@ public class ServiceRequestService : IServiceRequestService
             {
                 EntityName = "ServiceRequest",
                 EntityId = sr.Id,
-                Action = $"Service Request {sr.ReferenceCode} completed with final invoice {invoiceNumber} by {performerName}.",
+                Action = $"Service Request {sr.ReferenceCode} completed with final invoice {invoiceNumber} by {createdByName}.",
                 PerformedByUserId = _currentUserService.UserId ?? 1,
                 CreatedAt = DateTime.UtcNow
             };
@@ -1058,7 +1077,7 @@ public class ServiceRequestService : IServiceRequestService
                 await _notificationService.CreateNotificationForAdminsAsync(
                     "ServiceJobCompletedAndInvoiced",
                     "Job Completed & Invoiced",
-                    $"{performerName} completed {sr.ReferenceCode} and created invoice {invoiceNumber} (AED {grandTotal:F2}).",
+                    $"{createdByName} completed {sr.ReferenceCode} and created invoice {invoiceNumber} (AED {grandTotal:F2}).",
                     "ServiceRequest",
                     sr.Id,
                     cancellationToken);
@@ -1456,11 +1475,6 @@ public class ServiceRequestService : IServiceRequestService
             return Result.Failure<ServiceRequestPartDto>(new Error("ServiceRequest.NotFound", $"Service Request with ID {id} was not found."));
         }
 
-        if (sr.Status == ServiceRequestStatus.Completed)
-        {
-            return Result.Failure<ServiceRequestPartDto>(new Error("ServiceRequest.AlreadyCompleted", "Cannot add spare parts to a completed service request."));
-        }
-
         // Tenancy Check
         if (_currentUserService.IsAuthenticated && _currentUserService.IsTechnician)
         {
@@ -1470,6 +1484,11 @@ public class ServiceRequestService : IServiceRequestService
             {
                 return Result.Failure<ServiceRequestPartDto>(new Error("Auth.Forbidden", "You are not authorized to add spare parts to this service request."));
             }
+        }
+
+        if (sr.Status == ServiceRequestStatus.Completed)
+        {
+            return Result.Failure<ServiceRequestPartDto>(new Error("ServiceRequest.AlreadyCompleted", "Cannot add spare parts to a completed service request."));
         }
 
         var actorName = _currentUserService.Username ?? (sr.AssignedStaffMember?.StaffName ?? "Technician");

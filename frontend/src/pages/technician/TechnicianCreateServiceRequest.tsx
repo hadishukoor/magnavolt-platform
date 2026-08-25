@@ -181,7 +181,7 @@ export function TechnicianCreateServiceRequest() {
                 Assigned Specialist
               </span>
               <span className="text-xs font-bold text-white block">
-                {user?.username || 'Field Specialist'}
+                {user?.username || 'Technician'}
               </span>
               <span className="text-[10px] text-emerald-400 font-semibold flex items-center mt-0.5">
                 <Sparkles className="h-3 w-3 mr-1 inline" /> Self-Assigned

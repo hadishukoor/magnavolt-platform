@@ -261,11 +261,11 @@ def main():
 
     status, updated_settings = request("PUT", "/api/company/settings", {
         "companyName": "MAGNAVOLT TECHNICAL SERVICES L.L.C - S.P.C",
-        "trnNumber": "100492817200003",
-        "tradeLicense": "CN-1092834",
-        "primaryEmail": "operations@magnavolt.ae",
-        "primaryPhone": "+971 4 888 9900",
-        "primaryAddress": "Warehouse 14, Al Quoz Industrial Area 3, Dubai, UAE",
+        "trnNumber": "",
+        "tradeLicense": "CN-6650361",
+        "primaryEmail": "info@magnavoltuae.com",
+        "primaryPhone": "+971 55 962 0032",
+        "primaryAddress": "Musaffah 32, Abu Dhabi, United Arab Emirates",
         "bankName": "Commercial Bank of Dubai (CBD)",
         "bankAccountName": "MAGNAVOLT TECHNICAL SERVICES L.L.C - S.P.C",
         "iban": "AE48 0260 0000 1234 5678 901",
@@ -279,7 +279,7 @@ def main():
         "defaultWarrantyDescription": "Commercial warranty on OEM spare parts & certified labor"
     }, token=admin_token)
     assert status == 200, f"Company settings update failed: {status}"
-    assert updated_settings["trnNumber"] == "100492817200003", f"Expected TRN 100492817200003, got {updated_settings['trnNumber']}"
+    assert updated_settings["tradeLicenseNumber"] == "CN-6650361", f"Expected Trade License CN-6650361, got {updated_settings.get('tradeLicenseNumber')}"
     print("  ✓ Admin company master settings verified and updated successfully")
 
     # 10. Financial Dashboard Parity Reconciliation

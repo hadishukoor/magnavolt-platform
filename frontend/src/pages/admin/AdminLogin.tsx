@@ -112,7 +112,7 @@ export function AdminLogin() {
         {/* Legal & Registration Footer */}
         <div className="relative z-10 text-xs text-slate-400 space-y-1 border-t border-slate-800/80 pt-6">
           <p className="font-semibold text-slate-300">MAGNAVOLT Technical Services L.L.C - S.P.C</p>
-          <p className="text-[11px]">Dubai & Abu Dhabi, United Arab Emirates • TRN: 100492817200003</p>
+          <p className="text-[11px]">Musaffah 32, Abu Dhabi, United Arab Emirates • License: CN-6650361</p>
         </div>
       </div>
 
@@ -162,7 +162,7 @@ export function AdminLogin() {
                 type="text"
                 autoComplete="username"
                 className="w-full border border-gray-300 rounded-lg px-4 py-3 text-sm text-gray-900 bg-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#E09C47] focus:border-transparent transition-colors"
-                placeholder="name@magnavolt.ae or admin"
+                placeholder="name@magnavoltuae.com or admin"
                 {...register('username')}
               />
               {errors.username && (

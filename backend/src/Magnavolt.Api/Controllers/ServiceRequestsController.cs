@@ -94,6 +94,7 @@ public class ServiceRequestsController : ControllerBase
     }
 
     [HttpPatch("{id:long}/assign-staff")]
+    [HttpPost("{id:long}/assign-staff")]
     [HttpPost("{id:long}/assign")]
     [HttpPut("{id:long}/assign")]
     [Authorize(Policy = "RequireAdmin")]

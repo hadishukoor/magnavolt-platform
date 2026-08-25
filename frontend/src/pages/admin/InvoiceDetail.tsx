@@ -119,7 +119,7 @@ export function InvoiceDetail() {
   const [editDiscountAmount, setEditDiscountAmount] = useState<number>(0);
   const [editIsVatApplied, setEditIsVatApplied] = useState<boolean>(true);
   const [editVatRate, setEditVatRate] = useState<number>(5);
-  const [editCommercialPaymentTerms, setEditCommercialPaymentTerms] = useState<string>('Net 30 Days');
+  const [editCommercialPaymentTerms, setEditCommercialPaymentTerms] = useState<string>('');
   const [editCommercialNotes, setEditCommercialNotes] = useState<string>('');
 
   const handleOpenCommercialModal = () => {
@@ -127,7 +127,7 @@ export function InvoiceDetail() {
     setEditDiscountAmount(invoice.discountAmountAed ?? 0);
     setEditIsVatApplied(invoice.isVatApplied ?? true);
     setEditVatRate(invoice.vatRate ?? 5);
-    setEditCommercialPaymentTerms(invoice.paymentTerms || 'Net 30 Days');
+    setEditCommercialPaymentTerms(invoice.paymentTerms || '');
     setEditCommercialNotes(invoice.notes || '');
     setIsCommercialOpen(true);
   };
@@ -215,7 +215,7 @@ export function InvoiceDetail() {
   // Edit Invoice Details Modal State (Bank & Signers)
   const [isDetailsOpen, setIsDetailsOpen] = useState(false);
   const [editDueDate, setEditDueDate] = useState('');
-  const [editPaymentTerms, setEditPaymentTerms] = useState('Net 30 Days');
+  const [editPaymentTerms, setEditPaymentTerms] = useState('');
   const [editHasBankOverride, setEditHasBankOverride] = useState(false);
   const [editOverrideBankName, setEditOverrideBankName] = useState('');
   const [editOverrideBankAccountName, setEditOverrideBankAccountName] = useState('');
@@ -231,7 +231,7 @@ export function InvoiceDetail() {
   const handleOpenDetailsModal = async () => {
     if (!invoice) return;
     setEditDueDate(invoice.dueDate ? new Date(invoice.dueDate).toISOString().split('T')[0] : '');
-    setEditPaymentTerms(invoice.paymentTerms || 'Net 30 Days');
+    setEditPaymentTerms(invoice.paymentTerms || '');
     setEditHasBankOverride(invoice.hasBankOverride || false);
     setEditOverrideBankName(invoice.overrideBankName || '');
     setEditOverrideBankAccountName(invoice.overrideBankAccountName || '');

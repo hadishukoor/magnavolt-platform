@@ -64,7 +64,7 @@ public class StaffService : IStaffService
         {
             var email = !string.IsNullOrWhiteSpace(request.Email) 
                 ? request.Email.Trim() 
-                : $"{normalizedUsername}@magnavolt.ae";
+                : $"{normalizedUsername}@magnavoltuae.com";
 
             var user = new User
             {
@@ -148,7 +148,7 @@ public class StaffService : IStaffService
 
             var email = !string.IsNullOrWhiteSpace(request.Email) 
                 ? request.Email.Trim() 
-                : $"{normalizedUsername}@magnavolt.ae";
+                : $"{normalizedUsername}@magnavoltuae.com";
 
             var user = new User
             {

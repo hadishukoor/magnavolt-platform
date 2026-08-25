@@ -483,6 +483,14 @@ public class QuickFixService : IQuickFixService
                 );
             }).ToList();
 
+            var staffMember = await _dbContext.StaffMembers.AsNoTracking().FirstOrDefaultAsync(s => s.Id == assignedStaffId, cancellationToken);
+            var compSignatory = primaryCompany?.DocumentSignatory == "Manager"
+                ? (!string.IsNullOrWhiteSpace(primaryCompany.ManagerName) ? primaryCompany.ManagerName : primaryCompany.OwnerName)
+                : (!string.IsNullOrWhiteSpace(primaryCompany?.OwnerName) ? primaryCompany.OwnerName : primaryCompany?.ManagerName);
+            var compSignatoryRole = primaryCompany?.DocumentSignatory == "Manager"
+                ? (!string.IsNullOrWhiteSpace(primaryCompany.ManagerDesignation) ? primaryCompany.ManagerDesignation : "General Manager")
+                : (!string.IsNullOrWhiteSpace(primaryCompany?.OwnerDesignation) ? primaryCompany.OwnerDesignation : "Managing Director");
+
             var invDto = new InvoiceDto(
                 invoice.Id,
                 invoice.InvoiceNumber,
@@ -501,16 +509,16 @@ public class QuickFixService : IQuickFixService
                 invoice.WarrantyUnit,
                 invoice.WarrantyDescription,
                 invoice.ScopeSummary,
-                "Senior Engineering Specialist",
+                staffMember?.StaffName ?? "Technician",
                 invoice.PreparedByStaffId,
-                "Billing Specialist",
-                "Operations",
+                staffMember?.StaffName ?? "Technician",
+                staffMember?.Expertise ?? "Technician",
                 null,
-                "Finance Controller",
-                "Finance",
                 null,
-                "Authorized Signatory",
-                "Operations",
+                null,
+                null,
+                !string.IsNullOrWhiteSpace(compSignatory) ? compSignatory : "Authorized Representative",
+                !string.IsNullOrWhiteSpace(compSignatoryRole) ? compSignatoryRole : "Management",
                 false,
                 primaryCompany?.BankName ?? string.Empty,
                 primaryCompany?.BankAccountName ?? string.Empty,

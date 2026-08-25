@@ -51,7 +51,7 @@ def run_suite():
     # 2. Register New Staff Engineer with Technician Login Account
     uid = uuid.uuid4().hex[:4]
     tech_username = f"tech.tariq_{uid}"
-    tech_email = f"tariq_{uid}@magnavolt.ae"
+    tech_email = f"tariq_{uid}@magnavoltuae.com"
     new_tech_payload = {
         "staffName": "Eng. Tariq Al-Mansoori",
         "phoneNumber": "+971 50 999 1122",

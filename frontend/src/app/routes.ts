@@ -24,6 +24,7 @@ export const ROUTES = {
     SERVICE_REQUESTS: '/admin/servicerequests',
     SERVICE_REQUEST_DETAIL: (id: string | number) => `/admin/servicerequests/${id}`,
     QUOTATIONS: '/admin/quotations',
+    QUOTATION_NEW_CUSTOM: '/admin/quotations/new-custom',
     QUOTATION_DETAIL: (id: string | number) => `/admin/quotations/${id}`,
     INVOICES: '/admin/invoices',
     INVOICE_DETAIL: (id: string | number) => `/admin/invoices/${id}`,

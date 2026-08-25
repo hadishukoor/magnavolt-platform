@@ -15,6 +15,7 @@ import { Input } from '../../components/ui/Input';
 import { Dialog } from '../../components/ui/Dialog';
 import { SkeletonTable } from '../../components/ui/Skeleton';
 import { CreateQuotationModal } from '../../components/quotations/CreateQuotationModal';
+import { NewQuotationChoiceModal } from '../../features/quotations/components/NewQuotationChoiceModal';
 import { useToastStore } from '../../store/useToastStore';
 import { formatUaeDate } from '../../utils/dateUtils';
 import {
@@ -28,6 +29,8 @@ import {
   Receipt,
   AlertCircle,
   Building,
+  Wrench,
+  Sparkles,
 } from 'lucide-react';
 import { WhatsAppIcon } from '../../components/common/WhatsAppIcon';
 
@@ -43,6 +46,8 @@ export function QuotationsList() {
 
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('ALL');
+  const [typeFilter, setTypeFilter] = useState<'ALL' | 'SERVICE' | 'COMMERCIAL'>('ALL');
+  const [isChoiceModalOpen, setIsChoiceModalOpen] = useState(false);
   const [isCreateOpen, setIsCreateOpen] = useState(false);
 
   useEffect(() => {
@@ -88,11 +93,24 @@ export function QuotationsList() {
     }
   };
 
+  const isCommercialQuotation = (q: QuotationDto) => {
+    const t = q.quotationType;
+    return t === 'Commercial' || t === 2 || q.quotationNumber.startsWith('CQ-');
+  };
+
   const filteredQuotations = (quotations || []).filter((q) => {
     const term = searchTerm.toLowerCase();
+    const isCommercial = isCommercialQuotation(q);
+
+    // Type filter
+    if (typeFilter === 'SERVICE' && isCommercial) return false;
+    if (typeFilter === 'COMMERCIAL' && !isCommercial) return false;
+
     const matchesSearch =
       q.quotationNumber.toLowerCase().includes(term) ||
-      (q.serviceRequestReference || `sr-${q.serviceRequestId}`).toLowerCase().includes(term) ||
+      (q.serviceRequestReference || `sr-${q.serviceRequestId || ''}`).toLowerCase().includes(term) ||
+      (q.projectName && q.projectName.toLowerCase().includes(term)) ||
+      (q.customerReference && q.customerReference.toLowerCase().includes(term)) ||
       q.customerName.toLowerCase().includes(term) ||
       (q.companyName && q.companyName.toLowerCase().includes(term));
 
@@ -178,55 +196,112 @@ export function QuotationsList() {
   return (
     <div className="space-y-6">
       <AdminPageHeader
-        title="Commercial Quotations Engine"
-        subtitle="Commercial Price Estimates, Price Override Independence & Revision Chains"
+        title="Quotations & Commercial Proposals"
+        subtitle="Commercial Price Estimates, Independent Machinery Proposals & Service Quotes"
         action={
-          <Button
-            size="sm"
-            onClick={() => setIsCreateOpen(true)}
-          >
-            <Plus className="h-4 w-4 mr-1.5" /> Issue Quotation
-          </Button>
+          <div className="flex flex-wrap items-center justify-end gap-3">
+            <button
+              type="button"
+              onClick={() => setIsCreateOpen(true)}
+              className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-lg border border-slate-300 bg-white text-slate-800 hover:bg-slate-50 hover:text-slate-900 shadow-xs transition-all cursor-pointer dark:bg-slate-800 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-700"
+            >
+              <Wrench className="h-4 w-4 text-blue-600 dark:text-blue-400" />
+              <span>+ Service Quotation</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate('/admin/quotations/new-custom')}
+              className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-bold rounded-lg bg-brand-orange hover:opacity-90 text-white shadow-xs transition-all border-none cursor-pointer"
+            >
+              <Plus className="h-4 w-4 text-white" />
+              <span>+ New Commercial Quotation</span>
+            </button>
+          </div>
         }
       />
 
       {/* Filter Bar */}
-      <Card className="border-slate-200/90 shadow-xs bg-white">
+      <Card className="border-slate-200/90 shadow-xs bg-white dark:bg-slate-800">
         <CardContent className="p-4 flex flex-col md:flex-row items-center justify-between gap-4">
           <div className="relative w-full md:w-80">
             <Search className="absolute left-3.5 top-3 h-4 w-4 text-slate-400" />
             <Input
               type="text"
-              placeholder="Search quotation #, SR-XXXX, customer, company..."
+              placeholder="Search quotation #, project, customer, company..."
               className="pl-9 h-10 text-sm"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
             />
           </div>
 
-          <div className="flex items-center space-x-3 w-full md:w-auto">
-            <Filter className="h-4 w-4 text-slate-400" />
-            <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">Status:</span>
-            <select
-              value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
-              className="h-10 px-3 rounded-lg border border-slate-300 bg-white text-xs text-slate-700 font-semibold focus:ring-2 focus:ring-slate-900 focus:outline-none"
-            >
-              <option value="ALL">All Statuses</option>
-              <option value="Draft">Draft</option>
-              <option value="Sent">Sent</option>
-              <option value="Invoiced">Invoiced</option>
-              <option value="Revised">Superseded</option>
-            </select>
+          <div className="flex flex-wrap items-center gap-3 w-full md:w-auto">
+            {/* Type Filter Buttons */}
+            <div className="inline-flex rounded-lg border border-slate-200 dark:border-slate-700 p-0.5 bg-slate-50 dark:bg-slate-900">
+              <button
+                type="button"
+                onClick={() => setTypeFilter('ALL')}
+                className={`px-2.5 py-1.5 text-xs font-semibold rounded-md transition-colors ${
+                  typeFilter === 'ALL'
+                    ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-2xs'
+                    : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
+                }`}
+              >
+                All Types
+              </button>
+              <button
+                type="button"
+                onClick={() => setTypeFilter('SERVICE')}
+                className={`px-2.5 py-1.5 text-xs font-semibold rounded-md transition-colors flex items-center ${
+                  typeFilter === 'SERVICE'
+                    ? 'bg-white dark:bg-slate-800 text-blue-600 dark:text-blue-400 shadow-2xs'
+                    : 'text-slate-500 hover:text-blue-600'
+                }`}
+              >
+                <Wrench className="w-3 h-3 mr-1" />
+                Service
+              </button>
+              <button
+                type="button"
+                onClick={() => setTypeFilter('COMMERCIAL')}
+                className={`px-2.5 py-1.5 text-xs font-semibold rounded-md transition-colors flex items-center ${
+                  typeFilter === 'COMMERCIAL'
+                    ? 'bg-white dark:bg-slate-800 text-brand-orange shadow-2xs font-bold'
+                    : 'text-slate-500 hover:text-brand-orange'
+                }`}
+              >
+                <Sparkles className="w-3 h-3 mr-1 text-brand-orange" />
+                Commercial
+              </button>
+            </div>
+
+            <div className="flex items-center space-x-2">
+              <Filter className="h-4 w-4 text-slate-400" />
+              <select
+                value={statusFilter}
+                onChange={(e) => setStatusFilter(e.target.value)}
+                className="h-10 px-3 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-xs text-slate-700 dark:text-slate-200 font-semibold focus:ring-2 focus:ring-slate-900 focus:outline-none"
+              >
+                <option value="ALL">All Statuses</option>
+                <option value="Draft">Draft</option>
+                <option value="Sent">Sent</option>
+                <option value="Invoiced">Invoiced</option>
+                <option value="Revised">Superseded</option>
+              </select>
+            </div>
           </div>
         </CardContent>
       </Card>
 
       {/* Table */}
-      <Card className="border-slate-200 shadow-xs bg-white">
-        <CardHeader className="pb-3">
-          <CardTitle className="text-base font-bold text-slate-900">
-            Quotations Ledger ({filteredQuotations.length})
+      <Card className="border-slate-200 dark:border-slate-700 shadow-xs bg-white dark:bg-slate-800">
+        <CardHeader className="pb-3 border-b border-slate-100 dark:border-slate-700">
+          <CardTitle className="text-base font-bold text-slate-900 dark:text-white flex items-center justify-between">
+            <span>Quotations & Proposals Ledger ({filteredQuotations.length})</span>
+            {typeFilter !== 'ALL' && (
+              <span className="text-xs font-normal text-slate-500">
+                Filtered by {typeFilter.toLowerCase()} proposals
+              </span>
+            )}
           </CardTitle>
         </CardHeader>
         <CardContent className="p-0">
@@ -242,108 +317,139 @@ export function QuotationsList() {
           ) : filteredQuotations.length > 0 ? (
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
-                <thead className="bg-slate-50 text-slate-600 font-bold uppercase tracking-wider border-y border-slate-200">
+                <thead className="bg-slate-50 dark:bg-slate-900/50 text-slate-600 dark:text-slate-300 font-bold uppercase tracking-wider border-y border-slate-200 dark:border-slate-700">
                   <tr>
-                    <th className="py-3 px-4">Quotation #</th>
+                    <th className="py-3 px-4">Quotation / Type</th>
                     <th className="py-3 px-3">Revision</th>
-                    <th className="py-3 px-4">Customer / Company</th>
+                    <th className="py-3 px-4">Customer & Project</th>
                     <th className="py-3 px-4 text-right">Total Amount (AED)</th>
                     <th className="py-3 px-3 text-center">Status</th>
                     <th className="py-3 px-4">Valid Until</th>
                     <th className="py-3 px-4 text-right">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 font-medium">
-                  {filteredQuotations.map((q) => (
-                    <tr key={q.id} className="hover:bg-slate-50/80 transition-colors">
-                      <td className="py-3 px-4 whitespace-nowrap">
-                        <div className="font-mono font-bold text-slate-900">{q.quotationNumber}</div>
-                        {q.serviceRequestId && (
-                          <Link
-                            to={`/admin/service-requests/${q.serviceRequestId}`}
-                            className="font-mono text-[10px] text-purple-700 hover:text-purple-900 hover:underline font-bold block mt-0.5"
-                          >
-                            {q.serviceRequestReference || `SR-${String(q.serviceRequestId).padStart(4, '0')}`}
-                          </Link>
-                        )}
-                      </td>
-                      <td className="py-3 px-3 text-center font-mono font-bold whitespace-nowrap">v{q.revisionNumber}</td>
-                      <td className="py-3 px-4">
-                        <div className="flex flex-col">
-                          <span className="font-semibold text-slate-900">{q.customerName}</span>
-                          {q.companyName && (
-                            <span className="text-[11px] text-slate-500 flex items-center mt-0.5">
-                              <Building className="h-3 w-3 mr-1 text-slate-400" />
-                              {q.companyName}
-                            </span>
+                <tbody className="divide-y divide-slate-100 dark:divide-slate-700 font-medium">
+                  {filteredQuotations.map((q) => {
+                    const isCommercial = isCommercialQuotation(q);
+
+                    return (
+                      <tr key={q.id} className="hover:bg-slate-50/80 dark:hover:bg-slate-750 transition-colors">
+                        <td className="py-3 px-4 whitespace-nowrap">
+                          <div className="flex items-center space-x-2">
+                            <span className="font-mono font-bold text-slate-900 dark:text-white">{q.quotationNumber}</span>
+                            {isCommercial ? (
+                              <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-orange-50 text-orange-700 border border-orange-200 dark:bg-orange-950/40 dark:text-orange-300 dark:border-orange-800">
+                                COMMERCIAL
+                              </span>
+                            ) : (
+                              <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-blue-100 dark:bg-blue-900/40 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800">
+                                SERVICE
+                              </span>
+                            )}
+                          </div>
+                          {q.serviceRequestId && (
+                            <Link
+                              to={`/admin/service-requests/${q.serviceRequestId}`}
+                              className="font-mono text-[10px] text-blue-700 dark:text-blue-400 hover:text-blue-900 hover:underline font-bold block mt-0.5"
+                            >
+                              {q.serviceRequestReference || `SR-${String(q.serviceRequestId).padStart(4, '0')}`}
+                            </Link>
                           )}
-                        </div>
-                      </td>
-                      <td className="py-3 px-4 text-right font-black text-slate-900 text-sm font-mono whitespace-nowrap">
-                        {q.totalAmountAed.toLocaleString('en-US', { minimumFractionDigits: 2 })} AED
-                      </td>
-                      <td className="py-3 px-3 text-center whitespace-nowrap">{getStatusBadge(q.status)}</td>
-                      <td className="py-3 px-4 text-slate-600 font-mono whitespace-nowrap">
-                        {formatUaeDate(q.validUntil)}
-                      </td>
-                      <td className="py-3 px-4 text-right space-x-1">
-                        <Link to={`/admin/quotations/${q.id}`}>
-                          <Button size="sm" variant="ghost" className="h-8 px-2 text-slate-600 hover:text-slate-900" title="View Details">
-                            <Eye className="h-3.5 w-3.5" />
+                        </td>
+                        <td className="py-3 px-3 text-center font-mono font-bold whitespace-nowrap text-slate-700 dark:text-slate-300">
+                          v{q.revisionNumber}
+                        </td>
+                        <td className="py-3 px-4">
+                          <div className="flex flex-col">
+                            <span className="font-semibold text-slate-900 dark:text-white">{q.customerName}</span>
+                            {q.projectName && (
+                              <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300 mt-0.5">
+                                {q.projectName}
+                              </span>
+                            )}
+                            {q.companyName && !q.projectName && (
+                              <span className="text-[11px] text-slate-500 dark:text-slate-400 flex items-center mt-0.5">
+                                <Building className="h-3 w-3 mr-1 text-slate-400" />
+                                {q.companyName}
+                              </span>
+                            )}
+                          </div>
+                        </td>
+                        <td className="py-3 px-4 text-right font-black text-slate-900 dark:text-white text-sm font-mono whitespace-nowrap">
+                          {q.totalAmountAed.toLocaleString('en-US', { minimumFractionDigits: 2 })} AED
+                        </td>
+                        <td className="py-3 px-3 text-center whitespace-nowrap">{getStatusBadge(q.status)}</td>
+                        <td className="py-3 px-4 text-slate-600 dark:text-slate-300 font-mono whitespace-nowrap">
+                          {formatUaeDate(q.validUntil)}
+                        </td>
+                        <td className="py-3 px-4 text-right space-x-1 whitespace-nowrap">
+                          <Link to={`/admin/quotations/${q.id}`}>
+                            <Button size="sm" variant="ghost" className="h-8 px-2 text-slate-600 dark:text-slate-300 hover:text-slate-900" title="View Details">
+                              <Eye className="h-3.5 w-3.5" />
+                            </Button>
+                          </Link>
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => handleDownloadPdf(q)}
+                            className="h-8 px-2 text-blue-600 dark:text-blue-400 hover:bg-blue-50"
+                            title="Download QuestPDF"
+                          >
+                            <Download className="h-3.5 w-3.5" />
                           </Button>
-                        </Link>
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          onClick={() => handleDownloadPdf(q)}
-                          className="h-8 px-2 text-blue-600 hover:bg-blue-50"
-                          title="Download QuestPDF"
-                        >
-                          <Download className="h-3.5 w-3.5" />
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          onClick={() => setEmailTarget(q)}
-                          className="h-8 px-2 text-purple-600 hover:bg-purple-50"
-                          title="Send Email"
-                        >
-                          <Mail className="h-3.5 w-3.5" />
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          onClick={() => handleWhatsApp(q)}
-                          className="h-8 px-2 text-emerald-600 hover:bg-emerald-50"
-                          title="Share via WhatsApp"
-                        >
-                          <WhatsAppIcon className="h-3.5 w-3.5" />
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          onClick={() => setInvoiceTarget(q)}
-                          className="h-8 px-2 text-amber-600 hover:bg-amber-50"
-                          title="Generate Immutable Invoice"
-                        >
-                          <Receipt className="h-3.5 w-3.5" />
-                        </Button>
-                      </td>
-                    </tr>
-                  ))}
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => setEmailTarget(q)}
+                            className="h-8 px-2 text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700"
+                            title="Send Email"
+                          >
+                            <Mail className="h-3.5 w-3.5" />
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => handleWhatsApp(q)}
+                            className="h-8 px-2 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-50"
+                            title="Share via WhatsApp"
+                          >
+                            <WhatsAppIcon className="h-3.5 w-3.5" />
+                          </Button>
+                          {!isCommercial && (
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              onClick={() => setInvoiceTarget(q)}
+                              className="h-8 px-2 text-amber-600 dark:text-amber-400 hover:bg-amber-50"
+                              title="Generate Immutable Invoice"
+                            >
+                              <Receipt className="h-3.5 w-3.5" />
+                            </Button>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
           ) : (
             <div className="p-8 text-center text-xs text-slate-500 space-y-2">
               <FileText className="mx-auto h-8 w-8 text-slate-300" />
-              <p className="font-semibold text-slate-700">No Commercial Quotations Found</p>
+              <p className="font-semibold text-slate-700 dark:text-slate-300">No Commercial Quotations Found</p>
             </div>
           )}
         </CardContent>
       </Card>
 
-      {/* Modal 1: Create Quotation Dialog */}
+      {/* Choice Modal: Option 1 (Service) vs Option 2 (Commercial) */}
+      <NewQuotationChoiceModal
+        isOpen={isChoiceModalOpen}
+        onClose={() => setIsChoiceModalOpen(false)}
+        onSelectServiceQuotation={() => setIsCreateOpen(true)}
+      />
+
+      {/* Modal 1: Create Quotation Dialog (Service Quotation) */}
       <CreateQuotationModal
         isOpen={isCreateOpen}
         onClose={() => setIsCreateOpen(false)}
@@ -354,11 +460,11 @@ export function QuotationsList() {
       {/* Modal 2: Send Email Dialog */}
       <Dialog isOpen={!!emailTarget} onClose={() => setEmailTarget(null)} title={`Send Email — ${emailTarget?.quotationNumber || ''}`}>
         <form onSubmit={handleSendEmailSubmit} className="space-y-4 pt-2">
-          <p className="text-xs text-slate-600">
+          <p className="text-xs text-slate-600 dark:text-slate-300">
             Send quotation PDF directly to customer. Leave override email blank to use registered customer email address.
           </p>
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">Override Recipient Email (Optional)</label>
+            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Override Recipient Email (Optional)</label>
             <Input
               type="email"
               placeholder="e.g. accounting@company.ae"
@@ -374,7 +480,7 @@ export function QuotationsList() {
             <Button
               type="submit"
               size="sm"
-              className="bg-magnavolt-navy hover:bg-slate-800 text-white"
+              className="bg-brand-primary hover:bg-slate-800 text-white"
               isLoading={sendEmailMutation.isPending}
             >
               Dispatch Email
@@ -386,11 +492,11 @@ export function QuotationsList() {
       {/* Modal 3: Generate Invoice Dialog */}
       <Dialog isOpen={!!invoiceTarget} onClose={() => setInvoiceTarget(null)} title={`Generate Invoice — ${invoiceTarget?.quotationNumber || ''}`}>
         <form onSubmit={handleGenerateInvoiceSubmit} className="space-y-4 pt-2">
-          <p className="text-xs text-slate-600">
+          <p className="text-xs text-slate-600 dark:text-slate-300">
             Generate 100% immutable billing invoice snapshot from approved quotation totals ({invoiceTarget?.totalAmountAed.toFixed(2)} AED).
           </p>
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">Payment Terms (Days)</label>
+            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Payment Terms (Days)</label>
             <Input
               type="number"
               min={0}

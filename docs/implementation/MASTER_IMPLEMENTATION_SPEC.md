@@ -114,7 +114,7 @@ The following foundational business requirements originate from `docs/srs/` and 
 
 ### 4.4 Master Company Settings Profile
 * Single source of truth for:
-  - **Company Legal Identity**: Legal Name ("MAGNAVOLT TECHNICAL SERVICES L.L.C - S.P.C"), Address ("P.O. Box 94821, Dubai & Abu Dhabi"), Contact Phone/Email, TRN (`100492817200003`), Trade License (`CN-1092834`).
+  - **Company Legal Identity**: Legal Name ("MAGNAVOLT TECHNICAL SERVICES L.L.C - S.P.C"), Address ("Musaffah 32, Abu Dhabi, United Arab Emirates"), Contact Phone/Email, Trade License (`CN-6650361`).
   - **Bank Remittance**: Primary Bank (CBD / FAB), Account Name, IBAN, Swift Code.
   - **Commercial Defaults**: Default Payment Terms (Net 30 Days), Default Warranty (90 Days Commercial Warranty), Default Currency (AED), Document Footers.
   - **Master Tax**: Default VAT Rate (5.00%), Is VAT Enabled by Default (true).

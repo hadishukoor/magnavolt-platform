@@ -98,7 +98,7 @@ export function AdminTopNav() {
             </div>
             <div className="text-left hidden sm:block">
               <p className="text-xs font-semibold text-slate-900 leading-tight">{user?.username || 'admin'}</p>
-              <p className="text-[10px] text-slate-500 leading-tight">{user?.email || 'admin@magnavolt.ae'}</p>
+              <p className="text-[10px] text-slate-500 leading-tight">{user?.email || 'admin@magnavoltuae.com'}</p>
             </div>
           </div>
 

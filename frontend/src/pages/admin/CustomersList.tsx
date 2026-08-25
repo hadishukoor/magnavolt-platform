@@ -45,7 +45,7 @@ export function CustomersList() {
         customerMap.set(sr.customerId, {
           id: sr.customerId,
           name: sr.customerName,
-          phone: sr.customerPhone || sr.assignedStaffPhone || '+971 4 888 9900',
+          phone: sr.customerPhone || sr.assignedStaffPhone || '+971 55 962 0032',
           email: sr.customerEmail,
           companyName: sr.companyName,
           totalServiceRequests: 1,

@@ -356,7 +356,7 @@ The Admin ERP runs inside `<AdminLayout />` at `/admin/*` and is strictly guarde
 
 ### 8. Company Master Settings (`/admin/settings` — `CompanySettings.tsx`)
 - **Managed Corporate Defaults**:
-  - Corporate Profile: Company Name, Trade License (`CN-1092834`), TRN Tax Number (`100492817200003`), Address, Phone, Email, Website.
+  - Corporate Profile: Company Name, Trade License (`CN-6650361`), Address, Phone, Email, Website.
   - Bank Remittance Details: Bank Name, Account Name, IBAN, SWIFT code.
   - Commercial Defaults: Default Payment Terms ("Net 30 Days"), Default Warranty (90 Days), Default VAT Rate (5.00%), VAT Enabled Default toggle.
   - Document Identity: Owner / General Manager signatory designations.

@@ -9,13 +9,16 @@ namespace Magnavolt.Infrastructure.Pdf;
 
 public static class PdfSharedComponents
 {
-    // Official Corporate Brand Colors (Matching MAGNAVOLT Enterprise Style Guide)
-    public static readonly string NavyColor = "#102033";      // Primary Corporate Navy
-    public static readonly string AccentGold = "#DE9843";     // Primary Accent Gold / Amber
-    public static readonly string DarkGray = "#334155";       // Neutral Slate Dark
-    public static readonly string MutedGray = "#64748B";      // Secondary Slate Text
-    public static readonly string LightBg = "#F8FAFC";        // Subtly Off-white Header/Cell Fill
-    public static readonly string BorderColor = "#E2E8F0";     // Thin Table & Divider Border
+    // Official Corporate Brand Colors (Matching MAGNAVOLT Unified Design Language)
+    public static readonly string NavyColor = "#0F172A";          // Primary Slate-900 / Magnavolt Navy
+    public static readonly string AccentGold = "#F59E0B";         // Primary Accent Amber-500 / Gold
+    public static readonly string DarkGray = "#334155";           // Slate-700 Text
+    public static readonly string MutedGray = "#64748B";          // Slate-500 Secondary Text
+    public static readonly string MicroLabelColor = "#94A3B8";    // Slate-400 Card & Section Micro-labels
+    public static readonly string LightBg = "#F8FAFC";            // Slate-50 Card & Row Fill
+    public static readonly string BorderColor = "#E2E8F0";         // Slate-200 Border
+    public static readonly string DarkBadgeFill = "#020617";       // Slate-950 Logo Badge Fill
+    public static readonly string DarkBadgeBorder = "#1E293B";     // Slate-800 Logo Badge Border
 
     private static byte[]? GetLogoImageBytes()
     {
@@ -63,63 +66,90 @@ public static class PdfSharedComponents
         {
             col.Item().Background(NavyColor).Padding(10).Row(row =>
             {
-                // Left Column: Logo + Official Enterprise Header & Legal Registration
-                row.RelativeItem(7).Row(leftRow =>
+                // Left Column: Logo (in dark badge) + Official Company Details
+                row.RelativeItem(6f).Row(leftRow =>
                 {
                     if (logoBytes != null && logoBytes.Length > 0)
                     {
-                        leftRow.ConstantItem(120).Height(38).Image(logoBytes).FitArea();
-                        leftRow.ConstantItem(8); // Spacer
+                        leftRow.ConstantItem(98).PaddingRight(6).Column(lc =>
+                        {
+                            lc.Item()
+                                .CornerRadius(6)
+                                .Background(DarkBadgeFill)
+                                .Border(1)
+                                .BorderColor(DarkBadgeBorder)
+                                .Padding(3)
+                                .Height(34)
+                                .Image(logoBytes)
+                                .FitArea();
+                        });
                     }
 
                     leftRow.RelativeItem().Column(column =>
                     {
                         column.Item().Text(!string.IsNullOrWhiteSpace(companyName) ? companyName : "MAGNAVOLT TECHNICAL SERVICES L.L.C - S.P.C")
-                            .FontSize(10f)
+                            .FontSize(9f)
                             .ExtraBold()
                             .FontColor(Colors.White);
 
                         column.Item().Text("Commercial & Industrial Machinery Engineering Services")
-                            .FontSize(7.5f)
+                            .FontSize(7f)
                             .SemiBold()
                             .FontColor(AccentGold);
 
                         if (!string.IsNullOrWhiteSpace(companyAddress))
                         {
                             column.Item().Text(companyAddress)
-                                .FontSize(7f)
+                                .FontSize(6.5f)
                                 .FontColor("#94A3B8");
                         }
 
-                        var trnText = !string.IsNullOrWhiteSpace(trnNumber) ? $"TRN: {trnNumber}" : "TRN: 100492817200003";
-                        var licText = !string.IsNullOrWhiteSpace(tradeLicenseNumber) ? $"Trade License: {tradeLicenseNumber}" : "Trade License: CN-1092834";
-                        var regText = $"{trnText}  |  {licText}";
+                        var licText = !string.IsNullOrWhiteSpace(tradeLicenseNumber) ? $"Commercial License: {tradeLicenseNumber}" : "Commercial License: CN-6650361";
+                        var regText = !string.IsNullOrWhiteSpace(trnNumber) ? $"TRN: {trnNumber}  |  {licText}" : licText;
 
                         column.Item().Text(regText)
-                            .FontSize(7f)
+                            .FontSize(6.5f)
                             .SemiBold()
                             .FontColor("#CBD5E1");
                     });
                 });
 
-                // Right Column: Document Type Badge & Identification Number
-                row.RelativeItem(5).Column(column =>
+                // Right Column: Document Type Pill Badge & Identification Number
+                row.RelativeItem(6f).Column(column =>
                 {
                     var isInvoice = documentTitle.Contains("INVOICE", StringComparison.OrdinalIgnoreCase);
-                    var badgeBg = isInvoice ? "#064E3B" : "#78350F";
-                    var badgeFg = isInvoice ? "#34D399" : "#F59E0B";
+                    var isCommercial = documentTitle.StartsWith("COMMERCIAL QUOTATION", StringComparison.OrdinalIgnoreCase);
+
+                    var badgeBg = isInvoice ? "#064E3B" : (isCommercial ? "#451A03" : "#1E293B");
+                    var badgeBorder = isInvoice ? "#059669" : (isCommercial ? "#B45309" : "#334155");
+                    var badgeFg = isInvoice ? "#34D399" : (isCommercial ? "#FCD34D" : "#F59E0B");
 
                     column.Item().AlignRight().Row(bRow =>
                     {
-                        bRow.AutoItem().Background(badgeBg).PaddingHorizontal(6).PaddingVertical(2).Text(documentTitle.ToUpperInvariant())
-                            .FontSize(7.5f)
+                        bRow.AutoItem()
+                            .CornerRadius(10)
+                            .Background(badgeBg)
+                            .Border(1)
+                            .BorderColor(badgeBorder)
+                            .PaddingHorizontal(7)
+                            .PaddingVertical(2f)
+                            .Text(documentTitle.ToUpperInvariant())
+                            .FontSize(6.5f)
                             .ExtraBold()
                             .FontColor(badgeFg);
 
                         if (!string.IsNullOrWhiteSpace(statusBadge))
                         {
-                            bRow.AutoItem().PaddingLeft(4).Background("#1E293B").PaddingHorizontal(5).PaddingVertical(2).Text(statusBadge.ToUpperInvariant())
-                                .FontSize(7f)
+                            bRow.AutoItem()
+                                .PaddingLeft(4)
+                                .CornerRadius(10)
+                                .Background("#1E293B")
+                                .Border(1)
+                                .BorderColor("#334155")
+                                .PaddingHorizontal(5)
+                                .PaddingVertical(2f)
+                                .Text(statusBadge.ToUpperInvariant())
+                                .FontSize(6.5f)
                                 .SemiBold()
                                 .FontColor("#E2E8F0");
                         }
@@ -133,13 +163,13 @@ public static class PdfSharedComponents
                     column.Item().AlignRight().Row(dtRow =>
                     {
                         dtRow.AutoItem().Text($"Issue Date: {issueDate:dd MMM yyyy}")
-                            .FontSize(7.5f)
+                            .FontSize(7f)
                             .FontColor("#94A3B8");
 
                         if (dateOfSupply.HasValue && isInvoice)
                         {
                             dtRow.AutoItem().Text($"  •  Supply: {dateOfSupply.Value:dd MMM yyyy}")
-                                .FontSize(7.5f)
+                                .FontSize(7f)
                                 .SemiBold()
                                 .FontColor(AccentGold);
                         }
@@ -148,7 +178,7 @@ public static class PdfSharedComponents
             });
 
             // Gold Accent Line
-            col.Item().Height(3).Background(AccentGold);
+            col.Item().Height(2.5f).Background(AccentGold);
         });
     }
 
@@ -168,75 +198,158 @@ public static class PdfSharedComponents
         bool isInvoice = false,
         string? assignedSpecialist = null)
     {
-        container.PaddingVertical(6).Row(row =>
+        container.PaddingVertical(5).Row(row =>
         {
-            // Left Box: Customer Bill-To Details
-            row.RelativeItem(6).Border(1).BorderColor(BorderColor).Background(LightBg).Padding(6).Column(column =>
-            {
-                column.Item().Text("CLIENT / CUSTOMER INFORMATION").FontSize(7f).Bold().FontColor(MutedGray);
-                
-                var mainClientHeading = !string.IsNullOrWhiteSpace(companyName) 
-                    ? companyName 
-                    : (!string.IsNullOrWhiteSpace(customerName) ? customerName : "Valued Commercial Client");
-                column.Item().Text(mainClientHeading).FontSize(9f).Bold().FontColor(NavyColor);
-
-                if (!string.IsNullOrWhiteSpace(companyName) && !string.IsNullOrWhiteSpace(customerName) && !companyName.Equals(customerName, StringComparison.OrdinalIgnoreCase))
+            // Left Box: Customer Bill-To Details (Rounded Card)
+            row.RelativeItem(1)
+                .CornerRadius(8)
+                .Border(1)
+                .BorderColor(BorderColor)
+                .Background(LightBg)
+                .Padding(8)
+                .Column(column =>
                 {
-                    column.Item().Text($"Attention: {customerName}").FontSize(8f).SemiBold().FontColor(DarkGray);
-                }
+                    column.Item().Text("CLIENT / CUSTOMER INFORMATION").FontSize(6.5f).Bold().FontColor(MicroLabelColor);
+                    
+                    var mainClientHeading = !string.IsNullOrWhiteSpace(companyName) 
+                        ? companyName 
+                        : (!string.IsNullOrWhiteSpace(customerName) ? customerName : "Valued Commercial Client");
+                    column.Item().Text(mainClientHeading).FontSize(8.5f).Bold().FontColor(NavyColor);
 
-                var contactParts = new[] { phone, email }.Where(s => !string.IsNullOrWhiteSpace(s)).ToList();
-                if (contactParts.Any())
+                    if (!string.IsNullOrWhiteSpace(companyName) && !string.IsNullOrWhiteSpace(customerName) && !companyName.Equals(customerName, StringComparison.OrdinalIgnoreCase))
+                    {
+                        column.Item().Text($"Attention: {customerName}").FontSize(7.5f).SemiBold().FontColor(DarkGray);
+                    }
+
+                    var contactParts = new[] { phone, email }.Where(s => !string.IsNullOrWhiteSpace(s)).ToList();
+                    if (contactParts.Any())
+                    {
+                        column.Item().Text($"Contact: {string.Join(" | ", contactParts)}").FontSize(7f).FontColor(DarkGray);
+                    }
+
+                    if (!string.IsNullOrWhiteSpace(serviceAddress))
+                    {
+                        column.Item().Text($"Site: {serviceAddress}").FontSize(7f).FontColor(DarkGray);
+                    }
+
+                    if (!string.IsNullOrWhiteSpace(customerTrn))
+                    {
+                        column.Item().Text($"Client TRN: {customerTrn} (Registered Corporate Account)").FontSize(7f).SemiBold().FontColor(DarkGray);
+                    }
+                });
+
+            row.ConstantItem(8); // Spacer
+
+            // Right Box: Workflow Traceability & Document Metadata (Rounded Card)
+            row.RelativeItem(1)
+                .CornerRadius(8)
+                .Border(1)
+                .BorderColor(BorderColor)
+                .Background(LightBg)
+                .Padding(8)
+                .Column(column =>
                 {
-                    column.Item().Text($"Contact: {string.Join(" | ", contactParts)}").FontSize(7.5f).FontColor(DarkGray);
-                }
+                    column.Item().Text("DOCUMENT & WORKFLOW TRACEABILITY").FontSize(6.5f).Bold().FontColor(MicroLabelColor);
+                    if (!string.IsNullOrWhiteSpace(serviceRequestRef))
+                    {
+                        column.Item().Text($"Linked Service Ticket: {serviceRequestRef}").FontSize(7.5f).SemiBold().FontColor(NavyColor);
+                    }
+                    if (!string.IsNullOrWhiteSpace(quotationRef) && isInvoice)
+                    {
+                        column.Item().Text($"Source Quotation Ref: {quotationRef}").FontSize(7.5f).SemiBold().FontColor(DarkGray);
+                    }
 
-                if (!string.IsNullOrWhiteSpace(serviceAddress))
+                    var specText = !string.IsNullOrWhiteSpace(assignedSpecialist) ? assignedSpecialist : "Unassigned";
+                    column.Item().Text($"Assigned Specialist: {specText}").FontSize(7f).FontColor(DarkGray);
+
+                    if (!string.IsNullOrWhiteSpace(paymentTerms))
+                    {
+                        column.Item().Text($"Payment Terms: {paymentTerms}").FontSize(7f).SemiBold().FontColor(DarkGray);
+                    }
+
+                    if (expiryOrDueDate.HasValue)
+                    {
+                        var label = isInvoice ? "Payment Due Date:" : "Valid Until / Expiry:";
+                        column.Item().Text($"{label} {expiryOrDueDate.Value:dd MMM yyyy}").FontSize(7f).FontColor(DarkGray);
+                    }
+
+                    column.Item().Text("Currency: AED (United Arab Emirates Dirham)").FontSize(7f).FontColor(DarkGray);
+                });
+        });
+    }
+
+    public static void ComposeCommercialBillTo(
+        IContainer container,
+        string customerName,
+        string? companyName,
+        string phone,
+        string email,
+        string? customerReference,
+        string quotationNumber,
+        string? serviceAddress,
+        DateTime? validUntil)
+    {
+        container.PaddingVertical(5).Row(row =>
+        {
+            // Left Box: Customer / Party Details (Rounded Card)
+            row.RelativeItem(1)
+                .CornerRadius(8)
+                .Border(1)
+                .BorderColor(BorderColor)
+                .Background(LightBg)
+                .Padding(8)
+                .Column(column =>
                 {
-                    column.Item().Text($"Site: {serviceAddress}").FontSize(7.5f).FontColor(DarkGray);
-                }
+                    column.Item().Text("TO / CUSTOMER / COMPANY DETAILS").FontSize(6.5f).Bold().FontColor(MicroLabelColor);
 
-                if (!string.IsNullOrWhiteSpace(customerTrn))
+                    var mainClientHeading = !string.IsNullOrWhiteSpace(companyName)
+                        ? companyName
+                        : (!string.IsNullOrWhiteSpace(customerName) ? customerName : "Valued Client");
+                    column.Item().Text(mainClientHeading).FontSize(8.5f).Bold().FontColor(NavyColor);
+
+                    if (!string.IsNullOrWhiteSpace(companyName) && !string.IsNullOrWhiteSpace(customerName) && !companyName.Equals(customerName, StringComparison.OrdinalIgnoreCase))
+                    {
+                        column.Item().Text($"Attention / Contact: {customerName}").FontSize(7.5f).SemiBold().FontColor(DarkGray);
+                    }
+
+                    var contactParts = new[] { phone, email }.Where(s => !string.IsNullOrWhiteSpace(s)).ToList();
+                    if (contactParts.Any())
+                    {
+                        column.Item().Text($"Contact: {string.Join(" | ", contactParts)}").FontSize(7f).FontColor(DarkGray);
+                    }
+
+                    if (!string.IsNullOrWhiteSpace(serviceAddress))
+                    {
+                        column.Item().Text($"Address / Site: {serviceAddress}").FontSize(7f).FontColor(DarkGray);
+                    }
+                });
+
+            row.ConstantItem(8); // Spacer
+
+            // Right Box: Commercial Document Details (Rounded Card)
+            row.RelativeItem(1)
+                .CornerRadius(8)
+                .Border(1)
+                .BorderColor(BorderColor)
+                .Background(LightBg)
+                .Padding(8)
+                .Column(column =>
                 {
-                    column.Item().Text($"Client TRN: {customerTrn} (Registered Corporate Account)").FontSize(7.5f).SemiBold().FontColor(DarkGray);
-                }
-                else
-                {
-                    column.Item().Text("Client TRN: Not provided").FontSize(7f).FontColor(MutedGray);
-                }
-            });
+                    column.Item().Text("COMMERCIAL DOCUMENT DETAILS").FontSize(6.5f).Bold().FontColor(MicroLabelColor);
+                    column.Item().Text($"Quotation No: {quotationNumber}").FontSize(8f).Bold().FontColor(NavyColor);
 
-            row.RelativeItem(0.4f); // Spacer
+                    if (!string.IsNullOrWhiteSpace(customerReference))
+                    {
+                        column.Item().Text($"Customer Reference: {customerReference}").FontSize(7f).SemiBold().FontColor(DarkGray);
+                    }
 
-            // Right Box: Workflow Traceability & Document Metadata
-            row.RelativeItem(5.6f).Border(1).BorderColor(BorderColor).Background(LightBg).Padding(6).Column(column =>
-            {
-                column.Item().Text("DOCUMENT & WORKFLOW TRACEABILITY").FontSize(7f).Bold().FontColor(MutedGray);
-                if (!string.IsNullOrWhiteSpace(serviceRequestRef))
-                {
-                    column.Item().Text($"Linked Service Ticket: {serviceRequestRef}").FontSize(8f).SemiBold().FontColor(DarkGray);
-                }
-                if (!string.IsNullOrWhiteSpace(quotationRef) && isInvoice)
-                {
-                    column.Item().Text($"Source Quotation Ref: {quotationRef}").FontSize(8f).SemiBold().FontColor(DarkGray);
-                }
+                    if (validUntil.HasValue)
+                    {
+                        column.Item().Text($"Valid Until: {validUntil.Value:dd MMM yyyy}").FontSize(7f).FontColor(DarkGray);
+                    }
 
-                var specialist = !string.IsNullOrWhiteSpace(assignedSpecialist) ? assignedSpecialist : "Ahmed Rahman (Senior Specialist)";
-                column.Item().Text($"Assigned Specialist: {specialist}").FontSize(7.5f).FontColor(DarkGray);
-
-                if (!string.IsNullOrWhiteSpace(paymentTerms))
-                {
-                    column.Item().Text($"Payment Terms: {paymentTerms}").FontSize(8f).SemiBold().FontColor(DarkGray);
-                }
-
-                if (expiryOrDueDate.HasValue)
-                {
-                    var label = isInvoice ? "Payment Due Date:" : "Valid Until / Expiry:";
-                    column.Item().Text($"{label} {expiryOrDueDate.Value:dd MMM yyyy}").FontSize(7.5f).FontColor(DarkGray);
-                }
-
-                column.Item().Text("Transaction Currency: AED (United Arab Emirates Dirham)").FontSize(7.5f).FontColor(DarkGray);
-            });
+                    column.Item().Text("Currency: AED (United Arab Emirates Dirham)").FontSize(7f).FontColor(DarkGray);
+                });
         });
     }
 
@@ -255,44 +368,50 @@ public static class PdfSharedComponents
             return;
         }
 
-        container.PaddingVertical(4).Border(1).BorderColor(BorderColor).Background(LightBg).Padding(6).Column(col =>
-        {
-            col.Item().Row(r =>
+        container.PaddingVertical(3)
+            .CornerRadius(8)
+            .Border(1)
+            .BorderColor(BorderColor)
+            .Background(LightBg)
+            .Padding(7)
+            .Column(col =>
             {
-                r.RelativeItem().Text("PROJECT SCOPE & TECHNICAL SPECIFICATIONS").FontSize(7f).Bold().FontColor(NavyColor);
-                if (!string.IsNullOrWhiteSpace(engineerName))
+                col.Item().Row(r =>
                 {
-                    r.RelativeItem().AlignRight().Text($"Lead Engineer: {engineerName}").FontSize(7f).SemiBold().FontColor(DarkGray);
+                    r.RelativeItem().Text("PROJECT SCOPE & TECHNICAL SPECIFICATIONS").FontSize(6.5f).Bold().FontColor(MicroLabelColor);
+                    if (!string.IsNullOrWhiteSpace(engineerName))
+                    {
+                        r.RelativeItem().AlignRight().Text($"Lead Engineer: {engineerName}").FontSize(6.5f).SemiBold().FontColor(DarkGray);
+                    }
+                });
+                
+                if (!string.IsNullOrWhiteSpace(diagnosticFindings))
+                {
+                    col.Item().PaddingTop(2).Text(t =>
+                    {
+                        t.Span("Diagnostic Findings: ").Bold().FontColor(NavyColor).FontSize(7f);
+                        t.Span(diagnosticFindings).FontColor(DarkGray).FontSize(7f);
+                    });
+                }
+
+                if (!string.IsNullOrWhiteSpace(effectiveScope))
+                {
+                    col.Item().PaddingTop(2).Text(t =>
+                    {
+                        t.Span("Scope of Work: ").Bold().FontColor(NavyColor).FontSize(7f);
+                        t.Span(effectiveScope).FontColor(DarkGray).FontSize(7f);
+                    });
+                }
+
+                if (!string.IsNullOrWhiteSpace(warrantyTerms))
+                {
+                    col.Item().PaddingTop(2).Text(t =>
+                    {
+                        t.Span("Warranty Terms: ").Bold().FontColor(AccentGold).FontSize(7f);
+                        t.Span(warrantyTerms).SemiBold().FontColor(DarkGray).FontSize(7f);
+                    });
                 }
             });
-            
-            if (!string.IsNullOrWhiteSpace(diagnosticFindings))
-            {
-                col.Item().PaddingTop(2).Text(t =>
-                {
-                    t.Span("Diagnostic Findings: ").Bold().FontColor(NavyColor).FontSize(7.5f);
-                    t.Span(diagnosticFindings).FontColor(DarkGray).FontSize(7.5f);
-                });
-            }
-
-            if (!string.IsNullOrWhiteSpace(effectiveScope))
-            {
-                col.Item().PaddingTop(2).Text(t =>
-                {
-                    t.Span("Scope of Work: ").Bold().FontColor(NavyColor).FontSize(7.5f);
-                    t.Span(effectiveScope).FontColor(DarkGray).FontSize(7.5f);
-                });
-            }
-
-            if (!string.IsNullOrWhiteSpace(warrantyTerms))
-            {
-                col.Item().PaddingTop(2).Text(t =>
-                {
-                    t.Span("Warranty Terms: ").Bold().FontColor(AccentGold).FontSize(7.5f);
-                    t.Span(warrantyTerms).SemiBold().FontColor(DarkGray).FontSize(7.5f);
-                });
-            }
-        });
     }
 
     public static void ComposeCommercialTotals(
@@ -310,237 +429,314 @@ public static class PdfSharedComponents
         decimal sparePartsSubtotal = 0m,
         decimal laborSubtotal = 0m)
     {
-        container.AlignRight().Width(260).Column(column =>
+        container.AlignRight().Width(240).Column(column =>
         {
-            column.Item().Border(1).BorderColor(BorderColor).Background(LightBg).Padding(6).Column(inner =>
-            {
-                if (sparePartsSubtotal > 0)
+            column.Item()
+                .CornerRadius(8)
+                .Border(1)
+                .BorderColor(BorderColor)
+                .Background(LightBg)
+                .Padding(7)
+                .Column(inner =>
                 {
-                    inner.Item().Row(r =>
+                    if (sparePartsSubtotal > 0)
                     {
-                        r.RelativeItem().Text("Spare Parts Subtotal:").FontSize(7.5f).FontColor(DarkGray);
-                        r.RelativeItem().AlignRight().Text($"{sparePartsSubtotal:N2} AED").FontSize(7.5f).SemiBold().FontColor(NavyColor);
-                    });
-                }
+                        inner.Item().Row(r =>
+                        {
+                            r.RelativeItem().Text("Spare Parts Subtotal:").FontSize(7f).FontColor(DarkGray);
+                            r.RelativeItem().AlignRight().Text($"{sparePartsSubtotal:N2} AED").FontSize(7f).SemiBold().FontColor(NavyColor);
+                        });
+                    }
 
-                if (laborSubtotal > 0)
-                {
+                    if (laborSubtotal > 0)
+                    {
+                        inner.Item().Row(r =>
+                        {
+                            r.RelativeItem().Text(isInvoice ? "Services Subtotal:" : "Labor / Service Charges:").FontSize(7f).FontColor(DarkGray);
+                            r.RelativeItem().AlignRight().Text($"{laborSubtotal:N2} AED").FontSize(7f).SemiBold().FontColor(NavyColor);
+                        });
+                    }
+
+                    // Subtotal
                     inner.Item().Row(r =>
                     {
-                        r.RelativeItem().Text(isInvoice ? "Services Subtotal:" : "Labor / Service Charges:").FontSize(7.5f).FontColor(DarkGray);
-                        r.RelativeItem().AlignRight().Text($"{laborSubtotal:N2} AED").FontSize(7.5f).SemiBold().FontColor(NavyColor);
+                        r.RelativeItem().Text("Gross Subtotal:").FontSize(7.5f).FontColor(DarkGray);
+                        r.RelativeItem().AlignRight().Text($"{subtotal:N2} AED").FontSize(7.5f).Bold().FontColor(NavyColor);
                     });
-                }
+
+                    // Discount (if any)
+                    if (discount > 0)
+                    {
+                        inner.Item().Row(r =>
+                        {
+                            r.RelativeItem().Text("Commercial Discount:").FontSize(7.5f).FontColor(DarkGray);
+                            r.RelativeItem().AlignRight().Text($"-{discount:N2} AED").FontSize(7.5f).SemiBold().FontColor("#DC2626");
+                        });
+
+                        inner.Item().Row(r =>
+                        {
+                            r.RelativeItem().Text("Taxable Subtotal:").FontSize(7.5f).FontColor(DarkGray);
+                            r.RelativeItem().AlignRight().Text($"{taxableSubtotal:N2} AED").FontSize(7.5f).SemiBold().FontColor(NavyColor);
+                        });
+                    }
+
+                    // VAT (5% or Exempt)
+                    if (isVatApplied && vatAmount > 0)
+                    {
+                        inner.Item().Row(r =>
+                        {
+                            r.RelativeItem().Row(vRow =>
+                            {
+                                vRow.AutoItem().Text($"UAE VAT ({vatRate:0.##}%):").FontSize(7.5f).FontColor(DarkGray);
+                                vRow.AutoItem().PaddingLeft(3).CornerRadius(4).Background("#D1FAE5").PaddingHorizontal(3).PaddingVertical(1)
+                                    .Text("5% APPLIED").FontSize(5.5f).ExtraBold().FontColor("#065F46");
+                            });
+                            r.RelativeItem().AlignRight().Text($"+{vatAmount:N2} AED").FontSize(7.5f).SemiBold().FontColor(NavyColor);
+                        });
+                    }
+                    else
+                    {
+                        inner.Item().Row(r =>
+                        {
+                            r.RelativeItem().Text("UAE VAT:").FontSize(7f).FontColor(MutedGray);
+                            r.RelativeItem().AlignRight().Text("0.00 AED (Zero / Exempt)").FontSize(7f).FontColor(MutedGray);
+                        });
+                    }
+
+                    // Grand Total Banner (Rounded dark container with gold amount)
+                    inner.Item().PaddingTop(3)
+                        .CornerRadius(6)
+                        .Background(NavyColor)
+                        .Padding(6)
+                        .Row(r =>
+                        {
+                            var label = isInvoice ? "TOTAL AMOUNT PAYABLE:" : "GRAND TOTAL:";
+                            r.RelativeItem().Text(label).FontSize(8f).Bold().FontColor(Colors.White);
+                            r.RelativeItem().AlignRight().Text($"{grandTotal:N2} AED").FontSize(9.5f).ExtraBold().FontColor(AccentGold);
+                        });
+
+                    // Invoice Paid & Outstanding (if applicable)
+                    if (isInvoice)
+                    {
+                        inner.Item().PaddingTop(3).Row(r =>
+                        {
+                            r.RelativeItem().Text("Amount Settled (Paid):").FontSize(7f).SemiBold().FontColor(DarkGray);
+                            r.RelativeItem().AlignRight().Text($"{paidAmount:N2} AED").FontSize(7f).SemiBold().FontColor("#059669");
+                        });
+
+                        inner.Item().Row(r =>
+                        {
+                            r.RelativeItem().Text("Outstanding Balance Due:").FontSize(7.5f).Bold().FontColor(NavyColor);
+                            r.RelativeItem().AlignRight().Text($"{balanceDue:N2} AED").FontSize(8f).Bold().FontColor(balanceDue > 0 ? "#DC2626" : NavyColor);
+                        });
+                    }
+                });
+        });
+    }
+
+    public static void ComposeCommercialQuotationTotals(
+        IContainer container,
+        decimal subtotal,
+        decimal discount,
+        decimal grandTotal)
+    {
+        container.AlignRight().Width(230)
+            .CornerRadius(8)
+            .Border(1)
+            .BorderColor(BorderColor)
+            .Background(LightBg)
+            .Padding(7)
+            .Column(inner =>
+            {
+                inner.Item().Text("COMMERCIAL FINANCIAL SUMMARY").FontSize(6.5f).Bold().FontColor(MicroLabelColor);
 
                 // Subtotal
-                inner.Item().Row(r =>
+                inner.Item().PaddingTop(2).Row(r =>
                 {
-                    r.RelativeItem().Text("Gross Subtotal:").FontSize(8f).FontColor(DarkGray);
-                    r.RelativeItem().AlignRight().Text($"{subtotal:N2} AED").FontSize(8f).Bold().FontColor(NavyColor);
+                    r.RelativeItem().Text("Subtotal:").FontSize(7.5f).FontColor(DarkGray);
+                    r.RelativeItem().AlignRight().Text($"{subtotal:N2} AED").FontSize(7.5f).Bold().FontColor(NavyColor);
                 });
 
-                // Discount (if any)
+                // Discount (only if applicable)
                 if (discount > 0)
                 {
                     inner.Item().Row(r =>
                     {
-                        r.RelativeItem().Text("Commercial Discount:").FontSize(8f).FontColor(DarkGray);
-                        r.RelativeItem().AlignRight().Text($"-{discount:N2} AED").FontSize(8f).SemiBold().FontColor("#DC2626");
-                    });
-
-                    inner.Item().Row(r =>
-                    {
-                        r.RelativeItem().Text("Taxable Subtotal:").FontSize(8f).FontColor(DarkGray);
-                        r.RelativeItem().AlignRight().Text($"{taxableSubtotal:N2} AED").FontSize(8f).SemiBold().FontColor(NavyColor);
-                    });
-                }
-
-                // VAT (5% or Exempt)
-                if (isVatApplied && vatAmount > 0)
-                {
-                    inner.Item().Row(r =>
-                    {
-                        r.RelativeItem().Row(vRow =>
-                        {
-                            vRow.AutoItem().Text($"UAE VAT ({vatRate:0.##}%):").FontSize(8f).FontColor(DarkGray);
-                            vRow.AutoItem().PaddingLeft(3).Background("#D1FAE5").PaddingHorizontal(3).PaddingVertical(1)
-                                .Text("5% APPLIED").FontSize(5.5f).ExtraBold().FontColor("#065F46");
-                        });
-                        r.RelativeItem().AlignRight().Text($"+{vatAmount:N2} AED").FontSize(8f).SemiBold().FontColor(NavyColor);
-                    });
-                }
-                else
-                {
-                    inner.Item().Row(r =>
-                    {
-                        r.RelativeItem().Text("UAE VAT:").FontSize(7.5f).FontColor(MutedGray);
-                        r.RelativeItem().AlignRight().Text("0.00 AED (Zero / Exempt)").FontSize(7.5f).FontColor(MutedGray);
+                        r.RelativeItem().Text("Discount:").FontSize(7.5f).FontColor(DarkGray);
+                        r.RelativeItem().AlignRight().Text($"-{discount:N2} AED").FontSize(7.5f).SemiBold().FontColor("#DC2626");
                     });
                 }
 
                 // Grand Total Banner
-                inner.Item().PaddingTop(3).Background(NavyColor).Padding(5).Row(r =>
-                {
-                    var label = isInvoice ? "TOTAL AMOUNT PAYABLE:" : "GRAND TOTAL:";
-                    r.RelativeItem().Text(label).FontSize(8.5f).Bold().FontColor(Colors.White);
-                    r.RelativeItem().AlignRight().Text($"{grandTotal:N2} AED").FontSize(9.5f).Bold().FontColor(AccentGold);
-                });
-
-                // Invoice Paid & Outstanding (if applicable)
-                if (isInvoice)
-                {
-                    inner.Item().PaddingTop(3).Row(r =>
+                inner.Item().PaddingTop(3)
+                    .CornerRadius(6)
+                    .Background(NavyColor)
+                    .Padding(6)
+                    .Row(r =>
                     {
-                        r.RelativeItem().Text("Amount Settled (Paid):").FontSize(7.5f).SemiBold().FontColor(DarkGray);
-                        r.RelativeItem().AlignRight().Text($"{paidAmount:N2} AED").FontSize(7.5f).SemiBold().FontColor("#059669");
+                        r.RelativeItem().Text("GRAND TOTAL:").FontSize(8f).Bold().FontColor(Colors.White);
+                        r.RelativeItem().AlignRight().Text($"{grandTotal:N2} AED").FontSize(9.5f).ExtraBold().FontColor(AccentGold);
                     });
-
-                    inner.Item().Row(r =>
-                    {
-                        r.RelativeItem().Text("Outstanding Balance Due:").FontSize(8f).Bold().FontColor(NavyColor);
-                        r.RelativeItem().AlignRight().Text($"{balanceDue:N2} AED").FontSize(8.5f).Bold().FontColor(balanceDue > 0 ? "#DC2626" : NavyColor);
-                    });
-                }
             });
-        });
     }
 
     public static void ComposePaymentRemittance(IContainer container, string bankName, string accountName, string iban, string swiftCode)
     {
         if (string.IsNullOrWhiteSpace(iban)) return;
 
-        container.PaddingTop(5).Background(NavyColor).Border(1).BorderColor("#1E293B").Padding(6).Column(c =>
-        {
-            c.Item().Row(r =>
+        container.PaddingTop(4)
+            .CornerRadius(8)
+            .Background(NavyColor)
+            .Border(1)
+            .BorderColor("#1E293B")
+            .Padding(7)
+            .Column(c =>
             {
-                r.RelativeItem().Text("BANK PAYMENT REMITTANCE DETAILS (UAE)").FontSize(7f).Bold().FontColor(AccentGold);
-                r.RelativeItem().AlignRight().Text("Official Corporate Settlement Account").FontSize(6.5f).FontColor("#94A3B8");
-            });
-
-            c.Item().PaddingVertical(2).LineHorizontal(0.5f).LineColor("#1E293B");
-
-            c.Item().Row(row =>
-            {
-                row.RelativeItem().Column(col =>
+                c.Item().Row(r =>
                 {
-                    if (!string.IsNullOrWhiteSpace(accountName))
-                    {
-                        col.Item().Text("Beneficiary Account Name:").FontSize(6.5f).FontColor("#94A3B8");
-                        col.Item().Text(accountName).FontSize(7.5f).Bold().FontColor(Colors.White);
-                    }
-                    if (!string.IsNullOrWhiteSpace(bankName))
-                    {
-                        col.Item().PaddingTop(1).Text("Bank Institution:").FontSize(6.5f).FontColor("#94A3B8");
-                        col.Item().Text(bankName).FontSize(7.5f).FontColor("#E2E8F0");
-                    }
+                    r.RelativeItem().Text("BANK PAYMENT REMITTANCE DETAILS (UAE)").FontSize(6.5f).Bold().FontColor(AccentGold);
+                    r.RelativeItem().AlignRight().Text("Official Corporate Settlement Account").FontSize(6f).FontColor("#94A3B8");
                 });
 
-                row.RelativeItem().Column(col =>
+                c.Item().PaddingVertical(2).LineHorizontal(0.5f).LineColor("#1E293B");
+
+                c.Item().Row(row =>
                 {
-                    col.Item().Text("IBAN (AED):").FontSize(6.5f).FontColor("#94A3B8");
-                    col.Item().Text(iban).FontSize(8f).Bold().FontColor(AccentGold);
-                    if (!string.IsNullOrWhiteSpace(swiftCode))
+                    row.RelativeItem().Column(col =>
                     {
-                        col.Item().PaddingTop(1).Text("SWIFT / BIC Code:").FontSize(6.5f).FontColor("#94A3B8");
-                        col.Item().Text(swiftCode).FontSize(7.5f).FontColor("#E2E8F0");
-                    }
+                        if (!string.IsNullOrWhiteSpace(accountName))
+                        {
+                            col.Item().Text("Beneficiary Account Name:").FontSize(6f).FontColor("#94A3B8");
+                            col.Item().Text(accountName).FontSize(7f).Bold().FontColor(Colors.White);
+                        }
+                        if (!string.IsNullOrWhiteSpace(bankName))
+                        {
+                            col.Item().PaddingTop(1).Text("Bank Institution:").FontSize(6f).FontColor("#94A3B8");
+                            col.Item().Text(bankName).FontSize(7f).FontColor("#E2E8F0");
+                        }
+                    });
+
+                    row.RelativeItem().Column(col =>
+                    {
+                        col.Item().Text("IBAN (AED):").FontSize(6f).FontColor("#94A3B8");
+                        col.Item().Text(iban).FontSize(7.5f).Bold().FontColor(AccentGold);
+                        if (!string.IsNullOrWhiteSpace(swiftCode))
+                        {
+                            col.Item().PaddingTop(1).Text("SWIFT / BIC Code:").FontSize(6f).FontColor("#94A3B8");
+                            col.Item().Text(swiftCode).FontSize(7f).FontColor("#E2E8F0");
+                        }
+                    });
                 });
             });
-        });
     }
 
     public static void ComposePaidReceiptBanner(IContainer container, string? paymentMethod, DateTime? paymentDate, string? paymentRef, decimal amountPaid, bool isFullyPaid = true)
     {
         if (amountPaid <= 0) return;
 
-        container.PaddingTop(4).Background("#ECFDF5").Border(1).BorderColor("#A7F3D0").Padding(6).Row(row =>
-        {
-            row.RelativeItem().Column(col =>
+        container.PaddingTop(4)
+            .CornerRadius(8)
+            .Background("#ECFDF5")
+            .Border(1)
+            .BorderColor("#A7F3D0")
+            .Padding(7)
+            .Row(row =>
             {
-                var statusText = isFullyPaid ? "OFFICIAL PAYMENT SETTLEMENT RECEIPT" : "OFFICIAL PAYMENT SETTLEMENT RECEIPT";
-                var badgeLabel = isFullyPaid ? "PAID" : "PARTIAL";
-                col.Item().Row(stRow =>
+                row.RelativeItem().Column(col =>
                 {
-                    stRow.AutoItem().Text(statusText).FontSize(7f).Bold().FontColor("#065F46");
-                    stRow.AutoItem().PaddingLeft(4).Background("#D1FAE5").PaddingHorizontal(3).PaddingVertical(1)
-                        .Text(badgeLabel).FontSize(5.5f).ExtraBold().FontColor("#065F46");
+                    var statusText = "OFFICIAL PAYMENT SETTLEMENT RECEIPT";
+                    var badgeLabel = isFullyPaid ? "PAID" : "PARTIAL";
+                    col.Item().Row(stRow =>
+                    {
+                        stRow.AutoItem().Text(statusText).FontSize(6.5f).Bold().FontColor("#065F46");
+                        stRow.AutoItem().PaddingLeft(4).CornerRadius(4).Background("#D1FAE5").PaddingHorizontal(3).PaddingVertical(1)
+                            .Text(badgeLabel).FontSize(5.5f).ExtraBold().FontColor("#065F46");
+                    });
+                    col.Item().PaddingTop(1).Text($"Settled Amount: {amountPaid:N2} AED  |  Payment Method: {paymentMethod ?? "Immediate Settlement"}").FontSize(7f).FontColor("#047857");
                 });
-                col.Item().PaddingTop(1).Text($"Settled Amount: {amountPaid:N2} AED  |  Payment Method: {paymentMethod ?? "Immediate Settlement"}").FontSize(7.5f).FontColor("#047857");
-            });
 
-            if (paymentDate.HasValue || !string.IsNullOrWhiteSpace(paymentRef))
-            {
-                row.RelativeItem().AlignRight().Column(col =>
+                if (paymentDate.HasValue || !string.IsNullOrWhiteSpace(paymentRef))
                 {
-                    if (paymentDate.HasValue)
+                    row.RelativeItem().AlignRight().Column(col =>
                     {
-                        col.Item().Text($"Settlement Date: {paymentDate.Value:dd MMM yyyy}").FontSize(7f).FontColor("#047857");
-                    }
-                    if (!string.IsNullOrWhiteSpace(paymentRef))
-                    {
-                        col.Item().Text($"Ref / Auth Code: {paymentRef}").FontSize(7f).FontColor("#065F46");
-                    }
-                });
-            }
-        });
+                        if (paymentDate.HasValue)
+                        {
+                            col.Item().Text($"Settlement Date: {paymentDate.Value:dd MMM yyyy}").FontSize(6.5f).FontColor("#047857");
+                        }
+                        if (!string.IsNullOrWhiteSpace(paymentRef))
+                        {
+                            col.Item().Text($"Ref / Auth Code: {paymentRef}").FontSize(6.5f).FontColor("#065F46");
+                        }
+                    });
+                }
+            });
     }
 
+    /// <summary>
+    /// Simplified 2-Block Authorization Section (CREATED BY | APPROVED BY)
+    /// Replaces legacy 4-box layout with clean, dynamic, non-fabricated authorization cards.
+    /// </summary>
     public static void ComposeSignatureArea(
         IContainer container, 
-        string preparedName, 
-        string preparedRole, 
-        string reviewedName, 
-        string reviewedRole, 
-        string approvedName, 
-        string approvedRole,
+        string? preparedName, 
+        string? preparedRole, 
+        string? approvedName = null, 
+        string? approvedRole = null,
         bool isInvoice = false)
     {
-        container.PaddingTop(8).Column(col =>
+        container.PaddingTop(8).Row(row =>
         {
-            col.Item().Row(row =>
-            {
-                row.RelativeItem().Border(1).BorderColor(BorderColor).Background(LightBg).Padding(5).Column(c =>
+            // Left Box: CREATED BY
+            row.RelativeItem(1)
+                .CornerRadius(8)
+                .Border(1)
+                .BorderColor(BorderColor)
+                .Background(LightBg)
+                .Padding(8)
+                .Column(c =>
                 {
-                    var pName = !string.IsNullOrWhiteSpace(preparedName) ? preparedName : (isInvoice ? "Accounts & Billing" : "Assigned Specialist");
-                    var pRole = !string.IsNullOrWhiteSpace(preparedRole) ? preparedRole : (isInvoice ? "Billing Specialist" : "Technical Operations");
-                    c.Item().AlignCenter().Text($"Prepared By: {pName}").FontSize(7f).Bold().FontColor(NavyColor);
+                    c.Item().Text("CREATED BY").FontSize(6.5f).Bold().FontColor(MicroLabelColor);
+                    
+                    var creator = !string.IsNullOrWhiteSpace(preparedName) 
+                        ? preparedName 
+                        : "Authorized Technical Specialist";
+                    c.Item().PaddingTop(2).Text(creator).FontSize(8f).Bold().FontColor(NavyColor);
+                    
+                    if (!string.IsNullOrWhiteSpace(preparedRole))
+                    {
+                        c.Item().Text(preparedRole).FontSize(6.5f).FontColor(MutedGray);
+                    }
+
                     c.Item().PaddingTop(14).LineHorizontal(0.5f).LineColor(BorderColor);
-                    c.Item().AlignCenter().Text(pRole).FontSize(6.5f).FontColor(MutedGray);
+                    c.Item().PaddingTop(2).Text("Authorized Signature").FontSize(6f).FontColor(MicroLabelColor);
                 });
 
-                row.RelativeItem(0.12f); // Spacer
+            row.ConstantItem(10); // Spacer
 
-                row.RelativeItem().Border(1).BorderColor(BorderColor).Background(LightBg).Padding(5).Column(c =>
+            // Right Box: APPROVED BY
+            row.RelativeItem(1)
+                .CornerRadius(8)
+                .Border(1)
+                .BorderColor(BorderColor)
+                .Background(LightBg)
+                .Padding(8)
+                .Column(c =>
                 {
-                    var rName = !string.IsNullOrWhiteSpace(reviewedName) ? reviewedName : (isInvoice ? "Finance Controller" : "Lead Operations Engineer");
-                    var rRole = !string.IsNullOrWhiteSpace(reviewedRole) ? reviewedRole : (isInvoice ? "Finance Controller" : "Operations Review");
-                    c.Item().AlignCenter().Text($"Reviewed By: {rName}").FontSize(7f).Bold().FontColor(NavyColor);
+                    c.Item().Text("APPROVED BY").FontSize(6.5f).Bold().FontColor(MicroLabelColor);
+                    
+                    var approver = !string.IsNullOrWhiteSpace(approvedName) 
+                        ? approvedName 
+                        : "Authorized Representative";
+                    c.Item().PaddingTop(2).Text(approver).FontSize(8f).Bold().FontColor(NavyColor);
+                    
+                    var appRole = !string.IsNullOrWhiteSpace(approvedRole) 
+                        ? approvedRole 
+                        : "Management";
+                    c.Item().Text(appRole).FontSize(6.5f).FontColor(MutedGray);
+
                     c.Item().PaddingTop(14).LineHorizontal(0.5f).LineColor(BorderColor);
-                    c.Item().AlignCenter().Text(rRole).FontSize(6.5f).FontColor(MutedGray);
+                    c.Item().PaddingTop(2).Text("Signature & Company Stamp").FontSize(6f).FontColor(MicroLabelColor);
                 });
-
-                row.RelativeItem(0.12f); // Spacer
-
-                row.RelativeItem().Border(1).BorderColor(BorderColor).Background(LightBg).Padding(5).Column(c =>
-                {
-                    var aName = !string.IsNullOrWhiteSpace(approvedName) ? approvedName : "Authorized Signatory";
-                    var aRole = !string.IsNullOrWhiteSpace(approvedRole) ? approvedRole : "Director of Technical Operations";
-                    c.Item().AlignCenter().Text($"Approved By: {aName}").FontSize(7f).Bold().FontColor(NavyColor);
-                    c.Item().PaddingTop(14).LineHorizontal(0.5f).LineColor(BorderColor);
-                    c.Item().AlignCenter().Text(aRole).FontSize(6.5f).FontColor(MutedGray);
-                });
-
-                row.RelativeItem(0.12f); // Spacer
-
-                row.RelativeItem().Border(1).BorderColor(BorderColor).Background(LightBg).Padding(5).Column(c =>
-                {
-                    var title = isInvoice ? "Customer Acceptance" : "Client Acceptance & Stamp";
-                    var sub = isInvoice ? "Authorized Representative" : "Authorized Signature & Date";
-                    c.Item().AlignCenter().Text(title).FontSize(7f).Bold().FontColor(NavyColor);
-                    c.Item().PaddingTop(14).LineHorizontal(0.5f).LineColor(BorderColor);
-                    c.Item().AlignCenter().Text(sub).FontSize(6.5f).FontColor(MutedGray);
-                });
-            });
         });
     }
 
@@ -548,16 +744,17 @@ public static class PdfSharedComponents
     {
         container.AlignMiddle().Row(row =>
         {
-            var footerText = $"{companyName}  |  Official Commercial Document  |  {companyAddress}";
+            var addr = !string.IsNullOrWhiteSpace(companyAddress) ? companyAddress : "Musaffah 32, Abu Dhabi, United Arab Emirates";
+            var footerText = $"{companyName}  |  {addr}  |  +971 55 962 0032  |  info@magnavoltuae.com";
             row.RelativeItem().Text(footerText)
-                .FontSize(7f).FontColor(MutedGray);
+                .FontSize(6.5f).FontColor(MutedGray);
 
             row.RelativeItem().AlignRight().Text(x =>
             {
-                x.Span("Page ").FontSize(7f).FontColor(MutedGray);
-                x.CurrentPageNumber().FontSize(7f).FontColor(MutedGray);
-                x.Span(" of ").FontSize(7f).FontColor(MutedGray);
-                x.TotalPages().FontSize(7f).FontColor(MutedGray);
+                x.Span("Page ").FontSize(6.5f).FontColor(MutedGray);
+                x.CurrentPageNumber().FontSize(6.5f).FontColor(MutedGray);
+                x.Span(" of ").FontSize(6.5f).FontColor(MutedGray);
+                x.TotalPages().FontSize(6.5f).FontColor(MutedGray);
             });
         });
     }

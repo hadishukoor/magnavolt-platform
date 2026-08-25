@@ -45,9 +45,9 @@ public class InvoicePdfDocument : IDocument
             });
 
             // Content Body
-            page.Content().PaddingVertical(8).Column(column =>
+            page.Content().PaddingVertical(6).Column(column =>
             {
-                // Bill-To & Reference Details Box
+                // Bill-To & Reference Details Box (Rounded Card)
                 column.Item().Element(c => PdfSharedComponents.ComposeBillTo(
                     c,
                     _vm.CustomerName,
@@ -65,7 +65,7 @@ public class InvoicePdfDocument : IDocument
                     assignedSpecialist: _vm.LeadEngineerName
                 ));
 
-                // Project Remarks & Scope of Work
+                // Project Remarks & Scope of Work (if present)
                 column.Item().Element(c => PdfSharedComponents.ComposeProjectRemarks(
                     c,
                     _vm.LeadEngineerName,
@@ -84,7 +84,7 @@ public class InvoicePdfDocument : IDocument
                 {
                     var partsSubtotal = _vm.SparePartsSubtotalAed > 0 ? _vm.SparePartsSubtotalAed : parts.Sum(p => p.TotalPriceAed);
 
-                    column.Item().PaddingTop(8).Column(pCol =>
+                    column.Item().PaddingTop(6).Column(pCol =>
                     {
                         pCol.Item().PaddingBottom(3).Row(r =>
                         {
@@ -108,11 +108,11 @@ public class InvoicePdfDocument : IDocument
                             // Table Header
                             table.Header(header =>
                             {
-                                header.Cell().Background(PdfSharedComponents.NavyColor).Padding(4).AlignCenter().Text("#").Bold().FontColor(Colors.White);
-                                header.Cell().Background(PdfSharedComponents.NavyColor).Padding(4).Text("PART DESCRIPTION / SKU").Bold().FontColor(Colors.White);
-                                header.Cell().Background(PdfSharedComponents.NavyColor).Padding(4).AlignCenter().Text("QTY").Bold().FontColor(Colors.White);
-                                header.Cell().Background(PdfSharedComponents.NavyColor).Padding(4).AlignRight().Text("UNIT PRICE (AED)").Bold().FontColor(Colors.White);
-                                header.Cell().Background(PdfSharedComponents.NavyColor).Padding(4).AlignRight().Text("TOTAL (AED)").Bold().FontColor(Colors.White);
+                                header.Cell().Background(PdfSharedComponents.NavyColor).Padding(5).AlignCenter().Text("#").Bold().FontColor(Colors.White);
+                                header.Cell().Background(PdfSharedComponents.NavyColor).Padding(5).Text("PART DESCRIPTION / SKU").Bold().FontColor(Colors.White);
+                                header.Cell().Background(PdfSharedComponents.NavyColor).Padding(5).AlignCenter().Text("QTY").Bold().FontColor(Colors.White);
+                                header.Cell().Background(PdfSharedComponents.NavyColor).Padding(5).AlignRight().Text("UNIT PRICE (AED)").Bold().FontColor(Colors.White);
+                                header.Cell().Background(PdfSharedComponents.NavyColor).Padding(5).AlignRight().Text("TOTAL (AED)").Bold().FontColor(Colors.White);
                             });
 
                             var idx = 1;
@@ -121,7 +121,7 @@ public class InvoicePdfDocument : IDocument
                                 var bg = idx % 2 == 0 ? PdfSharedComponents.LightBg : "#FFFFFF";
 
                                 table.Cell().Background(bg).Padding(4).AlignCenter().Text(idx.ToString());
-                                table.Cell().Background(bg).Padding(4).Text(item.ItemDescription);
+                                table.Cell().Background(bg).Padding(4).Text(item.ItemDescription).FontColor(PdfSharedComponents.NavyColor);
                                 table.Cell().Background(bg).Padding(4).AlignCenter().Text((item.Quantity ?? 1).ToString());
                                 table.Cell().Background(bg).Padding(4).AlignRight().Text($"{item.UnitPriceAed ?? item.TotalPriceAed:N2}");
                                 table.Cell().Background(bg).Padding(4).AlignRight().Text($"{item.TotalPriceAed:N2}");
@@ -136,17 +136,14 @@ public class InvoicePdfDocument : IDocument
                 {
                     var laborSubtotal = _vm.LaborSubtotalAed > 0 ? _vm.LaborSubtotalAed : laborItems.Sum(l => l.TotalPriceAed);
 
-                    column.Item().PaddingTop(8).Column(lCol =>
+                    column.Item().PaddingTop(6).Column(lCol =>
                     {
-                        lCol.Item().PaddingBottom(3).Row(r =>
+                        lCol.Item().PaddingBottom(3).Row(rSub =>
                         {
-                            lCol.Item().PaddingBottom(3).Row(rSub =>
-                            {
-                                rSub.RelativeItem().Text("LABOR & TECHNICAL SERVICE CHARGES")
-                                    .FontSize(7.5f).Bold().FontColor(PdfSharedComponents.NavyColor);
-                                rSub.RelativeItem().AlignRight().Text($"Labor Subtotal: {laborSubtotal:N2} AED")
-                                    .FontSize(7.5f).SemiBold().FontColor(PdfSharedComponents.DarkGray);
-                            });
+                            rSub.RelativeItem().Text("LABOR & TECHNICAL SERVICE CHARGES")
+                                .FontSize(7.5f).Bold().FontColor(PdfSharedComponents.NavyColor);
+                            rSub.RelativeItem().AlignRight().Text($"Labor Subtotal: {laborSubtotal:N2} AED")
+                                .FontSize(7.5f).SemiBold().FontColor(PdfSharedComponents.DarkGray);
                         });
 
                         lCol.Item().Table(table =>
@@ -161,9 +158,9 @@ public class InvoicePdfDocument : IDocument
                             // Table Header
                             table.Header(header =>
                             {
-                                header.Cell().Background(PdfSharedComponents.NavyColor).Padding(4).AlignCenter().Text("#").Bold().FontColor(Colors.White);
-                                header.Cell().Background(PdfSharedComponents.NavyColor).Padding(4).Text("SCOPE OF WORK / SERVICE DESCRIPTION").Bold().FontColor(Colors.White);
-                                header.Cell().Background(PdfSharedComponents.NavyColor).Padding(4).AlignRight().Text("SERVICE CHARGE (AED)").Bold().FontColor(Colors.White);
+                                header.Cell().Background(PdfSharedComponents.NavyColor).Padding(5).AlignCenter().Text("#").Bold().FontColor(Colors.White);
+                                header.Cell().Background(PdfSharedComponents.NavyColor).Padding(5).Text("SCOPE OF WORK / SERVICE DESCRIPTION").Bold().FontColor(Colors.White);
+                                header.Cell().Background(PdfSharedComponents.NavyColor).Padding(5).AlignRight().Text("SERVICE CHARGE (AED)").Bold().FontColor(Colors.White);
                             });
 
                             var idx = 1;
@@ -172,7 +169,7 @@ public class InvoicePdfDocument : IDocument
                                 var bg = idx % 2 == 0 ? PdfSharedComponents.LightBg : "#FFFFFF";
 
                                 table.Cell().Background(bg).Padding(4).AlignCenter().Text(idx.ToString());
-                                table.Cell().Background(bg).Padding(4).Text(item.ItemDescription);
+                                table.Cell().Background(bg).Padding(4).Text(item.ItemDescription).FontColor(PdfSharedComponents.NavyColor);
                                 table.Cell().Background(bg).Padding(4).AlignRight().Text($"{item.TotalPriceAed:N2}");
                                 idx++;
                             }
@@ -181,7 +178,7 @@ public class InvoicePdfDocument : IDocument
                 }
 
                 // Server-Authoritative Commercial Totals & Settlement / Outstanding Balance
-                column.Item().PaddingTop(8).Element(c => PdfSharedComponents.ComposeCommercialTotals(
+                column.Item().PaddingTop(6).Element(c => PdfSharedComponents.ComposeCommercialTotals(
                     c,
                     _vm.SubtotalAed,
                     _vm.DiscountAmountAed,
@@ -221,13 +218,11 @@ public class InvoicePdfDocument : IDocument
                     ));
                 }
 
-                // Signature Area
+                // Simplified 2-Block Authorization Area (CREATED BY | APPROVED BY)
                 column.Item().Element(c => PdfSharedComponents.ComposeSignatureArea(
                     c,
                     _vm.PreparedByName,
                     _vm.PreparedByRole,
-                    _vm.ReviewedByName,
-                    _vm.ReviewedByRole,
                     _vm.ApprovedByName,
                     _vm.ApprovedByRole,
                     isInvoice: true

@@ -53,6 +53,44 @@ public class QuotationsController : ControllerBase
         return CreatedAtAction(nameof(GetById), new { id = result.Value.Id }, result.Value);
     }
 
+    [HttpPost("commercial")]
+    public async Task<IActionResult> CreateCommercial([FromBody] CreateCommercialQuotationDto request, CancellationToken cancellationToken)
+    {
+        var result = await _quotationService.CreateCommercialAsync(request, cancellationToken);
+
+        if (result.IsFailure)
+        {
+            if (result.Error.Code == "Auth.Forbidden" || result.Error.Code == "Access.Forbidden")
+            {
+                return StatusCode(StatusCodes.Status403Forbidden, new { error = result.Error.Code, message = result.Error.Message });
+            }
+            return BadRequest(new { error = result.Error.Code, message = result.Error.Message });
+        }
+
+        return CreatedAtAction(nameof(GetById), new { id = result.Value.Id }, result.Value);
+    }
+
+    [HttpPut("{id:long}/commercial-full")]
+    public async Task<IActionResult> UpdateCommercialQuotation(long id, [FromBody] CreateCommercialQuotationDto request, CancellationToken cancellationToken)
+    {
+        var result = await _quotationService.UpdateCommercialQuotationAsync(id, request, cancellationToken);
+
+        if (result.IsFailure)
+        {
+            if (result.Error.Code == "Auth.Forbidden" || result.Error.Code == "Access.Forbidden")
+            {
+                return StatusCode(StatusCodes.Status403Forbidden, new { error = result.Error.Code, message = result.Error.Message });
+            }
+            if (result.Error.Code == "Quotation.NotFound")
+            {
+                return NotFound(new { error = result.Error.Code, message = result.Error.Message });
+            }
+            return BadRequest(new { error = result.Error.Code, message = result.Error.Message });
+        }
+
+        return Ok(result.Value);
+    }
+
     [HttpGet]
     public async Task<IActionResult> GetAll(CancellationToken cancellationToken)
     {
@@ -133,6 +171,7 @@ public class QuotationsController : ControllerBase
     }
 
     [HttpPatch("{id:long}/status")]
+    [HttpPut("{id:long}/status")]
     public async Task<IActionResult> UpdateStatus(long id, [FromBody] UpdateQuotationStatusDto request, CancellationToken cancellationToken)
     {
         var result = await _quotationService.UpdateStatusAsync(id, request, cancellationToken);

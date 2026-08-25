@@ -170,7 +170,7 @@ public class EmailService : IEmailService
     {
         var host = _configuration["SmtpSettings:Host"] ?? "smtp.gmail.com";
         var port = int.TryParse(_configuration["SmtpSettings:Port"], out var p) ? p : 587;
-        var senderEmail = _configuration["SmtpSettings:SenderEmail"] ?? "notifications@magnavolt.ae";
+        var senderEmail = _configuration["SmtpSettings:SenderEmail"] ?? "info@magnavoltuae.com";
         var senderName = _configuration["SmtpSettings:SenderName"] ?? "MAGNAVOLT Technical Services";
 
         // Read credentials securely from Environment Variables (SMTP_USERNAME / SMTP_PASSWORD) or User Secrets
@@ -220,10 +220,10 @@ public class EmailService : IEmailService
         {
             Id = 1,
             CompanyName = "MAGNAVOLT TECHNICAL SERVICES L.L.C - S.P.C",
-            Address = "Industrial Area 1, Jebel Ali / Mussafah",
-            City = "Dubai / Abu Dhabi",
-            TrnNumber = "100293847500003",
-            TradeLicenseNumber = "CN-1092834"
+            Address = "Musaffah 32, Abu Dhabi, United Arab Emirates",
+            City = "Abu Dhabi",
+            TrnNumber = "",
+            TradeLicenseNumber = "CN-6650361"
         };
     }
 }

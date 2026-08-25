@@ -433,7 +433,7 @@ export function StaffList() {
                   </label>
                   <Input
                     type="email"
-                    placeholder="e.g. tariq@magnavolt.ae"
+                    placeholder="e.g. tariq@magnavoltuae.com"
                     value={createForm.email}
                     onChange={(e) => setCreateForm({ ...createForm, email: e.target.value })}
                     className="h-8 text-xs bg-white"

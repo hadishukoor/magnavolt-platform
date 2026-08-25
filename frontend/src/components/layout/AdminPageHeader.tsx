@@ -16,7 +16,7 @@ export function AdminPageHeader({ title, subtitle, action }: AdminPageHeaderProp
           <h1 className="text-2xl font-bold tracking-tight text-slate-900">{title}</h1>
           {subtitle && <p className="text-sm text-slate-500 mt-1">{subtitle}</p>}
         </div>
-        {action && <div className="flex items-center gap-3 shrink-0">{action}</div>}
+        {action && <div className="flex flex-wrap items-center gap-3 sm:shrink-0">{action}</div>}
       </div>
     </div>
   );

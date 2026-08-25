@@ -56,8 +56,8 @@ public static class InvoiceEmailTemplate
             <p>Best regards,<br/><strong>MAGNAVOLT Finance & Accounts</strong></p>
         </div>
         <div class='footer'>
-            {company.CompanyName} | {company.Address}, {company.City}, UAE<br/>
-            TRN: {company.TrnNumber} | License: {company.TradeLicenseNumber}
+            {company.CompanyName} | Musaffah 32, Abu Dhabi, United Arab Emirates<br/>
+            License: {company.TradeLicenseNumber} | +971 55 962 0032 | info@magnavoltuae.com
         </div>
     </div>
 </body>

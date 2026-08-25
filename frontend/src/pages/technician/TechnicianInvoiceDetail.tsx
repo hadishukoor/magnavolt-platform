@@ -64,7 +64,7 @@ export function TechnicianInvoiceDetail() {
   const [items, setItems] = useState<any[]>([]);
   const [discountAmount, setDiscountAmount] = useState<number>(0);
   const [isVatApplied, setIsVatApplied] = useState<boolean>(true);
-  const [paymentTerms, setPaymentTerms] = useState<string>('Net 30 Days');
+  const [paymentTerms, setPaymentTerms] = useState<string>('');
 
   // Parts Picker Dropdown
   const [partSearch, setPartSearch] = useState('');
@@ -83,7 +83,7 @@ export function TechnicianInvoiceDetail() {
     if (invoice) {
       setDiscountAmount(invoice.discountAmountAed || 0);
       setIsVatApplied(invoice.isVatApplied ?? true);
-      setPaymentTerms(invoice.paymentTerms || 'Immediate Cash');
+      setPaymentTerms(invoice.paymentTerms || '');
       setPaymentAmount(invoice.balanceDueAed || 0);
       if (invoice.items) {
         setItems(

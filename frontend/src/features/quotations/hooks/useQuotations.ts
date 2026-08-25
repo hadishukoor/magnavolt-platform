@@ -167,3 +167,57 @@ export function useGenerateInvoice() {
     },
   });
 }
+
+export function useCreateCommercialQuotation() {
+  const queryClient = useQueryClient();
+  const { addToast } = useToastStore();
+
+  return useMutation({
+    mutationFn: (data: any) => quotationService.createCommercial(data),
+    onSuccess: (newQuotation) => {
+      queryClient.invalidateQueries({ queryKey: ['quotations'] });
+      queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+      addToast({
+        type: 'success',
+        title: 'Commercial Quotation Created',
+        description: `Custom commercial proposal ${newQuotation.quotationNumber} created successfully!`,
+      });
+    },
+    onError: (error: any) => {
+      const msg = error.response?.data?.message || 'Failed to create commercial quotation.';
+      addToast({
+        type: 'error',
+        title: 'Quotation Creation Failed',
+        description: msg,
+      });
+    },
+  });
+}
+
+export function useUpdateCommercialQuotation() {
+  const queryClient = useQueryClient();
+  const { addToast } = useToastStore();
+
+  return useMutation({
+    mutationFn: ({ id, data }: { id: number; data: any }) =>
+      quotationService.updateCommercialFull(id, data),
+    onSuccess: (updatedQuotation, { id }) => {
+      queryClient.invalidateQueries({ queryKey: ['quotations'] });
+      queryClient.invalidateQueries({ queryKey: ['quotations', id] });
+      queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+      addToast({
+        type: 'success',
+        title: 'Commercial Quotation Updated',
+        description: `Commercial quotation ${updatedQuotation.quotationNumber} updated successfully.`,
+      });
+    },
+    onError: (error: any) => {
+      const msg = error.response?.data?.message || 'Failed to update commercial quotation.';
+      addToast({
+        type: 'error',
+        title: 'Update Failed',
+        description: msg,
+      });
+    },
+  });
+}

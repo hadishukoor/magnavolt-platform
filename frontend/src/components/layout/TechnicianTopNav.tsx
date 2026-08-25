@@ -99,7 +99,7 @@ export function TechnicianTopNav() {
             <div className="absolute right-0 mt-2 w-48 rounded-xl bg-white border border-slate-200 shadow-xl py-1 z-50 font-sans">
               <div className="px-3.5 py-2.5 border-b border-slate-100 bg-slate-50/50">
                 <div className="text-xs font-bold text-slate-900">{user?.username}</div>
-                <div className="text-[11px] text-slate-500 truncate">{user?.email || 'technician@magnavolt.ae'}</div>
+                <div className="text-[11px] text-slate-500 truncate">{user?.email || 'technician@magnavoltuae.com'}</div>
               </div>
               <button
                 onClick={handleLogout}

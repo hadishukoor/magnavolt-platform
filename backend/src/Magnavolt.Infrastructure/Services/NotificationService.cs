@@ -344,7 +344,7 @@ public class NotificationService : INotificationService
     {
         try
         {
-            var subject = _configuration["VapidSettings:Subject"] ?? "mailto:admin@magnavolt.ae";
+            var subject = _configuration["VapidSettings:Subject"] ?? "mailto:info@magnavoltuae.com";
             var publicKey = GetVapidPublicKey();
             var privateKey = _configuration["VapidSettings:PrivateKey"] ?? "k3_Skv69yViEuiBIa-Ib9-Skv69yViEuiBIa-Ib9-S";
 

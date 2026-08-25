@@ -42,7 +42,7 @@ public class InvoicePdfViewModel
     // Workflow Traceability & Metadata
     public string ServiceTicketRef { get; set; } = string.Empty;
     public string? LinkedQuotationRef { get; set; }
-    public string PaymentTerms { get; set; } = "Net 30 Days";
+    public string PaymentTerms { get; set; } = string.Empty;
     public string CurrencyCode { get; set; } = "AED";
 
     // Project Remarks & Scope

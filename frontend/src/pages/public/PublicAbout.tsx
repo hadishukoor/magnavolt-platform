@@ -171,8 +171,7 @@ export const PublicAbout: React.FC = () => {
           </div>
 
           <div className="flex items-center space-x-3 text-xs font-extrabold font-mono">
-            <span className="px-3 py-1.5 rounded-xs border border-slate-300 text-slate-800 bg-slate-50">DED: CN-1092834</span>
-            <span className="px-3 py-1.5 rounded-xs border border-[#E09C47] text-[#E09C47] bg-amber-50">TRN: 100293847500003</span>
+            <span className="px-3 py-1.5 rounded-xs border border-slate-300 text-slate-800 bg-slate-50">License: CN-6650361</span>
           </div>
         </div>
 
@@ -186,20 +185,20 @@ export const PublicAbout: React.FC = () => {
               MAGNAVOLT TECHNICAL SERVICES L.L.C - S.P.C is an officially registered Sole Proprietorship Company (S.P.C) authorized for commercial equipment installation, maintenance, and technical repair services in the United Arab Emirates.
             </p>
             <div className="pt-2 text-[11px] text-slate-500 border-t border-slate-100 font-mono">
-              Operations Center: Riyadh Street, Oud Metha, Dubai, UAE
+              Operations Center: Musaffah 32, Abu Dhabi, United Arab Emirates
             </div>
           </div>
 
           <div className="bg-white p-6 rounded-xs border border-slate-200 space-y-3 shadow-xs">
             <div className="flex items-center space-x-2 text-[#E09C47]">
               <ShieldCheck className="w-5 h-5" />
-              <h3 className="text-xs font-extrabold uppercase text-slate-900 font-display">Federal Tax Compliance</h3>
+              <h3 className="text-xs font-extrabold uppercase text-slate-900 font-display">Technical Service & Quality</h3>
             </div>
             <p className="text-xs text-slate-600 leading-relaxed">
-              Registered with the UAE Federal Tax Authority (FTA) under Tax Registration Number 100293847500003, issuing commercial invoices in UAE Dirhams (AED).
+              Delivering specialized diagnostic engineering, genuine spare parts supply, and responsive field maintenance across the UAE hospitality and industrial sectors.
             </p>
             <div className="pt-2 text-[11px] text-slate-500 border-t border-slate-100 font-mono">
-              Official Contact: +971 4 888 9900 / info@magnavolt.ae
+              Official Contact: +971 55 962 0032 / info@magnavoltuae.com
             </div>
           </div>
         </div>

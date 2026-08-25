@@ -28,7 +28,10 @@ import { CommercialTraceabilityChain } from '../../components/common/CommercialT
 import { CommercialJobActionPanel } from '../../components/common/CommercialJobActionPanel';
 import { CommercialDocumentTabs } from '../../components/common/CommercialDocumentTabs';
 import { QuotationDocument } from '../../components/documents';
-import { CommercialQuotationEditor } from '../../components/quotations/CommercialQuotationEditor';
+import {
+  CommercialQuotationEditor,
+  StandaloneCommercialQuotationEditor,
+} from '../../components/quotations';
 import { CompleteAndInvoiceModal } from '../../components/technician/CompleteAndInvoiceModal';
 import { formatUaeDate } from '../../utils/dateUtils';
 import { resolveDocumentBackNavigation } from '../../utils/navigationUtils';
@@ -180,23 +183,33 @@ export function QuotationDetail() {
     );
   }
 
+  const isCommercial =
+    quotation.quotationType === 'Commercial' ||
+    quotation.quotationType === 2 ||
+    quotation.quotationNumber.startsWith('CQ-');
+
   return (
     <div className="space-y-5 max-w-6xl mx-auto font-sans pb-12">
-      {/* 1. Header & Secondary Actions */}
+      {/* 1. Header & Primary Actions */}
       <AdminPageHeader
-        title={`Quotation ${quotation.quotationNumber} (v${quotation.revisionNumber})`}
-        subtitle={`Issued for ${quotation.customerName} on ${formatUaeDate(quotation.createdAt)}`}
+        title={isCommercial ? `Commercial Quotation ${quotation.quotationNumber}` : `Quotation ${quotation.quotationNumber} (v${quotation.revisionNumber})`}
+        subtitle={isCommercial ? `Commercial Proposal for ${quotation.companyName || quotation.customerName} issued on ${formatUaeDate(quotation.createdAt)}` : `Issued for ${quotation.customerName} on ${formatUaeDate(quotation.createdAt)}`}
         action={
           <div className="flex flex-wrap items-center gap-2">
-            <Button size="sm" variant="outline" onClick={handleDownloadPdf} className="text-xs text-blue-700 bg-blue-50 border-blue-200 hover:bg-blue-100 cursor-pointer">
-              <Download className="h-3.5 w-3.5 mr-1" /> PDF
+            <Button size="sm" variant="outline" onClick={handleDownloadPdf} className="text-xs text-blue-700 bg-blue-50 border-blue-200 hover:bg-blue-100 cursor-pointer shadow-2xs">
+              <Download className="h-3.5 w-3.5 mr-1" /> Download PDF
             </Button>
-            <Button size="sm" variant="outline" onClick={() => setIsEmailOpen(true)} className="text-xs text-purple-700 bg-purple-50 border-purple-200 hover:bg-purple-100 cursor-pointer">
-              <Mail className="h-3.5 w-3.5 mr-1" /> Email
-            </Button>
-            <Button size="sm" variant="outline" onClick={handleWhatsApp} className="text-xs text-emerald-700 bg-emerald-50 border-emerald-200 hover:bg-emerald-100 cursor-pointer">
+            <Button size="sm" variant="outline" onClick={handleWhatsApp} className="text-xs text-emerald-700 bg-emerald-50 border-emerald-200 hover:bg-emerald-100 cursor-pointer shadow-2xs">
               <WhatsAppIcon className="h-3.5 w-3.5 mr-1" /> WhatsApp
             </Button>
+            <Button size="sm" variant="outline" onClick={() => setIsEmailOpen(true)} className="text-xs text-slate-700 bg-slate-50 border-slate-200 hover:bg-slate-100 cursor-pointer shadow-2xs">
+              <Mail className="h-3.5 w-3.5 mr-1" /> Email
+            </Button>
+            {isCommercial && (
+              <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold bg-orange-50 text-orange-700 border border-orange-200 dark:bg-orange-950/40 dark:text-orange-300 dark:border-orange-800">
+                COMMERCIAL
+              </span>
+            )}
             {getStatusBadge(quotation.status)}
           </div>
         }
@@ -211,59 +224,89 @@ export function QuotationDetail() {
         </Link>
       </div>
 
-      {/* 2. Commercial Traceability Chain Bar */}
-      <CommercialTraceabilityChain
-        serviceRequestId={quotation.serviceRequestId}
-        serviceRequestReference={quotation.serviceRequestReference || srDetail?.referenceCode}
-        customerName={quotation.customerName || srDetail?.customerName}
-        companyName={quotation.companyName || srDetail?.companyName}
-        quotationId={quotation.id}
-        quotationNumber={quotation.quotationNumber}
-        quotationStatus={quotation.status}
-        quotationTotalAed={quotation.totalAmountAed}
-        invoiceId={linkedInvoice?.id}
-        invoiceNumber={linkedInvoice?.invoiceNumber}
-        invoiceStatus={linkedInvoice?.status}
-        invoiceTotalAed={linkedInvoice?.totalAmountAed}
-        rolePrefix="admin"
-      />
+      {isCommercial ? (
+        /* Standalone Commercial Quotation View (Official Letterhead Preview vs Inline Commercial Editor) */
+        <>
+          <CommercialDocumentTabs
+            activeTab={viewMode}
+            onChange={setViewMode}
+            previewLabel="Official Letterhead Preview"
+            editLabel="Edit Commercial Details"
+          />
 
-      {/* 3. Primary Job & Commercial Action Panel (Prominent Dark Workflow Strip) */}
-      <CommercialJobActionPanel
-        serviceRequestId={quotation.serviceRequestId}
-        serviceRequestReference={quotation.serviceRequestReference || srDetail?.referenceCode}
-        customerName={quotation.customerName || srDetail?.customerName}
-        companyName={quotation.companyName || srDetail?.companyName}
-        rolePrefix="admin"
-        linkedInvoice={linkedInvoice}
-        isJobReadyForInvoice={true}
-        onCreateInvoiceClick={() => setCompleteInvoiceOpen(true)}
-      />
-
-      {/* 4. Mode View Switcher: Official Letterhead Preview vs Inline Commercial Editor */}
-      <CommercialDocumentTabs
-        activeTab={viewMode}
-        onChange={setViewMode}
-        previewLabel="Official Letterhead Preview"
-        editLabel="Edit Commercial Details"
-      />
-
-      {/* 5. View Content: A4 Letterhead Document vs Unified Line-Item Editor */}
-      {viewMode === 'preview' ? (
-        <div className="bg-slate-100/60 p-2 sm:p-6 rounded-2xl border border-slate-200 shadow-inner flex justify-center">
-          <QuotationDocument quotation={quotation} rolePrefix="admin" />
-        </div>
+          {viewMode === 'preview' ? (
+            <div className="bg-slate-100/60 p-2 sm:p-6 rounded-2xl border border-slate-200 shadow-inner flex justify-center">
+              <QuotationDocument quotation={quotation} rolePrefix="admin" />
+            </div>
+          ) : (
+            <StandaloneCommercialQuotationEditor
+              quotation={quotation}
+              showStandaloneHeader={false}
+              onSuccess={() => {
+                setViewMode('preview');
+              }}
+              onCancel={() => setViewMode('preview')}
+            />
+          )}
+        </>
       ) : (
-        <CommercialQuotationEditor
-          quotation={quotation}
-          rolePrefix="admin"
-          returnTo={returnTo}
-          onSuccess={(revised) => {
-            setViewMode('preview');
-            navigate(`/admin/quotations/${revised.id}`);
-          }}
-          onCancel={() => setViewMode('preview')}
-        />
+        /* Service Quotation View (Existing Complete Service Lifecycle & Workflow) */
+        <>
+          {/* 2. Commercial Traceability Chain Bar */}
+          <CommercialTraceabilityChain
+            serviceRequestId={quotation.serviceRequestId}
+            serviceRequestReference={quotation.serviceRequestReference || srDetail?.referenceCode}
+            customerName={quotation.customerName || srDetail?.customerName}
+            companyName={quotation.companyName || srDetail?.companyName}
+            quotationId={quotation.id}
+            quotationNumber={quotation.quotationNumber}
+            quotationStatus={quotation.status}
+            quotationTotalAed={quotation.totalAmountAed}
+            invoiceId={linkedInvoice?.id}
+            invoiceNumber={linkedInvoice?.invoiceNumber}
+            invoiceStatus={linkedInvoice?.status}
+            invoiceTotalAed={linkedInvoice?.totalAmountAed}
+            rolePrefix="admin"
+          />
+
+          {/* 3. Primary Job & Commercial Action Panel */}
+          <CommercialJobActionPanel
+            serviceRequestId={quotation.serviceRequestId}
+            serviceRequestReference={quotation.serviceRequestReference || srDetail?.referenceCode}
+            customerName={quotation.customerName || srDetail?.customerName}
+            companyName={quotation.companyName || srDetail?.companyName}
+            rolePrefix="admin"
+            linkedInvoice={linkedInvoice}
+            isJobReadyForInvoice={true}
+            onCreateInvoiceClick={() => setCompleteInvoiceOpen(true)}
+          />
+
+          {/* 4. Mode View Switcher: Official Letterhead Preview vs Inline Commercial Editor */}
+          <CommercialDocumentTabs
+            activeTab={viewMode}
+            onChange={setViewMode}
+            previewLabel="Official Letterhead Preview"
+            editLabel="Edit Commercial Details"
+          />
+
+          {/* 5. View Content: A4 Letterhead Document vs Unified Line-Item Editor */}
+          {viewMode === 'preview' ? (
+            <div className="bg-slate-100/60 p-2 sm:p-6 rounded-2xl border border-slate-200 shadow-inner flex justify-center">
+              <QuotationDocument quotation={quotation} rolePrefix="admin" />
+            </div>
+          ) : (
+            <CommercialQuotationEditor
+              quotation={quotation}
+              rolePrefix="admin"
+              returnTo={returnTo}
+              onSuccess={(revised) => {
+                setViewMode('preview');
+                navigate(`/admin/quotations/${revised.id}`);
+              }}
+              onCancel={() => setViewMode('preview')}
+            />
+          )}
+        </>
       )}
 
       {/* Complete & Invoice Modal (Unified Administrative / Operational Invoicing) */}

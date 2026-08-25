@@ -34,7 +34,7 @@ export const ClientInformationGrid: React.FC<ClientInformationGridProps> = ({
   quotationId,
   quotationNumber,
   assignedSpecialist,
-  paymentTerms = 'Net 30 Days',
+  paymentTerms,
   dueDate,
   validUntil,
   isInvoice = false,
@@ -136,14 +136,16 @@ export const ClientInformationGrid: React.FC<ClientInformationGridProps> = ({
           <div className="flex justify-between items-center">
             <span className="text-slate-500">Assigned Specialist:</span>
             <span className="font-semibold text-slate-900">
-              {assignedSpecialist || 'Ahmed Rahman (Senior Engineering Specialist)'}
+              {assignedSpecialist || 'Unassigned'}
             </span>
           </div>
 
-          <div className="flex justify-between items-center">
-            <span className="text-slate-500">Payment Terms:</span>
-            <span className="font-semibold text-slate-900">{paymentTerms || 'Net 30 Days'}</span>
-          </div>
+          {paymentTerms && (
+            <div className="flex justify-between items-center">
+              <span className="text-slate-500">Payment Terms:</span>
+              <span className="font-semibold text-slate-900">{paymentTerms}</span>
+            </div>
+          )}
 
           {(dueDate || validUntil) && (
             <div className="flex justify-between items-center">

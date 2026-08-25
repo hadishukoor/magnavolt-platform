@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import {
   useServiceRequestDetail,
@@ -54,6 +54,8 @@ import {
   Receipt,
   Calendar,
   ShieldAlert,
+  ChevronDown,
+  ChevronUp,
 } from 'lucide-react';
 import { ServiceRequestDto } from '../../types/serviceRequest.types';
 import {
@@ -147,12 +149,41 @@ export function ServiceRequestDetail() {
   const adminOverrideMutation = useAdminOverride();
   const saveAsCustomerMutation = useSaveAsCustomer();
 
-  const linkedQuotations = (allQuotations || []).filter(
-    (q) => q.serviceRequestId === Number(id)
-  );
-  const linkedInvoices = (allInvoices || []).filter(
-    (inv) => inv.serviceRequestId === Number(id) || linkedQuotations.some((q) => q.quotationNumber === inv.quotationNumber)
-  );
+  const linkedQuotations = useMemo(() => {
+    return (allQuotations || [])
+      .filter((q) => q.serviceRequestId === Number(id))
+      .sort((a, b) => b.id - a.id);
+  }, [allQuotations, id]);
+
+  // Active quotation (latest valid revision) vs historical superseded revisions
+  const activeQuotation = useMemo(() => {
+    if (linkedQuotations.length === 0) return null;
+    return (
+      linkedQuotations.find(
+        (q) =>
+          q.status !== 'Revised' &&
+          String(q.status) !== '5' &&
+          q.status !== 'Rejected' &&
+          String(q.status) !== '4'
+      ) || linkedQuotations[0]
+    );
+  }, [linkedQuotations]);
+
+  const supersededRevisions = useMemo(() => {
+    if (!activeQuotation) return [];
+    return linkedQuotations.filter((q) => q.id !== activeQuotation.id);
+  }, [linkedQuotations, activeQuotation]);
+
+  const linkedInvoices = useMemo(() => {
+    return (allInvoices || []).filter(
+      (inv) =>
+        inv.serviceRequestId === Number(id) ||
+        linkedQuotations.some((q) => q.quotationNumber === inv.quotationNumber)
+    );
+  }, [allInvoices, id, linkedQuotations]);
+
+  // Revision History Accordion State
+  const [showRevisionHistory, setShowRevisionHistory] = useState(false);
 
   // Admin Override Modal State
   const [isAdminOverrideOpen, setIsAdminOverrideOpen] = useState(false);
@@ -311,11 +342,19 @@ export function ServiceRequestDetail() {
         subtitle={`Logged on ${formatUaeDateTime(request.createdAt)} for ${request.customerName}`}
         action={
           <div className="flex items-center space-x-2">
-            <Link to={`/admin/quotations?serviceRequestId=${request.id}`}>
-              <Button size="sm" variant="outline" className="text-xs border-slate-300 bg-white hover:bg-slate-50">
-                <FileText className="h-3.5 w-3.5 mr-1 text-slate-700" /> Quotations ({linkedQuotations.length})
-              </Button>
-            </Link>
+            {activeQuotation ? (
+              <Link to={`/admin/quotations/${activeQuotation.id}`}>
+                <Button size="sm" variant="outline" className="text-xs border-amber-300 bg-amber-50/60 hover:bg-amber-100/80 text-amber-900 font-bold">
+                  <FileText className="h-3.5 w-3.5 mr-1 text-brand-orange" /> Quotation ({activeQuotation.quotationNumber}){supersededRevisions.length > 0 ? ` • v${supersededRevisions.length + 1}` : ''}
+                </Button>
+              </Link>
+            ) : (
+              <Link to={`/admin/quotations?serviceRequestId=${request.id}`}>
+                <Button size="sm" variant="outline" className="text-xs border-slate-300 bg-white hover:bg-slate-50">
+                  <FileText className="h-3.5 w-3.5 mr-1 text-slate-700" /> Quotation (None)
+                </Button>
+              </Link>
+            )}
             <Button
               id="btn-admin-override"
               size="sm"
@@ -435,26 +474,26 @@ export function ServiceRequestDetail() {
               </Button>
             )}
 
-            {!isCompleted && request.diagnosticFindings && linkedQuotations.length === 0 && (
+            {!isCompleted && request.diagnosticFindings && !activeQuotation && (
               <Button
                 size="sm"
                 onClick={() => setIsCreateQuotationOpen(true)}
                 className="bg-brand-orange hover:bg-[#c98b3c] text-white font-bold text-xs uppercase tracking-wider px-4 rounded-md shadow-sm border-none"
               >
                 <FileText className="w-4 h-4 mr-1 text-white" />
-                CREATE COMMERCIAL QUOTATION ➔
+                CREATE SERVICE QUOTATION ➔
               </Button>
             )}
 
-            {linkedQuotations.length > 0 && (
-              <Link to={`/admin/quotations?serviceRequestId=${request.id}`}>
+            {activeQuotation && (
+              <Link to={`/admin/quotations/${activeQuotation.id}`}>
                 <Button
                   size="sm"
                   variant="outline"
-                  className="border-gray-300 bg-white hover:bg-gray-50 text-gray-800 font-bold text-xs uppercase px-3 rounded-md shadow-2xs"
+                  className="border-amber-300 bg-amber-50/70 hover:bg-amber-100/90 text-amber-950 font-bold text-xs uppercase px-3 rounded-md shadow-2xs"
                 >
-                  <FileText className="w-4 h-4 mr-1 text-gray-500" />
-                  VIEW QUOTATIONS ({linkedQuotations.length})
+                  <FileText className="w-4 h-4 mr-1 text-brand-orange" />
+                  VIEW QUOTATION ({activeQuotation.quotationNumber}){supersededRevisions.length > 0 ? ` [v${supersededRevisions.length + 1}]` : ''}
                 </Button>
               </Link>
             )}
@@ -807,37 +846,101 @@ export function ServiceRequestDetail() {
             <div className="p-5 space-y-3 text-xs">
               {/* Linked Quotations */}
               <div>
-                <span className="text-xs text-gray-500 font-bold uppercase tracking-wider block mb-1">
-                  COMMERCIAL PROPOSALS ({linkedQuotations.length})
+                <span className="text-xs text-gray-500 font-bold uppercase tracking-wider block mb-1.5">
+                  SERVICE QUOTATION
                 </span>
-                {linkedQuotations.length > 0 ? (
-                  <div className="space-y-1.5">
-                    {linkedQuotations.map((q) => (
-                      <Link
-                        key={q.id}
-                        to={{
-                          pathname: `/admin/quotations/${q.id}`,
-                          search: `?returnTo=serviceRequest&serviceRequestId=${request.id}`,
-                        }}
-                        state={{
-                          from: `/admin/servicerequests/${request.id}`,
-                          serviceRequestId: request.id,
-                          serviceRequestReference: request.referenceCode,
-                          originLabel: 'Back to Service Request',
-                        }}
-                        className="flex items-center justify-between p-2.5 bg-gray-50 hover:bg-gray-100 rounded-lg border border-gray-200 transition-colors"
-                      >
-                        <div>
-                          <span className="font-bold text-gray-900 block">{q.quotationNumber}</span>
-                          <span className="text-xs text-gray-500">{q.totalAmountAed.toFixed(2)} AED</span>
+                {activeQuotation ? (
+                  <div className="space-y-2">
+                    {/* Active Quotation Card */}
+                    <Link
+                      to={{
+                        pathname: `/admin/quotations/${activeQuotation.id}`,
+                        search: `?returnTo=serviceRequest&serviceRequestId=${request.id}`,
+                      }}
+                      state={{
+                        from: `/admin/servicerequests/${request.id}`,
+                        serviceRequestId: request.id,
+                        serviceRequestReference: request.referenceCode,
+                        originLabel: 'Back to Service Request',
+                      }}
+                      className="flex items-center justify-between p-3 bg-amber-50/70 hover:bg-amber-100/80 rounded-lg border border-amber-200/90 transition-colors shadow-2xs"
+                    >
+                      <div>
+                        <div className="flex items-center space-x-1.5">
+                          <span className="font-mono font-bold text-amber-950 text-xs block">
+                            {activeQuotation.quotationNumber}
+                          </span>
+                          {supersededRevisions.length > 0 && (
+                            <span className="px-1.5 py-0.5 rounded bg-amber-200/80 text-amber-900 font-mono text-[10px] font-black">
+                              REV {supersededRevisions.length}
+                            </span>
+                          )}
                         </div>
-                        <Badge variant="neutral">{String(q.status)}</Badge>
-                      </Link>
-                    ))}
+                        <span className="text-xs font-bold text-amber-900 font-mono">
+                          {activeQuotation.totalAmountAed.toFixed(2)} AED
+                        </span>
+                      </div>
+                      <Badge variant="info">
+                        {String(activeQuotation.status).toUpperCase() === 'DRAFT'
+                          ? 'ACTIVE (DRAFT)'
+                          : String(activeQuotation.status).toUpperCase()}
+                      </Badge>
+                    </Link>
+
+                    {/* Superseded Revisions Accordion */}
+                    {supersededRevisions.length > 0 && (
+                      <div className="pt-1">
+                        <button
+                          type="button"
+                          onClick={() => setShowRevisionHistory(!showRevisionHistory)}
+                          className="text-[11px] font-bold text-gray-500 hover:text-gray-800 flex items-center space-x-1 cursor-pointer py-1"
+                        >
+                          <span>Revision History ({supersededRevisions.length})</span>
+                          {showRevisionHistory ? (
+                            <ChevronUp className="h-3 w-3 text-gray-500" />
+                          ) : (
+                            <ChevronDown className="h-3 w-3 text-gray-500" />
+                          )}
+                        </button>
+
+                        {showRevisionHistory && (
+                          <div className="mt-1 pl-2 border-l-2 border-amber-200 space-y-1.5">
+                            {supersededRevisions.map((rev) => (
+                              <Link
+                                key={rev.id}
+                                to={{
+                                  pathname: `/admin/quotations/${rev.id}`,
+                                  search: `?returnTo=serviceRequest&serviceRequestId=${request.id}`,
+                                }}
+                                state={{
+                                  from: `/admin/servicerequests/${request.id}`,
+                                  serviceRequestId: request.id,
+                                  serviceRequestReference: request.referenceCode,
+                                  originLabel: 'Back to Service Request',
+                                }}
+                                className="flex items-center justify-between p-2 bg-gray-50 hover:bg-gray-100 rounded border border-gray-200 text-xs transition-colors"
+                              >
+                                <div>
+                                  <span className="font-mono text-gray-600 font-medium block">
+                                    {rev.quotationNumber}
+                                  </span>
+                                  <span className="text-[10px] text-gray-400 font-mono">
+                                    {rev.totalAmountAed.toFixed(2)} AED
+                                  </span>
+                                </div>
+                                <span className="text-[10px] uppercase font-bold text-gray-500 bg-gray-200 px-1.5 py-0.5 rounded">
+                                  Superseded
+                                </span>
+                              </Link>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    )}
                   </div>
                 ) : (
                   <div className="space-y-2">
-                    <p className="text-xs text-gray-400 italic">No quotations issued yet.</p>
+                    <p className="text-xs text-gray-400 italic">No quotation issued yet.</p>
                     {isServiceRequestActive(request.status) && (
                       <Button
                         size="xs"
@@ -845,7 +948,7 @@ export function ServiceRequestDetail() {
                         className="w-full bg-brand-orange hover:bg-[#c98b3c] text-white font-bold uppercase tracking-wider text-xs py-2 rounded-md shadow-sm border-none cursor-pointer flex items-center justify-center space-x-1.5"
                       >
                         <FileText className="w-3.5 h-3.5 text-white" />
-                        <span>+ Create Commercial Quotation</span>
+                        <span>+ Create Service Quotation</span>
                       </Button>
                     )}
                   </div>

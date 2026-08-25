@@ -17,7 +17,7 @@ async function captureBottomTable() {
   // Sign in as Technician Ahmed
   await page.goto('http://localhost:3000/login', { waitUntil: 'networkidle0' });
   await page.evaluate(() => {
-    const u = document.querySelector('input[placeholder*="name@magnavolt.ae"], input[type="text"]');
+    const u = document.querySelector('input[placeholder*="name@magnavoltuae.com"], input[type="text"]');
     const p = document.querySelector('input[placeholder="••••••••"], input[type="password"]');
     if (u) {
       const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set;

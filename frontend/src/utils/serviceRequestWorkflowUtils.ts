@@ -149,19 +149,45 @@ export function getServiceRequestOperationalInfo(
       ? { label: `View Quotation #${latestQuote.quotationNumber}`, actionType: 'view-quotation', path: `/admin/quotations?serviceRequestId=${sr.id}` }
       : { label: 'Complete Service', actionType: 'finish-work' };
   } else if (latestQuote) {
-    stageKey = 'QuotationCreated';
-    stageName = 'Quotation Created — Pending Customer Approval';
-    badgeText = 'QUOTATION CREATED';
-    badgeClass = 'bg-purple-50 text-purple-800 border-purple-300';
-    badgeDotClass = 'bg-purple-500';
-    badgeBorderClass = 'border-purple-300';
-    nextActionDescription = `Quotation #${latestQuote.quotationNumber} issued. Awaiting customer commercial approval.`;
+    if (!isAssigned) {
+      const isExplicitAdminOverride = Boolean(
+        latestQuote.isAdminOverride ||
+        latestQuote.createdByName?.toLowerCase() === 'admin' ||
+        latestQuote.preparedByStaffRole?.toLowerCase() === 'administrator'
+      );
+
+      if (isExplicitAdminOverride) {
+        stageKey = 'QuotationCreatedAdminOverride';
+        stageName = 'Quotation Created (Admin Override)';
+        badgeText = 'ADMIN OVERRIDE QUOTE';
+        badgeClass = 'bg-purple-50 text-purple-900 border-purple-300';
+        badgeDotClass = 'bg-purple-600';
+        badgeBorderClass = 'border-purple-300';
+        nextActionDescription = `Quotation #${latestQuote.quotationNumber} issued via Admin Override for unassigned ticket. Awaiting customer commercial approval.`;
+      } else {
+        stageKey = 'InvalidUnassignedQuote';
+        stageName = 'Invalid State — Unassigned Quotation';
+        badgeText = 'UNASSIGNED QUOTE';
+        badgeClass = 'bg-rose-50 text-rose-800 border-rose-300';
+        badgeDotClass = 'bg-rose-500';
+        badgeBorderClass = 'border-rose-300';
+        nextActionDescription = `Quotation #${latestQuote.quotationNumber} exists without assigned technician. Assign a certified technician or review audit logs.`;
+      }
+    } else {
+      stageKey = 'QuotationCreated';
+      stageName = 'Quotation Created — Pending Customer Approval';
+      badgeText = 'QUOTATION CREATED';
+      badgeClass = 'bg-purple-50 text-purple-800 border-purple-300';
+      badgeDotClass = 'bg-purple-500';
+      badgeBorderClass = 'border-purple-300';
+      nextActionDescription = `Quotation #${latestQuote.quotationNumber} issued. Awaiting customer commercial approval.`;
+    }
     primaryAction = {
       label: `Review Quotation #${latestQuote.quotationNumber}`,
       actionType: 'view-quotation',
       path: `/admin/quotations?serviceRequestId=${sr.id}`,
     };
-  } else if (hasDiagnosis) {
+  } else if (hasDiagnosis && isAssigned) {
     stageKey = 'DiagnosisCompleted';
     stageName = 'Diagnosis Completed — Ready for Quotation';
     badgeText = 'DIAGNOSIS COMPLETED';
@@ -170,10 +196,10 @@ export function getServiceRequestOperationalInfo(
     badgeBorderClass = 'border-purple-300';
     nextActionDescription = 'Technician recorded on-site diagnostic findings. Generate formal quotation for client.';
     primaryAction = {
-      label: 'Create Commercial Quotation',
+      label: 'Create Service Quotation',
       actionType: 'create-quotation',
     };
-  } else if (isWorkStarted) {
+  } else if (isWorkStarted && isAssigned) {
     stageKey = 'WorkInProgress';
     stageName = 'Work In Progress';
     badgeText = 'WORK IN PROGRESS';

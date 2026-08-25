@@ -47,16 +47,16 @@ export const PublicContact: React.FC = () => {
       {/* 2. UNIFIED CORPORATE OPERATIONS DIRECTORY */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="bg-white rounded-xs border border-slate-200 shadow-xs overflow-hidden divide-y md:divide-y-0 md:divide-x divide-slate-200 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4">
-          {/* Division 1: Dubai Operations Center */}
+          {/* Division 1: Main Headquarters */}
           <div className="p-6 space-y-3 flex flex-col justify-between">
             <div className="space-y-2">
               <div className="flex items-center space-x-2 text-slate-900">
                 <MapPin className="w-4 h-4 text-[#E09C47]" />
-                <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-slate-400">LOCATION 01</span>
+                <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-slate-400">LOCATION</span>
               </div>
-              <h3 className="text-sm font-extrabold uppercase text-slate-900 font-display">Dubai Operations Center</h3>
+              <h3 className="text-sm font-extrabold uppercase text-slate-900 font-display">Abu Dhabi Headquarters</h3>
               <p className="text-xs text-slate-600 leading-relaxed">
-                {companyInfo?.address || 'Riyadh Street, Oud Metha, Dubai, UAE'}
+                {companyInfo?.address || 'Musaffah 32, Abu Dhabi, United Arab Emirates'}
               </p>
             </div>
             <div className="pt-2 text-[11px] font-extrabold font-mono text-[#E09C47] uppercase tracking-wider flex items-center">
@@ -64,16 +64,16 @@ export const PublicContact: React.FC = () => {
             </div>
           </div>
 
-          {/* Division 2: Abu Dhabi Support Desk */}
+          {/* Division 2: Regional Service Coverage */}
           <div className="p-6 space-y-3 flex flex-col justify-between">
             <div className="space-y-2">
               <div className="flex items-center space-x-2 text-slate-900">
                 <MapPin className="w-4 h-4 text-[#E09C47]" />
-                <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-slate-400">LOCATION 02</span>
+                <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-slate-400">COVERAGE</span>
               </div>
-              <h3 className="text-sm font-extrabold uppercase text-slate-900 font-display">Abu Dhabi Support Desk</h3>
+              <h3 className="text-sm font-extrabold uppercase text-slate-900 font-display">UAE Wide Field Dispatch</h3>
               <p className="text-xs text-slate-600 leading-relaxed">
-                Musaffah Industrial Area, Abu Dhabi, United Arab Emirates
+                Abu Dhabi, Dubai, Sharjah & Northern Emirates
               </p>
             </div>
             <div className="pt-2 text-[11px] font-extrabold font-mono text-[#E09C47] uppercase tracking-wider flex items-center">
@@ -122,8 +122,8 @@ export const PublicContact: React.FC = () => {
               </div>
               <h3 className="text-sm font-extrabold uppercase text-slate-900 font-display">Email Communication</h3>
               <div className="text-xs text-slate-600 space-y-1 font-mono">
-                <p>General: <strong className="text-slate-900">{companyInfo?.contactEmail || 'info@magnavolt.ae'}</strong></p>
-                <p>Support: <strong className="text-slate-900">service@magnavolt.ae</strong></p>
+                <p>General: <strong className="text-slate-900">{companyInfo?.contactEmail || 'info@magnavoltuae.com'}</strong></p>
+                <p>Support: <strong className="text-slate-900">info@magnavoltuae.com</strong></p>
               </div>
             </div>
             <div className="pt-2 text-[11px] font-extrabold font-mono text-slate-500 uppercase tracking-wider">

@@ -17,9 +17,9 @@ export const ProjectScopeSection: React.FC<ProjectScopeSectionProps> = ({
   recommendedScope,
   warrantyDuration,
   warrantyUnit = 'Days',
-  warrantyDescription = 'Commercial warranty on OEM spare parts & workmanship',
+  warrantyDescription,
 }) => {
-  const hasWarranty = (warrantyDuration ?? 0) > 0 || Boolean(warrantyDescription);
+  const hasWarranty = (warrantyDuration ?? 0) > 0 || Boolean(warrantyDescription && warrantyDescription.trim().length > 0);
   const effectiveScope = scopeSummary || recommendedScope;
 
   if (!diagnosticFindings && !effectiveScope && !hasWarranty) {
@@ -58,8 +58,8 @@ export const ProjectScopeSection: React.FC<ProjectScopeSectionProps> = ({
       {hasWarranty && (
         <p className="text-amber-800 font-medium">
           <strong className="text-amber-900 font-semibold">Warranty Terms:</strong>{' '}
-          {warrantyDuration ? `${warrantyDuration} ${warrantyUnit} — ` : ''}
-          {warrantyDescription || 'Commercial warranty on OEM spare parts & workmanship'}
+          {warrantyDuration && warrantyDuration > 0 ? `${warrantyDuration} ${warrantyUnit} ` : ''}
+          {warrantyDescription ? (warrantyDuration && warrantyDuration > 0 ? `— ${warrantyDescription}` : warrantyDescription) : ''}
         </p>
       )}
     </div>

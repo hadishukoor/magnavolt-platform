@@ -6,7 +6,12 @@ public record QuotationPdfItemViewModel(
     int? Quantity,
     decimal? UnitPriceAed,
     decimal TotalPriceAed,
-    bool IsLabor = false
+    bool IsLabor = false,
+    string? ItemName = null,
+    string? Brand = null,
+    string? Model = null,
+    string Unit = "PCS",
+    decimal DiscountAmountAed = 0.00m
 );
 
 public class QuotationPdfViewModel
@@ -23,6 +28,7 @@ public class QuotationPdfViewModel
 
     // Quotation Identification & Validity
     public string QuotationNumber { get; set; } = string.Empty;
+    public bool IsCommercialQuotation { get; set; } = false;
     public string RevisionText { get; set; } = string.Empty;
     public string StatusText { get; set; } = "Draft";
     public DateTime IssueDate { get; set; } = DateTime.UtcNow;
@@ -36,10 +42,20 @@ public class QuotationPdfViewModel
     public string ClientTrn { get; set; } = string.Empty;
     public string ServiceAddress { get; set; } = string.Empty;
 
-    // Workflow Traceability & Metadata
+    // Workflow & Commercial References
     public string ServiceTicketRef { get; set; } = string.Empty;
     public string LinkedQuotationRef { get; set; } = string.Empty;
-    public string PaymentTerms { get; set; } = "Net 30 Days";
+    public string ProjectName { get; set; } = string.Empty;
+    public string CustomerReference { get; set; } = string.Empty;
+    public string AttentionTo { get; set; } = string.Empty;
+
+    // Terms & Delivery
+    public string PaymentTerms { get; set; } = string.Empty;
+    public string DeliveryTerms { get; set; } = string.Empty;
+    public string DeliveryTimeline { get; set; } = string.Empty;
+    public string InstallationScope { get; set; } = string.Empty;
+    public string Exclusions { get; set; } = string.Empty;
+    public string GeneralTerms { get; set; } = string.Empty;
     public string CurrencyCode { get; set; } = "AED";
 
     // Project Remarks & Scope
@@ -53,6 +69,8 @@ public class QuotationPdfViewModel
     // Server-Authoritative Commercial Totals (AED)
     public decimal SparePartsSubtotalAed { get; set; }
     public decimal LaborSubtotalAed { get; set; }
+    public decimal AdditionalChargesAed { get; set; }
+    public string AdditionalChargesDescription { get; set; } = string.Empty;
     public decimal SubtotalAed { get; set; }
     public decimal DiscountAmountAed { get; set; }
     public decimal TaxableSubtotalAed { get; set; }

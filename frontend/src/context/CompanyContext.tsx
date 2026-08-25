@@ -21,11 +21,11 @@ export const CompanyProvider: React.FC<{ children: React.ReactNode }> = ({ child
         if (isMounted) {
           setCompanyInfo({
             companyName: 'MAGNAVOLT TECHNICAL SERVICES L.L.C - S.P.C',
-            address: 'Riyadh Street, Oud Metha, Dubai, UAE',
-            city: 'Dubai',
-            contactPhone: '+971 4 888 9900',
-            contactEmail: 'info@magnavolt.ae',
-            website: 'www.magnavolt.ae',
+            address: 'Musaffah 32, Abu Dhabi, United Arab Emirates',
+            city: 'Abu Dhabi',
+            contactPhone: '+971 55 962 0032',
+            contactEmail: 'info@magnavoltuae.com',
+            website: 'magnavoltuae.com',
           });
           setLoading(false);
         }

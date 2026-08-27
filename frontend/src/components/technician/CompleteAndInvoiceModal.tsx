@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import {
   Receipt,
   Package,
@@ -15,6 +15,7 @@ import {
 import {
   ServiceRequestDto,
   ServiceRequestCompletionResultDto,
+  CompleteAndInvoiceServiceRequestDto,
 } from '../../types/serviceRequest.types';
 import { QuotationDto } from '../../types/quotation.types';
 import { useCompleteAndInvoiceServiceRequest } from '../../features/servicerequests/hooks/useServiceRequests';
@@ -43,6 +44,7 @@ export function CompleteAndInvoiceModal({
 }: CompleteAndInvoiceModalProps) {
   const { addToast } = useToastStore();
   const completeMutation = useCompleteAndInvoiceServiceRequest();
+  const prevIsOpenRef = useRef(false);
 
   // Commercial States
   const [selectedQuotationId, setSelectedQuotationId] = useState<number | null>(
@@ -57,14 +59,14 @@ export function CompleteAndInvoiceModal({
   // Progressive Payment States
   const [collectPaymentNow, setCollectPaymentNow] = useState<boolean>(true);
   const [paymentMethod, setPaymentMethod] = useState<string>('Cash');
-  const [paymentAmount, setPaymentAmount] = useState<number | ''>('');
+  const [paymentAmount, setPaymentAmount] = useState<string>('');
   const [paymentReference, setPaymentReference] = useState<string>('');
 
   // Work & Warranty States
   const [completionNotes, setCompletionNotes] = useState<string>('');
   const [provideWarranty, setProvideWarranty] = useState<boolean>(false);
   const [warrantyDuration, setWarrantyDuration] = useState<number>(0);
-  const [warrantyUnit, setWarrantyUnit] = useState<string>('');
+  const [warrantyUnit, setWarrantyUnit] = useState<string>('Days');
   const [warrantyDescription, setWarrantyDescription] = useState<string>('');
 
   // Progressive UI Expanders
@@ -78,39 +80,6 @@ export function CompleteAndInvoiceModal({
   const approvedQuotations = useMemo(() => {
     return validQuotations.filter((q) => isQuotationApproved(q.status));
   }, [validQuotations]);
-
-  // Synchronize when modal opens or initialQuotation changes
-  useEffect(() => {
-    if (isOpen) {
-      const targetQuotation = initialQuotation || (approvedQuotations.length > 0 ? approvedQuotations[0] : (validQuotations.length > 0 ? validQuotations[0] : null));
-      if (targetQuotation) {
-        setSelectedQuotationId(targetQuotation.id);
-        const laborItem = targetQuotation.items?.find(
-          (i) => i.itemType === 'Labor' || String(i.itemType) === '1'
-        );
-        if (laborItem) {
-          setLaborCharge(laborItem.unitPriceAed || laborItem.chargeAmountAed || 150);
-        }
-        setDiscountAmount(targetQuotation.discountAmountAed || 0);
-        setIsVatApplied(targetQuotation.isVatApplied ?? true);
-      } else {
-        setSelectedQuotationId(null);
-        setLaborCharge(150);
-        setDiscountAmount(0);
-        setIsVatApplied(true);
-      }
-
-      setCompletionNotes(
-        serviceRequest.recommendedScope ||
-          serviceRequest.diagnosticFindings ||
-          'Completed standard technical overhaul and system calibration.'
-      );
-      setCollectPaymentNow(true);
-      setPaymentMethod('Cash');
-      setPaymentAmount('');
-      setPaymentReference('');
-    }
-  }, [isOpen, initialQuotation, serviceRequest, validQuotations, approvedQuotations]);
 
   // Selected Quotation Entity
   const activeQuotation = useMemo(() => {
@@ -149,13 +118,76 @@ export function CompleteAndInvoiceModal({
   const calculatedVat = isVatApplied ? (taxableAmount * vatRate) / 100 : 0;
   const grandTotal = taxableAmount + calculatedVat;
 
+  // Initialize ONCE when modal transitions from closed to open
+  useEffect(() => {
+    if (isOpen && !prevIsOpenRef.current) {
+      const targetQuotation = initialQuotation || (approvedQuotations.length > 0 ? approvedQuotations[0] : (validQuotations.length > 0 ? validQuotations[0] : null));
+      if (targetQuotation) {
+        setSelectedQuotationId(targetQuotation.id);
+        const laborItem = targetQuotation.items?.find(
+          (i) => i.itemType === 'Labor' || String(i.itemType) === '1'
+        );
+        if (laborItem) {
+          setLaborCharge(laborItem.unitPriceAed || laborItem.chargeAmountAed || 150);
+        }
+        setDiscountAmount(targetQuotation.discountAmountAed || 0);
+        setIsVatApplied(targetQuotation.isVatApplied ?? true);
+
+        // Pre-compute grand total from target quotation
+        const pSub = (targetQuotation.items || [])
+          .filter((i) => i.itemType !== 'Labor' && String(i.itemType) !== '1')
+          .reduce((sum, item) => sum + (item.lineTotalAed ?? (item.quantity ?? 1) * (item.unitPriceAed ?? 0)), 0);
+        const lSub = laborItem ? (laborItem.lineTotalAed ?? laborItem.chargeAmountAed ?? 150) : 150;
+        const gSub = pSub + lSub;
+        const disc = targetQuotation.discountAmountAed || 0;
+        const taxSub = Math.max(0, gSub - disc);
+        const isVat = targetQuotation.isVatApplied ?? true;
+        const vAmt = isVat ? (taxSub * 5.0) / 100 : 0;
+        const gTot = taxSub + vAmt;
+        setPaymentAmount(gTot.toFixed(2));
+      } else {
+        setSelectedQuotationId(null);
+        setLaborCharge(150);
+        setDiscountAmount(0);
+        setIsVatApplied(true);
+
+        const pSub = (serviceRequest.requiredParts || []).reduce(
+          (acc, p) => acc + (p.totalPriceAed ?? p.quantity * p.unitPriceAed),
+          0
+        );
+        const gSub = pSub + 150;
+        const taxSub = Math.max(0, gSub);
+        const vAmt = (taxSub * 5.0) / 100;
+        const gTot = taxSub + vAmt;
+        setPaymentAmount(gTot.toFixed(2));
+      }
+
+      setCompletionNotes(
+        serviceRequest.recommendedScope ||
+          serviceRequest.diagnosticFindings ||
+          'Completed standard technical overhaul and system calibration.'
+      );
+      setCollectPaymentNow(true);
+      setPaymentMethod('Cash');
+      setPaymentReference('');
+      setPaymentTerms('');
+      setProvideWarranty(false);
+      setWarrantyDuration(0);
+      setWarrantyUnit('Days');
+      setWarrantyDescription('');
+      prevIsOpenRef.current = true;
+    } else if (!isOpen) {
+      prevIsOpenRef.current = false;
+    }
+  }, [isOpen, initialQuotation, serviceRequest, validQuotations, approvedQuotations]);
+
   // Amount Paid & Remaining Balance calculation
-  const numericPaymentAmount =
-    collectPaymentNow && paymentAmount !== ''
-      ? Math.max(0, Math.min(grandTotal, Number(paymentAmount)))
-      : collectPaymentNow && paymentAmount === ''
-      ? grandTotal
-      : 0;
+  const parsedPaymentAmount = parseFloat(paymentAmount);
+  const numericPaymentAmount = useMemo(() => {
+    if (!collectPaymentNow) return 0;
+    if (isNaN(parsedPaymentAmount) || parsedPaymentAmount < 0) return 0;
+    return Math.min(grandTotal, parsedPaymentAmount);
+  }, [collectPaymentNow, parsedPaymentAmount, grandTotal]);
 
   const remainingBalance = Math.max(0, grandTotal - numericPaymentAmount);
 
@@ -174,23 +206,35 @@ export function CompleteAndInvoiceModal({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (numericPaymentAmount > grandTotal) {
-      addToast({
-        type: 'error',
-        title: 'Invalid Payment Amount',
-        description: `Payment amount (${numericPaymentAmount} AED) cannot exceed invoice total (${grandTotal.toFixed(2)} AED).`,
-      });
-      return;
+    if (collectPaymentNow) {
+      if (paymentAmount === '' || isNaN(parsedPaymentAmount) || parsedPaymentAmount <= 0) {
+        addToast({
+          type: 'error',
+          title: 'Invalid Payment Amount',
+          description: 'Please enter a valid payment amount greater than 0, or select "Invoice on Terms (Unpaid)".',
+        });
+        return;
+      }
+      if (parsedPaymentAmount > grandTotal + 0.01) {
+        addToast({
+          type: 'error',
+          title: 'Invalid Payment Amount',
+          description: `Payment amount (${parsedPaymentAmount.toFixed(2)} AED) cannot exceed invoice total (${grandTotal.toFixed(2)} AED).`,
+        });
+        return;
+      }
     }
 
     try {
-      const payload: any = {
+      const payload: CompleteAndInvoiceServiceRequestDto = {
         quotationId: selectedQuotationId || undefined,
         laborCharge: effectiveLabor,
         discountAmount: discountAmount || 0,
         isVatApplied,
         vatRate: isVatApplied ? vatRate : 0,
-        paymentTerms: !collectPaymentNow && paymentTerms.trim() ? paymentTerms.trim() : undefined,
+        paymentTerms: !collectPaymentNow && paymentTerms.trim()
+          ? paymentTerms.trim()
+          : (collectPaymentNow ? 'Immediate Settlement' : 'Net 30 Days'),
         completionNotes: completionNotes.trim() || 'Work completed in accordance with service specification.',
       };
 
@@ -202,10 +246,10 @@ export function CompleteAndInvoiceModal({
 
       if (collectPaymentNow && numericPaymentAmount > 0) {
         payload.immediatePayment = {
-          amount: numericPaymentAmount,
-          paymentMethod,
-          paymentReference: paymentReference || undefined,
-          notes: `Collected field settlement via ${paymentMethod}.`,
+          amount: Number(numericPaymentAmount.toFixed(2)),
+          paymentMethod: paymentMethod || 'Cash',
+          paymentReference: paymentReference.trim() || undefined,
+          notes: `Collected field settlement via ${paymentMethod || 'Cash'}.`,
         };
       }
 
@@ -427,31 +471,54 @@ export function CompleteAndInvoiceModal({
 
             {/* Settlement Toggle Options */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-3">
-              <label className={`p-3 rounded-lg border flex items-center space-x-2.5 cursor-pointer transition-all ${
-                collectPaymentNow ? 'bg-emerald-50/40 border-emerald-500 ring-1 ring-emerald-500' : 'bg-white border-gray-200 text-gray-600 hover:bg-gray-50'
-              }`}>
+              <button
+                type="button"
+                onClick={() => {
+                  setCollectPaymentNow(true);
+                  if (paymentAmount === '' || parseFloat(paymentAmount) <= 0) {
+                    setPaymentAmount(grandTotal.toFixed(2));
+                  }
+                }}
+                className={`p-3 rounded-lg border flex items-center space-x-2.5 cursor-pointer text-left transition-all ${
+                  collectPaymentNow
+                    ? 'bg-emerald-50/50 border-emerald-500 ring-1 ring-emerald-500 text-slate-900'
+                    : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
+                }`}
+              >
                 <input
                   type="radio"
                   name="settlement_mode"
                   checked={collectPaymentNow}
-                  onChange={() => setCollectPaymentNow(true)}
-                  className="h-4 w-4 text-emerald-600 focus:ring-emerald-500"
+                  onChange={() => {}}
+                  className="h-4 w-4 text-emerald-600 focus:ring-emerald-500 pointer-events-none"
                 />
-                <span className="font-bold text-xs text-gray-900">Collect Payment Now</span>
-              </label>
+                <div>
+                  <span className="font-bold text-xs block text-slate-900">Collect Payment Now</span>
+                  <span className="text-[10px] text-slate-500 block">Immediate field settlement upon completion</span>
+                </div>
+              </button>
 
-              <label className={`p-3 rounded-lg border flex items-center space-x-2.5 cursor-pointer transition-all ${
-                !collectPaymentNow ? 'bg-slate-50 border-slate-700 ring-1 ring-slate-700' : 'bg-white border-gray-200 text-gray-600 hover:bg-gray-50'
-              }`}>
+              <button
+                type="button"
+                onClick={() => setCollectPaymentNow(false)}
+                className={`p-3 rounded-lg border flex items-center space-x-2.5 cursor-pointer text-left transition-all ${
+                  !collectPaymentNow
+                    ? 'bg-slate-100 border-slate-700 ring-1 ring-slate-700 text-slate-900'
+                    : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
+                }`}
+              >
                 <input
                   type="radio"
                   name="settlement_mode"
                   checked={!collectPaymentNow}
-                  onChange={() => setCollectPaymentNow(false)}
-                  className="h-4 w-4 text-slate-700 focus:ring-slate-700"
+                  onChange={() => {}}
+                  className="h-4 w-4 text-slate-700 focus:ring-slate-700 pointer-events-none"
                 />
-                <span className="font-bold text-xs text-gray-900">Invoice on Terms (Unpaid)</span>
-              </label>
+                <div>
+                  <span className="font-bold text-xs block text-slate-900">Invoice on Terms (Unpaid)</span>
+                  <span className="text-[10px] text-slate-500 block">Bill on commercial credit terms (pay later)</span>
+                </div>
+              </button>
             </div>
 
             {/* If Collect Payment Now */}
@@ -462,21 +529,24 @@ export function CompleteAndInvoiceModal({
                   <label className="block text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1.5">
                     Payment Method
                   </label>
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
-                    {['Cash', 'Card', 'Bank Transfer', 'Cheque'].map((m) => (
-                      <button
-                        key={m}
-                        type="button"
-                        onClick={() => setPaymentMethod(m)}
-                        className={`py-2 px-1 rounded-lg text-center font-bold text-xs transition-all border cursor-pointer ${
-                          paymentMethod === m
-                            ? 'bg-gray-900 text-white border-gray-900 shadow-xs'
-                            : 'bg-gray-50 text-gray-700 border-gray-200 hover:bg-gray-100'
-                        }`}
-                      >
-                        {m}
-                      </button>
-                    ))}
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                    {['Cash', 'Card', 'Bank Transfer', 'Cheque'].map((m) => {
+                      const isSelected = paymentMethod === m;
+                      return (
+                        <button
+                          key={m}
+                          type="button"
+                          onClick={() => setPaymentMethod(m)}
+                          className={`py-2 px-2 rounded-lg text-center font-bold text-xs transition-all border cursor-pointer ${
+                            isSelected
+                              ? 'bg-slate-900 text-white border-slate-900 shadow-xs ring-2 ring-slate-900/10'
+                              : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50 hover:border-slate-300'
+                          }`}
+                        >
+                          {m}
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
 
@@ -484,30 +554,43 @@ export function CompleteAndInvoiceModal({
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
                   <div>
                     <div className="flex items-center justify-between mb-1">
-                      <label className="text-[10px] font-bold text-gray-600 uppercase">Amount Received (AED)</label>
+                      <label className="text-[10px] font-bold text-gray-600 uppercase">
+                        Amount Received (AED) *
+                      </label>
                       <button
                         type="button"
-                        onClick={() => setPaymentAmount(grandTotal)}
-                        className="text-[10px] font-bold text-emerald-700 hover:underline cursor-pointer"
+                        onClick={() => setPaymentAmount(grandTotal.toFixed(2))}
+                        className="text-[10px] font-bold text-emerald-700 hover:text-emerald-800 hover:underline cursor-pointer"
                       >
                         Pay Full ({grandTotal.toFixed(2)})
                       </button>
                     </div>
                     <input
                       type="number"
-                      step="any"
+                      step="0.01"
                       min="0"
                       max={grandTotal}
                       value={paymentAmount}
-                      onChange={(e) => setPaymentAmount(e.target.value === '' ? '' : Number(e.target.value))}
+                      onChange={(e) => setPaymentAmount(e.target.value)}
+                      onBlur={() => {
+                        const val = parseFloat(paymentAmount);
+                        if (!isNaN(val)) {
+                          if (val > grandTotal) {
+                            setPaymentAmount(grandTotal.toFixed(2));
+                          } else if (val < 0) {
+                            setPaymentAmount('0.00');
+                          }
+                        }
+                      }}
                       placeholder={grandTotal.toFixed(2)}
                       className="w-full px-3 py-2 bg-white border border-gray-300 rounded-lg font-mono font-bold text-gray-900 text-sm focus:ring-2 focus:ring-emerald-600 focus:border-emerald-600"
+                      required
                     />
                   </div>
 
                   <div>
                     <label className="block text-[10px] font-bold text-gray-600 uppercase mb-1">
-                      Receipt / Transaction Ref #
+                      Receipt / Transaction Ref # (Optional)
                     </label>
                     <input
                       type="text"

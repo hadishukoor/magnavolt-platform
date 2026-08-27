@@ -91,19 +91,18 @@ export const InvoiceDocument: React.FC<InvoiceDocumentProps> = ({
   const items = invoice.items || [];
 
   // Categorize line items: Spare Parts vs Labor/Services
-  const parts = items.filter((i) => {
-    if (i.itemType) return i.itemType.toLowerCase() === 'part' || i.itemType.toLowerCase() === 'parts';
-    if (i.partId !== null && i.partId !== undefined) return true;
-    const desc = (i.itemDescription || '').toLowerCase();
-    return !desc.includes('labor') && !desc.includes('service') && !desc.includes('diagnostic');
-  });
+  const isLabor = (i: any) => {
+    if (i.itemType) {
+      const t = String(i.itemType).toLowerCase();
+      if (t === 'labor' || t === 'service' || t === '1') return true;
+      if (t === 'part' || t === 'parts' || t === 'product' || t === '0') return false;
+    }
+    if (i.partId !== null && i.partId !== undefined && i.partId > 0) return false;
+    return true;
+  };
 
-  const laborItems = items.filter((i) => {
-    if (i.itemType) return i.itemType.toLowerCase() === 'labor' || i.itemType.toLowerCase() === 'service';
-    if (i.partId !== null && i.partId !== undefined) return false;
-    const desc = (i.itemDescription || '').toLowerCase();
-    return desc.includes('labor') || desc.includes('service') || desc.includes('diagnostic') || !parts.includes(i);
-  });
+  const parts = items.filter((i) => !isLabor(i));
+  const laborItems = items.filter(isLabor);
 
   const partsSubtotal = parts.reduce((sum, i) => {
     const val = i.totalPriceAed ?? i.totalPrice ?? i.lineTotalAed ?? ((i.quantity ?? 1) * (i.unitPriceAed ?? i.unitPrice ?? 0));
@@ -118,7 +117,7 @@ export const InvoiceDocument: React.FC<InvoiceDocumentProps> = ({
   const grossSubtotal = invoice.subtotalAed ?? (partsSubtotal + laborSubtotal);
   const discountAmount = invoice.discountAmountAed ?? 0;
   const taxableSubtotal = invoice.taxableSubtotalAed ?? (grossSubtotal - discountAmount);
-  const isVatApplied = invoice.isVatApplied ?? true;
+  const isVatApplied = invoice.isVatApplied ?? false;
   const vatRate = invoice.vatRate ?? 5;
   const vatAmount = invoice.vatAmountAed ?? (isVatApplied ? (taxableSubtotal * (vatRate / 100)) : 0);
   const grandTotal = invoice.totalAmountAed ?? 0;
@@ -207,8 +206,8 @@ export const InvoiceDocument: React.FC<InvoiceDocumentProps> = ({
           <DocumentSignatures
             preparedByName={invoice.preparedByStaffName || invoice.createdByName || 'Authorized Specialist'}
             preparedByRole={invoice.preparedByStaffRole || (invoice.createdByName?.toLowerCase() === 'admin' ? 'Administrator' : null)}
-            approvedByName={invoice.approvedByName || invoice.approvedByStaffName || invoice.signatoryName || 'Authorized Representative'}
-            approvedByRole={invoice.approvedByStaffRole || invoice.signatoryDesignation || 'Management'}
+            approvedByName="Admin"
+            approvedByRole=""
             isInvoice={true}
           />
         </CardContent>

@@ -3,6 +3,7 @@ import { AuthState, LoginResponse, TabSession, User } from '../types/auth.types'
 import { authService } from '../services/authService';
 
 const TAB_SESSION_KEY = 'magnavolt_tab_session';
+const TAB_SESSION_ID_KEY = 'magnavolt_tab_session_id';
 const VAULT_KEY = 'magnavolt_sessions_vault';
 const LAST_ACTIVE_SESSION_ID_KEY = 'magnavolt_last_active_session_id';
 
@@ -18,6 +19,7 @@ const getVault = (): Record<string, TabSession> => {
 const saveTabSession = (session: TabSession) => {
   try {
     sessionStorage.setItem(TAB_SESSION_KEY, JSON.stringify(session));
+    sessionStorage.setItem(TAB_SESSION_ID_KEY, session.sessionId);
     const vault = getVault();
     vault[session.sessionId] = { ...session, lastActiveAt: new Date().toISOString() };
     localStorage.setItem(VAULT_KEY, JSON.stringify(vault));
@@ -30,6 +32,7 @@ const saveTabSession = (session: TabSession) => {
 const clearTabSession = (sessionId?: string | null) => {
   try {
     sessionStorage.removeItem(TAB_SESSION_KEY);
+    sessionStorage.removeItem(TAB_SESSION_ID_KEY);
     if (sessionId) {
       const vault = getVault();
       delete vault[sessionId];
@@ -91,7 +94,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   login: (data: LoginResponse) => {
     const sessionId = data.sessionId || `session-${data.username}-${Math.random().toString(36).substring(2, 9)}`;
     const user: User = {
-      id: 1,
+      id: data.userId || 1,
       username: data.username,
       email: data.email,
       role: data.role,
@@ -165,7 +168,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     try {
       const refreshed = await authService.refreshToken(session.token, session.refreshToken, session.sessionId);
       const updatedUser: User = {
-        id: 1,
+        id: refreshed.userId || session.user?.id || 1,
         username: refreshed.username,
         email: refreshed.email,
         role: refreshed.role,

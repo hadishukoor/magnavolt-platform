@@ -11,5 +11,6 @@ public record AuthResponse(
     DateTime ExpiresAt,
     string? RefreshToken = null,
     DateTime? RefreshTokenExpiresAt = null,
-    string? SessionId = null
+    string? SessionId = null,
+    long UserId = 0
 );

@@ -40,10 +40,14 @@ export function TechnicianLogin() {
   const onSubmit = async (data: LoginFormData) => {
     setAuthError(null);
     try {
-      const response = await authService.login({
-        ...data,
-        requiredRole: 'Technician',
-      });
+      const existingSessionId = typeof window !== 'undefined' ? sessionStorage.getItem('magnavolt_tab_session_id') || undefined : undefined;
+      const response = await authService.login(
+        {
+          ...data,
+          requiredRole: 'Technician',
+        },
+        existingSessionId
+      );
       login(response);
       addToast({
         type: 'success',

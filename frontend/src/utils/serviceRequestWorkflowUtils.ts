@@ -176,12 +176,12 @@ export function getServiceRequestOperationalInfo(
       }
     } else {
       stageKey = 'QuotationCreated';
-      stageName = 'Quotation Created — Pending Customer Approval';
+      stageName = 'Quotation Created — Ready for Field Work';
       badgeText = 'QUOTATION CREATED';
       badgeClass = 'bg-purple-50 text-purple-800 border-purple-300';
       badgeDotClass = 'bg-purple-500';
       badgeBorderClass = 'border-purple-300';
-      nextActionDescription = `Quotation #${latestQuote.quotationNumber} issued. Awaiting customer commercial approval.`;
+      nextActionDescription = `Quotation #${latestQuote.quotationNumber} issued. Proceed with field repairs and final tax invoicing.`;
     }
     primaryAction = {
       label: `Review Quotation #${latestQuote.quotationNumber}`,
@@ -226,7 +226,7 @@ export function getServiceRequestOperationalInfo(
     };
   }
 
-  // Generate 7-step timeline
+  // Generate 6-step timeline
   const timelineSteps: WorkflowTimelineStep[] = [
     {
       id: 1,
@@ -276,25 +276,6 @@ export function getServiceRequestOperationalInfo(
     },
     {
       id: 5,
-      title: isQuickFix ? 'Approval (Direct)' : 'Customer Approval',
-      subtitle: isQuickFix
-        ? 'Pre-authorized quick fix'
-        : isQuoteApproved
-        ? 'Commercial scope approved'
-        : 'Pending client confirmation',
-      status: isQuickFix
-        ? 'skipped'
-        : isQuoteApproved
-        ? 'completed'
-        : latestQuote && !isCancelled && !isCompleted
-        ? 'current'
-        : isCancelled
-        ? 'skipped'
-        : 'upcoming',
-      timestamp: latestQuote && isQuoteApproved ? latestQuote.approvedAt : null,
-    },
-    {
-      id: 6,
       title: 'Repair & Field Work',
       subtitle: isCompleted
         ? 'Field repairs finished'
@@ -303,7 +284,7 @@ export function getServiceRequestOperationalInfo(
         : 'Maintenance execution',
       status: isCompleted
         ? 'completed'
-        : (isQuoteApproved || isQuickFix || isWorkStarted) && !isCancelled
+        : (latestQuote || isQuickFix || isWorkStarted) && !isCancelled
         ? 'current'
         : isCancelled
         ? 'skipped'
@@ -311,7 +292,7 @@ export function getServiceRequestOperationalInfo(
       timestamp: isCompleted ? (sr.closedAt || sr.updatedAt) : null,
     },
     {
-      id: 7,
+      id: 6,
       title: 'Service Completed',
       subtitle: isCompleted ? 'Final verification & closure' : isCancelled ? 'Request cancelled' : 'Ticket resolution',
       status: isCompleted ? 'completed' : isCancelled ? 'skipped' : 'upcoming',

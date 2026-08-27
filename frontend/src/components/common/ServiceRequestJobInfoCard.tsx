@@ -12,6 +12,8 @@ import {
   FileText,
   Clock,
   Calendar,
+  Pencil,
+  Lock,
 } from 'lucide-react';
 import { parseServiceRequestJobInfo } from '../../utils/serviceRequestParser';
 import { getPriorityInfo } from '../../utils/priorityUtils';
@@ -23,6 +25,10 @@ interface ServiceRequestJobInfoCardProps {
   showLocation?: boolean;
   showSchedule?: boolean;
   visitScheduleNode?: React.ReactNode;
+  onEdit?: () => void;
+  canEdit?: boolean;
+  isLocked?: boolean;
+  lockReason?: string;
 }
 
 export const ServiceRequestJobInfoCard: React.FC<ServiceRequestJobInfoCardProps> = ({
@@ -32,6 +38,10 @@ export const ServiceRequestJobInfoCard: React.FC<ServiceRequestJobInfoCardProps>
   showLocation = false,
   showSchedule = false,
   visitScheduleNode,
+  onEdit,
+  canEdit = false,
+  isLocked = false,
+  lockReason,
 }) => {
   if (!request) return null;
 
@@ -65,7 +75,28 @@ export const ServiceRequestJobInfoCard: React.FC<ServiceRequestJobInfoCardProps>
             {title}
           </h3>
         </div>
-        {priorityBadge}
+        <div className="flex items-center space-x-2">
+          {isLocked ? (
+            <span
+              className="inline-flex items-center space-x-1 px-2 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-500 border border-slate-200"
+              title={lockReason || 'Service details locked'}
+            >
+              <Lock className="h-2.5 w-2.5 text-slate-400" />
+              <span>Details Locked</span>
+            </span>
+          ) : canEdit && onEdit ? (
+            <button
+              type="button"
+              onClick={onEdit}
+              className="inline-flex items-center space-x-1 px-2 py-0.5 rounded text-xs font-bold text-brand-orange hover:text-[#c98b3c] hover:bg-orange-50/80 transition-colors border border-orange-200/60 cursor-pointer"
+              title="Edit Service Scope & Equipment"
+            >
+              <Pencil className="h-3 w-3" />
+              <span>Edit Details</span>
+            </button>
+          ) : null}
+          {priorityBadge}
+        </div>
       </div>
 
       <div className="p-4 sm:p-5">

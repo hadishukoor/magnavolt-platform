@@ -30,11 +30,35 @@ public class ServiceRequestsController : ControllerBase
         {
             return NotFound(new { error = error.Code, message = error.Message });
         }
-        if (error.Code == "ServiceRequest.NotStarted" || error.Code == "ServiceRequest.DiagnosisRequired" || error.Code == "ServiceRequest.InvalidStatusTransition" || error.Code == "ServiceRequest.AlreadyCompleted")
+        if (error.Code == "ServiceRequest.NotStarted" || error.Code == "ServiceRequest.DiagnosisRequired" || error.Code == "ServiceRequest.InvalidStatusTransition" || error.Code == "ServiceRequest.AlreadyCompleted" || error.Code == "ServiceRequest.LockedForEditing" || error.Code == "ServiceRequest.CannotDeleteWithQuotation" || error.Code == "ServiceRequest.CannotDeleteWithInvoice")
         {
             return StatusCode(StatusCodes.Status409Conflict, new { error = error.Code, message = error.Message });
         }
         return BadRequest(new { error = error.Code, message = error.Message });
+    }
+
+    [HttpPut("{id:long}")]
+    [Authorize(Policy = "RequireAdmin")]
+    public async Task<IActionResult> Update(long id, [FromBody] UpdateServiceRequestDto request, CancellationToken cancellationToken)
+    {
+        var result = await _serviceRequestService.UpdateAsync(id, request, cancellationToken);
+        if (result.IsFailure)
+        {
+            return HandleErrorResult(result.Error);
+        }
+        return Ok(result.Value);
+    }
+
+    [HttpDelete("{id:long}")]
+    [Authorize(Policy = "RequireAdmin")]
+    public async Task<IActionResult> Delete(long id, CancellationToken cancellationToken)
+    {
+        var result = await _serviceRequestService.DeleteAsync(id, cancellationToken);
+        if (result.IsFailure)
+        {
+            return HandleErrorResult(result.Error);
+        }
+        return NoContent();
     }
 
     [HttpPost]
@@ -158,6 +182,17 @@ public class ServiceRequestsController : ControllerBase
     public async Task<IActionResult> CompleteAndInvoice(long id, [FromBody] CompleteAndInvoiceServiceRequestDto request, CancellationToken cancellationToken)
     {
         var result = await _serviceRequestService.CompleteAndInvoiceAsync(id, request, cancellationToken);
+        if (result.IsFailure)
+        {
+            return HandleErrorResult(result.Error);
+        }
+        return Ok(result.Value);
+    }
+
+    [HttpPost("{id:long}/complete-as-quickfix")]
+    public async Task<IActionResult> CompleteAsQuickFix(long id, [FromBody] CompleteAsQuickFixDto request, CancellationToken cancellationToken)
+    {
+        var result = await _serviceRequestService.CompleteAsQuickFixAsync(id, request, cancellationToken);
         if (result.IsFailure)
         {
             return HandleErrorResult(result.Error);

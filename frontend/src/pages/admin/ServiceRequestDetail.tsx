@@ -18,6 +18,7 @@ import { getServiceRequestOperationalInfo } from '../../utils/serviceRequestWork
 import {
   isServiceRequestCompleted,
   isServiceRequestInProgress,
+  isServiceRequestQuoted,
   isServiceRequestActive,
 } from '../../utils/serviceRequestStatusUtils';
 import { ServiceRequestTimeline } from '../../components/common/ServiceRequestTimeline';
@@ -32,6 +33,8 @@ import { ServiceRequestHistoryCard } from '../../components/common/ServiceReques
 import { JobSparePartsSection } from '../../components/technician/JobSparePartsSection';
 import { ServiceLocationCard } from '../../components/common/ServiceLocationCard';
 import { EditServiceLocationModal } from '../../components/admin/EditServiceLocationModal';
+import { EditServiceRequestModal } from '../../components/admin/EditServiceRequestModal';
+import { DeleteServiceRequestModal } from '../../components/admin/DeleteServiceRequestModal';
 import { ServiceRequestJobInfoCard } from '../../components/common/ServiceRequestJobInfoCard';
 import {
   Wrench,
@@ -57,6 +60,9 @@ import {
   ChevronDown,
   ChevronUp,
   Download,
+  Pencil,
+  Trash2,
+  Lock,
 } from 'lucide-react';
 import {
   ServiceRequestDto,
@@ -74,7 +80,6 @@ import { WhatsAppIcon } from '../../components/common/WhatsAppIcon';
 import { QuickFixBadge } from '../../components/common/QuickFixBadge';
 import {
   isQuotationActive,
-  isQuotationApproved,
   getQuotationStatusShortLabel,
   getQuotationStatusBadgeConfig,
 } from '../../utils/quotationStatusUtils';
@@ -192,22 +197,25 @@ export function ServiceRequestDetail() {
     return String(request?.serviceType || '').toLowerCase() === 'quickfix' || String(request?.serviceType) === '2';
   }, [request?.serviceType]);
 
-  const isQuoteApproved = useMemo(() => {
+  const hasActiveQuotation = useMemo(() => {
     if (!activeQuotation) return false;
-    return isQuotationApproved(activeQuotation.status);
+    return isQuotationActive(activeQuotation.status);
   }, [activeQuotation]);
 
   const isCompleted = isServiceRequestCompleted(request?.status);
+  const isWorkOrQuoted = Boolean(
+    request && (isServiceRequestInProgress(request.status) || isServiceRequestQuoted(request.status) || Boolean(request.diagnosticFindings))
+  );
 
   const canCompleteService = useMemo(() => {
-    if (!request || isCompleted || !request.assignedStaffMemberId || !isServiceRequestInProgress(request.status)) {
+    if (!request || isCompleted || !request.assignedStaffMemberId || !isWorkOrQuoted) {
       return false;
     }
     if (isQuickFix) {
       return true;
     }
-    return isQuoteApproved;
-  }, [request, isCompleted, isQuickFix, isQuoteApproved]);
+    return hasActiveQuotation;
+  }, [request, isCompleted, isWorkOrQuoted, isQuickFix, hasActiveQuotation]);
 
   // Revision History Accordion State
   const [showRevisionHistory, setShowRevisionHistory] = useState(false);
@@ -267,6 +275,8 @@ export function ServiceRequestDetail() {
   };
 
   const [isEditLocationOpen, setIsEditLocationOpen] = useState(false);
+  const [isEditDetailsOpen, setIsEditDetailsOpen] = useState(false);
+  const [isDeleteOpen, setIsDeleteOpen] = useState(false);
 
   const getServiceTypeBadge = (type?: any) => {
     const t = String(type || '').toLowerCase();
@@ -391,6 +401,16 @@ export function ServiceRequestDetail() {
 
   const operationalInfo = getServiceRequestOperationalInfo(request, allQuotations, allInvoices);
 
+  const primaryInvoice = linkedInvoices.length > 0 ? linkedInvoices[0] : null;
+  const hasQuotation = Boolean(activeQuotation) || (allQuotations?.some((q) => q.serviceRequestId === requestId) ?? false) || Boolean(request?.primaryQuotationId) || Boolean(request?.hasQuotation);
+  const hasInvoice = Boolean(primaryInvoice) || (allInvoices?.some((i) => i.serviceRequestId === requestId) ?? false) || Boolean(request?.primaryInvoiceId) || Boolean(request?.hasInvoice);
+  const isCommerciallyLocked = hasQuotation || hasInvoice;
+  const lockReason = hasInvoice
+    ? 'Service details are locked because a final tax invoice has already been generated.'
+    : hasQuotation
+    ? 'Service details are locked because a commercial quotation has already been created.'
+    : '';
+
   return (
     <div className="space-y-6">
       {/* Header */}
@@ -399,6 +419,36 @@ export function ServiceRequestDetail() {
         subtitle={`Logged on ${formatUaeDateTime(request.createdAt)} for ${request.customerName}`}
         action={
           <div className="flex items-center space-x-2">
+            {!isCommerciallyLocked ? (
+              <>
+                <Button
+                  size="sm"
+                  onClick={() => setIsEditDetailsOpen(true)}
+                  className="text-xs bg-brand-orange hover:bg-[#c98b3c] text-white font-bold"
+                  title="Edit Core Service Request Details"
+                >
+                  <Pencil className="h-3.5 w-3.5 mr-1" /> Edit Service Details
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => setIsDeleteOpen(true)}
+                  className="text-xs border-rose-300 text-rose-700 hover:bg-rose-50 hover:text-rose-900 bg-white font-bold"
+                  title="Permanently Delete Unquoted Service Card"
+                >
+                  <Trash2 className="h-3.5 w-3.5 mr-1 text-rose-600" /> Delete Card
+                </Button>
+              </>
+            ) : (
+              <Button
+                size="sm"
+                disabled
+                className="text-xs opacity-60 cursor-not-allowed bg-slate-100 text-slate-500 border border-slate-200 font-bold"
+                title={lockReason}
+              >
+                <Lock className="h-3.5 w-3.5 mr-1 text-slate-400" /> Details Locked
+              </Button>
+            )}
             {activeQuotation ? (
               <Link to={`/admin/quotations/${activeQuotation.id}`}>
                 <Button size="sm" variant="outline" className="text-xs border border-brand-orange text-brand-orange hover:bg-orange-50 bg-white font-bold">
@@ -439,6 +489,21 @@ export function ServiceRequestDetail() {
           {getOperationalStatusBadge(operationalInfo)}
         </div>
       </div>
+
+      {/* EDIT LOCKING BANNER (If Quotation or Invoice Exists) */}
+      {isCommerciallyLocked && (
+        <div className="p-3 bg-slate-50/90 border border-slate-200 rounded-xl flex items-start space-x-3 text-xs text-slate-700">
+          <Lock className="h-4 w-4 text-slate-500 shrink-0 mt-0.5" />
+          <div className="space-y-0.5">
+            <span className="font-bold text-slate-900 block">Commercial Integrity Lock</span>
+            <p className="text-slate-600 leading-relaxed">
+              {hasInvoice
+                ? `Service details and deletion are permanently locked because final tax invoice (${primaryInvoice?.invoiceNumber || request.primaryInvoiceNumber || 'INV'}) has already been issued.`
+                : `Service details and deletion are locked because commercial quotation (${activeQuotation?.quotationNumber || request.primaryQuotationNumber || 'QT'}) has been created for this ticket.`}
+            </p>
+          </div>
+        </div>
+      )}
 
       {/* QUICK FIX BANNER (If Quick Fix Direct Service) */}
       {(String(request.serviceType).toLowerCase() === 'quickfix' || String(request.serviceType) === '2') && (
@@ -686,6 +751,10 @@ export function ServiceRequestDetail() {
                 className="border-0 shadow-none rounded-none"
                 showLocation={false}
                 showSchedule={false}
+                onEdit={() => setIsEditDetailsOpen(true)}
+                canEdit={!isCommerciallyLocked}
+                isLocked={isCommerciallyLocked}
+                lockReason={lockReason}
                 visitScheduleNode={
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-4 mt-4 border-t border-slate-100">
                     <div>
@@ -1623,6 +1692,24 @@ export function ServiceRequestDetail() {
           initialServiceAddress={request.serviceAddress}
           initialLandmarkNotes={request.landmarkNotes}
           initialMapUrl={request.mapUrl}
+        />
+      )}
+
+      {/* Modal 7: Edit Service Request Details Modal */}
+      {request && (
+        <EditServiceRequestModal
+          isOpen={isEditDetailsOpen}
+          onClose={() => setIsEditDetailsOpen(false)}
+          request={request}
+        />
+      )}
+
+      {/* Modal 8: Delete Service Request Modal */}
+      {request && (
+        <DeleteServiceRequestModal
+          isOpen={isDeleteOpen}
+          onClose={() => setIsDeleteOpen(false)}
+          request={request}
         />
       )}
     </div>

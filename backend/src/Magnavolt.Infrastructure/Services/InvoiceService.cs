@@ -67,9 +67,10 @@ public class InvoiceService : IInvoiceService
             return Result.Failure<InvoiceDto>(new Error("Invoice.CannotInvoiceSupersededQuotation", "Cannot generate an invoice from a superseded quotation revision. Please invoice the latest active revision."));
         }
 
-        if (quotation.Status != QuotationStatus.Approved && quotation.Status != QuotationStatus.Invoiced)
+        var isQuotationInvoicable = quotation.Status == QuotationStatus.Sent || quotation.Status == QuotationStatus.Draft || quotation.Status == QuotationStatus.Approved || quotation.Status == QuotationStatus.Invoiced;
+        if (!isQuotationInvoicable)
         {
-            return Result.Failure<InvoiceDto>(new Error("Invoice.QuotationNotApproved", "Cannot generate an invoice from a quotation that is not yet approved. Please ensure the quotation is approved before invoicing."));
+            return Result.Failure<InvoiceDto>(new Error("Invoice.InvalidQuotationStatus", $"Quotation {quotation.QuotationNumber} has an invalid status ({quotation.Status}) and cannot be converted into an invoice."));
         }
 
         // 2. Zero-Item Guard
@@ -140,8 +141,18 @@ public class InvoiceService : IInvoiceService
         }
         else
         {
-            createdByName = _currentUserService.Username ?? "admin";
+            var adminUser = await _dbContext.Users.Include(u => u.StaffMember).AsNoTracking().FirstOrDefaultAsync(u => u.Id == createdByUserId, cancellationToken);
+            createdByName = adminUser?.StaffMember?.StaffName ?? _currentUserService.Username ?? "Administrator";
         }
+
+        var primaryCompany = await GetPrimaryCompanyAsync(cancellationToken);
+
+        const string signatoryName = "Admin";
+        const string signatoryDesignation = "";
+
+        var approvedByUserId = quotation.ApprovedByUserId ?? (!isTechnician ? createdByUserId : (long?)null);
+        var approvedByName = "Admin";
+        var approvedAt = quotation.ApprovedAt ?? issuedAt;
 
         var invoice = new Invoice
         {
@@ -175,11 +186,11 @@ public class InvoiceService : IInvoiceService
             IssuedByUserId = createdByUserId,
             IssuedByName = createdByName,
             PreparedByStaffId = preparedByStaffId,
-            ApprovedByUserId = quotation.ApprovedByUserId,
-            ApprovedByName = quotation.ApprovedByName,
-            ApprovedAt = quotation.ApprovedAt,
-            SignatoryName = quotation.SignatoryName,
-            SignatoryDesignation = quotation.SignatoryDesignation,
+            ApprovedByUserId = approvedByUserId,
+            ApprovedByName = approvedByName,
+            ApprovedAt = approvedAt,
+            SignatoryName = signatoryName,
+            SignatoryDesignation = signatoryDesignation,
 
             // Permanent Service Request Snapshot
             CustomerNameSnapshot = customerNameSnap,
@@ -255,7 +266,6 @@ public class InvoiceService : IInvoiceService
                 cancellationToken);
         }
 
-        var primaryCompany = await _dbContext.Companies.AsNoTracking().FirstOrDefaultAsync(c => c.Id == 1, cancellationToken);
         return Result.Success(MapToDto(invoice, primaryCompany));
     }
 
@@ -490,9 +500,16 @@ public class InvoiceService : IInvoiceService
         invoice.FinalizedAt = DateTime.UtcNow;
         invoice.Status = InvoiceStatus.Issued;
 
+        if (!invoice.ApprovedByUserId.HasValue)
+        {
+            invoice.ApprovedByUserId = _currentUserService.UserId ?? 1;
+            invoice.ApprovedByName = _currentUserService.Username ?? "Administrator";
+            invoice.ApprovedAt = DateTime.UtcNow;
+        }
+
         await _dbContext.SaveChangesAsync(cancellationToken);
 
-        var primaryCompany = await _dbContext.Companies.AsNoTracking().FirstOrDefaultAsync(c => c.Id == 1, cancellationToken);
+        var primaryCompany = await GetPrimaryCompanyAsync(cancellationToken);
         return Result.Success(MapToDto(invoice, primaryCompany));
     }
 
@@ -580,7 +597,7 @@ public class InvoiceService : IInvoiceService
 
         await _dbContext.SaveChangesAsync(cancellationToken);
 
-        var primaryCompany = await _dbContext.Companies.AsNoTracking().FirstOrDefaultAsync(c => c.Id == 1, cancellationToken);
+        var primaryCompany = await GetPrimaryCompanyAsync(cancellationToken);
         return Result.Success(MapToDto(invoice, primaryCompany));
     }
 
@@ -624,9 +641,26 @@ public class InvoiceService : IInvoiceService
         if (request.OverrideIban != null) invoice.OverrideIban = request.OverrideIban;
         if (request.OverrideSwiftCode != null) invoice.OverrideSwiftCode = request.OverrideSwiftCode;
         if (request.Notes != null) invoice.Notes = request.Notes;
-        if (request.PreparedByStaffId.HasValue) invoice.PreparedByStaffId = request.PreparedByStaffId.Value;
+        if (request.PreparedByStaffId.HasValue) 
+        {
+            invoice.PreparedByStaffId = request.PreparedByStaffId.Value;
+            var prepStaff = await _dbContext.StaffMembers.AsNoTracking().FirstOrDefaultAsync(s => s.Id == request.PreparedByStaffId.Value, cancellationToken);
+            if (prepStaff != null && string.IsNullOrWhiteSpace(invoice.CreatedByName))
+            {
+                invoice.CreatedByName = prepStaff.StaffName;
+            }
+        }
         if (request.ReviewedByStaffId.HasValue) invoice.ReviewedByStaffId = request.ReviewedByStaffId.Value;
-        if (request.ApprovedByStaffId.HasValue) invoice.ApprovedByStaffId = request.ApprovedByStaffId.Value;
+        if (request.ApprovedByStaffId.HasValue) 
+        {
+            invoice.ApprovedByStaffId = request.ApprovedByStaffId.Value;
+            var appStaff = await _dbContext.StaffMembers.AsNoTracking().FirstOrDefaultAsync(s => s.Id == request.ApprovedByStaffId.Value, cancellationToken);
+            if (appStaff != null)
+            {
+                invoice.ApprovedByName = appStaff.StaffName;
+                invoice.ApprovedAt = DateTime.UtcNow;
+            }
+        }
 
         _dbContext.AuditLogs.Add(new AuditLog
         {
@@ -639,7 +673,7 @@ public class InvoiceService : IInvoiceService
 
         await _dbContext.SaveChangesAsync(cancellationToken);
 
-        var primaryCompany = await _dbContext.Companies.AsNoTracking().FirstOrDefaultAsync(c => c.Id == 1, cancellationToken);
+        var primaryCompany = await GetPrimaryCompanyAsync(cancellationToken);
         return Result.Success(MapToDto(invoice, primaryCompany));
     }
 
@@ -698,41 +732,42 @@ public class InvoiceService : IInvoiceService
 
     private static (decimal GrossSubtotal, List<InvoiceItem>) ProcessItems(IReadOnlyList<InvoiceItemInputDto> itemDtos)
     {
-        decimal grossSubtotal = 0m;
         var items = new List<InvoiceItem>();
+        decimal grossSubtotal = 0m;
 
         foreach (var dto in itemDtos)
         {
             var isLabor = string.Equals(dto.ItemType, "Labor", StringComparison.OrdinalIgnoreCase) ||
                           dto.ChargeAmountAed.HasValue;
 
-            decimal totalPrice;
-            int quantity;
-            decimal unitPrice;
-
             if (isLabor)
             {
-                totalPrice = dto.ChargeAmountAed ?? dto.UnitPrice ?? 0m;
-                quantity = 1;
-                unitPrice = totalPrice;
+                var charge = dto.ChargeAmountAed ?? dto.UnitPrice ?? 0m;
+                items.Add(new InvoiceItem
+                {
+                    ItemDescription = dto.ItemDescription.Trim(),
+                    PartId = null,
+                    Quantity = 1,
+                    UnitPrice = charge,
+                    TotalPrice = charge
+                });
+                grossSubtotal += charge;
             }
             else
             {
-                quantity = dto.Quantity ?? 1;
-                unitPrice = dto.UnitPrice ?? 0m;
-                totalPrice = quantity * unitPrice;
+                var qty = dto.Quantity ?? 1;
+                var unitPrice = dto.UnitPrice ?? 0m;
+                var total = qty * unitPrice;
+                items.Add(new InvoiceItem
+                {
+                    PartId = dto.PartId,
+                    ItemDescription = dto.ItemDescription.Trim(),
+                    Quantity = qty,
+                    UnitPrice = unitPrice,
+                    TotalPrice = total
+                });
+                grossSubtotal += total;
             }
-
-            grossSubtotal += totalPrice;
-
-            items.Add(new InvoiceItem
-            {
-                PartId = isLabor ? null : dto.PartId,
-                ItemDescription = dto.ItemDescription,
-                Quantity = quantity,
-                UnitPrice = unitPrice,
-                TotalPrice = totalPrice
-            });
         }
 
         return (grossSubtotal, items);
@@ -772,34 +807,17 @@ public class InvoiceService : IInvoiceService
             ? (invoice.OverrideSwiftCode ?? string.Empty)
             : (hasCompanyBank ? (primaryCompany?.SwiftCode ?? string.Empty) : string.Empty);
 
-        var compSignatory = primaryCompany != null && primaryCompany.DocumentSignatory == "Manager"
-            ? (!string.IsNullOrWhiteSpace(primaryCompany.ManagerName) ? primaryCompany.ManagerName : primaryCompany.OwnerName)
-            : (!string.IsNullOrWhiteSpace(primaryCompany?.OwnerName) ? primaryCompany.OwnerName : primaryCompany?.ManagerName);
-
-        var compSignatoryRole = primaryCompany != null && primaryCompany.DocumentSignatory == "Manager"
-            ? (!string.IsNullOrWhiteSpace(primaryCompany.ManagerDesignation) ? primaryCompany.ManagerDesignation : "General Manager")
-            : (!string.IsNullOrWhiteSpace(primaryCompany?.OwnerDesignation) ? primaryCompany.OwnerDesignation : "Managing Director");
-
         var preparedName = invoice.PreparedByStaff?.StaffName ?? invoice.CreatedByName ?? "Administrator";
         var preparedRole = invoice.PreparedByStaff?.Expertise ?? (string.Equals(invoice.CreatedByName, "admin", StringComparison.OrdinalIgnoreCase) ? "Administrator" : string.Empty);
         var reviewedName = invoice.ReviewedByStaff?.StaffName ?? string.Empty;
         var reviewedRole = invoice.ReviewedByStaff?.Expertise;
-        var approvedName = invoice.ApprovedByName ?? invoice.ApprovedByStaff?.StaffName ?? (!string.IsNullOrWhiteSpace(invoice.SignatoryName) ? invoice.SignatoryName : (!string.IsNullOrWhiteSpace(compSignatory) ? compSignatory : "Authorized Representative"));
-        var approvedRole = invoice.ApprovedByStaff?.Expertise ?? (!string.IsNullOrWhiteSpace(invoice.SignatoryDesignation) ? invoice.SignatoryDesignation : (!string.IsNullOrWhiteSpace(compSignatoryRole) ? compSignatoryRole : "Management"));
+
+        const string approvedName = "Admin";
+        const string approvedRole = "";
 
         var itemDtos = invoice.Items?.Select(i =>
         {
-            var isLabor = i.PartId == null && (
-                i.ItemDescription.Contains("Labor", StringComparison.OrdinalIgnoreCase) ||
-                i.ItemDescription.Contains("Service", StringComparison.OrdinalIgnoreCase) ||
-                i.ItemDescription.Contains("Repair", StringComparison.OrdinalIgnoreCase) ||
-                i.ItemDescription.Contains("Overhaul", StringComparison.OrdinalIgnoreCase) ||
-                i.ItemDescription.Contains("Diagnostic", StringComparison.OrdinalIgnoreCase) ||
-                i.ItemDescription.Contains("Calibration", StringComparison.OrdinalIgnoreCase) ||
-                i.ItemDescription.Contains("Inspection", StringComparison.OrdinalIgnoreCase) ||
-                i.ItemDescription.Contains("Replacement &", StringComparison.OrdinalIgnoreCase) ||
-                i.ItemDescription.Contains("Installation", StringComparison.OrdinalIgnoreCase)
-            );
+            var isLabor = i.PartId == null;
 
             if (isLabor)
             {
@@ -872,7 +890,7 @@ public class InvoiceService : IInvoiceService
             reviewedName,
             reviewedRole ?? string.Empty,
             invoice.ApprovedByStaffId,
-            approvedName,
+            invoice.ApprovedByName ?? approvedName,
             approvedRole ?? string.Empty,
             invoice.HasBankOverride,
             bankName,
@@ -903,19 +921,25 @@ public class InvoiceService : IInvoiceService
             invoice.ServiceAddressSnapshot ?? sr?.ServiceAddress ?? company?.Address,
             invoice.EquipmentSummarySnapshot ?? (sr?.Equipment != null ? $"{sr.Equipment.Brand} {sr.Equipment.Model} ({sr.Equipment.SerialNumber})" : (!string.IsNullOrWhiteSpace(sr?.EquipmentType) ? $"{sr.EquipmentType} {sr.EquipmentModel}".Trim() : null)),
             invoice.CreatedByUserId,
-            invoice.CreatedByName,
+            invoice.CreatedByName ?? preparedName,
             invoice.IssuedByUserId,
             invoice.IssuedByName,
             invoice.ApprovedByUserId,
-            invoice.ApprovedByName,
+            invoice.ApprovedByName ?? "Admin",
             invoice.ApprovedAt,
-            invoice.SignatoryName,
-            invoice.SignatoryDesignation,
+            "Admin",
+            "",
             compTrn,
             tradeLic,
             compAddr,
             compPhone,
             hasBankConfigured
         );
+    }
+
+    private async Task<Company?> GetPrimaryCompanyAsync(CancellationToken cancellationToken)
+    {
+        return await _dbContext.Companies.AsNoTracking().FirstOrDefaultAsync(c => c.Id == 1, cancellationToken)
+            ?? await _dbContext.Companies.AsNoTracking().FirstOrDefaultAsync(cancellationToken);
     }
 }

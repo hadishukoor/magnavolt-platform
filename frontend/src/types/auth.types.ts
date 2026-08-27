@@ -7,6 +7,7 @@ export interface User {
 }
 
 export interface LoginResponse {
+  userId?: number;
   token: string;
   refreshToken?: string;
   refreshTokenExpiresAt?: string;

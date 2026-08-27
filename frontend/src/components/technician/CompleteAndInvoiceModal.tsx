@@ -11,6 +11,7 @@ import {
   Loader2,
   X,
   FileText,
+  AlertCircle,
 } from 'lucide-react';
 import {
   ServiceRequestDto,
@@ -21,8 +22,7 @@ import { QuotationDto } from '../../types/quotation.types';
 import { useCompleteAndInvoiceServiceRequest } from '../../features/servicerequests/hooks/useServiceRequests';
 import { useToastStore } from '../../store/useToastStore';
 import {
-  isQuotationActive,
-  isQuotationApproved,
+  isQuotationInvoicable,
 } from '../../utils/quotationStatusUtils';
 
 export interface CompleteAndInvoiceModalProps {
@@ -46,14 +46,40 @@ export function CompleteAndInvoiceModal({
   const completeMutation = useCompleteAndInvoiceServiceRequest();
   const prevIsOpenRef = useRef(false);
 
+  // Helper to reliably classify labor and service items
+  const isLaborItem = (i: any) => {
+    const type = (i.itemType || '').toLowerCase();
+    if (type === 'labor' || type === 'service' || String(i.itemType) === '1') return true;
+    if (i.partId !== null && i.partId !== undefined && i.partId > 0) return false;
+    const unit = (i.unit || '').toUpperCase();
+    if (unit === 'SRV' || unit === 'SVC' || unit === 'LABOR') return true;
+    const name = (i.itemName || '').toLowerCase();
+    if (name.includes('labor') || name.includes('service')) return true;
+    const desc = (i.itemDescription || '').toLowerCase();
+    return (
+      desc.includes('labor') ||
+      desc.includes('service') ||
+      desc.includes('repair') ||
+      desc.includes('overhaul') ||
+      desc.includes('diagnostic') ||
+      desc.includes('calibration') ||
+      desc.includes('inspection') ||
+      desc.includes('replacement &') ||
+      desc.includes('installation') ||
+      desc.includes('assistant') ||
+      desc.includes('scope') ||
+      desc.includes('work')
+    );
+  };
+
   // Commercial States
   const [selectedQuotationId, setSelectedQuotationId] = useState<number | null>(
     initialQuotation?.id ?? null
   );
   const [laborCharge, setLaborCharge] = useState<number>(150);
   const [discountAmount, setDiscountAmount] = useState<number>(0);
-  const [isVatApplied, setIsVatApplied] = useState<boolean>(true);
-  const [vatRate] = useState<number>(5.0);
+  const [isVatApplied, setIsVatApplied] = useState<boolean>(false);
+  const [vatRate, setVatRate] = useState<number>(5.0);
   const [paymentTerms, setPaymentTerms] = useState<string>('');
 
   // Progressive Payment States
@@ -72,14 +98,10 @@ export function CompleteAndInvoiceModal({
   // Progressive UI Expanders
   const [showPartsDetails, setShowPartsDetails] = useState<boolean>(false);
 
-  // Filter out superseded and rejected revisions
+  // Filter out superseded and rejected revisions (only active invoicable quotations)
   const validQuotations = useMemo(() => {
-    return (linkedQuotations || []).filter((q) => isQuotationActive(q.status));
+    return (linkedQuotations || []).filter((q) => isQuotationInvoicable(q.status));
   }, [linkedQuotations]);
-
-  const approvedQuotations = useMemo(() => {
-    return validQuotations.filter((q) => isQuotationApproved(q.status));
-  }, [validQuotations]);
 
   // Selected Quotation Entity
   const activeQuotation = useMemo(() => {
@@ -90,11 +112,11 @@ export function CompleteAndInvoiceModal({
     return validQuotations.find((q) => q.id === selectedQuotationId) || null;
   }, [selectedQuotationId, initialQuotation, validQuotations]);
 
-  // Financial Subtotals
+  // Financial Subtotals - Sum ALL parts and ALL labor items
   const partsSubtotal = useMemo(() => {
     if (activeQuotation && activeQuotation.items) {
       return activeQuotation.items
-        .filter((i) => i.itemType !== 'Labor' && String(i.itemType) !== '1')
+        .filter((i) => !isLaborItem(i))
         .reduce((sum, item) => sum + (item.lineTotalAed ?? (item.quantity ?? 1) * (item.unitPriceAed ?? 0)), 0);
     }
     return (serviceRequest.requiredParts || []).reduce(
@@ -105,10 +127,14 @@ export function CompleteAndInvoiceModal({
 
   const effectiveLabor = useMemo(() => {
     if (activeQuotation && activeQuotation.items) {
-      const laborItem = activeQuotation.items.find(
-        (i) => i.itemType === 'Labor' || String(i.itemType) === '1'
-      );
-      return laborItem ? (laborItem.lineTotalAed ?? laborItem.chargeAmountAed ?? laborCharge) : laborCharge;
+      const laborItems = activeQuotation.items.filter(isLaborItem);
+      if (laborItems.length > 0) {
+        return laborItems.reduce(
+          (sum, item) => sum + (item.lineTotalAed ?? item.chargeAmountAed ?? (item.quantity ?? 1) * (item.unitPriceAed ?? 0)),
+          0
+        );
+      }
+      return laborCharge;
     }
     return laborCharge;
   }, [activeQuotation, laborCharge]);
@@ -121,35 +147,37 @@ export function CompleteAndInvoiceModal({
   // Initialize ONCE when modal transitions from closed to open
   useEffect(() => {
     if (isOpen && !prevIsOpenRef.current) {
-      const targetQuotation = initialQuotation || (approvedQuotations.length > 0 ? approvedQuotations[0] : (validQuotations.length > 0 ? validQuotations[0] : null));
+      const targetQuotation = initialQuotation || (validQuotations.length > 0 ? validQuotations[0] : null);
       if (targetQuotation) {
         setSelectedQuotationId(targetQuotation.id);
-        const laborItem = targetQuotation.items?.find(
-          (i) => i.itemType === 'Labor' || String(i.itemType) === '1'
-        );
-        if (laborItem) {
-          setLaborCharge(laborItem.unitPriceAed || laborItem.chargeAmountAed || 150);
-        }
+        const laborItems = (targetQuotation.items || []).filter(isLaborItem);
+        const totalLabor = laborItems.length > 0
+          ? laborItems.reduce((sum, item) => sum + (item.lineTotalAed ?? item.chargeAmountAed ?? (item.quantity ?? 1) * (item.unitPriceAed ?? 0)), 0)
+          : 150;
+        setLaborCharge(totalLabor);
         setDiscountAmount(targetQuotation.discountAmountAed || 0);
-        setIsVatApplied(targetQuotation.isVatApplied ?? true);
+        
+        const isVat = targetQuotation.isVatApplied ?? false;
+        setIsVatApplied(isVat);
+        const rate = targetQuotation.vatRate && targetQuotation.vatRate > 0 ? targetQuotation.vatRate : 5.0;
+        setVatRate(rate);
 
         // Pre-compute grand total from target quotation
         const pSub = (targetQuotation.items || [])
-          .filter((i) => i.itemType !== 'Labor' && String(i.itemType) !== '1')
+          .filter((i) => !isLaborItem(i))
           .reduce((sum, item) => sum + (item.lineTotalAed ?? (item.quantity ?? 1) * (item.unitPriceAed ?? 0)), 0);
-        const lSub = laborItem ? (laborItem.lineTotalAed ?? laborItem.chargeAmountAed ?? 150) : 150;
-        const gSub = pSub + lSub;
+        const gSub = pSub + totalLabor;
         const disc = targetQuotation.discountAmountAed || 0;
         const taxSub = Math.max(0, gSub - disc);
-        const isVat = targetQuotation.isVatApplied ?? true;
-        const vAmt = isVat ? (taxSub * 5.0) / 100 : 0;
+        const vAmt = isVat ? (taxSub * rate) / 100 : 0;
         const gTot = taxSub + vAmt;
         setPaymentAmount(gTot.toFixed(2));
       } else {
         setSelectedQuotationId(null);
         setLaborCharge(150);
         setDiscountAmount(0);
-        setIsVatApplied(true);
+        setIsVatApplied(false);
+        setVatRate(5.0);
 
         const pSub = (serviceRequest.requiredParts || []).reduce(
           (acc, p) => acc + (p.totalPriceAed ?? p.quantity * p.unitPriceAed),
@@ -157,8 +185,7 @@ export function CompleteAndInvoiceModal({
         );
         const gSub = pSub + 150;
         const taxSub = Math.max(0, gSub);
-        const vAmt = (taxSub * 5.0) / 100;
-        const gTot = taxSub + vAmt;
+        const gTot = taxSub;
         setPaymentAmount(gTot.toFixed(2));
       }
 
@@ -179,27 +206,48 @@ export function CompleteAndInvoiceModal({
     } else if (!isOpen) {
       prevIsOpenRef.current = false;
     }
-  }, [isOpen, initialQuotation, serviceRequest, validQuotations, approvedQuotations]);
+  }, [isOpen, initialQuotation, serviceRequest, validQuotations]);
 
-  // Amount Paid & Remaining Balance calculation
+  // Amount Paid & Real-Time Validation Calculations
   const parsedPaymentAmount = parseFloat(paymentAmount);
-  const numericPaymentAmount = useMemo(() => {
-    if (!collectPaymentNow) return 0;
-    if (isNaN(parsedPaymentAmount) || parsedPaymentAmount < 0) return 0;
-    return Math.min(grandTotal, parsedPaymentAmount);
-  }, [collectPaymentNow, parsedPaymentAmount, grandTotal]);
+  const isPaymentEntered = paymentAmount.trim() !== '';
+  const isPaymentNaN = isPaymentEntered && isNaN(parsedPaymentAmount);
+  const isPaymentNegative = !isPaymentNaN && isPaymentEntered && parsedPaymentAmount < 0;
+  const isPaymentZero = !isPaymentNaN && isPaymentEntered && parsedPaymentAmount === 0;
+  const isPaymentOverpaid = !isPaymentNaN && isPaymentEntered && parsedPaymentAmount > grandTotal + 0.001;
+  const isPaymentMissing = collectPaymentNow && !isPaymentEntered;
 
-  const remainingBalance = Math.max(0, grandTotal - numericPaymentAmount);
+  // Real-time invalid flag (only active when collectPaymentNow is true)
+  const isPaymentInvalid = collectPaymentNow && (isPaymentMissing || isPaymentNaN || isPaymentNegative || isPaymentZero || isPaymentOverpaid);
+
+  // Honest numeric payment amount (never silently clamped to grandTotal)
+  const numericPaymentAmount = useMemo(() => {
+    if (!collectPaymentNow || isPaymentInvalid || isPaymentNaN || parsedPaymentAmount < 0) return 0;
+    return parsedPaymentAmount;
+  }, [collectPaymentNow, isPaymentInvalid, isPaymentNaN, parsedPaymentAmount]);
+
+  // Balance due calculation (cannot be negative)
+  const remainingBalance = useMemo(() => {
+    if (!collectPaymentNow) return grandTotal;
+    if (isPaymentOverpaid) return 0;
+    return Math.max(0, grandTotal - numericPaymentAmount);
+  }, [collectPaymentNow, isPaymentOverpaid, grandTotal, numericPaymentAmount]);
 
   const settlementBadge = useMemo(() => {
-    if (!collectPaymentNow || numericPaymentAmount === 0) {
-      return { label: 'UNPAID / TERMS', class: 'bg-rose-50 text-rose-700 border-rose-200' };
+    if (!collectPaymentNow) {
+      return { label: 'UNPAID / TERMS', class: 'bg-slate-100 text-slate-700 border-slate-300' };
+    }
+    if (isPaymentOverpaid) {
+      return { label: 'INVALID OVERPAYMENT', class: 'bg-rose-100 text-rose-800 border-rose-300 font-bold' };
+    }
+    if (numericPaymentAmount === 0) {
+      return { label: 'UNPAID', class: 'bg-rose-50 text-rose-700 border-rose-200' };
     }
     if (remainingBalance === 0) {
       return { label: 'FULL SETTLEMENT', class: 'bg-emerald-50 text-emerald-700 border-emerald-200' };
     }
     return { label: 'PARTIAL PAYMENT', class: 'bg-amber-50 text-amber-800 border-amber-200' };
-  }, [collectPaymentNow, numericPaymentAmount, remainingBalance]);
+  }, [collectPaymentNow, isPaymentOverpaid, numericPaymentAmount, remainingBalance]);
 
   if (!isOpen) return null;
 
@@ -215,11 +263,11 @@ export function CompleteAndInvoiceModal({
         });
         return;
       }
-      if (parsedPaymentAmount > grandTotal + 0.01) {
+      if (parsedPaymentAmount > grandTotal + 0.001) {
         addToast({
           type: 'error',
-          title: 'Invalid Payment Amount',
-          description: `Payment amount (${parsedPaymentAmount.toFixed(2)} AED) cannot exceed invoice total (${grandTotal.toFixed(2)} AED).`,
+          title: 'Payment Exceeds Total',
+          description: `Payment amount (${parsedPaymentAmount.toFixed(2)} AED) cannot exceed the invoice grand total (${grandTotal.toFixed(2)} AED).`,
         });
         return;
       }
@@ -566,26 +614,39 @@ export function CompleteAndInvoiceModal({
                       </button>
                     </div>
                     <input
+                      id="payment-amount-input"
                       type="number"
                       step="0.01"
-                      min="0"
+                      min="0.01"
                       max={grandTotal}
                       value={paymentAmount}
                       onChange={(e) => setPaymentAmount(e.target.value)}
-                      onBlur={() => {
-                        const val = parseFloat(paymentAmount);
-                        if (!isNaN(val)) {
-                          if (val > grandTotal) {
-                            setPaymentAmount(grandTotal.toFixed(2));
-                          } else if (val < 0) {
-                            setPaymentAmount('0.00');
-                          }
-                        }
-                      }}
                       placeholder={grandTotal.toFixed(2)}
-                      className="w-full px-3 py-2 bg-white border border-gray-300 rounded-lg font-mono font-bold text-gray-900 text-sm focus:ring-2 focus:ring-emerald-600 focus:border-emerald-600"
-                      required
+                      className={`w-full px-3 py-2 bg-white border rounded-lg font-mono font-bold text-sm focus:ring-2 ${
+                        isPaymentInvalid
+                          ? 'border-rose-500 text-rose-900 bg-rose-50/30 focus:border-rose-600 focus:ring-rose-500/20'
+                          : 'border-gray-300 text-gray-900 focus:ring-emerald-600 focus:border-emerald-600'
+                      }`}
+                      required={collectPaymentNow}
                     />
+                    {isPaymentOverpaid && (
+                      <p className="text-[11px] text-rose-600 font-semibold mt-1 flex items-center space-x-1">
+                        <AlertCircle className="h-3.5 w-3.5 shrink-0" />
+                        <span>Amount received cannot exceed the grand total of {grandTotal.toFixed(2)} AED.</span>
+                      </p>
+                    )}
+                    {isPaymentNegative && (
+                      <p className="text-[11px] text-rose-600 font-semibold mt-1 flex items-center space-x-1">
+                        <AlertCircle className="h-3.5 w-3.5 shrink-0" />
+                        <span>Payment amount cannot be negative.</span>
+                      </p>
+                    )}
+                    {collectPaymentNow && isPaymentEntered && !isPaymentNaN && !isPaymentNegative && parsedPaymentAmount === 0 && (
+                      <p className="text-[11px] text-rose-600 font-semibold mt-1 flex items-center space-x-1">
+                        <AlertCircle className="h-3.5 w-3.5 shrink-0" />
+                        <span>Payment amount must be greater than zero, or select "Invoice on Terms (Unpaid)".</span>
+                      </p>
+                    )}
                   </div>
 
                   <div>
@@ -608,14 +669,26 @@ export function CompleteAndInvoiceModal({
                     <span className="text-[9px] uppercase font-bold text-gray-400 block">Total Due</span>
                     <span className="font-bold text-gray-900 text-xs sm:text-sm">{grandTotal.toFixed(2)} AED</span>
                   </div>
-                  <div className="bg-emerald-50/70 p-2.5 rounded-lg border border-emerald-200/80">
-                    <span className="text-[9px] uppercase font-bold text-emerald-700 block">Collected</span>
-                    <span className="font-bold text-emerald-800 text-xs sm:text-sm">{numericPaymentAmount.toFixed(2)} AED</span>
+                  <div className={`p-2.5 rounded-lg border ${
+                    isPaymentOverpaid
+                      ? 'bg-rose-50 border-rose-200'
+                      : 'bg-emerald-50/70 border-emerald-200/80'
+                  }`}>
+                    <span className={`text-[9px] uppercase font-bold block ${
+                      isPaymentOverpaid ? 'text-rose-700' : 'text-emerald-700'
+                    }`}>Collected</span>
+                    <span className={`font-bold text-xs sm:text-sm ${
+                      isPaymentOverpaid ? 'text-rose-800' : 'text-emerald-800'
+                    }`}>
+                      {isPaymentOverpaid ? `${parsedPaymentAmount.toFixed(2)} AED (INVALID)` : `${numericPaymentAmount.toFixed(2)} AED`}
+                    </span>
                   </div>
                   <div className="bg-gray-50 p-2.5 rounded-lg border border-gray-200/80">
                     <span className="text-[9px] uppercase font-bold text-gray-400 block">Balance Due</span>
-                    <span className={`font-bold text-xs sm:text-sm ${remainingBalance > 0 ? 'text-rose-600' : 'text-gray-700'}`}>
-                      {remainingBalance.toFixed(2)} AED
+                    <span className={`font-bold text-xs sm:text-sm ${
+                      isPaymentOverpaid ? 'text-rose-600' : remainingBalance > 0 ? 'text-rose-600' : 'text-gray-700'
+                    }`}>
+                      {isPaymentOverpaid ? '0.00 AED' : `${remainingBalance.toFixed(2)} AED`}
                     </span>
                   </div>
                 </div>
@@ -773,7 +846,9 @@ export function CompleteAndInvoiceModal({
             </div>
             <div className="border-l border-gray-200 pl-4 sm:pl-6 text-right md:text-left">
               <span className="text-[10px] text-gray-400 block uppercase font-bold">Collected Now</span>
-              <span className="text-sm sm:text-base font-black text-emerald-600">{numericPaymentAmount.toFixed(2)} AED</span>
+              <span className={`text-sm sm:text-base font-black ${isPaymentOverpaid ? 'text-rose-600' : 'text-emerald-600'}`}>
+                {isPaymentOverpaid ? `${parsedPaymentAmount.toFixed(2)} AED (EXCEEDS TOTAL)` : `${numericPaymentAmount.toFixed(2)} AED`}
+              </span>
             </div>
           </div>
 
@@ -790,8 +865,8 @@ export function CompleteAndInvoiceModal({
             <button
               type="submit"
               form="complete-invoice-form"
-              disabled={completeMutation.isPending}
-              className="w-full sm:w-auto px-6 py-2.5 rounded-md bg-brand-orange hover:opacity-90 text-white font-bold text-xs uppercase tracking-wider flex items-center justify-center space-x-2 transition-opacity border-none cursor-pointer disabled:opacity-50 shadow-xs active:scale-98 order-1 sm:order-2"
+              disabled={completeMutation.isPending || isPaymentInvalid}
+              className="w-full sm:w-auto px-6 py-2.5 rounded-md bg-brand-orange hover:opacity-90 text-white font-bold text-xs uppercase tracking-wider flex items-center justify-center space-x-2 transition-opacity border-none cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed shadow-xs active:scale-98 order-1 sm:order-2"
             >
               {completeMutation.isPending ? (
                 <>

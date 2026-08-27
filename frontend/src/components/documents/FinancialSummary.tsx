@@ -24,7 +24,7 @@ export const FinancialSummary: React.FC<FinancialSummaryProps> = ({
   grossSubtotal = 0,
   discountAmount = 0,
   taxableSubtotal,
-  isVatApplied = true,
+  isVatApplied = false,
   vatRate = 5,
   vatAmount = 0,
   grandTotal = 0,

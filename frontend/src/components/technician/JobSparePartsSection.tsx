@@ -229,7 +229,7 @@ export function JobSparePartsSection({ job, isReadOnly = false }: JobSparePartsS
       return (
         <span
           className="inline-flex items-center px-2 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wider bg-blue-50 text-blue-700 border border-blue-200"
-          title={quotationNumber ? `Quoted in proposal #${quotationNumber}` : 'Quoted / Pending Customer Approval'}
+          title={quotationNumber ? `Quoted in proposal #${quotationNumber}` : 'Quoted in Active Proposal'}
         >
           QUOTED
         </span>

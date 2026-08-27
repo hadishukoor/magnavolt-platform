@@ -56,7 +56,6 @@ import {
   getQuotationStatusLabel,
   getQuotationStatusShortLabel,
   getQuotationBannerInfo,
-  isQuotationApproved,
   isQuotationActive,
 } from '../../utils/quotationStatusUtils';
 import { resolveNavigationUrl } from '../../utils/locationUtils';
@@ -122,12 +121,12 @@ export function TechnicianJobDetail() {
   const hasDiagnosis = Boolean(job?.diagnosticFindings && job.diagnosticFindings.trim().length > 0);
   const isInProgress = isServiceRequestInProgress(job?.status) || isServiceRequestQuoted(job?.status) || hasDiagnosis;
   const hasScope = Boolean(job?.recommendedScope && job.recommendedScope.trim().length > 0);
-  const isQuoteApproved = Boolean(
-    activeQuotation && isQuotationApproved(activeQuotation.status)
+  const hasActiveQuotation = Boolean(
+    activeQuotation && isQuotationActive(activeQuotation.status)
   );
   const canComplete = isQuickFix
     ? (isInProgress && hasDiagnosis && hasScope)
-    : (isInProgress && hasDiagnosis && hasScope && isQuoteApproved);
+    : (isInProgress && hasDiagnosis && hasScope && hasActiveQuotation);
 
   // Navigation URL using centralized strict 4-tier resolver
   const navUrl = useMemo(() => {
@@ -356,28 +355,26 @@ export function TechnicianJobDetail() {
         </div>
       </div>
 
-      {/* 3. Horizontal Swipe Traceability Chain Bar */}
-      <div className="w-full overflow-x-auto whitespace-nowrap scrollbar-hide">
-        <CommercialTraceabilityChain
-          serviceRequestId={job.id}
-          serviceRequestReference={job.referenceCode}
-          serviceRequestStatus={job.status}
-          customerName={job.customerName || job.contactPerson}
-          companyName={job.companyName || job.businessName}
-          quotationId={primaryQuotation?.id}
-          quotationNumber={primaryQuotation?.quotationNumber}
-          quotationStatus={primaryQuotation?.status}
-          quotationTotalAed={primaryQuotation?.totalAmountAed}
-          invoiceId={primaryInvoice?.id}
-          invoiceNumber={primaryInvoice?.invoiceNumber}
-          invoiceStatus={primaryInvoice?.status}
-          invoiceTotalAed={primaryInvoice?.totalAmountAed}
-          amountPaidAed={primaryInvoice?.amountPaidAed}
-          balanceDueAed={primaryInvoice?.balanceDueAed}
-          isQuickFix={isQuickFixJob(job)}
-          rolePrefix="tech"
-        />
-      </div>
+      {/* 3. Commercial Traceability Chain Bar */}
+      <CommercialTraceabilityChain
+        serviceRequestId={job.id}
+        serviceRequestReference={job.referenceCode}
+        serviceRequestStatus={job.status}
+        customerName={job.customerName || job.contactPerson}
+        companyName={job.companyName || job.businessName}
+        quotationId={primaryQuotation?.id}
+        quotationNumber={primaryQuotation?.quotationNumber}
+        quotationStatus={primaryQuotation?.status}
+        quotationTotalAed={primaryQuotation?.totalAmountAed}
+        invoiceId={primaryInvoice?.id}
+        invoiceNumber={primaryInvoice?.invoiceNumber}
+        invoiceStatus={primaryInvoice?.status}
+        invoiceTotalAed={primaryInvoice?.totalAmountAed}
+        amountPaidAed={primaryInvoice?.amountPaidAed}
+        balanceDueAed={primaryInvoice?.balanceDueAed}
+        isQuickFix={isQuickFixJob(job)}
+        rolePrefix="tech"
+      />
 
       {/* ADMIN OVERRIDE BANNER (If Admin Intervened) */}
       {latestOverride && (
@@ -406,10 +403,10 @@ export function TechnicianJobDetail() {
           <div className="p-3 rounded-xl bg-orange-50/70 border border-orange-200/90 text-xs text-orange-950 flex items-center space-x-2.5">
             <AlertCircle className="h-4 w-4 text-brand-orange shrink-0" />
             <span className="font-medium">
-              Diagnosis completed. Create a service quotation and obtain customer approval before executing repairs and final invoicing.
+              Diagnosis completed. Create a service quotation before executing field repairs and final tax invoicing.
             </span>
           </div>
-        ) : !isQuickFix && activeQuotation && !isQuoteApproved ? (() => {
+        ) : !isQuickFix && activeQuotation && !hasActiveQuotation ? (() => {
           const banner = getQuotationBannerInfo(activeQuotation.quotationNumber, activeQuotation.status);
           return (
             <div className={`p-3 rounded-xl border text-xs flex items-center space-x-2.5 ${banner.bannerClass}`}>
@@ -710,7 +707,7 @@ export function TechnicianJobDetail() {
               )}
 
               <Link
-                to="/tech/quick-fix"
+                to={`/tech/quick-fix?sourceServiceRequestId=${job.id}`}
                 className="w-full py-2 px-3 rounded-lg bg-slate-50 hover:bg-slate-100 hover:border-slate-300 text-slate-700 border border-slate-200 font-bold text-xs flex items-center justify-center space-x-1.5 transition-all duration-200"
               >
                 <Zap className="h-4 w-4 fill-current text-brand-orange" />
@@ -907,17 +904,6 @@ export function TechnicianJobDetail() {
               </Link>
             );
           }
-          if (!isQuickFix && activeQuotation && !isQuoteApproved) {
-            return (
-              <Link
-                to={`/tech/quotations/${activeQuotation.id}`}
-                className="w-full bg-brand-orange hover:opacity-90 text-white font-bold py-3 px-6 rounded-lg text-center shadow-md flex items-center justify-center space-x-2 text-xs uppercase tracking-wider active:scale-98 transition-opacity duration-200 cursor-pointer border-none"
-              >
-                <FileText className="h-4 w-4 shrink-0" />
-                <span>VIEW QUOTATION ({getQuotationStatusShortLabel(activeQuotation.status).toUpperCase()})</span>
-              </Link>
-            );
-          }
           if (canComplete) {
             return (
               <button
@@ -927,6 +913,17 @@ export function TechnicianJobDetail() {
                 <Receipt className="h-4 w-4 shrink-0" />
                 <span>GENERATE FINAL INVOICE & COMPLETE JOB</span>
               </button>
+            );
+          }
+          if (!isQuickFix && activeQuotation) {
+            return (
+              <Link
+                to={`/tech/quotations/${activeQuotation.id}`}
+                className="w-full bg-brand-orange hover:opacity-90 text-white font-bold py-3 px-6 rounded-lg text-center shadow-md flex items-center justify-center space-x-2 text-xs uppercase tracking-wider active:scale-98 transition-opacity duration-200 cursor-pointer border-none"
+              >
+                <FileText className="h-4 w-4 shrink-0" />
+                <span>VIEW QUOTATION ({getQuotationStatusShortLabel(activeQuotation.status).toUpperCase()})</span>
+              </Link>
             );
           }
           return null;

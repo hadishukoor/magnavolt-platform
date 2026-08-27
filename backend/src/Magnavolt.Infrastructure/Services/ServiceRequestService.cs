@@ -1,6 +1,8 @@
 using Microsoft.EntityFrameworkCore;
 using Magnavolt.Application.Common.Interfaces;
 using Magnavolt.Application.Common.Models;
+using Magnavolt.Application.Invoices;
+using Magnavolt.Application.QuickFix;
 using Magnavolt.Application.ServiceRequests;
 using Magnavolt.Core.Entities;
 using Magnavolt.Core.Enums;
@@ -798,30 +800,29 @@ public class ServiceRequestService : IServiceRequestService
 
             var isQuickFix = sr.ServiceType == ServiceRequestType.QuickFix;
 
-            // Auto-resolve approved quotation if not explicitly specified on Normal Service
+            // Auto-resolve active quotation if not explicitly specified on Normal Service
             if (!request.QuotationId.HasValue && !isQuickFix)
             {
-                var autoApprovedQuote = sr.Quotations.FirstOrDefault(q => q.Status == QuotationStatus.Approved || q.Status == QuotationStatus.Invoiced);
-                if (autoApprovedQuote != null)
+                var autoActiveQuote = sr.Quotations
+                    .OrderByDescending(q => q.CreatedAt)
+                    .FirstOrDefault(q => q.Status == QuotationStatus.Sent || q.Status == QuotationStatus.Draft || q.Status == QuotationStatus.Approved || q.Status == QuotationStatus.Invoiced);
+                if (autoActiveQuote != null)
                 {
-                    request = request with { QuotationId = autoApprovedQuote.Id };
+                    request = request with { QuotationId = autoActiveQuote.Id };
                 }
                 else
                 {
                     await transaction.RollbackAsync(cancellationToken);
-                    return Result.Failure<ServiceRequestCompletionResultDto>(new Error("ServiceRequest.ApprovedQuotationRequired", "A Normal Service request requires an approved quotation before generating the final invoice and completing the job."));
+                    return Result.Failure<ServiceRequestCompletionResultDto>(new Error("ServiceRequest.QuotationRequired", "A Normal Service request requires an active quotation before generating the final invoice and completing the job."));
                 }
             }
 
             if (request.QuotationId.HasValue)
             {
-                quotation = sr.Quotations.FirstOrDefault(q => q.Id == request.QuotationId.Value);
-                if (quotation is null)
-                {
-                    quotation = await _dbContext.Quotations
-                        .Include(q => q.Items)
-                        .FirstOrDefaultAsync(q => q.Id == request.QuotationId.Value, cancellationToken);
-                }
+                // Always reload the latest authoritative quotation and its line items directly from the database
+                quotation = await _dbContext.Quotations
+                    .Include(q => q.Items)
+                    .FirstOrDefaultAsync(q => q.Id == request.QuotationId.Value, cancellationToken);
 
                 if (quotation is null)
                 {
@@ -841,10 +842,11 @@ public class ServiceRequestService : IServiceRequestService
                     return Result.Failure<ServiceRequestCompletionResultDto>(new Error("Invoice.CannotInvoiceSupersededQuotation", "Cannot generate final invoice from a superseded quotation revision. Please select the active revision."));
                 }
 
-                if (!isQuickFix && quotation.Status != QuotationStatus.Approved && quotation.Status != QuotationStatus.Invoiced)
+                var isQuotationInvoicable = quotation.Status == QuotationStatus.Sent || quotation.Status == QuotationStatus.Draft || quotation.Status == QuotationStatus.Approved || quotation.Status == QuotationStatus.Invoiced;
+                if (!isQuotationInvoicable)
                 {
                     await transaction.RollbackAsync(cancellationToken);
-                    return Result.Failure<ServiceRequestCompletionResultDto>(new Error("Invoice.QuotationNotApproved", "Cannot generate final invoice from a quotation that has not been approved by the customer. Please ensure the quotation is approved before completing the service."));
+                    return Result.Failure<ServiceRequestCompletionResultDto>(new Error("Invoice.InvalidQuotationStatus", $"Quotation {quotation.QuotationNumber} has an invalid status ({quotation.Status}) and cannot be converted into an invoice."));
                 }
 
                 if (quotation.Items is null || quotation.Items.Count == 0)
@@ -853,36 +855,24 @@ public class ServiceRequestService : IServiceRequestService
                     return Result.Failure<ServiceRequestCompletionResultDto>(new Error("Invoice.EmptyQuotationItems", "Linked quotation has no line items."));
                 }
 
-                // Map quotation items to invoice items
-                foreach (var qi in quotation.Items)
+                // Map all quotation items directly and faithfully to invoice items
+                foreach (var qi in quotation.Items.OrderBy(i => i.SortOrder).ThenBy(i => i.Id))
                 {
                     invoiceItems.Add(new InvoiceItem
                     {
                         PartId = qi.PartId,
                         ItemDescription = qi.ItemDescription,
-                        Quantity = qi.Quantity,
-                        UnitPrice = qi.UnitPrice,
+                        Quantity = qi.Quantity > 0 ? qi.Quantity : 1,
+                        UnitPrice = qi.UnitPrice > 0 ? qi.UnitPrice : qi.TotalPrice,
                         TotalPrice = qi.TotalPrice
                     });
                 }
 
-                // Allow adding an extra/adjusted labor charge if technician specified one and quotation didn't already include it
-                if (request.LaborCharge > 0 && !quotation.Items.Any(i => i.PartId == null && (i.ItemDescription.Contains("Labor", StringComparison.OrdinalIgnoreCase) || i.ItemDescription.Contains("Service", StringComparison.OrdinalIgnoreCase))))
-                {
-                    invoiceItems.Add(new InvoiceItem
-                    {
-                        PartId = null,
-                        ItemDescription = "Labor & Field Technical Service Charge",
-                        Quantity = 1,
-                        UnitPrice = request.LaborCharge,
-                        TotalPrice = request.LaborCharge
-                    });
-                }
-
+                // Server-authoritative calculations derived from the approved quotation
                 grossSubtotal = invoiceItems.Sum(i => i.TotalPrice);
-                discountAmount = request.DiscountAmount > 0 ? request.DiscountAmount : quotation.DiscountAmount;
-                isVatApplied = request.IsVatApplied;
-                vatRate = isVatApplied ? (request.VatRate.HasValue && request.VatRate.Value > 0 ? request.VatRate.Value : quotation.VatRate) : 0.00m;
+                discountAmount = quotation.DiscountAmount > 0 ? quotation.DiscountAmount : Math.Max(0.00m, request.DiscountAmount);
+                isVatApplied = quotation.IsVatApplied;
+                vatRate = isVatApplied ? (quotation.VatRate > 0 ? quotation.VatRate : (request.VatRate ?? 5.00m)) : 0.00m;
                 quotation.Status = QuotationStatus.Invoiced;
             }
             else
@@ -930,7 +920,7 @@ public class ServiceRequestService : IServiceRequestService
             }
 
             var taxableSubtotal = Math.Max(0.00m, grossSubtotal - discountAmount);
-            var vatAmount = isVatApplied ? Math.Round(taxableSubtotal * (vatRate / 100m), 2) : 0.00m;
+            var vatAmount = isVatApplied ? Math.Round(taxableSubtotal * (vatRate / 100m), 2, MidpointRounding.AwayFromZero) : 0.00m;
             var grandTotal = taxableSubtotal + vatAmount;
 
             var currentYear = DateTime.UtcNow.Year;
@@ -957,12 +947,21 @@ public class ServiceRequestService : IServiceRequestService
             {
                 var techStaff = await _dbContext.StaffMembers.AsNoTracking().FirstOrDefaultAsync(s => s.Id == _currentUserService.StaffMemberId || s.UserId == _currentUserService.UserId, cancellationToken);
                 createdByName = techStaff?.StaffName ?? _currentUserService.Username ?? "Technician";
-                preparedByStaffId = techStaff?.Id ?? sr.AssignedStaffMemberId;
+                preparedByStaffId = techStaff?.Id ?? sr.AssignedStaffMemberId ?? quotation?.PreparedByStaffId;
             }
             else
             {
-                createdByName = _currentUserService.Username ?? "admin";
+                var adminUser = await _dbContext.Users.Include(u => u.StaffMember).AsNoTracking().FirstOrDefaultAsync(u => u.Id == createdByUserId, cancellationToken);
+                createdByName = adminUser?.StaffMember?.StaffName ?? _currentUserService.Username ?? "Administrator";
+                preparedByStaffId = sr.AssignedStaffMemberId ?? quotation?.PreparedByStaffId;
             }
+
+            const string signatoryName = "Admin";
+            const string signatoryDesignation = "";
+
+            var approvedByUserId = quotation?.ApprovedByUserId ?? (!isTechnician ? createdByUserId : (long?)null);
+            var approvedByName = "Admin";
+            var approvedAt = quotation?.ApprovedAt ?? issuedAt;
 
             var invoice = new Invoice
             {
@@ -996,11 +995,11 @@ public class ServiceRequestService : IServiceRequestService
                 IssuedByUserId = createdByUserId,
                 IssuedByName = createdByName,
                 PreparedByStaffId = preparedByStaffId,
-                ApprovedByUserId = quotation?.ApprovedByUserId,
-                ApprovedByName = quotation?.ApprovedByName,
-                ApprovedAt = quotation?.ApprovedAt,
-                SignatoryName = quotation?.SignatoryName,
-                SignatoryDesignation = quotation?.SignatoryDesignation,
+                ApprovedByUserId = approvedByUserId,
+                ApprovedByName = approvedByName,
+                ApprovedAt = approvedAt,
+                SignatoryName = signatoryName,
+                SignatoryDesignation = signatoryDesignation,
 
                 CustomerNameSnapshot = customerNameSnap,
                 CompanyNameSnapshot = companyNameSnap,
@@ -1126,6 +1125,367 @@ public class ServiceRequestService : IServiceRequestService
         {
             await transaction.RollbackAsync(cancellationToken);
             return Result.Failure<ServiceRequestCompletionResultDto>(new Error("ServiceRequest.CompletionFailed", $"An unexpected error occurred while completing and invoicing the service request: {ex.Message}"));
+        }
+    }
+
+    public async Task<Result<QuickFixResultDto>> CompleteAsQuickFixAsync(long id, CompleteAsQuickFixDto request, CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(request.ScopeOfWork))
+        {
+            return Result.Failure<QuickFixResultDto>(new Error("QuickFix.EmptyScope", "Scope of work is required for Quick Fix jobs."));
+        }
+
+        var isTechnician = _currentUserService.IsAuthenticated && _currentUserService.IsTechnician;
+        var currentStaffId = _currentUserService.StaffMemberId;
+
+        var sr = await _dbContext.ServiceRequests
+            .Include(s => s.Customer)
+                .ThenInclude(c => c.Company)
+            .Include(s => s.Equipment)
+            .Include(s => s.AssignedStaffMember)
+            .Include(s => s.Quotations)
+                .ThenInclude(q => q.Items)
+            .Include(s => s.Invoices)
+                .ThenInclude(i => i.Payments)
+            .Include(s => s.RequiredParts)
+                .ThenInclude(p => p.Part)
+            .FirstOrDefaultAsync(s => s.Id == id, cancellationToken);
+
+        if (sr is null)
+        {
+            return Result.Failure<QuickFixResultDto>(new Error("ServiceRequest.NotFound", $"Service request with ID {id} was not found."));
+        }
+
+        if (isTechnician && currentStaffId.HasValue && sr.AssignedStaffMemberId.HasValue && sr.AssignedStaffMemberId.Value != currentStaffId.Value)
+        {
+            return Result.Failure<QuickFixResultDto>(new Error("ServiceRequest.Forbidden", "You are not assigned to this service request."));
+        }
+
+        if (sr.Status == ServiceRequestStatus.Completed)
+        {
+            return Result.Failure<QuickFixResultDto>(new Error("ServiceRequest.AlreadyCompleted", "Service request is already completed."));
+        }
+
+        var hasExistingActiveInvoice = sr.Invoices.Any(i => i.Status != InvoiceStatus.Cancelled);
+        if (hasExistingActiveInvoice)
+        {
+            return Result.Failure<QuickFixResultDto>(new Error("ServiceRequest.AlreadyInvoiced", "A final invoice has already been generated for this service request and cannot be converted to Quick Fix."));
+        }
+
+        using var transaction = await _dbContext.Database.BeginTransactionAsync(cancellationToken);
+        try
+        {
+            var primaryCompany = await _dbContext.Companies.AsNoTracking().FirstOrDefaultAsync(c => c.Id == 1, cancellationToken);
+            var actorName = _currentUserService.Username ?? "Technician";
+
+            // 1. Invalidate / Supersede eligible active quotations on the Service Request
+            foreach (var q in sr.Quotations.Where(q => q.Status != QuotationStatus.Rejected && q.Status != QuotationStatus.Revised && q.Status != QuotationStatus.Invoiced))
+            {
+                q.Status = QuotationStatus.Revised; // Displays as "Superseded" in UI
+                q.Notes = string.IsNullOrWhiteSpace(q.Notes) 
+                    ? "Superseded by Quick Fix conversion." 
+                    : $"{q.Notes} | Superseded by Quick Fix conversion.";
+                q.UpdatedAt = DateTime.UtcNow;
+            }
+
+            // 2. Prepare Invoice Items & Handle Inventory Consumption
+            var invoiceItems = new List<InvoiceItem>();
+            var stockMovements = new List<StockMovement>();
+
+            // Labor item
+            var laborCharge = Math.Max(0.00m, request.LaborCharge);
+            if (laborCharge > 0)
+            {
+                invoiceItems.Add(new InvoiceItem
+                {
+                    PartId = null,
+                    ItemDescription = "Quick Fix Labor & Technical Service Charge",
+                    Quantity = 1,
+                    UnitPrice = laborCharge,
+                    TotalPrice = laborCharge
+                });
+            }
+
+            // Parts processing
+            if (request.Parts != null && request.Parts.Count > 0)
+            {
+                foreach (var partDto in request.Parts)
+                {
+                    if (string.IsNullOrWhiteSpace(partDto.ItemDescription))
+                    {
+                        await transaction.RollbackAsync(cancellationToken);
+                        return Result.Failure<QuickFixResultDto>(new Error("QuickFix.InvalidPartDescription", "Part item description is required."));
+                    }
+                    if (partDto.Quantity <= 0)
+                    {
+                        await transaction.RollbackAsync(cancellationToken);
+                        return Result.Failure<QuickFixResultDto>(new Error("QuickFix.InvalidQuantity", "Part quantity must be greater than zero."));
+                    }
+                    if (partDto.UnitPrice < 0)
+                    {
+                        await transaction.RollbackAsync(cancellationToken);
+                        return Result.Failure<QuickFixResultDto>(new Error("QuickFix.InvalidUnitPrice", "Part unit price cannot be negative."));
+                    }
+
+                    var lineTotal = Math.Round(partDto.Quantity * partDto.UnitPrice, 2, MidpointRounding.AwayFromZero);
+                    invoiceItems.Add(new InvoiceItem
+                    {
+                        PartId = partDto.PartId,
+                        ItemDescription = partDto.ItemDescription.Trim(),
+                        Quantity = partDto.Quantity,
+                        UnitPrice = partDto.UnitPrice,
+                        TotalPrice = lineTotal
+                    });
+
+                    if (partDto.PartId.HasValue)
+                    {
+                        var part = await _dbContext.Parts.AsNoTracking().FirstOrDefaultAsync(p => p.Id == partDto.PartId.Value && p.IsActive, cancellationToken);
+                        if (part is null)
+                        {
+                            await transaction.RollbackAsync(cancellationToken);
+                            return Result.Failure<QuickFixResultDto>(new Error("QuickFix.PartNotFound", $"Referenced part ID {partDto.PartId.Value} was not found or is inactive."));
+                        }
+
+                        // Check if this part was ALREADY consumed/attached to sr.RequiredParts
+                        var existingSrp = sr.RequiredParts.FirstOrDefault(p => p.PartId == partDto.PartId.Value);
+                        int additionalQtyToDeduct = partDto.Quantity;
+                        if (existingSrp != null)
+                        {
+                            // Already deducted existingSrp.Quantity when added to SR
+                            additionalQtyToDeduct = Math.Max(0, partDto.Quantity - existingSrp.Quantity);
+                            existingSrp.Quantity = partDto.Quantity;
+                            existingSrp.UnitPrice = partDto.UnitPrice;
+                            existingSrp.TotalPrice = lineTotal;
+                            existingSrp.UpdatedAt = DateTime.UtcNow;
+                        }
+                        else
+                        {
+                            // Add new ServiceRequestPart record
+                            var srp = new ServiceRequestPart
+                            {
+                                ServiceRequestId = sr.Id,
+                                PartId = part.Id,
+                                PartSource = "Catalog",
+                                PartNumber = part.PartNumber,
+                                PartName = part.PartName,
+                                Description = part.Description,
+                                Quantity = partDto.Quantity,
+                                UnitPrice = partDto.UnitPrice,
+                                TotalPrice = lineTotal,
+                                Notes = "Consumed during Quick Fix conversion",
+                                CreatedAt = DateTime.UtcNow,
+                                UpdatedAt = DateTime.UtcNow
+                            };
+                            _dbContext.ServiceRequestParts.Add(srp);
+                        }
+
+                        if (additionalQtyToDeduct > 0)
+                        {
+                            var rowsAffected = await _dbContext.Database.ExecuteSqlRawAsync(
+                                "UPDATE `parts` SET `stock_quantity` = `stock_quantity` - {0}, `updated_at` = UTC_TIMESTAMP() WHERE `id` = {1} AND `stock_quantity` >= {0} AND `is_active` = 1",
+                                new object[] { additionalQtyToDeduct, part.Id },
+                                cancellationToken);
+
+                            if (rowsAffected == 0)
+                            {
+                                await transaction.RollbackAsync(cancellationToken);
+                                return Result.Failure<QuickFixResultDto>(new Error("Part.InsufficientStock", $"Insufficient stock for {part.PartName}. Available inventory was allocated or is insufficient."));
+                            }
+
+                            var updatedPart = await _dbContext.Parts.FirstOrDefaultAsync(p => p.Id == part.Id, cancellationToken);
+                            if (updatedPart != null)
+                            {
+                                updatedPart.StockStatus = updatedPart.StockQuantity > 0 ? PartStockStatus.InStock : PartStockStatus.OutOfStock;
+                            }
+                            var newStock = updatedPart?.StockQuantity ?? 0;
+                            var oldStock = newStock + additionalQtyToDeduct;
+
+                            stockMovements.Add(new StockMovement
+                            {
+                                PartId = part.Id,
+                                MovementType = "QuickFixConsumption",
+                                QuantityBefore = oldStock,
+                                QuantityDelta = -additionalQtyToDeduct,
+                                QuantityAfter = newStock,
+                                ReferenceType = "ServiceRequest",
+                                ReferenceId = sr.Id,
+                                ReferenceCode = sr.ReferenceCode,
+                                Reason = $"Quick Fix conversion consumption: {part.PartName} (x{additionalQtyToDeduct}) on {sr.ReferenceCode}",
+                                PerformedByUserId = _currentUserService.UserId,
+                                PerformedByUserName = actorName,
+                                CreatedAt = DateTime.UtcNow
+                            });
+                        }
+                    }
+                }
+            }
+
+            if (invoiceItems.Count == 0)
+            {
+                await transaction.RollbackAsync(cancellationToken);
+                return Result.Failure<QuickFixResultDto>(new Error("QuickFix.EmptyItems", "Quick Fix must include at least a labor charge or one spare part line item."));
+            }
+
+            // 3. Financial calculations
+            var grossSubtotal = invoiceItems.Sum(i => i.TotalPrice);
+            var discountAmount = Math.Max(0.00m, request.DiscountAmount);
+            if (discountAmount > grossSubtotal)
+            {
+                await transaction.RollbackAsync(cancellationToken);
+                return Result.Failure<QuickFixResultDto>(new Error("QuickFix.DiscountTooLarge", "Discount amount cannot exceed gross subtotal."));
+            }
+
+            var taxableSubtotal = Math.Max(0.00m, grossSubtotal - discountAmount);
+            var isVatApplied = request.IsVatApplied;
+            var vatRate = isVatApplied ? (request.VatRate.HasValue && request.VatRate.Value > 0 ? request.VatRate.Value : (primaryCompany?.DefaultVatRate ?? 5.00m)) : 0.00m;
+            var vatAmount = isVatApplied ? Math.Round(taxableSubtotal * (vatRate / 100m), 2, MidpointRounding.AwayFromZero) : 0.00m;
+            var grandTotal = taxableSubtotal + vatAmount;
+
+            var currentYear = DateTime.UtcNow.Year;
+            var invCountThisYear = await _dbContext.Invoices.CountAsync(i => i.CreatedAt.Year == currentYear, cancellationToken);
+            var invoiceNumber = $"INV-{currentYear}-{(invCountThisYear + 1):D4}";
+            var issuedAt = DateTime.UtcNow;
+
+            long? assignedStaffId = sr.AssignedStaffMemberId;
+            if (isTechnician && currentStaffId.HasValue)
+            {
+                assignedStaffId = currentStaffId.Value;
+            }
+
+            var staffMember = assignedStaffId.HasValue 
+                ? await _dbContext.StaffMembers.FirstOrDefaultAsync(s => s.Id == assignedStaffId.Value, cancellationToken)
+                : sr.AssignedStaffMember;
+
+            // 4. Create Quick Fix Invoice linked directly to existing SR
+            var invoice = new Invoice
+            {
+                InvoiceNumber = invoiceNumber,
+                QuotationId = null,
+                ServiceRequestId = sr.Id,
+                InvoiceType = InvoiceType.QuickFix,
+                Status = InvoiceStatus.Issued,
+                PaymentTerms = !string.IsNullOrWhiteSpace(request.PaymentTerms) ? request.PaymentTerms : "Immediate Payment",
+                CurrencyCode = primaryCompany?.DefaultCurrency ?? "AED",
+                Subtotal = grossSubtotal,
+                DiscountAmount = discountAmount,
+                TaxableSubtotal = taxableSubtotal,
+                IsVatApplied = isVatApplied,
+                VatRate = vatRate,
+                VatAmount = vatAmount,
+                GrandTotal = grandTotal,
+                AmountPaid = 0.00m,
+                BalanceDue = grandTotal,
+                IssuedAt = issuedAt,
+                DueDate = issuedAt.AddDays(30),
+                FinalizedAt = issuedAt,
+                WarrantyDuration = 30,
+                WarrantyUnit = "Days",
+                WarrantyDescription = "Standard Quick Fix service warranty",
+                ScopeSummary = request.ScopeOfWork,
+                Notes = request.Notes,
+                PreparedByStaffId = assignedStaffId,
+                CreatedByName = staffMember?.StaffName ?? actorName,
+                ApprovedByName = "Admin",
+                SignatoryName = "Admin",
+                SignatoryDesignation = string.Empty,
+                CustomerNameSnapshot = sr.ContactPerson ?? (sr.Customer != null ? $"{sr.Customer.FirstName} {sr.Customer.LastName}".Trim() : sr.BusinessName),
+                CompanyNameSnapshot = sr.BusinessName ?? sr.Customer?.Company?.CompanyName,
+                PhoneSnapshot = sr.CustomerPhone ?? sr.Customer?.Phone,
+                ServiceAddressSnapshot = sr.ServiceAddress ?? sr.Customer?.Company?.Address,
+                TechnicianNameSnapshot = staffMember?.StaffName ?? actorName,
+                CreatedAt = issuedAt,
+                Items = invoiceItems
+            };
+
+            _dbContext.Invoices.Add(invoice);
+            await _dbContext.SaveChangesAsync(cancellationToken);
+
+            // 5. Process Immediate Payment if collected
+            if (request.ImmediatePayment != null && request.ImmediatePayment.Amount > 0)
+            {
+                if (request.ImmediatePayment.Amount > grandTotal)
+                {
+                    await transaction.RollbackAsync(cancellationToken);
+                    return Result.Failure<QuickFixResultDto>(new Error("QuickFix.PaymentExceedsTotal", "Immediate payment cannot exceed grand total."));
+                }
+
+                var payment = new InvoicePayment
+                {
+                    InvoiceId = invoice.Id,
+                    Amount = request.ImmediatePayment.Amount,
+                    PaymentDate = DateTime.UtcNow,
+                    PaymentMethod = !string.IsNullOrWhiteSpace(request.ImmediatePayment.PaymentMethod) ? request.ImmediatePayment.PaymentMethod : "Cash",
+                    PaymentReference = request.ImmediatePayment.PaymentReference,
+                    Notes = request.ImmediatePayment.Notes ?? "Quick Fix conversion payment.",
+                    CreatedAt = DateTime.UtcNow
+                };
+
+                _dbContext.InvoicePayments.Add(payment);
+
+                invoice.AmountPaid = request.ImmediatePayment.Amount;
+                invoice.BalanceDue = Math.Max(0.00m, grandTotal - invoice.AmountPaid);
+                invoice.Status = invoice.AmountPaid >= grandTotal ? InvoiceStatus.Paid : InvoiceStatus.PartiallyPaid;
+
+                await _dbContext.SaveChangesAsync(cancellationToken);
+            }
+
+            // Link StockMovements with ReferenceId and ReferenceCode
+            foreach (var sm in stockMovements)
+            {
+                sm.ReferenceId = invoice.Id;
+                sm.ReferenceCode = invoice.InvoiceNumber;
+            }
+            if (stockMovements.Count > 0)
+            {
+                _dbContext.StockMovements.AddRange(stockMovements);
+            }
+
+            // 6. Update the existing Service Request in-place
+            sr.ServiceType = ServiceRequestType.QuickFix;
+            sr.Status = ServiceRequestStatus.Completed;
+            sr.ClosedAt = DateTime.UtcNow;
+            sr.RecommendedScope = request.ScopeOfWork;
+            sr.DiagnosticFindings = !string.IsNullOrWhiteSpace(sr.DiagnosticFindings) 
+                ? sr.DiagnosticFindings 
+                : "Converted to Quick Fix on-site execution";
+            sr.UpdatedAt = DateTime.UtcNow;
+
+            // 7. Audit Log
+            _dbContext.AuditLogs.Add(new AuditLog
+            {
+                EntityName = "ServiceRequest",
+                EntityId = sr.Id,
+                Action = $"Converted Service Request {sr.ReferenceCode} from Standard Service to Quick Fix and completed with invoice {invoice.InvoiceNumber} for AED {grandTotal:N2}. Paid: AED {invoice.AmountPaid:N2} via {(invoice.Payments.FirstOrDefault()?.PaymentMethod ?? "Deferred Terms")}.",
+                PerformedByUserId = _currentUserService.UserId ?? 1,
+                CreatedAt = DateTime.UtcNow
+            });
+
+            await _dbContext.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+
+            // 8. Notifications
+            if (isTechnician)
+            {
+                await _notificationService.CreateNotificationForAdminsAsync(
+                    "ServiceJobCompletedAndInvoiced",
+                    "Job Converted & Invoiced as Quick Fix",
+                    $"{actorName} converted {sr.ReferenceCode} to Quick Fix and created invoice {invoiceNumber} (AED {grandTotal:F2}).",
+                    "ServiceRequest",
+                    sr.Id,
+                    cancellationToken);
+            }
+
+            // 9. Return Result
+            invoice.ServiceRequest = sr;
+            invoice.PreparedByStaff = staffMember;
+            var updatedSrDto = MapToDto(sr, sr.Customer, sr.Equipment, sr.AssignedStaffMember);
+            var updatedInvDto = InvoiceService.MapToDto(invoice, primaryCompany);
+            return Result.Success(new QuickFixResultDto(updatedSrDto, updatedInvDto));
+        }
+        catch (Exception ex)
+        {
+            await transaction.RollbackAsync(cancellationToken);
+            return Result.Failure<QuickFixResultDto>(new Error("ServiceRequest.ConversionFailed", $"Failed to complete Quick Fix conversion: {ex.Message}"));
         }
     }
 
@@ -1995,6 +2355,201 @@ public class ServiceRequestService : IServiceRequestService
         {
             await transaction.RollbackAsync(cancellationToken);
             return Result.Failure(new Error("ServiceRequestPart.RemoveFailed", $"Failed to remove spare part: {ex.Message}"));
+        }
+    }
+
+    public async Task<Result<ServiceRequestDto>> UpdateAsync(long id, UpdateServiceRequestDto request, CancellationToken cancellationToken = default)
+    {
+        var sr = await _dbContext.ServiceRequests
+            .Include(s => s.Customer)
+                .ThenInclude(c => c.Company)
+            .Include(s => s.Equipment)
+            .Include(s => s.AssignedStaffMember)
+            .Include(s => s.Attachments)
+            .Include(s => s.RequiredParts)
+                .ThenInclude(p => p.Part)
+            .Include(s => s.Quotations)
+                .ThenInclude(q => q.Items)
+                    .ThenInclude(i => i.Part)
+            .Include(s => s.Invoices)
+            .FirstOrDefaultAsync(s => s.Id == id, cancellationToken);
+
+        if (sr is null)
+        {
+            return Result.Failure<ServiceRequestDto>(new Error("ServiceRequest.NotFound", $"Service request with ID {id} was not found."));
+        }
+
+        var isAdmin = _currentUserService.IsAuthenticated && _currentUserService.IsAdmin;
+        if (!isAdmin)
+        {
+            return Result.Failure<ServiceRequestDto>(new Error("Auth.Forbidden", "Only administrators can edit core service request details."));
+        }
+
+        // LOCKING RULE 1: Cannot edit if any quotation has been created
+        var hasQuotation = await _dbContext.Quotations
+            .AnyAsync(q => q.ServiceRequestId == id, cancellationToken);
+        if (hasQuotation)
+        {
+            return Result.Failure<ServiceRequestDto>(new Error("ServiceRequest.LockedForEditing", "Service details cannot be modified because a commercial quotation has already been created for this ticket."));
+        }
+
+        // LOCKING RULE 2: Cannot edit if any invoice has been created
+        var hasInvoice = await _dbContext.Invoices
+            .AnyAsync(i => i.ServiceRequestId == id, cancellationToken);
+        if (hasInvoice)
+        {
+            return Result.Failure<ServiceRequestDto>(new Error("ServiceRequest.LockedForEditing", "Service details cannot be modified because a final tax invoice has already been generated for this ticket."));
+        }
+
+        // Apply edits
+        sr.BusinessName = !string.IsNullOrWhiteSpace(request.BusinessName) ? request.BusinessName.Trim() : null;
+        sr.ContactPerson = !string.IsNullOrWhiteSpace(request.ContactPerson) ? request.ContactPerson.Trim() : null;
+        sr.CustomerPhone = !string.IsNullOrWhiteSpace(request.CustomerPhone) ? request.CustomerPhone.Trim() : null;
+        sr.WhatsAppNumber = !string.IsNullOrWhiteSpace(request.WhatsAppNumber) ? request.WhatsAppNumber.Trim() : null;
+
+        sr.LocationName = !string.IsNullOrWhiteSpace(request.LocationName) ? request.LocationName.Trim() : null;
+        sr.LocationArea = !string.IsNullOrWhiteSpace(request.LocationArea) ? request.LocationArea.Trim() : sr.LocationArea;
+        sr.ServiceAddress = !string.IsNullOrWhiteSpace(request.ServiceAddress) ? request.ServiceAddress.Trim() : sr.ServiceAddress;
+        sr.LandmarkNotes = !string.IsNullOrWhiteSpace(request.LandmarkNotes) ? request.LandmarkNotes.Trim() : null;
+        sr.MapUrl = !string.IsNullOrWhiteSpace(request.MapUrl) ? request.MapUrl.Trim() : null;
+
+        if (!string.IsNullOrWhiteSpace(request.ProblemDescription))
+        {
+            sr.ProblemDescription = request.ProblemDescription.Trim();
+        }
+
+        if (request.Priority.HasValue)
+        {
+            sr.Priority = request.Priority.Value;
+        }
+
+        if (request.ServiceType.HasValue)
+        {
+            sr.ServiceType = request.ServiceType.Value;
+        }
+
+        if (request.PreferredVisitDate.HasValue)
+        {
+            sr.PreferredVisitDate = request.PreferredVisitDate;
+        }
+
+        sr.EquipmentType = !string.IsNullOrWhiteSpace(request.EquipmentType) ? request.EquipmentType.Trim() : null;
+        sr.EquipmentModel = !string.IsNullOrWhiteSpace(request.EquipmentModel) ? request.EquipmentModel.Trim() : null;
+        sr.AdditionalNotes = !string.IsNullOrWhiteSpace(request.AdditionalNotes) ? request.AdditionalNotes.Trim() : null;
+
+        sr.UpdatedAt = DateTime.UtcNow;
+
+        var actorName = _currentUserService.Username ?? "Admin";
+        var auditLog = new AuditLog
+        {
+            EntityName = "ServiceRequest",
+            EntityId = sr.Id,
+            Action = $"Service Card {sr.ReferenceCode} core details updated by Admin {actorName}.",
+            PerformedByUserId = _currentUserService.UserId ?? 1,
+            CreatedAt = DateTime.UtcNow
+        };
+        _dbContext.AuditLogs.Add(auditLog);
+
+        await _dbContext.SaveChangesAsync(cancellationToken);
+
+        return Result.Success(MapToDto(sr, sr.Customer, sr.Equipment, sr.AssignedStaffMember));
+    }
+
+    public async Task<Result> DeleteAsync(long id, CancellationToken cancellationToken = default)
+    {
+        var sr = await _dbContext.ServiceRequests
+            .Include(s => s.RequiredParts)
+            .Include(s => s.Attachments)
+            .Include(s => s.ServiceHistories)
+            .FirstOrDefaultAsync(s => s.Id == id, cancellationToken);
+
+        if (sr is null)
+        {
+            return Result.Failure(new Error("ServiceRequest.NotFound", $"Service request with ID {id} was not found."));
+        }
+
+        var isAdmin = _currentUserService.IsAuthenticated && _currentUserService.IsAdmin;
+        if (!isAdmin)
+        {
+            return Result.Failure(new Error("Auth.Forbidden", "Only administrators can delete service requests."));
+        }
+
+        // LOCKING RULE 1: Cannot delete if any quotation exists
+        var hasQuotation = await _dbContext.Quotations
+            .AnyAsync(q => q.ServiceRequestId == id, cancellationToken);
+        if (hasQuotation)
+        {
+            return Result.Failure(new Error("ServiceRequest.CannotDeleteWithQuotation", "Service Card cannot be deleted because a commercial quotation exists for this ticket."));
+        }
+
+        // LOCKING RULE 2: Cannot delete if any invoice exists
+        var hasInvoice = await _dbContext.Invoices
+            .AnyAsync(i => i.ServiceRequestId == id, cancellationToken);
+        if (hasInvoice)
+        {
+            return Result.Failure(new Error("ServiceRequest.CannotDeleteWithInvoice", "Service Card cannot be deleted because a final tax invoice has already been generated."));
+        }
+
+        using var transaction = await _dbContext.Database.BeginTransactionAsync(cancellationToken);
+        try
+        {
+            var referenceCode = sr.ReferenceCode;
+            var customerName = sr.ContactPerson ?? sr.BusinessName ?? "Customer";
+
+            // 1. Remove draft parts associated with this service request
+            if (sr.RequiredParts.Any())
+            {
+                _dbContext.ServiceRequestParts.RemoveRange(sr.RequiredParts);
+            }
+
+            // 2. Remove physical attachment files and records
+            if (sr.Attachments.Any())
+            {
+                var uploadsFolder = Path.Combine(Directory.GetCurrentDirectory(), "Uploads", "ServiceRequests");
+                foreach (var att in sr.Attachments)
+                {
+                    if (!string.IsNullOrWhiteSpace(att.StorageKey))
+                    {
+                        var filePath = Path.Combine(uploadsFolder, att.StorageKey);
+                        if (File.Exists(filePath))
+                        {
+                            try { File.Delete(filePath); } catch { /* best effort */ }
+                        }
+                    }
+                }
+                _dbContext.ServiceRequestAttachments.RemoveRange(sr.Attachments);
+            }
+
+            // 3. Remove draft service histories if any
+            if (sr.ServiceHistories.Any())
+            {
+                _dbContext.EquipmentServiceHistories.RemoveRange(sr.ServiceHistories);
+            }
+
+            // 4. Remove the Service Request
+            _dbContext.ServiceRequests.Remove(sr);
+
+            // 5. Create immutable audit log entry
+            var actorName = _currentUserService.Username ?? "Admin";
+            var auditLog = new AuditLog
+            {
+                EntityName = "ServiceRequest",
+                EntityId = id,
+                Action = $"Service Card {referenceCode} ({customerName}) was permanently deleted by Admin {actorName}.",
+                PerformedByUserId = _currentUserService.UserId ?? 1,
+                CreatedAt = DateTime.UtcNow
+            };
+            _dbContext.AuditLogs.Add(auditLog);
+
+            await _dbContext.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+
+            return Result.Success();
+        }
+        catch (Exception ex)
+        {
+            await transaction.RollbackAsync(cancellationToken);
+            return Result.Failure(new Error("ServiceRequest.DeleteFailed", $"Failed to delete service request: {ex.Message}"));
         }
     }
 

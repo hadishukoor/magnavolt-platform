@@ -272,6 +272,11 @@ public class QuickFixService : IQuickFixService
             // 7. Create ServiceRequest (ServiceType = QuickFix)
             var srCountThisYear = await _dbContext.ServiceRequests.CountAsync(sr => sr.CreatedAt.Year == currentYear, cancellationToken);
             var srRefCode = $"SR-{currentYear}-{(srCountThisYear + 1):D4}";
+            while (await _dbContext.ServiceRequests.AnyAsync(s => s.ReferenceCode == srRefCode, cancellationToken))
+            {
+                srCountThisYear++;
+                srRefCode = $"SR-{currentYear}-{(srCountThisYear + 1):D4}";
+            }
 
             var locationArea = !string.IsNullOrWhiteSpace(request.LocationArea)
                 ? request.LocationArea.Trim()
@@ -326,6 +331,11 @@ public class QuickFixService : IQuickFixService
             // 8. Create Direct Invoice (InvoiceType = QuickFix, QuotationId = null)
             var invCountThisYear = await _dbContext.Invoices.CountAsync(i => i.CreatedAt.Year == currentYear, cancellationToken);
             var invoiceNumber = $"INV-{currentYear}-{(invCountThisYear + 1):D4}";
+            while (await _dbContext.Invoices.AnyAsync(i => i.InvoiceNumber == invoiceNumber, cancellationToken))
+            {
+                invCountThisYear++;
+                invoiceNumber = $"INV-{currentYear}-{(invCountThisYear + 1):D4}";
+            }
             var issuedAt = DateTime.UtcNow;
 
             var invoice = new Invoice
@@ -526,11 +536,11 @@ public class QuickFixService : IQuickFixService
                 staffMember?.StaffName ?? "Technician",
                 staffMember?.Expertise ?? "Technician",
                 null,
+                string.Empty,
+                string.Empty,
                 null,
-                null,
-                null,
-                !string.IsNullOrWhiteSpace(compSignatory) ? compSignatory : "Authorized Representative",
-                !string.IsNullOrWhiteSpace(compSignatoryRole) ? compSignatoryRole : "Management",
+                "Admin",
+                string.Empty,
                 false,
                 primaryCompany?.BankName ?? string.Empty,
                 primaryCompany?.BankAccountName ?? string.Empty,
@@ -580,7 +590,8 @@ public class QuickFixService : IQuickFixService
         catch (Exception ex)
         {
             await transaction.RollbackAsync(cancellationToken);
-            return Result.Failure<QuickFixResultDto>(new Error("QuickFix.Failed", $"Transaction failed: {ex.Message}"));
+            var innerMsg = ex.InnerException != null ? $"{ex.Message} -> {ex.InnerException.Message}" : ex.Message;
+            return Result.Failure<QuickFixResultDto>(new Error("QuickFix.Failed", $"Transaction failed: {innerMsg}"));
         }
     }
 }

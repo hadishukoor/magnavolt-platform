@@ -115,7 +115,7 @@ export function getQuotationStatusLabel(status: unknown): string {
     case 'Draft':
       return 'Draft';
     case 'Sent':
-      return 'Awaiting Customer Approval';
+      return 'Issued';
     case 'Approved':
       return 'Approved';
     case 'Rejected':
@@ -136,7 +136,7 @@ export function getQuotationStatusShortLabel(status: unknown): string {
     case 'Draft':
       return 'Draft';
     case 'Sent':
-      return 'Sent';
+      return 'Issued';
     case 'Approved':
       return 'Approved';
     case 'Rejected':
@@ -170,7 +170,7 @@ export function getQuotationStatusBadgeConfig(status: unknown): QuotationStatusB
       };
     case 'Sent':
       return {
-        label: 'Awaiting Customer Approval',
+        label: 'Issued',
         badgeClass: 'bg-blue-50 text-blue-800 border-blue-200',
         dotClass: 'bg-blue-600',
         variant: 'info',
@@ -227,28 +227,28 @@ export function getQuotationBannerInfo(
     case 'Draft':
       return {
         title: 'Quotation In Preparation',
-        message: `Quotation ${cleanNumber} is still being prepared and has not been sent for customer approval.`,
+        message: `Quotation ${cleanNumber} is still being prepared.`,
         bannerClass: 'bg-amber-50/80 border-amber-200/90 text-amber-950',
         iconColor: 'text-brand-orange',
       };
     case 'Sent':
       return {
-        title: 'Awaiting Customer Approval',
-        message: `Quotation ${cleanNumber} is awaiting customer approval. Final invoicing will be available once the quotation is approved.`,
+        title: 'Quotation Issued',
+        message: `Quotation ${cleanNumber} has been issued and is ready for field repair execution and final tax invoicing.`,
         bannerClass: 'bg-blue-50 border-blue-200 text-blue-950',
         iconColor: 'text-blue-600',
       };
     case 'Approved':
       return {
         title: 'Quotation Approved',
-        message: `Quotation ${cleanNumber} has been approved and is ready for the next stage of the service workflow.`,
+        message: `Quotation ${cleanNumber} is ready for service completion and final invoicing.`,
         bannerClass: 'bg-emerald-50 border-emerald-200 text-emerald-950',
         iconColor: 'text-emerald-600',
       };
     case 'Rejected':
       return {
         title: 'Quotation Rejected',
-        message: `Quotation ${cleanNumber} was not approved by the customer and requires review or revision.`,
+        message: `Quotation ${cleanNumber} was rejected and requires review or revision.`,
         bannerClass: 'bg-rose-50 border-rose-200 text-rose-950',
         iconColor: 'text-rose-600',
       };
@@ -297,7 +297,16 @@ export function isQuotationInvoiced(status: unknown): boolean {
   return normalizeQuotationStatus(status) === 'Invoiced';
 }
 
+/**
+ * Predicate helper for evaluating whether a quotation is active and eligible for invoicing.
+ * Draft, Sent, Approved, and Invoiced are active valid states.
+ * Rejected and Revised (superseded) are inactive states.
+ */
 export function isQuotationActive(status: unknown): boolean {
   const canonical = normalizeQuotationStatus(status);
-  return canonical !== 'Rejected' && canonical !== 'Revised';
+  return canonical === 'Draft' || canonical === 'Sent' || canonical === 'Approved' || canonical === 'Invoiced';
+}
+
+export function isQuotationInvoicable(status: unknown): boolean {
+  return isQuotationActive(status);
 }

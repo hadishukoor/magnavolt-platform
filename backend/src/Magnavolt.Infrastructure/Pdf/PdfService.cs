@@ -194,24 +194,7 @@ public class PdfService : IPdfService
 
         var items = q.Items?.OrderBy(i => i.SortOrder).Select((item, idx) =>
         {
-            var isLabor = item.PartId == null && !isCommercial && (
-                item.ItemDescription.Contains("Labor", StringComparison.OrdinalIgnoreCase) ||
-                item.ItemDescription.Contains("Service", StringComparison.OrdinalIgnoreCase) ||
-                item.ItemDescription.Contains("Repair", StringComparison.OrdinalIgnoreCase) ||
-                item.ItemDescription.Contains("Overhaul", StringComparison.OrdinalIgnoreCase) ||
-                item.ItemDescription.Contains("Diagnostic", StringComparison.OrdinalIgnoreCase) ||
-                item.ItemDescription.Contains("Calibration", StringComparison.OrdinalIgnoreCase) ||
-                item.ItemDescription.Contains("Inspection", StringComparison.OrdinalIgnoreCase) ||
-                item.ItemDescription.Contains("Replacement &", StringComparison.OrdinalIgnoreCase) ||
-                item.ItemDescription.Contains("Installation", StringComparison.OrdinalIgnoreCase) ||
-                (!string.IsNullOrEmpty(item.ItemName) && (
-                    item.ItemName.Contains("Labor", StringComparison.OrdinalIgnoreCase) ||
-                    item.ItemName.Contains("Service", StringComparison.OrdinalIgnoreCase) ||
-                    item.ItemName.Contains("Repair", StringComparison.OrdinalIgnoreCase) ||
-                    item.ItemName.Contains("Overhaul", StringComparison.OrdinalIgnoreCase) ||
-                    item.ItemName.Contains("Calibration", StringComparison.OrdinalIgnoreCase)
-                ))
-            );
+            var isLabor = item.PartId == null && !isCommercial;
 
             var description = isLabor
                 ? (!string.IsNullOrWhiteSpace(item.ItemDescription) ? item.ItemDescription : (item.ItemName ?? "Labor / Service Charge"))
@@ -296,13 +279,9 @@ public class PdfService : IPdfService
 
         var reviewedName = q.ReviewedByStaff?.StaffName ?? string.Empty;
         var reviewedRole = q.ReviewedByStaff?.Expertise;
-        
-        var approvedName = q.ApprovedByName 
-            ?? q.ApprovedByStaff?.StaffName 
-            ?? "BASHEER MUKKUVACHERI";
-            
-        var approvedRole = q.ApprovedByStaff?.Expertise 
-            ?? "Managing Director";
+
+        const string approvedName = "Admin";
+        const string approvedRole = "";
 
         // Clean customer-facing base quotation number (strip -R\d+ revision suffix)
         var customerFacingQuoteNum = !string.IsNullOrWhiteSpace(q.QuotationNumber)
@@ -439,22 +418,13 @@ public class PdfService : IPdfService
 
         var reviewedName = inv.ReviewedByStaff?.StaffName ?? string.Empty;
         var reviewedRole = inv.ReviewedByStaff?.Expertise;
-        var approvedName = inv.ApprovedByName ?? inv.ApprovedByStaff?.StaffName ?? (!string.IsNullOrWhiteSpace(inv.SignatoryName) ? inv.SignatoryName : (!string.IsNullOrWhiteSpace(compSignatory) ? compSignatory : "Authorized Representative"));
-        var approvedRole = inv.ApprovedByStaff?.Expertise ?? (!string.IsNullOrWhiteSpace(inv.SignatoryDesignation) ? inv.SignatoryDesignation : (!string.IsNullOrWhiteSpace(compSignatoryRole) ? compSignatoryRole : "Management"));
+
+        const string approvedName = "Admin";
+        const string approvedRole = "";
 
         var invoiceItems = inv.Items?.Select((item, idx) =>
         {
-            var isLabor = item.PartId == null && (
-                item.ItemDescription.Contains("Labor", StringComparison.OrdinalIgnoreCase) ||
-                item.ItemDescription.Contains("Service", StringComparison.OrdinalIgnoreCase) ||
-                item.ItemDescription.Contains("Repair", StringComparison.OrdinalIgnoreCase) ||
-                item.ItemDescription.Contains("Overhaul", StringComparison.OrdinalIgnoreCase) ||
-                item.ItemDescription.Contains("Diagnostic", StringComparison.OrdinalIgnoreCase) ||
-                item.ItemDescription.Contains("Calibration", StringComparison.OrdinalIgnoreCase) ||
-                item.ItemDescription.Contains("Inspection", StringComparison.OrdinalIgnoreCase) ||
-                item.ItemDescription.Contains("Replacement &", StringComparison.OrdinalIgnoreCase) ||
-                item.ItemDescription.Contains("Installation", StringComparison.OrdinalIgnoreCase)
-            );
+            var isLabor = item.PartId == null;
 
             return new InvoicePdfItemViewModel(
                 idx + 1,

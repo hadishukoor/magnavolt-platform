@@ -2,6 +2,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { serviceRequestService } from '../../../services/serviceRequestService';
 import {
   CreateServiceRequestDto,
+  UpdateServiceRequestDto,
   UpdateServiceRequestStatusDto,
   UpdateServiceRequestLocationDto,
   AdminOverrideRequestDto,
@@ -89,6 +90,61 @@ export function useCreateServiceRequest() {
       addToast({
         type: 'error',
         title: 'Creation Failed',
+        description: msg,
+      });
+    },
+  });
+}
+
+export function useUpdateServiceRequest() {
+  const queryClient = useQueryClient();
+  const { addToast } = useToastStore();
+
+  return useMutation({
+    mutationFn: ({ id, data }: { id: number; data: UpdateServiceRequestDto }) =>
+      serviceRequestService.update(id, data),
+    onSuccess: (_, { id }) => {
+      queryClient.invalidateQueries({ queryKey: ['serviceRequests'] });
+      queryClient.invalidateQueries({ queryKey: ['serviceRequests', id] });
+      queryClient.invalidateQueries({ queryKey: ['serviceRequestActivities', id] });
+      queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+      addToast({
+        type: 'success',
+        title: 'Service Card Updated',
+        description: 'Service request details updated and synchronized successfully.',
+      });
+    },
+    onError: (error: any) => {
+      const msg = error.response?.data?.message || 'Failed to update service request.';
+      addToast({
+        type: 'error',
+        title: 'Update Failed',
+        description: msg,
+      });
+    },
+  });
+}
+
+export function useDeleteServiceRequest() {
+  const queryClient = useQueryClient();
+  const { addToast } = useToastStore();
+
+  return useMutation({
+    mutationFn: (id: number) => serviceRequestService.delete(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['serviceRequests'] });
+      queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+      addToast({
+        type: 'success',
+        title: 'Service Card Deleted',
+        description: 'Service request ticket has been permanently removed.',
+      });
+    },
+    onError: (error: any) => {
+      const msg = error.response?.data?.message || 'Failed to delete service request.';
+      addToast({
+        type: 'error',
+        title: 'Deletion Failed',
         description: msg,
       });
     },

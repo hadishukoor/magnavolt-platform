@@ -63,7 +63,7 @@ export function TechnicianInvoiceDetail() {
   // Local state for Draft editing
   const [items, setItems] = useState<any[]>([]);
   const [discountAmount, setDiscountAmount] = useState<number>(0);
-  const [isVatApplied, setIsVatApplied] = useState<boolean>(true);
+  const [isVatApplied, setIsVatApplied] = useState<boolean>(false);
   const [paymentTerms, setPaymentTerms] = useState<string>('');
 
   // Parts Picker Dropdown
@@ -82,7 +82,7 @@ export function TechnicianInvoiceDetail() {
   useEffect(() => {
     if (invoice) {
       setDiscountAmount(invoice.discountAmountAed || 0);
-      setIsVatApplied(invoice.isVatApplied ?? true);
+      setIsVatApplied(invoice.isVatApplied ?? false);
       setPaymentTerms(invoice.paymentTerms || '');
       setPaymentAmount(invoice.balanceDueAed || 0);
       if (invoice.items) {

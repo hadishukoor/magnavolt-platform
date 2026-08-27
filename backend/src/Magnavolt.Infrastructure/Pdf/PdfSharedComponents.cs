@@ -788,17 +788,7 @@ public static class PdfSharedComponents
                 .Column(c =>
                 {
                     c.Item().Text("APPROVED BY").FontSize(6.5f).Bold().FontColor(MicroLabelColor);
-                    
-                    var approver = !string.IsNullOrWhiteSpace(approvedName) && !approvedName.Equals("Authorized Representative", StringComparison.OrdinalIgnoreCase) && !approvedName.Equals("Mohammed Al-Amri", StringComparison.OrdinalIgnoreCase)
-                        ? approvedName 
-                        : "BASHEER MUKKUVACHERI";
-                    c.Item().PaddingTop(2).Text(approver).FontSize(8f).Bold().FontColor(NavyColor);
-                    
-                    var appRole = !string.IsNullOrWhiteSpace(approvedRole) && !approvedRole.Equals("Management", StringComparison.OrdinalIgnoreCase)
-                        ? approvedRole 
-                        : "Managing Director";
-                    c.Item().Text(appRole).FontSize(6.5f).FontColor(MutedGray);
-
+                    c.Item().PaddingTop(2).Text("Admin").FontSize(8f).Bold().FontColor(NavyColor);
                     c.Item().PaddingTop(14).LineHorizontal(0.5f).LineColor(BorderColor);
                     c.Item().PaddingTop(2).Text("Signature & Company Stamp").FontSize(6f).FontColor(MicroLabelColor);
                 });

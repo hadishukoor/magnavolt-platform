@@ -68,6 +68,15 @@ public class CurrentUserService : ICurrentUserService
         }
     }
 
+    public string? SessionId
+    {
+        get
+        {
+            var user = _httpContextAccessor.HttpContext?.User;
+            return user?.FindFirstValue("sessionId");
+        }
+    }
+
     public bool IsAuthenticated => _httpContextAccessor.HttpContext?.User.Identity?.IsAuthenticated ?? false;
 
     public bool IsAdmin => string.Equals(Role, "Admin", StringComparison.OrdinalIgnoreCase);

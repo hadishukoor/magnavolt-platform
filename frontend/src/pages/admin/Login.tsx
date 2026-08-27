@@ -49,7 +49,8 @@ export function Login() {
   const onSubmit = async (data: LoginFormData) => {
     setAuthError(null);
     try {
-      const response = await authService.login(data);
+      const existingSessionId = typeof window !== 'undefined' ? sessionStorage.getItem('magnavolt_tab_session_id') || undefined : undefined;
+      const response = await authService.login(data, existingSessionId);
       login(response);
       addToast({
         type: 'success',

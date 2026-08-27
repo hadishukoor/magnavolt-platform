@@ -17,7 +17,7 @@ public class JwtTokenGenerator : IJwtTokenGenerator
         _configuration = configuration;
     }
 
-    public (string Token, DateTime ExpiresAt) GenerateToken(User user)
+    public (string Token, DateTime ExpiresAt) GenerateToken(User user, string? sessionId = null)
     {
         var secretKey = _configuration["JwtSettings:Secret"] 
             ?? "Magnavolt_Development_Super_Secret_Key_2026_Minimum_32_Bytes_Long!";
@@ -41,6 +41,11 @@ public class JwtTokenGenerator : IJwtTokenGenerator
             new Claim(ClaimTypes.Role, user.Role),
             new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString())
         };
+
+        if (!string.IsNullOrWhiteSpace(sessionId))
+        {
+            claimsList.Add(new Claim("sessionId", sessionId.Trim()));
+        }
 
         if (user.StaffMemberId.HasValue)
         {

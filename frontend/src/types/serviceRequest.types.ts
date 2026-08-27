@@ -218,6 +218,28 @@ export interface CompleteAndInvoiceServiceRequestDto {
   warrantyUnit?: string;
 }
 
+export interface CompleteAsQuickFixDto {
+  scopeOfWork: string;
+  laborCharge: number;
+  parts?: Array<{
+    partId?: number;
+    itemDescription: string;
+    quantity: number;
+    unitPrice: number;
+  }>;
+  discountAmount?: number;
+  isVatApplied?: boolean;
+  vatRate?: number | null;
+  paymentTerms?: string;
+  immediatePayment?: {
+    amount: number;
+    paymentMethod: string;
+    paymentReference?: string;
+    notes?: string;
+  } | null;
+  notes?: string;
+}
+
 export interface ServiceRequestActivityDto {
   id: number;
   action: string;
@@ -231,5 +253,24 @@ export interface ServiceRequestActivityDto {
 export interface ServiceRequestCompletionResultDto {
   serviceRequest: ServiceRequestDto;
   invoice: InvoiceDto;
+}
+
+export interface UpdateServiceRequestDto {
+  businessName?: string | null;
+  contactPerson?: string | null;
+  customerPhone?: string | null;
+  whatsAppNumber?: string | null;
+  locationName?: string | null;
+  locationArea?: string | null;
+  serviceAddress?: string | null;
+  landmarkNotes?: string | null;
+  mapUrl?: string | null;
+  problemDescription: string;
+  priority: ServicePriority;
+  serviceType: string | number;
+  preferredVisitDate?: string | null;
+  equipmentType?: string | null;
+  equipmentModel?: string | null;
+  additionalNotes?: string | null;
 }
 

@@ -83,14 +83,27 @@ public class AuthenticationService : IAuthenticationService
             }
         }
 
-        var (token, expiresAt) = _jwtTokenGenerator.GenerateToken(user);
-
         // Persistent Session Architecture: No arbitrary 7/14/30-day expiry. Indefinite validity until explicit logout or admin revocation.
         var refreshTokenExpiresAt = DateTime.UtcNow.AddYears(100);
         var refreshTokenString = GenerateSecureTokenString();
         var sessionId = !string.IsNullOrWhiteSpace(request.SessionId) 
             ? request.SessionId.Trim() 
             : $"session-{user.Username}-{Guid.NewGuid():N}";
+
+        // If the client is providing an existing SessionId (same browser/tab re-authenticating), revoke any previous active tokens for this SessionId
+        if (!string.IsNullOrWhiteSpace(request.SessionId))
+        {
+            var previousTokens = await _dbContext.RefreshTokens
+                .Where(r => r.SessionId == sessionId && r.RevokedAt == null)
+                .ToListAsync(cancellationToken);
+            foreach (var prev in previousTokens)
+            {
+                prev.RevokedAt = DateTime.UtcNow;
+                prev.RevokedByIp = ipAddress;
+            }
+        }
+
+        var (token, expiresAt) = _jwtTokenGenerator.GenerateToken(user, sessionId);
 
         var refreshTokenEntity = new RefreshToken
         {
@@ -125,7 +138,8 @@ public class AuthenticationService : IAuthenticationService
             ExpiresAt: expiresAt,
             RefreshToken: refreshTokenString,
             RefreshTokenExpiresAt: refreshTokenExpiresAt,
-            SessionId: sessionId
+            SessionId: sessionId,
+            UserId: user.Id
         );
 
         return Result.Success(response);
@@ -175,13 +189,13 @@ public class AuthenticationService : IAuthenticationService
             }
         }
 
-        // Generate new short-lived JWT Access Token
-        var (newToken, newExpiresAt) = _jwtTokenGenerator.GenerateToken(user);
-
         // Rotate Refresh Token while maintaining indefinite persistent session
         var newRefreshTokenExpiresAt = DateTime.UtcNow.AddYears(100);
         var newRefreshTokenString = GenerateSecureTokenString();
         var sessionId = storedToken.SessionId ?? (!string.IsNullOrWhiteSpace(request.SessionId) ? request.SessionId.Trim() : $"session-{user.Username}-{Guid.NewGuid():N}");
+
+        // Generate new short-lived JWT Access Token with sessionId claim
+        var (newToken, newExpiresAt) = _jwtTokenGenerator.GenerateToken(user, sessionId);
 
         storedToken.RevokedAt = DateTime.UtcNow;
         storedToken.RevokedByIp = ipAddress;
@@ -209,7 +223,8 @@ public class AuthenticationService : IAuthenticationService
             ExpiresAt: newExpiresAt,
             RefreshToken: newRefreshTokenString,
             RefreshTokenExpiresAt: newRefreshTokenExpiresAt,
-            SessionId: sessionId
+            SessionId: sessionId,
+            UserId: user.Id
         );
 
         return Result.Success(response);
@@ -264,6 +279,7 @@ public class AuthenticationService : IAuthenticationService
             .ToList();
 
         var currentUserId = _currentUserService.UserId;
+        var currentSessionId = _currentUserService.SessionId;
 
         var dtos = grouped.Select(r => new ActiveSessionDto(
             Id: r.Id,
@@ -275,7 +291,9 @@ public class AuthenticationService : IAuthenticationService
             CreatedAt: r.CreatedAt,
             CreatedByIp: r.CreatedByIp,
             LastActiveAt: r.CreatedAt,
-            IsCurrent: currentUserId.HasValue && r.UserId == currentUserId.Value
+            IsCurrent: !string.IsNullOrWhiteSpace(currentSessionId)
+                ? string.Equals(r.SessionId, currentSessionId, StringComparison.OrdinalIgnoreCase)
+                : (currentUserId.HasValue && r.UserId == currentUserId.Value && grouped.Count(x => x.UserId == currentUserId.Value) == 1)
         )).ToList();
 
         return Result.Success<IReadOnlyList<ActiveSessionDto>>(dtos);

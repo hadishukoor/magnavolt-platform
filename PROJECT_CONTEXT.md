@@ -3,7 +3,7 @@
 ## 1. Executive Summary
 MAGNAVOLT LLC-SPC UAE is an enterprise-grade field service and equipment lifecycle management platform developed specifically for industrial, commercial laundry, kitchen, marine, and electro-mechanical maintenance in the UAE.
 
-The system is built on a high-throughput, clean architecture backend (.NET 10 Web API + Entity Framework Core + SQLite/PostgreSQL) and a responsive, high-performance web frontend (React 19 + TypeScript + Vite + Tailwind CSS + React Query).
+The system is built on a high-throughput, clean architecture backend (.NET 10 Web API + Entity Framework Core + MySQL) and a responsive, high-performance web frontend (React 19 + TypeScript + Vite + Tailwind CSS + React Query + Zustand).
 
 ---
 
@@ -16,20 +16,9 @@ The core workflow spans customer request intake, field technician diagnosis, com
        ▼ (Technician Dispatched / Start Work)
 [Service Request: Status 4 (InProgress)]
        │
-       ▼ (Diagnosis Recorded & Scope Defined)
-[Commercial Quotation: Draft / Sent (QT-2026-XXXX)]
+       ├─► [Standard Path] ──► (Quotation Created & Approved) ──► (Complete & Invoice) ──► [Completed (6)]
        │
-       ├─► (Revise Quotation: Versioned Immutability QT-2026-XXXX-R1, -R2...)
-       │     └─► (Auto-synchronizes linked draft invoices if present)
-       │
-       ▼ (Customer Approves Quotation)
-[Commercial Quotation: Approved (Status 3)]
-       │
-       ▼ (Repair Executed & Final Invoice Issued)
-[Commercial Invoice: Issued (INV-2026-XXXX)] ──► [Direct / Fast Completion]
-       │
-       ▼ (Service Request: Status 6 (Completed))
-[Commercial Invoice: Paid (Status 3)] ◄─── (Cash / Bank Transfer / Card / Cheque)
+       └─► [Quick Fix Conversion] ──► (In-Place Conversion) ──► (Supersede Quotes & Issue Invoice) ──► [Completed (6)]
 ```
 
 ### Critical Status Integrity Rule:
@@ -69,24 +58,22 @@ Both the **Admin Portal** (`/admin/quotations/:id`) and **Technician Portal** (`
   - Scope summary, proposal terms, and customer notes.
   - Payment terms (e.g. Net 30 Days) and Warranty configuration.
   - Signatory assignment for Admin roles (Prepared By, Reviewed By, Approved By).
-- **Form State Protection**:
-  - `loadedQuotationIdRef` protection preventing React Query background refetches from overwriting active in-progress edits.
-  - 100% pre-population of all existing line items, custom parts, labor items, discounts, VAT, and notes.
 
 ---
 
-## 4. Quotation Revision & Invoice Synchronization Rules
-1. **Parent-Child Snapshot Copy**: When a quotation is revised via `POST /api/quotations/{id}/revise`, the original quotation record is marked as `Status = Revised (5)`.
-2. **Revision Numbering**: A new quotation record is inserted with `ParentQuotationId = originalQuotation.Id`, generating an incremented revision identifier (`QT-2026-0043-R1`, `QT-2026-0043-R2`, etc.).
-3. **Draft Invoice Synchronization**: If a quotation has a linked invoice in `Draft (0)` status (`FinalizedAt == null`), revising the quotation automatically relinks the invoice to the new revision and updates all invoice line items, subtotal, discount, VAT, and grand total.
-4. **Finalized/Paid Invoice Protection**: If a quotation is linked to an `Issued`, `PartiallyPaid`, or `Paid` invoice (or `FinalizedAt != null`), it is commercially locked against silent modification to preserve historical financial integrity.
+## 4. Normal Job → Quick Fix In-Place Conversion
+- **In-Place Mutation**: `POST /api/servicerequests/{id}/complete-as-quickfix` converts an existing Service Request in-place without creating duplicate `ServiceRequest` records.
+- **Single SR Identity**: Preserves the original `SR-YYYY-XXXX` reference code.
+- **Quotation Invalidation**: Automatically transitions pending/active quotations on the ticket to `Revised (5)` with reason "Superseded by Quick Fix conversion".
+- **Linked Document Binding**: Creates the final Tax Invoice directly linked to the existing `ServiceRequestId`.
+- **Form Safety**: Opening `/tech/quick-fix?serviceRequestId={id}` pre-populates customer and equipment data; abandoning before submission causes zero database changes.
 
 ---
 
-## 5. Inventory Stock Delta Management
-- **Stock Allocations & Movements**: Tracked transactionally with immutable `StockMovement` ledger records (`MovementType = JobConsumption` / `JobPartAdjustment`).
-- **Atomic Delta Calculations**: Modifying a part quantity from $Q_1$ to $Q_2$ applies only the delta $\Delta = Q_2 - Q_1$ rather than re-deducting the full quantity.
-- **Stock Guard**: Validates `Requested Quantity <= Available Quantity` before persistence, preventing negative inventory balances.
+## 5. Active User Sessions & Access Control
+- **Session Identification**: Every authenticated client session is tracked in `refresh_tokens` via a distinct `SessionId` and embedded in JWT token claims (`sessionId`).
+- **Caller Badge Accuracy**: Backend `GetActiveSessionsAsync` dynamically determines `IsCurrent` by matching caller's JWT `sessionId`, eliminating false-positive badges.
+- **Administrative Revocation**: Admins can terminate individual sessions or revoke all active sessions for a user directly from `/admin/sessions`.
 
 ---
 

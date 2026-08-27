@@ -113,23 +113,9 @@ public class QuotationService : IQuotationService
                 ? serviceRequest.RecommendedScope
                 : serviceRequest.ProblemDescription);
 
-        // Derive Authorized Signatory Snapshot from Company Settings
-        string signatoryName = "BASHEER MUKKUVACHERI";
-        string signatoryDesignation = "Managing Director";
-        if (primaryCompany != null)
-        {
-            var isManagerSignatory = string.Equals(primaryCompany.DocumentSignatory, "Manager", StringComparison.OrdinalIgnoreCase);
-            if (isManagerSignatory && !string.IsNullOrWhiteSpace(primaryCompany.ManagerName))
-            {
-                signatoryName = primaryCompany.ManagerName;
-                signatoryDesignation = !string.IsNullOrWhiteSpace(primaryCompany.ManagerDesignation) ? primaryCompany.ManagerDesignation : "General Manager";
-            }
-            else if (!string.IsNullOrWhiteSpace(primaryCompany.OwnerName))
-            {
-                signatoryName = primaryCompany.OwnerName;
-                signatoryDesignation = !string.IsNullOrWhiteSpace(primaryCompany.OwnerDesignation) ? primaryCompany.OwnerDesignation : "Managing Director";
-            }
-        }
+        // Standardized Approval & Signatory Metadata
+        const string signatoryName = "Admin";
+        const string signatoryDesignation = "";
 
         var customerNameSnap = serviceRequest.ContactPerson ?? (serviceRequest.Customer != null ? $"{serviceRequest.Customer.FirstName} {serviceRequest.Customer.LastName}".Trim() : serviceRequest.BusinessName);
         var companyNameSnap = serviceRequest.BusinessName ?? serviceRequest.Customer?.Company?.CompanyName;
@@ -152,7 +138,8 @@ public class QuotationService : IQuotationService
         }
         else
         {
-            createdByName = _currentUserService.Username ?? "admin";
+            var adminUser = await _dbContext.Users.Include(u => u.StaffMember).AsNoTracking().FirstOrDefaultAsync(u => u.Id == createdByUserId, cancellationToken);
+            createdByName = adminUser?.StaffMember?.StaffName ?? _currentUserService.Username ?? "Administrator";
         }
 
         var quotation = new Quotation
@@ -386,6 +373,10 @@ public class QuotationService : IQuotationService
         var quotationNumber = $"CQ-{currentYear}-{(countThisYear + 1):D4}";
         var validityDays = request.ValidityDays > 0 ? request.ValidityDays : 30;
 
+        var creatorUserId = _currentUserService.UserId ?? 1;
+        var creatorUser = await _dbContext.Users.Include(u => u.StaffMember).AsNoTracking().FirstOrDefaultAsync(u => u.Id == creatorUserId, cancellationToken);
+        var creatorName = creatorUser?.StaffMember?.StaffName ?? _currentUserService.Username ?? "Administrator";
+
         // 6. Create Entity
         var quotation = new Quotation
         {
@@ -430,9 +421,12 @@ public class QuotationService : IQuotationService
             CustomerTrnSnapshot = customer?.Company?.TrnNumber ?? request.CustomerTrn,
             ServiceAddressSnapshot = request.ServiceAddress ?? customer?.Company?.Address,
 
-            CreatedByUserId = _currentUserService.UserId ?? 1,
-            CreatedByName = _currentUserService.Username ?? "Administrator",
-            PreparedByStaffId = request.PreparedByStaffId,
+            CreatedByUserId = creatorUserId,
+            CreatedByName = creatorName,
+            SignatoryName = "Admin",
+            SignatoryDesignation = "",
+            ApprovedByName = "Admin",
+            PreparedByStaffId = request.PreparedByStaffId ?? creatorUser?.StaffMember?.Id,
             ReviewedByStaffId = request.ReviewedByStaffId,
             ApprovedByStaffId = request.ApprovedByStaffId,
 
@@ -1558,31 +1552,14 @@ public class QuotationService : IQuotationService
         var isCommercial = q.QuotationType == QuotationType.Commercial;
         var leadEng = isCommercial ? string.Empty : (sr?.AssignedStaffMember?.StaffName ?? q.TechnicianNameSnapshot ?? "Unassigned");
 
-        // Master Company Signatory & Corporate Identity (from authoritative MAGNAVOLT Primary Company)
-        var compSignatory = primaryCompany != null && primaryCompany.DocumentSignatory == "Manager"
-            ? (!string.IsNullOrWhiteSpace(primaryCompany.ManagerName) ? primaryCompany.ManagerName : primaryCompany.OwnerName)
-            : (!string.IsNullOrWhiteSpace(primaryCompany?.OwnerName) ? primaryCompany.OwnerName : primaryCompany?.ManagerName);
-
-        var compSignatoryRole = primaryCompany != null && primaryCompany.DocumentSignatory == "Manager"
-            ? (!string.IsNullOrWhiteSpace(primaryCompany.ManagerDesignation) ? primaryCompany.ManagerDesignation : "General Manager")
-            : (!string.IsNullOrWhiteSpace(primaryCompany?.OwnerDesignation) ? primaryCompany.OwnerDesignation : "Managing Director");
 
         var preparedName = q.PreparedByStaff?.StaffName ?? q.CreatedByName ?? "Administrator";
         var preparedRole = q.PreparedByStaff?.Expertise ?? (string.Equals(q.CreatedByName, "admin", StringComparison.OrdinalIgnoreCase) ? "Administrator" : string.Empty);
         var isAdminOverride = !isCommercial && (string.Equals(q.CreatedByName, "admin", StringComparison.OrdinalIgnoreCase) || string.Equals(preparedRole, "Administrator", StringComparison.OrdinalIgnoreCase));
         var reviewedName = q.ReviewedByStaff?.StaffName ?? string.Empty;
         var reviewedRole = q.ReviewedByStaff?.Expertise;
-        var approverFromSignatory = !string.IsNullOrWhiteSpace(q.SignatoryName) && !q.SignatoryName.Equals("Mohammed Al-Amri", StringComparison.OrdinalIgnoreCase) && !q.SignatoryName.Equals("Authorized Representative", StringComparison.OrdinalIgnoreCase)
-            ? q.SignatoryName
-            : null;
-
-        var approvedName = q.ApprovedByName 
-            ?? q.ApprovedByStaff?.StaffName 
-            ?? approverFromSignatory 
-            ?? (!string.IsNullOrWhiteSpace(compSignatory) && !compSignatory.Equals("Mohammed Al-Amri", StringComparison.OrdinalIgnoreCase) && !compSignatory.Equals("Authorized Representative", StringComparison.OrdinalIgnoreCase) ? compSignatory : "BASHEER MUKKUVACHERI");
-
-        var approvedRole = q.ApprovedByStaff?.Expertise 
-            ?? (!string.IsNullOrWhiteSpace(q.SignatoryDesignation) && !q.SignatoryDesignation.Equals("Management", StringComparison.OrdinalIgnoreCase) ? q.SignatoryDesignation : (!string.IsNullOrWhiteSpace(compSignatoryRole) && !compSignatoryRole.Equals("Management", StringComparison.OrdinalIgnoreCase) ? compSignatoryRole : "Managing Director"));
+        const string approvedName = "Admin";
+        const string approvedRole = "";
 
         var itemDtos = q.Items?.OrderBy(i => i.SortOrder).Select(i =>
         {
@@ -1685,10 +1662,10 @@ public class QuotationService : IQuotationService
             q.CreatedByUserId,
             q.CreatedByName,
             q.ApprovedByUserId,
-            q.ApprovedByName,
+            q.ApprovedByName ?? "Admin",
             q.ApprovedAt,
-            q.SignatoryName ?? (!string.IsNullOrWhiteSpace(compSignatory) && !compSignatory.Equals("Mohammed Al-Amri", StringComparison.OrdinalIgnoreCase) && !compSignatory.Equals("Authorized Representative", StringComparison.OrdinalIgnoreCase) ? compSignatory : "BASHEER MUKKUVACHERI"),
-            q.SignatoryDesignation ?? (!string.IsNullOrWhiteSpace(compSignatoryRole) && !compSignatoryRole.Equals("Management", StringComparison.OrdinalIgnoreCase) ? compSignatoryRole : "Managing Director"),
+            "Admin",
+            "",
             compTrn,
             tradeLic,
             compAddr,

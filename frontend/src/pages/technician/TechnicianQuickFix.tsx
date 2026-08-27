@@ -1,11 +1,14 @@
-import React, { useState, useMemo } from 'react';
-import { Link } from 'react-router-dom';
+import React, { useState, useMemo, useEffect } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
 import { useParts } from '../../features/parts/hooks/useParts';
 import { quickFixService } from '../../services/quickFixService';
+import { serviceRequestService } from '../../services/serviceRequestService';
 import { invoiceService } from '../../services/invoiceService';
 import { useToastStore } from '../../store/useToastStore';
 import { Breadcrumbs } from '../../components/common/Breadcrumbs';
 import { QuickFixRequestDto, QuickFixResultDto } from '../../types/quickfix.types';
+import { ServiceRequestDto, CompleteAsQuickFixDto } from '../../types/serviceRequest.types';
 import { WhatsAppIcon } from '../../components/common/WhatsAppIcon';
 import { QuickFixBadge } from '../../components/common/QuickFixBadge';
 import { ClientSelector } from '../../components/common/ClientSelector';
@@ -26,6 +29,9 @@ import {
   ChevronLeft,
   Loader2,
   Search,
+  CreditCard,
+  AlertCircle,
+  Cpu,
 } from 'lucide-react';
 
 const SCOPE_PRESETS = [
@@ -36,8 +42,17 @@ const SCOPE_PRESETS = [
 ];
 
 export function TechnicianQuickFix() {
+  const [searchParams] = useSearchParams();
+  const sourceServiceRequestIdParam = searchParams.get('sourceServiceRequestId');
+  const sourceServiceRequestId = sourceServiceRequestIdParam ? Number(sourceServiceRequestIdParam) : null;
+
   const { data: catalogParts } = useParts();
   const { addToast } = useToastStore();
+  const queryClient = useQueryClient();
+
+  // Source Job Conversion State
+  const [sourceJob, setSourceJob] = useState<ServiceRequestDto | null>(null);
+  const [isLoadingSourceJob, setIsLoadingSourceJob] = useState<boolean>(false);
 
   // Central Customer State
   const [selectedCustomer, setSelectedCustomer] = useState<CustomerSearchDto | CustomerDetailDto | null>(null);
@@ -51,23 +66,102 @@ export function TechnicianQuickFix() {
   const [locationArea, setLocationArea] = useState('Dubai');
   const [locationName, setLocationName] = useState('');
   const [mapUrl, setMapUrl] = useState('');
+  const [equipmentSummary, setEquipmentSummary] = useState('');
   const [scopeOfWork, setScopeOfWork] = useState('');
   const [laborCharge, setLaborCharge] = useState<number>(250);
   const [selectedParts, setSelectedParts] = useState<
-    Array<{ partId: number; itemDescription: string; quantity: number; unitPrice: number }>
+    Array<{ partId?: number; itemDescription: string; quantity: number; unitPrice: number }>
   >([]);
   const [discountAmount, setDiscountAmount] = useState<number>(0);
-  const [isVatApplied, setIsVatApplied] = useState<boolean>(true);
-  const [paymentTerms, setPaymentTerms] = useState<string>('Immediate Cash');
+  const [isVatApplied, setIsVatApplied] = useState<boolean>(false);
+
+  // Progressive Payment States (matching Normal Job Completion Modal)
+  const [collectPaymentNow, setCollectPaymentNow] = useState<boolean>(true);
   const [paymentMethod, setPaymentMethod] = useState<string>('Cash');
+  const [paymentAmount, setPaymentAmount] = useState<string>('250.00');
   const [paymentReference, setPaymentReference] = useState<string>('');
-  const [isPaidImmediate, setIsPaidImmediate] = useState<boolean>(true);
 
   // UI state
   const [partSearch, setPartSearch] = useState('');
   const [partDropdownOpen, setPartDropdownOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [resultData, setResultData] = useState<QuickFixResultDto | null>(null);
+
+  // Load Source Job when converting an existing Service Request
+  useEffect(() => {
+    if (sourceServiceRequestId && !isNaN(sourceServiceRequestId) && sourceServiceRequestId > 0) {
+      setIsLoadingSourceJob(true);
+      serviceRequestService
+        .getById(sourceServiceRequestId)
+        .then((job) => {
+          setSourceJob(job);
+
+          // Populate Customer
+          if (job.customerId) {
+            setSelectedCustomer({
+              id: job.customerId,
+              firstName: job.contactPerson?.split(' ')[0] || '',
+              lastName: job.contactPerson?.split(' ').slice(1).join(' ') || '',
+              fullName: job.contactPerson || '',
+              companyName: job.businessName || '',
+              phone: job.customerPhone || '',
+              email: job.customerEmail || '',
+              primaryAddress: job.serviceAddress,
+              primaryArea: job.locationArea,
+            } as any);
+          }
+
+          setCompanyName(job.businessName || '');
+          setCustomerName(job.contactPerson || '');
+          setCustomerPhone(job.customerPhone || '+971 ');
+          setCustomerEmail(job.customerEmail || '');
+          setServiceAddress(job.serviceAddress || '');
+          setLocationArea(job.locationArea || 'Dubai');
+          setLocationName(job.locationName || '');
+          setMapUrl(job.mapUrl || '');
+
+          if (job.equipmentSummary) {
+            setEquipmentSummary(job.equipmentSummary);
+          } else if (job.equipmentType || job.equipmentModel) {
+            setEquipmentSummary(`${job.equipmentType || ''} ${job.equipmentModel || ''}`.trim());
+          }
+
+          const initialScope =
+            job.recommendedScope || job.diagnosticFindings || job.problemDescription || '';
+          setScopeOfWork(initialScope);
+
+          if (job.estimatedLaborHours && Number(job.estimatedLaborHours) > 0) {
+            setLaborCharge(Number(job.estimatedLaborHours) * 150);
+          }
+
+          // Pre-populate any existing required parts
+          if (job.requiredParts && job.requiredParts.length > 0) {
+            setSelectedParts(
+              job.requiredParts.map((p) => ({
+                partId: p.partId ?? undefined,
+                itemDescription: p.partName
+                  ? `${p.partName} (${p.partNumber || ''})`.trim()
+                  : p.description || 'Spare Part',
+                quantity: p.quantity,
+                unitPrice: p.unitPriceAed || 0,
+              }))
+            );
+          }
+        })
+        .catch((err) => {
+          const msg =
+            err.response?.data?.message || err.response?.data?.error || 'Could not load original service request.';
+          addToast({
+            type: 'error',
+            title: 'Failed to Load Source Job',
+            description: msg,
+          });
+        })
+        .finally(() => {
+          setIsLoadingSourceJob(false);
+        });
+    }
+  }, [sourceServiceRequestId, addToast]);
 
   // Financial Calculations
   const partsSubtotal = useMemo(() => {
@@ -89,6 +183,62 @@ export function TechnicianQuickFix() {
   const grandTotal = useMemo(() => {
     return Math.round((taxableSubtotal + vatAmount) * 100) / 100;
   }, [taxableSubtotal, vatAmount]);
+
+  // Update default payment amount whenever grand total changes and user has not typed a custom partial amount
+  useEffect(() => {
+    if (collectPaymentNow) {
+      setPaymentAmount((prev) => {
+        const num = parseFloat(prev);
+        if (isNaN(num) || num <= 0 || prev === '250.00' || prev === '250') {
+          return grandTotal.toFixed(2);
+        }
+        return prev;
+      });
+    }
+  }, [grandTotal, collectPaymentNow]);
+
+  // Payment Validation & Live Metrics
+  const parsedPaymentAmount = parseFloat(paymentAmount);
+  const isPaymentEntered = paymentAmount.trim() !== '';
+  const isPaymentNaN = isPaymentEntered && isNaN(parsedPaymentAmount);
+  const isPaymentNegative = !isPaymentNaN && isPaymentEntered && parsedPaymentAmount < 0;
+  const isPaymentZero = !isPaymentNaN && isPaymentEntered && parsedPaymentAmount === 0;
+  const isPaymentOverpaid = !isPaymentNaN && isPaymentEntered && parsedPaymentAmount > grandTotal + 0.001;
+  const isPaymentMissing = collectPaymentNow && !isPaymentEntered;
+
+  // Real-time invalid flag (only active when collectPaymentNow is true)
+  const isPaymentInvalid =
+    collectPaymentNow &&
+    (isPaymentMissing || isPaymentNaN || isPaymentNegative || isPaymentZero || isPaymentOverpaid);
+
+  // Honest numeric payment amount (never silently clamped to grandTotal)
+  const numericPaymentAmount = useMemo(() => {
+    if (!collectPaymentNow || isPaymentInvalid || isPaymentNaN || parsedPaymentAmount < 0) return 0;
+    return parsedPaymentAmount;
+  }, [collectPaymentNow, isPaymentInvalid, isPaymentNaN, parsedPaymentAmount]);
+
+  // Balance due calculation
+  const remainingBalance = useMemo(() => {
+    if (!collectPaymentNow) return grandTotal;
+    if (isPaymentOverpaid) return 0;
+    return Math.max(0, grandTotal - numericPaymentAmount);
+  }, [collectPaymentNow, isPaymentOverpaid, grandTotal, numericPaymentAmount]);
+
+  const settlementBadge = useMemo(() => {
+    if (!collectPaymentNow) {
+      return { label: 'UNPAID / TERMS', class: 'bg-slate-100 text-slate-700 border-slate-300' };
+    }
+    if (isPaymentOverpaid) {
+      return { label: 'INVALID OVERPAYMENT', class: 'bg-rose-100 text-rose-800 border-rose-300 font-bold' };
+    }
+    if (numericPaymentAmount === 0) {
+      return { label: 'UNPAID', class: 'bg-rose-50 text-rose-700 border-rose-200' };
+    }
+    if (remainingBalance === 0) {
+      return { label: 'FULL SETTLEMENT', class: 'bg-emerald-50 text-emerald-700 border-emerald-200' };
+    }
+    return { label: 'PARTIAL PAYMENT', class: 'bg-amber-50 text-amber-800 border-amber-200' };
+  }, [collectPaymentNow, isPaymentOverpaid, numericPaymentAmount, remainingBalance]);
 
   // Filter Catalog
   const filteredCatalog = useMemo(() => {
@@ -143,60 +293,157 @@ export function TechnicianQuickFix() {
     e.preventDefault();
 
     if (!customerName.trim()) {
-      addToast({ type: 'error', title: 'Missing Customer Name', description: 'Please enter customer / contact person name.' });
+      addToast({
+        type: 'error',
+        title: 'Missing Customer Name',
+        description: 'Please enter customer / contact person name.',
+      });
       return;
     }
     if (!scopeOfWork.trim()) {
-      addToast({ type: 'error', title: 'Missing Scope', description: 'Please specify the scope of work.' });
+      addToast({
+        type: 'error',
+        title: 'Missing Scope',
+        description: 'Please specify the scope of work.',
+      });
       return;
     }
 
-    const trimmedName = customerName.trim();
-    const nameParts = trimmedName.split(' ');
-    const firstName = nameParts[0] || 'QuickFix';
-    const lastName = nameParts.slice(1).join(' ') || 'Customer';
+    if (isPaymentInvalid) {
+      if (isPaymentOverpaid) {
+        addToast({
+          type: 'error',
+          title: 'Payment Exceeds Total',
+          description: `Amount received cannot exceed the grand total of ${grandTotal.toFixed(2)} AED.`,
+        });
+      } else if (isPaymentNegative) {
+        addToast({
+          type: 'error',
+          title: 'Invalid Payment',
+          description: 'Payment amount cannot be negative.',
+        });
+      } else if (isPaymentZero) {
+        addToast({
+          type: 'error',
+          title: 'Invalid Payment',
+          description: 'Payment amount must be greater than zero, or select "Invoice on Terms (Unpaid)".',
+        });
+      } else {
+        addToast({
+          type: 'error',
+          title: 'Invalid Payment',
+          description: 'Please enter a valid payment amount.',
+        });
+      }
+      return;
+    }
 
-    const payload: QuickFixRequestDto = {
-      scopeOfWork,
-      customerName: trimmedName,
-      customerFirstName: firstName,
-      customerLastName: lastName,
-      customerPhone,
-      customerEmail: customerEmail.trim() || undefined,
-      companyName: companyName.trim() || trimmedName,
-      serviceAddress: serviceAddress.trim() || undefined,
-      locationArea: locationArea.trim() || undefined,
-      locationName: locationName.trim() || undefined,
-      mapUrl: mapUrl.trim() || undefined,
-      laborCharge: Number(laborCharge || 0),
-      parts: selectedParts,
-      discountAmount: Number(discountAmount || 0),
-      isVatApplied,
-      vatRate: 5.0,
-      paymentTerms,
-      immediatePayment:
-        isPaidImmediate && paymentTerms !== 'Credit Sale'
-          ? {
-              amount: grandTotal,
-              paymentMethod,
-              paymentReference: paymentReference.trim() || undefined,
-              notes: 'Quick Fix field payment collection.',
-            }
-          : undefined,
-      notes: 'Quick Fix on-site execution.',
-    };
+    const immediatePaymentPayload =
+      collectPaymentNow && numericPaymentAmount > 0
+        ? {
+            amount: numericPaymentAmount,
+            paymentMethod,
+            paymentReference: paymentReference.trim() || undefined,
+            notes: sourceJob
+              ? `Quick Fix conversion payment on ${sourceJob.referenceCode}.`
+              : 'Quick Fix field payment collection.',
+          }
+        : undefined;
+
+    const paymentTermsString = collectPaymentNow
+      ? remainingBalance === 0
+        ? `Immediate ${paymentMethod}`
+        : `Partial ${paymentMethod} / 30 Days Net`
+      : '30 Days Net';
 
     try {
       setIsSubmitting(true);
-      const result = await quickFixService.create(payload);
-      setResultData(result);
-      addToast({
-        type: 'success',
-        title: 'Quick Fix Completed & Invoiced!',
-        description: `Service Ticket ${result.serviceRequest.referenceCode} and Invoice ${result.invoice.invoiceNumber} created.`,
-      });
+
+      if (sourceJob) {
+        // IN-PLACE CONVERSION OF EXISTING SERVICE REQUEST
+        const payload: CompleteAsQuickFixDto = {
+          scopeOfWork,
+          laborCharge: Number(laborCharge || 0),
+          parts:
+            selectedParts.length > 0
+              ? selectedParts.map((p) => ({
+                  partId: p.partId,
+                  itemDescription: p.itemDescription,
+                  quantity: p.quantity,
+                  unitPrice: p.unitPrice,
+                }))
+              : undefined,
+          discountAmount: Number(discountAmount || 0),
+          isVatApplied,
+          vatRate: isVatApplied ? 5.0 : undefined,
+          paymentTerms: paymentTermsString,
+          immediatePayment: immediatePaymentPayload,
+          notes: 'Converted to Quick Fix on-site execution.',
+        };
+
+        const result = await serviceRequestService.completeAsQuickFix(sourceJob.id, payload);
+        queryClient.invalidateQueries({ queryKey: ['serviceRequests'] });
+        queryClient.invalidateQueries({ queryKey: ['serviceRequests', result.serviceRequest.id] });
+        queryClient.invalidateQueries({ queryKey: ['serviceRequestActivities', result.serviceRequest.id] });
+        queryClient.invalidateQueries({ queryKey: ['invoices'] });
+        queryClient.invalidateQueries({ queryKey: ['quotations'] });
+        queryClient.invalidateQueries({ queryKey: ['parts'] });
+        queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+        setResultData(result);
+        addToast({
+          type: 'success',
+          title: 'Job Converted & Invoiced as Quick Fix!',
+          description: `Service Ticket ${result.serviceRequest.referenceCode} and Invoice ${result.invoice.invoiceNumber} completed in-place.`,
+        });
+      } else {
+        // STANDALONE QUICK FIX CREATION
+        const payload: QuickFixRequestDto = {
+          scopeOfWork,
+          customerId: selectedCustomer?.id,
+          customerName: customerName.trim(),
+          customerPhone: customerPhone.trim(),
+          customerEmail: customerEmail.trim() || undefined,
+          companyName: companyName.trim() || undefined,
+          serviceAddress: serviceAddress.trim() || undefined,
+          locationArea: locationArea.trim() || undefined,
+          locationName: locationName.trim() || undefined,
+          mapUrl: mapUrl.trim() || undefined,
+          laborCharge: Number(laborCharge || 0),
+          parts:
+            selectedParts.length > 0
+              ? selectedParts.map((p) => ({
+                  partId: p.partId,
+                  itemDescription: p.itemDescription,
+                  quantity: p.quantity,
+                  unitPrice: p.unitPrice,
+                }))
+              : undefined,
+          discountAmount: Number(discountAmount || 0),
+          isVatApplied,
+          vatRate: isVatApplied ? 5.0 : undefined,
+          paymentTerms: paymentTermsString,
+          immediatePayment: immediatePaymentPayload,
+          notes: 'Quick Fix on-site execution.',
+        };
+
+        const result = await quickFixService.create(payload);
+        queryClient.invalidateQueries({ queryKey: ['serviceRequests'] });
+        queryClient.invalidateQueries({ queryKey: ['serviceRequests', result.serviceRequest.id] });
+        queryClient.invalidateQueries({ queryKey: ['serviceRequestActivities', result.serviceRequest.id] });
+        queryClient.invalidateQueries({ queryKey: ['invoices'] });
+        queryClient.invalidateQueries({ queryKey: ['quotations'] });
+        queryClient.invalidateQueries({ queryKey: ['parts'] });
+        queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+        setResultData(result);
+        addToast({
+          type: 'success',
+          title: 'Quick Fix Completed & Invoiced!',
+          description: `Service Ticket ${result.serviceRequest.referenceCode} and Invoice ${result.invoice.invoiceNumber} created.`,
+        });
+      }
     } catch (err: any) {
-      const msg = err.response?.data?.message || err.response?.data?.error || 'Failed to create Quick Fix.';
+      const msg =
+        err.response?.data?.message || err.response?.data?.error || 'Failed to complete Quick Fix.';
       addToast({ type: 'error', title: 'Quick Fix Failed', description: msg });
     } finally {
       setIsSubmitting(false);
@@ -215,7 +462,11 @@ export function TechnicianQuickFix() {
       window.URL.revokeObjectURL(url);
       document.body.removeChild(a);
     } catch {
-      addToast({ type: 'error', title: 'PDF Download Failed', description: 'Could not generate invoice PDF.' });
+      addToast({
+        type: 'error',
+        title: 'PDF Download Failed',
+        description: 'Could not generate invoice PDF.',
+      });
     }
   };
 
@@ -239,46 +490,91 @@ export function TechnicianQuickFix() {
       // Fallback wa.me direct link
     }
     const cleanPhone = (rawPhone || '').replace(/[^0-9]/g, '');
-    const clientName = customerName.trim() || data.serviceRequest?.customerName || 'Valued Customer';
+    const clientName =
+      customerName.trim() || data.serviceRequest?.customerName || 'Valued Customer';
     const amount = (data.invoice.totalAmountAed || 0).toFixed(2);
     const msg = `Hello ${clientName},\n\nYour MAGNAVOLT Quick Fix service invoice ${data.invoice.invoiceNumber} has been generated for AED ${amount}.\n\nPlease find the invoice PDF attached.\n\nThank you,\nMAGNAVOLT Technical Services L.L.C - S.P.C`;
     window.open(`https://wa.me/${cleanPhone}?text=${encodeURIComponent(msg)}`, '_blank');
   };
 
   return (
-    <div className="space-y-6 max-w-4xl mx-auto font-sans">
+    <div className="space-y-6 max-w-4xl mx-auto font-sans pb-12">
       {/* Breadcrumbs Navigation */}
       <Breadcrumbs
-        items={[
-          { label: 'Technician Workspace', path: '/tech/jobs' },
-          { label: 'Assigned Jobs Feed', path: '/tech/jobs' },
-          { label: 'Quick Fix Emergency Work', icon: Zap },
-        ]}
+        items={
+          sourceJob
+            ? [
+                { label: 'Technician Workspace', path: '/tech/jobs' },
+                { label: sourceJob.referenceCode, path: `/tech/jobs/${sourceJob.id}` },
+                { label: 'Quick Fix Conversion', icon: Zap },
+              ]
+            : [
+                { label: 'Technician Workspace', path: '/tech/jobs' },
+                { label: 'Assigned Jobs Feed', path: '/tech/jobs' },
+                { label: 'Quick Fix Emergency Work', icon: Zap },
+              ]
+        }
       />
+
+      {/* Conversion Banner (when source job is present) */}
+      {sourceJob && (
+        <div className="bg-amber-500/10 border border-amber-500/30 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs animate-in fade-in duration-150">
+          <div className="flex items-start sm:items-center space-x-3">
+            <div className="p-2 bg-brand-orange text-white rounded-lg font-bold text-xs shrink-0 flex items-center space-x-1.5 shadow-xs">
+              <Zap className="h-4 w-4 fill-current" />
+              <span>QUICK FIX CONVERSION</span>
+            </div>
+            <div>
+              <div className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
+                <span>Converting Service Ticket:</span>
+                <span className="font-mono text-brand-orange underline font-black">{sourceJob.referenceCode}</span>
+              </div>
+              <div className="text-[11px] text-slate-600">
+                Customer and machinery details pre-filled from {sourceJob.referenceCode}. Submitting will complete and invoice this exact ticket in-place.
+              </div>
+            </div>
+          </div>
+          <Link
+            to={`/tech/jobs/${sourceJob.id}`}
+            className="text-xs font-bold text-amber-800 hover:text-amber-950 hover:underline shrink-0 self-end sm:self-center"
+          >
+            Cancel & Return to Job
+          </Link>
+        </div>
+      )}
 
       {/* Header Banner */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200">
         <div className="flex items-center space-x-3.5">
           <Link
-            to="/tech/jobs"
+            to={sourceJob ? `/tech/jobs/${sourceJob.id}` : '/tech/jobs'}
             className="h-10 w-10 rounded-xl bg-slate-100/90 hover:bg-slate-200/80 border border-slate-200/80 text-slate-600 hover:text-slate-900 transition-all flex items-center justify-center flex-shrink-0 group shadow-2xs"
-            title="Back to Assigned Jobs"
+            title={sourceJob ? 'Back to Source Job' : 'Back to Assigned Jobs'}
           >
             <ChevronLeft className="h-5 w-5 transition-transform group-hover:-translate-x-0.5 text-slate-700" />
           </Link>
           <div>
             <div className="flex flex-wrap items-center gap-2 mb-1">
               <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
-                Quick Fix Rapid Invoicing
+                {sourceJob ? 'Convert Job to Quick Fix' : 'Quick Fix Rapid Invoicing'}
               </h1>
               <QuickFixBadge size="md" />
             </div>
             <p className="text-xs text-slate-500">
-              Instantaneous on-site service record generation, diagnostic ticketing, and finalized commercial tax invoice settlement.
+              {sourceJob
+                ? `Rapidly convert ${sourceJob.referenceCode} to a finalized on-site Quick Fix service record and tax invoice.`
+                : 'Instantaneous on-site service record generation, diagnostic ticketing, and finalized commercial tax invoice settlement.'}
             </p>
           </div>
         </div>
       </div>
+
+      {isLoadingSourceJob && (
+        <div className="p-8 text-center bg-white rounded-xl border border-slate-200 shadow-xs flex items-center justify-center space-x-2 text-slate-500 text-xs font-medium">
+          <Loader2 className="h-4 w-4 animate-spin text-brand-orange" />
+          <span>Loading source job details...</span>
+        </div>
+      )}
 
       {/* Main Execution Form */}
       <form onSubmit={handleSubmit} className="space-y-6">
@@ -289,7 +585,7 @@ export function TechnicianQuickFix() {
               <User className="h-4 w-4 text-[#E09C47]" />
               <span>1. Customer & Account Details</span>
             </h2>
-            {selectedCustomer && (
+            {selectedCustomer && !sourceJob && (
               <button
                 type="button"
                 onClick={() => {
@@ -299,18 +595,19 @@ export function TechnicianQuickFix() {
                   setLocationName('');
                   setMapUrl('');
                 }}
-                className="text-[11px] text-amber-700 hover:text-amber-800 font-semibold underline"
+                className="text-[11px] text-amber-700 hover:text-amber-800 font-semibold underline cursor-pointer"
               >
                 Clear Client
               </button>
             )}
           </div>
 
-          {/* Unified Client Selection */}
+          {/* Unified Client Selection (only in standalone mode or summary in conversion mode) */}
           {selectedCustomer ? (
             <ClientSummaryCard
               customer={selectedCustomer}
               onChangeClient={() => {
+                if (sourceJob) return;
                 setSelectedCustomer(null);
                 setServiceAddress('');
                 setLocationArea('Dubai');
@@ -321,7 +618,8 @@ export function TechnicianQuickFix() {
           ) : (
             <div className="space-y-1.5">
               <label className="block text-xs font-semibold text-slate-700">
-                Search Central Client Directory <span className="text-slate-400 font-normal">(Company, Contact, Phone, TRN)</span>
+                Search Central Client Directory{' '}
+                <span className="text-slate-400 font-normal">(Company, Contact, Phone, TRN)</span>
               </label>
               <ClientSelector
                 selectedCustomer={selectedCustomer}
@@ -370,7 +668,7 @@ export function TechnicianQuickFix() {
                   required
                   value={customerName}
                   onChange={(e) => setCustomerName(e.target.value)}
-                  placeholder="e.g. Rashid Al-Nuaimi"
+                  placeholder="e.g. Tariq Al-Mansoor"
                   className="w-full pl-10 pr-4 py-2 border border-slate-300 rounded-md text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900 focus:border-slate-900 transition-colors shadow-2xs"
                 />
               </div>
@@ -383,11 +681,11 @@ export function TechnicianQuickFix() {
               <div className="relative">
                 <Phone className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
                 <input
-                  type="text"
+                  type="tel"
                   value={customerPhone}
                   onChange={(e) => setCustomerPhone(e.target.value)}
                   placeholder="+971 50 123 4567"
-                  className="w-full pl-10 pr-4 py-2 border border-slate-300 rounded-md text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900 focus:border-slate-900 transition-colors font-mono shadow-2xs"
+                  className="w-full pl-10 pr-4 py-2 border border-slate-300 rounded-md text-sm text-slate-900 font-mono placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900 focus:border-slate-900 transition-colors shadow-2xs"
                 />
               </div>
             </div>
@@ -434,6 +732,16 @@ export function TechnicianQuickFix() {
               />
             </div>
           </div>
+
+          {/* Machinery Snapshot if Available */}
+          {equipmentSummary && (
+            <div className="pt-2 border-t border-slate-100 flex items-center space-x-2 text-xs text-slate-600 bg-slate-50 p-2.5 rounded-lg border border-slate-200/80">
+              <Cpu className="h-4 w-4 text-brand-orange shrink-0" />
+              <span>
+                <strong>Equipment / Machine:</strong> {equipmentSummary}
+              </span>
+            </div>
+          )}
         </div>
 
         {/* Section 2: Scope of Work & Labor Charge */}
@@ -521,52 +829,52 @@ export function TechnicianQuickFix() {
             </div>
 
             {partDropdownOpen && (
-              <div className="absolute left-0 right-0 mt-1 bg-white border border-slate-200 rounded-xl shadow-2xl z-30 max-h-56 overflow-y-auto divide-y divide-slate-100">
+              <div className="absolute z-20 top-full mt-1.5 left-0 right-0 bg-white border border-slate-200 rounded-xl shadow-xl max-h-60 overflow-y-auto divide-y divide-slate-100">
                 {filteredCatalog.length === 0 ? (
-                  <div className="p-3 text-center text-xs text-slate-400">
-                    No matching catalog parts found.
+                  <div className="p-4 text-center text-xs text-slate-400 font-medium">
+                    No matching spare parts found in warehouse inventory.
                   </div>
                 ) : (
                   filteredCatalog.map((part) => (
-                    <button
+                    <div
                       key={part.id}
-                      type="button"
                       onClick={() => handleAddPart(part)}
-                      className="w-full p-3 text-left hover:bg-slate-50 flex items-center justify-between transition-colors text-xs cursor-pointer"
+                      className="p-3 hover:bg-amber-50/60 cursor-pointer flex items-center justify-between text-xs transition-colors"
                     >
                       <div>
-                        <div className="font-bold text-slate-900">{part.partName}</div>
-                        <div className="text-[10px] text-slate-500 font-mono">
+                        <span className="font-bold text-slate-900 block">{part.partName}</span>
+                        <span className="text-[10px] text-slate-400 font-mono">
                           {part.partNumber} • Stock: {part.stockQuantity}
-                        </div>
+                        </span>
                       </div>
-                      <div className="font-bold text-slate-900 font-mono">
+                      <span className="font-bold text-slate-900 font-mono">
                         {(part.defaultSellingPriceAed || 0).toFixed(2)} AED
-                      </div>
-                    </button>
+                      </span>
+                    </div>
                   ))
                 )}
               </div>
             )}
           </div>
 
-          {/* Selected Parts List Table */}
+          {/* Selected Parts List */}
           {selectedParts.length > 0 && (
-            <div className="space-y-2 pt-2">
+            <div className="border border-slate-200 rounded-xl divide-y divide-slate-100 overflow-hidden">
               {selectedParts.map((item, idx) => (
                 <div
                   key={idx}
-                  className="flex items-center justify-between bg-slate-50 border border-slate-200/80 rounded-lg p-3 text-xs"
+                  className="p-3.5 bg-slate-50/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
                 >
-                  <div className="flex-1 pr-3">
-                    <div className="font-bold text-slate-900">{item.itemDescription}</div>
-                    <div className="text-[11px] text-slate-500 font-mono">
-                      {item.unitPrice.toFixed(2)} AED each
-                    </div>
+                  <div className="min-w-0 flex-1">
+                    <span className="font-bold text-slate-900 block truncate">
+                      {item.itemDescription}
+                    </span>
+                    <span className="text-[11px] text-slate-500 font-mono">
+                      {item.unitPrice.toFixed(2)} AED / unit
+                    </span>
                   </div>
 
-                  {/* Quantity Stepper */}
-                  <div className="flex items-center space-x-2">
+                  <div className="flex items-center space-x-2 self-end sm:self-center">
                     <button
                       type="button"
                       onClick={() => handleQuantityChange(idx, item.quantity - 1)}
@@ -574,7 +882,7 @@ export function TechnicianQuickFix() {
                     >
                       -
                     </button>
-                    <span className="w-6 text-center font-bold text-slate-900 font-mono">
+                    <span className="w-8 text-center font-mono font-bold text-slate-900">
                       {item.quantity}
                     </span>
                     <button
@@ -604,8 +912,8 @@ export function TechnicianQuickFix() {
         </div>
 
         {/* Section 4: Commercial Breakdown & Payment Terms */}
-        <div className="bg-white sm:border sm:border-slate-200/80 sm:rounded-xl sm:shadow-xs p-4 sm:p-6 rounded-none border-x-0 border-t-0 border-b border-slate-200/80 space-y-4">
-          <h2 className="text-xs font-bold text-slate-900 uppercase tracking-wider mb-4 border-b border-slate-100 pb-2.5 flex items-center space-x-2">
+        <div className="bg-white sm:border sm:border-slate-200/80 sm:rounded-xl sm:shadow-xs p-4 sm:p-6 rounded-none border-x-0 border-t-0 border-b border-slate-200/80 space-y-6">
+          <h2 className="text-xs font-bold text-slate-900 uppercase tracking-wider border-b border-slate-100 pb-2.5 flex items-center space-x-2">
             <Receipt className="h-4 w-4 text-[#E09C47]" />
             <span>4. Commercial Terms & Settlement</span>
           </h2>
@@ -639,73 +947,6 @@ export function TechnicianQuickFix() {
                   className="h-4 w-4 rounded bg-white border-slate-300 text-[#E09C47] focus:ring-[#E09C47] cursor-pointer"
                 />
               </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Payment Terms
-                </label>
-                <select
-                  value={paymentTerms}
-                  onChange={(e) => {
-                    setPaymentTerms(e.target.value);
-                    if (e.target.value === 'Credit Sale') {
-                      setIsPaidImmediate(false);
-                    } else {
-                      setIsPaidImmediate(true);
-                    }
-                  }}
-                  className="w-full px-3.5 py-2 bg-white border border-slate-300 rounded-md text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900 font-medium shadow-2xs cursor-pointer"
-                >
-                  <option value="Immediate Cash">Immediate Cash</option>
-                  <option value="Card Payment">Card Payment</option>
-                  <option value="Bank Transfer">Bank Transfer (CBD/FAB)</option>
-                  <option value="Cheque">Cheque</option>
-                  <option value="Credit Sale">Credit Sale (Deferred Accounts Receivable)</option>
-                </select>
-              </div>
-
-              {/* Immediate Payment Details if not Credit Sale */}
-              {paymentTerms !== 'Credit Sale' && (
-                <div className="pt-2 border-t border-slate-200 space-y-2">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-slate-900">Record Immediate Settlement</span>
-                    <input
-                      type="checkbox"
-                      checked={isPaidImmediate}
-                      onChange={(e) => setIsPaidImmediate(e.target.checked)}
-                      className="h-4 w-4 rounded bg-white border-slate-300 text-[#E09C47] focus:ring-[#E09C47] cursor-pointer"
-                    />
-                  </div>
-
-                  {isPaidImmediate && (
-                    <div className="grid grid-cols-2 gap-2 pt-1">
-                      <div>
-                        <label className="block text-[10px] text-slate-500 font-bold mb-0.5">Method</label>
-                        <select
-                          value={paymentMethod}
-                          onChange={(e) => setPaymentMethod(e.target.value)}
-                          className="w-full px-3 py-1.5 bg-white border border-slate-300 rounded-md text-xs text-slate-900 font-medium shadow-2xs cursor-pointer"
-                        >
-                          <option value="Cash">Cash</option>
-                          <option value="Card">Card</option>
-                          <option value="Bank Transfer">Bank Transfer</option>
-                          <option value="Cheque">Cheque</option>
-                        </select>
-                      </div>
-                      <div>
-                        <label className="block text-[10px] text-slate-500 font-bold mb-0.5">Reference #</label>
-                        <input
-                          type="text"
-                          value={paymentReference}
-                          onChange={(e) => setPaymentReference(e.target.value)}
-                          placeholder="e.g. CASH-101"
-                          className="w-full px-3 py-1.5 bg-white border border-slate-300 rounded-md text-xs text-slate-900 shadow-2xs"
-                        />
-                      </div>
-                    </div>
-                  )}
-                </div>
-              )}
             </div>
 
             {/* Authoritative Live Financial Preview Box (Navy Enterprise Style) */}
@@ -735,7 +976,7 @@ export function TechnicianQuickFix() {
               </div>
 
               <div className="pt-3 border-t border-slate-800">
-                <div className="bg-slate-950/90 p-4 rounded-lg flex items-center justify-between border border-slate-800 shadow-inner">
+                <div className="bg-slate-950/90 p-3.5 rounded-lg flex items-center justify-between border border-slate-800 shadow-inner">
                   <span className="text-xs font-bold text-white uppercase tracking-wider">
                     Grand Total Due
                   </span>
@@ -746,13 +987,211 @@ export function TechnicianQuickFix() {
               </div>
             </div>
           </div>
+
+          {/* REDESIGNED PAYMENT & SETTLEMENT SECTION (Matching Normal Job Completion Modal) */}
+          <div className="space-y-4 pt-4 border-t border-slate-100">
+            <div className="flex items-center justify-between">
+              <span className="font-bold text-slate-900 uppercase tracking-wider text-xs flex items-center space-x-1.5">
+                <CreditCard className="h-3.5 w-3.5 text-slate-500" />
+                <span>Payment & Settlement</span>
+              </span>
+              <span
+                className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider border ${settlementBadge.class}`}
+              >
+                {settlementBadge.label}
+              </span>
+            </div>
+
+            {/* Settlement Toggle Options */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-3">
+              <button
+                type="button"
+                onClick={() => {
+                  setCollectPaymentNow(true);
+                  if (paymentAmount === '' || parseFloat(paymentAmount) <= 0) {
+                    setPaymentAmount(grandTotal.toFixed(2));
+                  }
+                }}
+                className={`p-3 rounded-lg border flex items-center space-x-2.5 cursor-pointer text-left transition-all ${
+                  collectPaymentNow
+                    ? 'bg-emerald-50/50 border-emerald-500 ring-1 ring-emerald-500 text-slate-900'
+                    : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
+                }`}
+              >
+                <input
+                  type="radio"
+                  name="settlement_mode"
+                  checked={collectPaymentNow}
+                  onChange={() => {}}
+                  className="h-4 w-4 text-emerald-600 focus:ring-emerald-500 pointer-events-none"
+                />
+                <div>
+                  <span className="font-bold text-xs block text-slate-900">Collect Payment Now</span>
+                  <span className="text-[10px] text-slate-500 block">Immediate field settlement upon completion</span>
+                </div>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setCollectPaymentNow(false)}
+                className={`p-3 rounded-lg border flex items-center space-x-2.5 cursor-pointer text-left transition-all ${
+                  !collectPaymentNow
+                    ? 'bg-slate-100 border-slate-700 ring-1 ring-slate-700 text-slate-900'
+                    : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
+                }`}
+              >
+                <input
+                  type="radio"
+                  name="settlement_mode"
+                  checked={!collectPaymentNow}
+                  onChange={() => {}}
+                  className="h-4 w-4 text-slate-700 focus:ring-slate-700 pointer-events-none"
+                />
+                <div>
+                  <span className="font-bold text-xs block text-slate-900">Invoice on Terms (Unpaid)</span>
+                  <span className="text-[10px] text-slate-500 block">Bill on commercial credit terms (pay later)</span>
+                </div>
+              </button>
+            </div>
+
+            {/* If Collect Payment Now */}
+            {collectPaymentNow && (
+              <div className="space-y-3.5 pt-1 animate-in fade-in duration-150">
+                {/* Payment Method Pills */}
+                <div>
+                  <label className="block text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1.5">
+                    Payment Method
+                  </label>
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                    {['Cash', 'Card', 'Bank Transfer', 'Cheque'].map((m) => {
+                      const isSelected = paymentMethod === m;
+                      return (
+                        <button
+                          key={m}
+                          type="button"
+                          onClick={() => setPaymentMethod(m)}
+                          className={`py-2 px-2 rounded-lg text-center font-bold text-xs transition-all border cursor-pointer ${
+                            isSelected
+                              ? 'bg-slate-900 text-white border-slate-900 shadow-xs ring-2 ring-slate-900/10'
+                              : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50 hover:border-slate-300'
+                          }`}
+                        >
+                          {m}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Amount Received & Reference Input */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
+                  <div>
+                    <div className="flex items-center justify-between mb-1">
+                      <label className="text-[10px] font-bold text-gray-600 uppercase">
+                        Amount Received (AED) *
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() => setPaymentAmount(grandTotal.toFixed(2))}
+                        className="text-[10px] font-bold text-emerald-700 hover:text-emerald-800 hover:underline cursor-pointer"
+                      >
+                        Pay Full ({grandTotal.toFixed(2)})
+                      </button>
+                    </div>
+                    <input
+                      type="number"
+                      step="0.01"
+                      min="0.01"
+                      max={grandTotal}
+                      value={paymentAmount}
+                      onChange={(e) => setPaymentAmount(e.target.value)}
+                      placeholder={grandTotal.toFixed(2)}
+                      className={`w-full px-3 py-2 bg-white border rounded-lg font-mono font-bold text-sm focus:ring-2 ${
+                        isPaymentInvalid
+                          ? 'border-rose-500 text-rose-900 bg-rose-50/30 focus:border-rose-600 focus:ring-rose-500/20'
+                          : 'border-gray-300 text-gray-900 focus:ring-emerald-600 focus:border-emerald-600'
+                      }`}
+                      required={collectPaymentNow}
+                    />
+                    {isPaymentOverpaid && (
+                      <p className="text-[11px] text-rose-600 font-semibold mt-1 flex items-center space-x-1">
+                        <AlertCircle className="h-3.5 w-3.5 shrink-0" />
+                        <span>Amount received cannot exceed the grand total of {grandTotal.toFixed(2)} AED.</span>
+                      </p>
+                    )}
+                    {isPaymentNegative && (
+                      <p className="text-[11px] text-rose-600 font-semibold mt-1 flex items-center space-x-1">
+                        <AlertCircle className="h-3.5 w-3.5 shrink-0" />
+                        <span>Payment amount cannot be negative.</span>
+                      </p>
+                    )}
+                    {collectPaymentNow &&
+                      isPaymentEntered &&
+                      !isPaymentNaN &&
+                      !isPaymentNegative &&
+                      parsedPaymentAmount === 0 && (
+                        <p className="text-[11px] text-rose-600 font-semibold mt-1 flex items-center space-x-1">
+                          <AlertCircle className="h-3.5 w-3.5 shrink-0" />
+                          <span>Payment amount must be greater than zero, or select "Invoice on Terms (Unpaid)".</span>
+                        </p>
+                      )}
+                  </div>
+
+                  <div>
+                    <label className="block text-[10px] font-bold text-gray-600 uppercase mb-1">
+                      Receipt / Transaction Ref # (Optional)
+                    </label>
+                    <input
+                      type="text"
+                      value={paymentReference}
+                      onChange={(e) => setPaymentReference(e.target.value)}
+                      placeholder="e.g. POS-9841 / CASH-REC"
+                      className="w-full px-3 py-2 bg-white border border-gray-300 rounded-lg text-gray-900 text-xs font-mono focus:ring-2 focus:ring-slate-900"
+                    />
+                  </div>
+                </div>
+
+                {/* Live Settlement 3-Box Metrics */}
+                <div className="grid grid-cols-3 gap-2 pt-1 font-mono text-center">
+                  <div className="bg-gray-50 p-2.5 rounded-lg border border-gray-200/80">
+                    <span className="text-[9px] uppercase font-bold text-gray-400 block">Total Due</span>
+                    <span className="font-bold text-gray-900 text-xs sm:text-sm">{grandTotal.toFixed(2)} AED</span>
+                  </div>
+                  <div
+                    className={`p-2.5 rounded-lg border ${
+                      isPaymentOverpaid ? 'bg-rose-50 border-rose-200' : 'bg-emerald-50/70 border-emerald-200/80'
+                    }`}
+                  >
+                    <span
+                      className={`text-[9px] uppercase font-bold block ${
+                        isPaymentOverpaid ? 'text-rose-700' : 'text-emerald-700'
+                      }`}
+                    >
+                      Collected
+                    </span>
+                    <span
+                      className={`font-bold text-xs sm:text-sm ${
+                        isPaymentOverpaid ? 'text-rose-800' : 'text-emerald-800'
+                      }`}
+                    >
+                      {numericPaymentAmount.toFixed(2)} AED
+                    </span>
+                  </div>
+                  <div className="bg-gray-50 p-2.5 rounded-lg border border-gray-200/80">
+                    <span className="text-[9px] uppercase font-bold text-gray-400 block">Balance Due</span>
+                    <span className="font-bold text-gray-900 text-xs sm:text-sm">{remainingBalance.toFixed(2)} AED</span>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
         </div>
 
         {/* Primary Action Button (Modern Enterprise Style) */}
         <div className="pt-2 pb-6">
           <button
             type="submit"
-            disabled={isSubmitting}
+            disabled={isSubmitting || (collectPaymentNow && isPaymentInvalid)}
             className="w-full flex items-center justify-start text-left px-6 py-4 rounded-xl bg-[#df9f4b] hover:bg-[#c98b3c] text-white shadow-md hover:shadow-lg transition-all duration-200 active:scale-[0.99] disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
           >
             {isSubmitting ? (
@@ -787,10 +1226,12 @@ export function TechnicianQuickFix() {
 
             <div>
               <h3 className="text-lg font-black text-slate-900">
-                Quick Fix Completed Successfully
+                {sourceJob ? 'Job Converted & Invoiced Successfully' : 'Quick Fix Completed Successfully'}
               </h3>
               <p className="text-xs text-slate-500 mt-1">
-                Direct service ticket and commercial tax invoice generated with zero delay.
+                {sourceJob
+                  ? `Service Request ${resultData.serviceRequest.referenceCode} has been converted to Quick Fix and finalized.`
+                  : 'Direct service ticket and commercial tax invoice generated with zero delay.'}
               </p>
             </div>
 
@@ -817,23 +1258,39 @@ export function TechnicianQuickFix() {
               </div>
               <div className="flex justify-between items-center pt-1 border-t border-slate-200/60">
                 <span className="text-slate-500 font-medium">Settlement Status:</span>
-                <span className={`px-2 py-0.5 rounded font-black text-[10px] uppercase tracking-wider ${
-                  resultData.invoice.status === 3 || String(resultData.invoice.status).toLowerCase() === 'paid'
-                    ? 'bg-emerald-100 text-emerald-800'
-                    : resultData.invoice.status === 2 || String(resultData.invoice.status).toLowerCase() === 'partiallypaid'
-                    ? 'bg-amber-100 text-amber-800'
-                    : 'bg-rose-100 text-rose-800'
-                }`}>
-                  {resultData.invoice.status === 3 || String(resultData.invoice.status).toLowerCase() === 'paid'
+                <span
+                  className={`px-2 py-0.5 rounded font-black text-[10px] uppercase tracking-wider ${
+                    resultData.invoice.status === 3 ||
+                    String(resultData.invoice.status).toLowerCase() === 'paid'
+                      ? 'bg-emerald-100 text-emerald-800'
+                      : resultData.invoice.status === 2 ||
+                        String(resultData.invoice.status).toLowerCase() === 'partiallypaid'
+                      ? 'bg-amber-100 text-amber-800'
+                      : 'bg-rose-100 text-rose-800'
+                  }`}
+                >
+                  {resultData.invoice.status === 3 ||
+                  String(resultData.invoice.status).toLowerCase() === 'paid'
                     ? 'PAID'
-                    : resultData.invoice.status === 2 || String(resultData.invoice.status).toLowerCase() === 'partiallypaid'
+                    : resultData.invoice.status === 2 ||
+                      String(resultData.invoice.status).toLowerCase() === 'partiallypaid'
                     ? 'PARTIALLY PAID'
                     : 'UNPAID'}
                 </span>
               </div>
               <div className="flex justify-between items-center text-[11px] text-slate-500">
-                <span>Amount Paid: <strong className="text-slate-800 font-mono">{(resultData.invoice.amountPaidAed || 0).toFixed(2)} AED</strong></span>
-                <span>Balance Due: <strong className="text-slate-800 font-mono">{(resultData.invoice.balanceDueAed || 0).toFixed(2)} AED</strong></span>
+                <span>
+                  Amount Paid:{' '}
+                  <strong className="text-slate-800 font-mono">
+                    {(resultData.invoice.amountPaidAed || 0).toFixed(2)} AED
+                  </strong>
+                </span>
+                <span>
+                  Balance Due:{' '}
+                  <strong className="text-slate-800 font-mono">
+                    {(resultData.invoice.balanceDueAed || 0).toFixed(2)} AED
+                  </strong>
+                </span>
               </div>
             </div>
 
@@ -844,7 +1301,7 @@ export function TechnicianQuickFix() {
                 onClick={() =>
                   handleDownloadPdf(resultData.invoice.id, resultData.invoice.invoiceNumber)
                 }
-                className="w-full py-3 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs flex items-center justify-center space-x-2 transition-colors shadow-xs"
+                className="w-full py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs flex items-center justify-center space-x-2 transition-colors cursor-pointer shadow-xs"
               >
                 <Download className="h-4 w-4" />
                 <span>Download Official Invoice PDF</span>
@@ -853,33 +1310,18 @@ export function TechnicianQuickFix() {
               <button
                 type="button"
                 onClick={() => handleWhatsAppCustomer(resultData)}
-                className="w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center justify-center space-x-2 transition-colors shadow-xs"
+                className="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center justify-center space-x-2 transition-colors cursor-pointer shadow-xs"
               >
                 <WhatsAppIcon className="h-4 w-4" />
                 <span>WhatsApp Customer</span>
               </button>
 
-              <div className="grid grid-cols-2 gap-2 pt-1">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setResultData(null);
-                    setCustomerName('');
-                    setCompanyName('');
-                    setScopeOfWork('');
-                    setSelectedParts([]);
-                  }}
-                  className="py-2.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs transition-colors"
-                >
-                  Create Another
-                </button>
-                <Link
-                  to="/tech/jobs"
-                  className="py-2.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-900 font-bold text-xs flex items-center justify-center transition-colors"
-                >
-                  View All Jobs
-                </Link>
-              </div>
+              <Link
+                to={`/tech/jobs/${resultData.serviceRequest.id || sourceJob?.id}`}
+                className="w-full py-2.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs transition-colors cursor-pointer flex items-center justify-center"
+              >
+                Close & View Job
+              </Link>
             </div>
           </div>
         </div>
@@ -887,4 +1329,3 @@ export function TechnicianQuickFix() {
     </div>
   );
 }
-

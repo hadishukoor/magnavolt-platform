@@ -323,15 +323,14 @@ export const QuotationDocument: React.FC<QuotationDocumentProps> = ({
           {/* Financial Summary */}
           <FinancialSummary
             isInvoice={false}
-            hideVat={isCommercial}
-            partsSubtotal={isCommercial ? grossSubtotal : partsSubtotal}
-            laborSubtotal={isCommercial ? 0 : laborSubtotal}
+            partsSubtotal={partsSubtotal}
+            laborSubtotal={laborSubtotal}
             grossSubtotal={grossSubtotal}
             discountAmount={discountAmount}
             taxableSubtotal={taxableSubtotal}
-            isVatApplied={isCommercial ? false : Boolean(isVatApplied)}
-            vatRate={isCommercial ? 0 : vatRate}
-            vatAmount={isCommercial ? 0 : vatAmount}
+            isVatApplied={Boolean(isVatApplied)}
+            vatRate={vatRate}
+            vatAmount={vatAmount}
             grandTotal={grandTotal}
           />
 
@@ -339,8 +338,8 @@ export const QuotationDocument: React.FC<QuotationDocumentProps> = ({
           <DocumentSignatures
             preparedByName={quotation.preparedByStaffName || quotation.createdByName || 'Authorized Specialist'}
             preparedByRole={quotation.preparedByStaffRole || (quotation.createdByName?.toLowerCase() === 'admin' ? 'Administrator' : null)}
-            approvedByName={quotation.approvedByName || quotation.approvedByStaffName || 'BASHEER MUKKUVACHERI'}
-            approvedByRole={quotation.approvedByStaffRole || 'Managing Director'}
+            approvedByName="Admin"
+            approvedByRole=""
             isInvoice={false}
           />
         </CardContent>

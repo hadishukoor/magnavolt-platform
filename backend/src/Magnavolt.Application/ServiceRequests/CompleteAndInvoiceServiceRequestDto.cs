@@ -12,7 +12,7 @@ public record CompleteAndInvoiceServiceRequestDto(
     [Range(0.0, 1000000.0, ErrorMessage = "Discount amount must be non-negative.")]
     decimal DiscountAmount = 0.00m,
 
-    bool IsVatApplied = true,
+    bool IsVatApplied = false,
 
     [Range(0.0, 100.0, ErrorMessage = "VAT rate must be between 0 and 100.")]
     decimal? VatRate = null,

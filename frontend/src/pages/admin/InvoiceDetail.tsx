@@ -117,7 +117,7 @@ export function InvoiceDetail() {
   // Commercial Terms Modal State
   const [isCommercialOpen, setIsCommercialOpen] = useState(false);
   const [editDiscountAmount, setEditDiscountAmount] = useState<number>(0);
-  const [editIsVatApplied, setEditIsVatApplied] = useState<boolean>(true);
+  const [editIsVatApplied, setEditIsVatApplied] = useState<boolean>(false);
   const [editVatRate, setEditVatRate] = useState<number>(5);
   const [editCommercialPaymentTerms, setEditCommercialPaymentTerms] = useState<string>('');
   const [editCommercialNotes, setEditCommercialNotes] = useState<string>('');
@@ -125,7 +125,7 @@ export function InvoiceDetail() {
   const handleOpenCommercialModal = () => {
     if (!invoice) return;
     setEditDiscountAmount(invoice.discountAmountAed ?? 0);
-    setEditIsVatApplied(invoice.isVatApplied ?? true);
+    setEditIsVatApplied(invoice.isVatApplied ?? false);
     setEditVatRate(invoice.vatRate ?? 5);
     setEditCommercialPaymentTerms(invoice.paymentTerms || '');
     setEditCommercialNotes(invoice.notes || '');

@@ -7,6 +7,7 @@ public interface ICurrentUserService
     string? Email { get; }
     string? Role { get; }
     long? StaffMemberId { get; }
+    string? SessionId { get; }
     bool IsAuthenticated { get; }
     bool IsAdmin { get; }
     bool IsTechnician { get; }

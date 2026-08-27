@@ -11,17 +11,9 @@ export interface DocumentSignaturesProps {
 export const DocumentSignatures: React.FC<DocumentSignaturesProps> = ({
   preparedByName,
   preparedByRole,
-  approvedByName,
-  approvedByRole,
 }) => {
   const effectiveCreator = preparedByName || 'Authorized Specialist';
   const effectiveCreatorRole = preparedByRole || null;
-  const effectiveApprover = (approvedByName && approvedByName.trim() && !['authorized representative', 'mohammed al-amri', 'hadi shukoor'].includes(approvedByName.toLowerCase().trim()))
-    ? approvedByName
-    : 'BASHEER MUKKUVACHERI';
-  const effectiveApproverRole = (approvedByRole && approvedByRole.trim() && !['management'].includes(approvedByRole.toLowerCase().trim()))
-    ? approvedByRole
-    : 'Managing Director';
 
   return (
     <div className="grid grid-cols-2 gap-4 text-center pt-4 border-t border-slate-200/80">
@@ -56,10 +48,7 @@ export const DocumentSignatures: React.FC<DocumentSignaturesProps> = ({
             APPROVED BY
           </span>
           <p className="font-bold text-slate-900 text-xs">
-            {effectiveApprover}
-          </p>
-          <p className="text-[10px] text-slate-500 font-medium mt-0.5">
-            {effectiveApproverRole}
+            Admin
           </p>
         </div>
         <div className="pt-8">

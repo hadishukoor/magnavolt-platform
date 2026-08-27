@@ -2,6 +2,7 @@ import { apiClient } from './apiClient';
 import {
   ServiceRequestDto,
   CreateServiceRequestDto,
+  UpdateServiceRequestDto,
   UpdateServiceRequestStatusDto,
   UpdateServiceRequestLocationDto,
   AdminOverrideRequestDto,
@@ -9,12 +10,14 @@ import {
   RecordDiagnosisDto,
   CompleteServiceRequestDto,
   CompleteAndInvoiceServiceRequestDto,
+  CompleteAsQuickFixDto,
   ServiceRequestCompletionResultDto,
   ServiceRequestActivityDto,
   ServiceRequestPartDto,
   AddServiceRequestPartDto,
   UpdateServiceRequestPartDto,
 } from '../types/serviceRequest.types';
+import { QuickFixResultDto } from '../types/quickfix.types';
 
 export const serviceRequestService = {
   getAll: async (): Promise<ServiceRequestDto[]> => {
@@ -30,6 +33,15 @@ export const serviceRequestService = {
   create: async (data: CreateServiceRequestDto): Promise<ServiceRequestDto> => {
     const response = await apiClient.post<ServiceRequestDto>('/api/servicerequests', data);
     return response.data;
+  },
+
+  update: async (id: number, data: UpdateServiceRequestDto): Promise<ServiceRequestDto> => {
+    const response = await apiClient.put<ServiceRequestDto>(`/api/servicerequests/${id}`, data);
+    return response.data;
+  },
+
+  delete: async (id: number): Promise<void> => {
+    await apiClient.delete(`/api/servicerequests/${id}`);
   },
 
   updateStatus: async (id: number, data: UpdateServiceRequestStatusDto): Promise<ServiceRequestDto> => {
@@ -59,6 +71,11 @@ export const serviceRequestService = {
 
   completeAndInvoice: async (id: number, data: CompleteAndInvoiceServiceRequestDto): Promise<ServiceRequestCompletionResultDto> => {
     const response = await apiClient.post<ServiceRequestCompletionResultDto>(`/api/servicerequests/${id}/complete-and-invoice`, data);
+    return response.data;
+  },
+
+  completeAsQuickFix: async (id: number, data: CompleteAsQuickFixDto): Promise<QuickFixResultDto> => {
+    const response = await apiClient.post<QuickFixResultDto>(`/api/servicerequests/${id}/complete-as-quickfix`, data);
     return response.data;
   },
 

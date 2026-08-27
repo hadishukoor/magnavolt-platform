@@ -65,7 +65,7 @@ export const CommercialQuotationEditor: React.FC<CommercialQuotationEditorProps>
   const { data: srDetail } = useServiceRequestDetail(selectedServiceRequestId || 0);
   const [lastPopulatedSrId, setLastPopulatedSrId] = useState<number | null>(null);
 
-  const [isVatApplied, setIsVatApplied] = useState<boolean>(true);
+  const [isVatApplied, setIsVatApplied] = useState<boolean>(false);
   const [discountAmount, setDiscountAmount] = useState<number>(0);
   const [notes, setNotes] = useState<string>('');
   const [scopeSummary, setScopeSummary] = useState<string>('');
@@ -100,7 +100,7 @@ export const CommercialQuotationEditor: React.FC<CommercialQuotationEditorProps>
     if (!isNew && quotation && loadedQuotationIdRef.current !== quotation.id) {
       loadedQuotationIdRef.current = quotation.id;
       setSelectedServiceRequestId(quotation.serviceRequestId ?? 0);
-      setIsVatApplied(quotation.isVatApplied ?? true);
+      setIsVatApplied(quotation.isVatApplied ?? false);
       setDiscountAmount(quotation.discountAmountAed || 0);
       setNotes(quotation.notes || '');
       setScopeSummary(quotation.scopeSummary || '');

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { serviceRequestService } from '../../services/serviceRequestService';
+import { clientCompanyService } from '../../services/clientCompanyService';
 import { AdminPageHeader } from '../../components/layout/AdminPageHeader';
 import { Card, CardHeader, CardTitle, CardContent } from '../../components/ui/Card';
 import { Badge } from '../../components/ui/Badge';
@@ -13,69 +13,20 @@ import {
   FileText,
   AlertCircle,
   Phone,
-  User,
+  Mail,
+  Cog,
 } from 'lucide-react';
 
-interface CompanySummary {
-  id: number;
-  companyName: string;
-  contactPerson: string;
-  phone: string;
-  locationArea: string;
-  serviceAddress: string;
-  totalServiceTickets: number;
-}
-
 export function CompaniesList() {
-  const { data: serviceRequests, isLoading, isError } = useQuery({
-    queryKey: ['servicerequests'],
-    queryFn: serviceRequestService.getAll,
-  });
-
   const [searchTerm, setSearchTerm] = useState('');
 
-  // Extract unique commercial company accounts from live backend service requests
-  const companyMap = new Map<string, CompanySummary>();
-
-  (serviceRequests || []).forEach((sr, idx) => {
-    const rawName = sr.companyName || sr.businessName;
-    if (rawName && rawName.trim()) {
-      const key = rawName.trim();
-      if (!companyMap.has(key)) {
-        companyMap.set(key, {
-          id: idx + 1,
-          companyName: key,
-          contactPerson: sr.contactPerson || sr.customerName || 'Primary Contact',
-          phone: sr.customerPhone || sr.whatsAppNumber || '—',
-          locationArea: sr.locationArea || 'UAE',
-          serviceAddress: sr.serviceAddress || '',
-          totalServiceTickets: 1,
-        });
-      } else {
-        const existing = companyMap.get(key)!;
-        existing.totalServiceTickets += 1;
-        if (existing.phone === '—' && (sr.customerPhone || sr.whatsAppNumber)) {
-          existing.phone = sr.customerPhone || sr.whatsAppNumber || '—';
-        }
-        if (existing.locationArea === 'UAE' && sr.locationArea) {
-          existing.locationArea = sr.locationArea;
-        }
-      }
-    }
+  const { data: companiesList, isLoading, isError } = useQuery({
+    queryKey: ['client-companies', searchTerm],
+    queryFn: () => clientCompanyService.getAll(searchTerm.trim() || undefined),
+    staleTime: 30000,
   });
 
-  const companiesList = Array.from(companyMap.values());
-
-  const filteredCompanies = (companiesList || []).filter((c) => {
-    if (!c) return false;
-    const term = (searchTerm || '').toLowerCase().trim();
-    if (!term) return true;
-    const name = c.companyName ? String(c.companyName).toLowerCase() : '';
-    const contact = c.contactPerson ? String(c.contactPerson).toLowerCase() : '';
-    const phone = c.phone ? String(c.phone).toLowerCase() : '';
-    const city = c.locationArea ? String(c.locationArea).toLowerCase() : '';
-    return name.includes(term) || contact.includes(term) || phone.includes(term) || city.includes(term);
-  });
+  const filteredCompanies = companiesList || [];
 
   return (
     <div className="space-y-6">
@@ -123,45 +74,64 @@ export function CompaniesList() {
                 <thead className="bg-slate-50 text-slate-600 font-bold uppercase tracking-wider border-y border-slate-200">
                   <tr>
                     <th className="py-3 px-4">Company Account Name</th>
-                    <th className="py-3 px-4">Primary Contact</th>
-                    <th className="py-3 px-4">Phone / WhatsApp</th>
+                    <th className="py-3 px-4">Contact Info</th>
                     <th className="py-3 px-4">Operating Location</th>
-                    <th className="py-3 px-3 text-center">Linked Service Jobs</th>
+                    <th className="py-3 px-3 text-center">Equipment Fleet</th>
+                    <th className="py-3 px-3 text-center">Service History</th>
                     <th className="py-3 px-4 text-right whitespace-nowrap">Account Status</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 font-medium">
                   {filteredCompanies.map((comp) => (
                     <tr key={comp.id} className="hover:bg-slate-50/80 transition-colors">
-                      <td className="py-3 px-4 font-bold text-slate-900 flex items-center whitespace-nowrap">
-                        <Building className="h-4 w-4 mr-2 text-magnavolt-navy shrink-0" />
-                        <span>{comp.companyName}</span>
+                      <td className="py-3 px-4 font-bold text-slate-900 whitespace-nowrap">
+                        <div className="flex items-center">
+                          <Building className="h-4 w-4 mr-2 text-magnavolt-navy shrink-0" />
+                          <div className="flex flex-col">
+                            <span>{comp.companyName}</span>
+                            {comp.trnNumber && (
+                              <span className="text-[10px] font-mono text-slate-400">TRN: {comp.trnNumber}</span>
+                            )}
+                          </div>
+                        </div>
                       </td>
-                      <td className="py-3 px-4 text-slate-700 whitespace-nowrap">
-                        <span className="inline-flex items-center">
-                          <User className="h-3.5 w-3.5 mr-1.5 text-slate-400" />
-                          {comp.contactPerson}
-                        </span>
-                      </td>
-                      <td className="py-3 px-4 font-mono text-slate-600 whitespace-nowrap">
-                        <span className="inline-flex items-center">
-                          <Phone className="h-3.5 w-3.5 mr-1.5 text-slate-400" />
-                          {comp.phone}
-                        </span>
+                      <td className="py-3 px-4 whitespace-nowrap">
+                        <div className="flex flex-col space-y-0.5">
+                          {comp.contactPhone && (
+                            <span className="inline-flex items-center font-mono text-slate-600">
+                              <Phone className="h-3 w-3 mr-1 text-slate-400" />
+                              {comp.contactPhone}
+                            </span>
+                          )}
+                          {comp.contactEmail && (
+                            <span className="inline-flex items-center font-mono text-[11px] text-blue-600">
+                              <Mail className="h-2.5 w-2.5 mr-1 text-slate-400" />
+                              {comp.contactEmail}
+                            </span>
+                          )}
+                          {!comp.contactPhone && !comp.contactEmail && (
+                            <span className="text-slate-400 italic">No contact info</span>
+                          )}
+                        </div>
                       </td>
                       <td className="py-3 px-4 text-slate-600 whitespace-nowrap">
                         <span className="inline-flex items-center">
                           <MapPin className="h-3 w-3 mr-1 text-slate-400" />
-                          {comp.locationArea}
+                          {comp.city || 'UAE'}
                         </span>
                       </td>
+                      <td className="py-3 px-3 text-center whitespace-nowrap font-mono">
+                        <Badge variant="neutral" className="font-mono text-[10px] px-2 py-0.5">
+                          <Cog className="h-3 w-3 mr-1 text-slate-500" /> {comp.totalEquipmentCount} Units
+                        </Badge>
+                      </td>
                       <td className="py-3 px-3 text-center whitespace-nowrap">
-                        <Badge variant="neutral" className="font-mono whitespace-nowrap text-[10px] px-2 py-0.5">
-                          <FileText className="h-3 w-3 mr-1" /> {comp.totalServiceTickets} Active
+                        <Badge variant="info" className="font-mono text-[10px] px-2 py-0.5">
+                          <FileText className="h-3 w-3 mr-1" /> {comp.totalServiceTicketsCount} Tickets
                         </Badge>
                       </td>
                       <td className="py-3 px-4 text-right whitespace-nowrap">
-                        <Badge variant="info" className="inline-flex items-center whitespace-nowrap text-[10px] font-bold px-2 py-0.5 tracking-wider uppercase">
+                        <Badge variant="success" className="inline-flex items-center whitespace-nowrap text-[10px] font-bold px-2 py-0.5 tracking-wider uppercase">
                           Active Client
                         </Badge>
                       </td>

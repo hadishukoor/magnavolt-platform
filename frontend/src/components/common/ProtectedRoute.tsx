@@ -14,10 +14,10 @@ export function ProtectedRoute({ children, allowedRoles }: ProtectedRouteProps) 
 
   if (isInitializing) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center bg-slate-950 text-white">
+      <div className="flex h-screen w-full items-center justify-center bg-slate-900">
         <div className="flex flex-col items-center space-y-4">
-          <div className="w-10 h-10 border-2 border-amber-500 border-t-transparent rounded-full animate-spin" />
-          <p className="text-xs tracking-widest text-slate-400 font-mono uppercase">Restoring Session...</p>
+          <div className="w-10 h-10 border-2 border-brand-orange border-t-transparent rounded-full animate-spin" />
+          <p className="text-sm font-semibold text-slate-300">Loading MAGNAVOLT Portal...</p>
         </div>
       </div>
     );

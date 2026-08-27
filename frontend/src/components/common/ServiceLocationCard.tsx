@@ -1,5 +1,4 @@
-import React from 'react';
-import { MapPin, Navigation, ExternalLink, Zap, Building } from 'lucide-react';
+import { MapPin, Navigation, ExternalLink, Zap, Building, Edit2 } from 'lucide-react';
 import { resolveNavigationUrl, LocationNavigationSource } from '../../utils/locationUtils';
 
 interface ServiceLocationCardProps extends LocationNavigationSource {
@@ -9,6 +8,7 @@ interface ServiceLocationCardProps extends LocationNavigationSource {
   showAuditBadge?: boolean;
   creationSource?: string | null;
   createdByName?: string | null;
+  onEdit?: () => void;
 }
 
 export const ServiceLocationCard: React.FC<ServiceLocationCardProps> = ({
@@ -24,6 +24,7 @@ export const ServiceLocationCard: React.FC<ServiceLocationCardProps> = ({
   showAuditBadge = false,
   creationSource,
   createdByName,
+  onEdit,
 }) => {
   const navUrl = resolveNavigationUrl({
     mapUrl,
@@ -35,7 +36,6 @@ export const ServiceLocationCard: React.FC<ServiceLocationCardProps> = ({
   });
 
   const displayAddress = serviceAddress || locationArea || 'Dubai, United Arab Emirates';
-  const hasSpecificLocation = Boolean(locationName || serviceAddress || locationArea);
 
   if (variant === 'compact') {
     return (
@@ -80,25 +80,39 @@ export const ServiceLocationCard: React.FC<ServiceLocationCardProps> = ({
           </h4>
         </div>
 
-        {/* 1, 2, 3: Soft Pill Badge with Crisp SVG (Zero Native Emojis) */}
-        {showAuditBadge && creationSource && (
-          <div
-            data-testid="creation-source-badge"
-            className="inline-flex items-center bg-gray-50 border border-gray-200 text-gray-700 text-xs font-bold px-2 py-1 rounded-md uppercase tracking-wide"
-          >
-            {creationSource === 'TechnicianPortal' ? (
-              <>
-                <Zap className="w-3.5 h-3.5 mr-1.5 text-gray-500 fill-current" />
-                <span>Field Tech Intake{createdByName ? ` (${createdByName})` : ''}</span>
-              </>
-            ) : (
-              <>
-                <Building className="w-3.5 h-3.5 mr-1.5 text-gray-500" />
-                <span>Admin Dispatch{createdByName ? ` (${createdByName})` : ''}</span>
-              </>
-            )}
-          </div>
-        )}
+        {/* Actions in Header */}
+        <div className="flex items-center space-x-2">
+          {showAuditBadge && creationSource && (
+            <div
+              data-testid="creation-source-badge"
+              className="inline-flex items-center bg-gray-50 border border-gray-200 text-gray-700 text-xs font-bold px-2 py-1 rounded-md uppercase tracking-wide"
+            >
+              {creationSource === 'TechnicianPortal' ? (
+                <>
+                  <Zap className="w-3.5 h-3.5 mr-1.5 text-gray-500 fill-current" />
+                  <span>Field Tech Intake{createdByName ? ` (${createdByName})` : ''}</span>
+                </>
+              ) : (
+                <>
+                  <Building className="w-3.5 h-3.5 mr-1.5 text-gray-500" />
+                  <span>Admin Dispatch{createdByName ? ` (${createdByName})` : ''}</span>
+                </>
+              )}
+            </div>
+          )}
+
+          {onEdit && (
+            <button
+              type="button"
+              onClick={onEdit}
+              className="inline-flex items-center space-x-1 px-2 py-0.5 rounded text-[11px] font-bold text-slate-600 hover:text-slate-900 bg-white border border-slate-200 hover:bg-slate-50 transition-colors shadow-2xs cursor-pointer"
+              title="Edit Location & Map URL"
+            >
+              <Edit2 className="h-3 w-3 text-slate-500" />
+              <span>Edit</span>
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Body Content */}
@@ -145,11 +159,10 @@ export const ServiceLocationCard: React.FC<ServiceLocationCardProps> = ({
             </a>
           </div>
         ) : (
-          !hasSpecificLocation && (
-            <p className="text-[11px] text-gray-400 italic">
-              Exact site location coordinates not provided.
-            </p>
-          )
+          <div className="pt-1 flex items-center space-x-1.5 text-[11px] text-slate-400 italic">
+            <Navigation className="h-3.5 w-3.5 text-slate-300 shrink-0" />
+            <span>Location map not available</span>
+          </div>
         )}
       </div>
     </div>

@@ -67,6 +67,11 @@ public class InvoiceService : IInvoiceService
             return Result.Failure<InvoiceDto>(new Error("Invoice.CannotInvoiceSupersededQuotation", "Cannot generate an invoice from a superseded quotation revision. Please invoice the latest active revision."));
         }
 
+        if (quotation.Status != QuotationStatus.Approved && quotation.Status != QuotationStatus.Invoiced)
+        {
+            return Result.Failure<InvoiceDto>(new Error("Invoice.QuotationNotApproved", "Cannot generate an invoice from a quotation that is not yet approved. Please ensure the quotation is approved before invoicing."));
+        }
+
         // 2. Zero-Item Guard
         if (quotation.Items is null || quotation.Items.Count == 0)
         {

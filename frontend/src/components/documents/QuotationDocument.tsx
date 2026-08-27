@@ -86,19 +86,20 @@ export const QuotationDocument: React.FC<QuotationDocumentProps> = ({
   const items = quotation.items || [];
 
   // Strictly categorize items: parts vs labor
-  const parts = items.filter((i) => {
-    if (i.itemType) return i.itemType.toLowerCase() === 'part' || i.itemType.toLowerCase() === 'parts';
-    if (i.partId !== null && i.partId !== undefined) return true;
-    const desc = (i.itemDescription || '').toLowerCase();
-    return !desc.includes('labor') && !desc.includes('service') && !desc.includes('diagnostic');
-  });
-
-  const laborItems = items.filter((i) => {
-    if (i.itemType) return i.itemType.toLowerCase() === 'labor' || i.itemType.toLowerCase() === 'service';
+  const isLaborItem = (i: any) => {
+    const type = (i.itemType || '').toLowerCase();
+    if (type === 'labor' || type === 'service') return true;
     if (i.partId !== null && i.partId !== undefined) return false;
+    const unit = (i.unit || '').toUpperCase();
+    if (unit === 'SRV' || unit === 'SVC' || unit === 'LABOR') return true;
+    const name = (i.itemName || '').toLowerCase();
+    if (name.includes('labor') || name.includes('service')) return true;
     const desc = (i.itemDescription || '').toLowerCase();
-    return desc.includes('labor') || desc.includes('service') || desc.includes('diagnostic') || !parts.includes(i);
-  });
+    return desc.includes('labor') || desc.includes('service') || desc.includes('diagnostic');
+  };
+
+  const parts = items.filter((i) => !isLaborItem(i));
+  const laborItems = items.filter((i) => isLaborItem(i));
 
   const partsSubtotal = parts.reduce((sum, i) => {
     const val = i.totalPriceAed ?? i.totalPrice ?? i.lineTotalAed ?? ((i.quantity ?? 1) * (i.unitPriceAed ?? i.unitPrice ?? 0));
@@ -130,7 +131,7 @@ export const QuotationDocument: React.FC<QuotationDocumentProps> = ({
       <Card className="w-[794px] min-w-[794px] max-w-[794px] min-h-[1123px] border border-slate-200/80 shadow-sm bg-white overflow-hidden text-slate-900 rounded-xl print:shadow-none print:border-none print:w-full print:min-w-0 print:max-w-none print:min-h-0">
         {/* Top Letterhead Header */}
         <DocumentHeader
-          documentType="Quotation"
+          documentType={isCommercial ? 'Quotation' : 'ServiceQuotation'}
           documentNumber={quotation.quotationNumber}
           issueDate={quotation.createdAt}
           revisionNumber={quotation.revisionNumber}
@@ -338,8 +339,8 @@ export const QuotationDocument: React.FC<QuotationDocumentProps> = ({
           <DocumentSignatures
             preparedByName={quotation.preparedByStaffName || quotation.createdByName || 'Authorized Specialist'}
             preparedByRole={quotation.preparedByStaffRole || (quotation.createdByName?.toLowerCase() === 'admin' ? 'Administrator' : null)}
-            approvedByName={quotation.approvedByName || quotation.approvedByStaffName || quotation.signatoryName || 'Authorized Representative'}
-            approvedByRole={quotation.approvedByStaffRole || quotation.signatoryDesignation || 'Management'}
+            approvedByName={quotation.approvedByName || quotation.approvedByStaffName || 'BASHEER MUKKUVACHERI'}
+            approvedByRole={quotation.approvedByStaffRole || 'Managing Director'}
             isInvoice={false}
           />
         </CardContent>

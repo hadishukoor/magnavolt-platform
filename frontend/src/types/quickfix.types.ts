@@ -34,6 +34,11 @@ export interface QuickFixRequestDto {
   paymentTerms?: string;
   immediatePayment?: QuickFixPaymentInputDto;
   notes?: string;
+  locationName?: string;
+  locationArea?: string;
+  serviceAddress?: string;
+  landmarkNotes?: string;
+  mapUrl?: string;
 }
 
 export interface QuickFixResultDto {

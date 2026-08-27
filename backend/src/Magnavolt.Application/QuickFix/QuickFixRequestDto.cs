@@ -18,5 +18,10 @@ public record QuickFixRequestDto(
     decimal? VatRate = null,
     string PaymentTerms = "Immediate Payment",
     QuickFixPaymentInputDto? ImmediatePayment = null,
-    string? Notes = null
+    string? Notes = null,
+    string? LocationName = null,
+    string? LocationArea = null,
+    string? ServiceAddress = null,
+    string? LandmarkNotes = null,
+    string? MapUrl = null
 );

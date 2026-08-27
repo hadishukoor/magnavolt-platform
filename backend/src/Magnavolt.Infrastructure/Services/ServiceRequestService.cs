@@ -220,7 +220,10 @@ public class ServiceRequestService : IServiceRequestService
             .Include(s => s.CreatedByUser)
             .Include(s => s.Attachments)
             .Include(s => s.RequiredParts)
+                .ThenInclude(p => p.Part)
             .Include(s => s.Quotations)
+                .ThenInclude(q => q.Items)
+                    .ThenInclude(i => i.Part)
             .Include(s => s.Invoices)
             .FirstOrDefaultAsync(s => s.Id == id, cancellationToken);
 
@@ -254,7 +257,10 @@ public class ServiceRequestService : IServiceRequestService
             .Include(s => s.CreatedByUser)
             .Include(s => s.Attachments)
             .Include(s => s.RequiredParts)
+                .ThenInclude(p => p.Part)
             .Include(s => s.Quotations)
+                .ThenInclude(q => q.Items)
+                    .ThenInclude(i => i.Part)
             .Include(s => s.Invoices);
 
         // Tenancy filtering for Technician role
@@ -282,6 +288,8 @@ public class ServiceRequestService : IServiceRequestService
             .Include(s => s.RequiredParts)
                 .ThenInclude(p => p.Part)
             .Include(s => s.Quotations)
+                .ThenInclude(q => q.Items)
+                    .ThenInclude(i => i.Part)
             .Include(s => s.Invoices)
             .FirstOrDefaultAsync(s => s.Id == id, cancellationToken);
 
@@ -623,7 +631,10 @@ public class ServiceRequestService : IServiceRequestService
             .Include(s => s.AssignedStaffMember)
             .Include(s => s.Attachments)
             .Include(s => s.RequiredParts)
+                .ThenInclude(p => p.Part)
             .Include(s => s.Quotations)
+                .ThenInclude(q => q.Items)
+                    .ThenInclude(i => i.Part)
             .Include(s => s.Invoices)
             .FirstOrDefaultAsync(s => s.Id == id, cancellationToken);
 
@@ -785,6 +796,23 @@ public class ServiceRequestService : IServiceRequestService
             bool isVatApplied = request.IsVatApplied;
             decimal vatRate = isVatApplied ? (request.VatRate.HasValue && request.VatRate.Value > 0 ? request.VatRate.Value : (primaryCompany?.DefaultVatRate ?? 5.00m)) : 0.00m;
 
+            var isQuickFix = sr.ServiceType == ServiceRequestType.QuickFix;
+
+            // Auto-resolve approved quotation if not explicitly specified on Normal Service
+            if (!request.QuotationId.HasValue && !isQuickFix)
+            {
+                var autoApprovedQuote = sr.Quotations.FirstOrDefault(q => q.Status == QuotationStatus.Approved || q.Status == QuotationStatus.Invoiced);
+                if (autoApprovedQuote != null)
+                {
+                    request = request with { QuotationId = autoApprovedQuote.Id };
+                }
+                else
+                {
+                    await transaction.RollbackAsync(cancellationToken);
+                    return Result.Failure<ServiceRequestCompletionResultDto>(new Error("ServiceRequest.ApprovedQuotationRequired", "A Normal Service request requires an approved quotation before generating the final invoice and completing the job."));
+                }
+            }
+
             if (request.QuotationId.HasValue)
             {
                 quotation = sr.Quotations.FirstOrDefault(q => q.Id == request.QuotationId.Value);
@@ -811,6 +839,12 @@ public class ServiceRequestService : IServiceRequestService
                 {
                     await transaction.RollbackAsync(cancellationToken);
                     return Result.Failure<ServiceRequestCompletionResultDto>(new Error("Invoice.CannotInvoiceSupersededQuotation", "Cannot generate final invoice from a superseded quotation revision. Please select the active revision."));
+                }
+
+                if (!isQuickFix && quotation.Status != QuotationStatus.Approved && quotation.Status != QuotationStatus.Invoiced)
+                {
+                    await transaction.RollbackAsync(cancellationToken);
+                    return Result.Failure<ServiceRequestCompletionResultDto>(new Error("Invoice.QuotationNotApproved", "Cannot generate final invoice from a quotation that has not been approved by the customer. Please ensure the quotation is approved before completing the service."));
                 }
 
                 if (quotation.Items is null || quotation.Items.Count == 0)
@@ -1189,7 +1223,10 @@ public class ServiceRequestService : IServiceRequestService
             .Include(s => s.AssignedStaffMember)
             .Include(s => s.Attachments)
             .Include(s => s.RequiredParts)
+                .ThenInclude(p => p.Part)
             .Include(s => s.Quotations)
+                .ThenInclude(q => q.Items)
+                    .ThenInclude(i => i.Part)
             .Include(s => s.Invoices)
             .FirstOrDefaultAsync(s => s.Id == id, cancellationToken);
 
@@ -1422,6 +1459,10 @@ public class ServiceRequestService : IServiceRequestService
         var sr = await _dbContext.ServiceRequests
             .Include(s => s.AssignedStaffMember)
             .Include(s => s.RequiredParts)
+                .ThenInclude(p => p.Part)
+            .Include(s => s.Quotations)
+                .ThenInclude(q => q.Items)
+                    .ThenInclude(i => i.Part)
             .FirstOrDefaultAsync(s => s.Id == id, cancellationToken);
 
         if (sr == null)
@@ -1440,21 +1481,7 @@ public class ServiceRequestService : IServiceRequestService
             }
         }
 
-        var partDtos = sr.RequiredParts.Select(p => new ServiceRequestPartDto(
-            p.Id,
-            p.ServiceRequestId,
-            p.PartId,
-            p.PartSource,
-            p.PartNumber,
-            p.PartName,
-            p.Quantity,
-            p.UnitPrice,
-            p.TotalPrice,
-            p.Notes,
-            p.Description,
-            p.Supplier
-        )).ToList();
-
+        var partDtos = AggregateParts(sr);
         return Result.Success<IReadOnlyList<ServiceRequestPartDto>>(partDtos);
     }
 
@@ -1971,6 +1998,163 @@ public class ServiceRequestService : IServiceRequestService
         }
     }
 
+    public async Task<Result<ServiceRequestDto>> UpdateLocationAsync(long id, UpdateServiceRequestLocationDto request, CancellationToken cancellationToken = default)
+    {
+        var sr = await _dbContext.ServiceRequests
+            .Include(s => s.Customer)
+                .ThenInclude(c => c.Company)
+            .Include(s => s.Equipment)
+            .Include(s => s.AssignedStaffMember)
+            .Include(s => s.Attachments)
+            .Include(s => s.RequiredParts)
+                .ThenInclude(p => p.Part)
+            .Include(s => s.Quotations)
+                .ThenInclude(q => q.Items)
+                    .ThenInclude(i => i.Part)
+            .Include(s => s.Invoices)
+            .FirstOrDefaultAsync(s => s.Id == id, cancellationToken);
+
+        if (sr is null)
+        {
+            return Result.Failure<ServiceRequestDto>(new Error("ServiceRequest.NotFound", $"Service request with ID {id} was not found."));
+        }
+
+        sr.LocationName = !string.IsNullOrWhiteSpace(request.LocationName) ? request.LocationName.Trim() : null;
+        sr.LocationArea = !string.IsNullOrWhiteSpace(request.LocationArea) ? request.LocationArea.Trim() : sr.LocationArea;
+        sr.ServiceAddress = !string.IsNullOrWhiteSpace(request.ServiceAddress) ? request.ServiceAddress.Trim() : sr.ServiceAddress;
+        sr.LandmarkNotes = !string.IsNullOrWhiteSpace(request.LandmarkNotes) ? request.LandmarkNotes.Trim() : null;
+        sr.MapUrl = !string.IsNullOrWhiteSpace(request.MapUrl) ? request.MapUrl.Trim() : null;
+        if (request.Latitude.HasValue) sr.Latitude = request.Latitude.Value;
+        if (request.Longitude.HasValue) sr.Longitude = request.Longitude.Value;
+        sr.UpdatedAt = DateTime.UtcNow;
+
+        var actorName = _currentUserService.Username ?? "Admin";
+        var auditLog = new AuditLog
+        {
+            EntityName = "ServiceRequest",
+            EntityId = sr.Id,
+            Action = $"Service Request {sr.ReferenceCode} location & map navigation details updated by {actorName}.",
+            PerformedByUserId = _currentUserService.UserId ?? 1,
+            CreatedAt = DateTime.UtcNow
+        };
+        _dbContext.AuditLogs.Add(auditLog);
+
+        await _dbContext.SaveChangesAsync(cancellationToken);
+
+        return Result.Success(MapToDto(sr, sr.Customer, sr.Equipment, sr.AssignedStaffMember));
+    }
+
+    private static IReadOnlyList<ServiceRequestPartDto> AggregateParts(ServiceRequest sr)
+    {
+        var directParts = sr.RequiredParts?.Select(p => new ServiceRequestPartDto(
+            p.Id,
+            p.ServiceRequestId,
+            p.PartId,
+            p.PartSource,
+            p.PartNumber,
+            p.PartName,
+            p.Quantity,
+            p.UnitPrice,
+            p.TotalPrice,
+            p.Notes,
+            p.Description,
+            p.Supplier,
+            Status: sr.Status == ServiceRequestStatus.Completed ? "USED" : "USED",
+            QuotationId: null,
+            QuotationNumber: null
+        )).ToList() ?? new List<ServiceRequestPartDto>();
+
+        var primaryQuote = sr.Quotations?.OrderByDescending(q => q.CreatedAt).FirstOrDefault(q => q.Status != QuotationStatus.Rejected);
+        var primaryInvoice = sr.Invoices?.OrderByDescending(i => i.CreatedAt).FirstOrDefault();
+
+        var aggregatedParts = new List<ServiceRequestPartDto>(directParts);
+
+        if (primaryQuote != null && primaryQuote.Items != null && primaryQuote.Items.Count > 0)
+        {
+            var quoteStatus = primaryQuote.Status switch
+            {
+                QuotationStatus.Approved or QuotationStatus.Invoiced => "APPROVED",
+                _ => "QUOTED"
+            };
+
+            if (sr.Status == ServiceRequestStatus.Completed || primaryInvoice != null)
+            {
+                quoteStatus = "USED";
+            }
+
+            foreach (var qItem in primaryQuote.Items)
+            {
+                var isLabor = qItem.PartId == null && (
+                    string.Equals(qItem.Unit, "SRV", StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(qItem.Unit, "SVC", StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(qItem.Unit, "LABOR", StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(qItem.ItemName, "Labor Charge", StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(qItem.ItemName, "Labor / Service", StringComparison.OrdinalIgnoreCase) ||
+                    (!string.IsNullOrWhiteSpace(sr.RecommendedScope) && string.Equals(qItem.ItemDescription?.Trim(), sr.RecommendedScope.Trim(), StringComparison.OrdinalIgnoreCase)) ||
+                    qItem.ItemDescription.Contains("Labor", StringComparison.OrdinalIgnoreCase) ||
+                    qItem.ItemDescription.Contains("Service", StringComparison.OrdinalIgnoreCase) ||
+                    qItem.ItemDescription.Contains("Repair", StringComparison.OrdinalIgnoreCase) ||
+                    qItem.ItemDescription.Contains("Overhaul", StringComparison.OrdinalIgnoreCase) ||
+                    qItem.ItemDescription.Contains("Diagnostic", StringComparison.OrdinalIgnoreCase) ||
+                    qItem.ItemDescription.Contains("Calibration", StringComparison.OrdinalIgnoreCase) ||
+                    qItem.ItemDescription.Contains("Inspection", StringComparison.OrdinalIgnoreCase) ||
+                    qItem.ItemDescription.Contains("Replacement &", StringComparison.OrdinalIgnoreCase) ||
+                    qItem.ItemDescription.Contains("Installation", StringComparison.OrdinalIgnoreCase) ||
+                    qItem.ItemDescription.Contains("Scope", StringComparison.OrdinalIgnoreCase) ||
+                    qItem.ItemDescription.Contains("Work", StringComparison.OrdinalIgnoreCase)
+                );
+
+                if (!isLabor)
+                {
+                    // Check if already in directParts to avoid duplicate display
+                    var matchingDirect = aggregatedParts.FirstOrDefault(dp =>
+                        (qItem.PartId.HasValue && dp.PartId == qItem.PartId) ||
+                        (!string.IsNullOrWhiteSpace(dp.PartNumber) && !string.IsNullOrWhiteSpace(qItem.Part?.PartNumber) && dp.PartNumber == qItem.Part.PartNumber) ||
+                        (!string.IsNullOrWhiteSpace(dp.PartName) && dp.PartName.Equals(qItem.ItemName ?? qItem.ItemDescription, StringComparison.OrdinalIgnoreCase))
+                    );
+
+                    if (matchingDirect != null)
+                    {
+                        var idx = aggregatedParts.IndexOf(matchingDirect);
+                        aggregatedParts[idx] = matchingDirect with
+                        {
+                            Status = quoteStatus,
+                            QuotationId = primaryQuote.Id,
+                            QuotationNumber = primaryQuote.QuotationNumber
+                        };
+                    }
+                    else
+                    {
+                        var partNum = qItem.Part?.PartNumber ?? qItem.Model ?? (qItem.PartId.HasValue ? $"PART-{qItem.PartId}" : "CUSTOM");
+                        var partName = !string.IsNullOrWhiteSpace(qItem.ItemName) && !string.Equals(qItem.ItemName, "Labor Charge", StringComparison.OrdinalIgnoreCase)
+                            ? qItem.ItemName
+                            : (!string.IsNullOrWhiteSpace(qItem.Part?.PartName) ? qItem.Part.PartName : qItem.ItemDescription);
+
+                        aggregatedParts.Add(new ServiceRequestPartDto(
+                            Id: qItem.Id,
+                            ServiceRequestId: sr.Id,
+                            PartId: qItem.PartId,
+                            PartSource: qItem.PartId.HasValue ? "Catalog" : "External",
+                            PartNumber: partNum,
+                            PartName: partName,
+                            Quantity: qItem.Quantity,
+                            UnitPriceAed: qItem.UnitPrice > 0 ? qItem.UnitPrice : qItem.TotalPrice,
+                            TotalPriceAed: qItem.TotalPrice,
+                            Notes: null,
+                            Description: qItem.ItemDescription,
+                            Supplier: qItem.Brand,
+                            Status: quoteStatus,
+                            QuotationId: primaryQuote.Id,
+                            QuotationNumber: primaryQuote.QuotationNumber
+                        ));
+                    }
+                }
+            }
+        }
+
+        return aggregatedParts;
+    }
+
     private static ServiceRequestDto MapToDto(ServiceRequest sr, Customer? customer, Equipment? equipment, StaffMember? assignedStaff)
     {
         var businessName = !string.IsNullOrWhiteSpace(sr.BusinessName) 
@@ -2013,23 +2197,10 @@ public class ServiceRequestService : IServiceRequestService
             a.CreatedAt
         )).ToList();
 
-        var requiredParts = sr.RequiredParts?.Select(p => new ServiceRequestPartDto(
-            p.Id,
-            p.ServiceRequestId,
-            p.PartId,
-            p.PartSource,
-            p.PartNumber,
-            p.PartName,
-            p.Quantity,
-            p.UnitPrice,
-            p.TotalPrice,
-            p.Notes,
-            p.Description,
-            p.Supplier
-        )).ToList() ?? new List<ServiceRequestPartDto>();
-
+        var requiredParts = AggregateParts(sr);
         var partsSubtotal = requiredParts.Sum(p => p.TotalPriceAed);
-        var primaryQuote = sr.Quotations?.OrderByDescending(q => q.CreatedAt).FirstOrDefault();
+        var primaryQuote = sr.Quotations?.OrderByDescending(q => q.CreatedAt).FirstOrDefault(q => q.Status != QuotationStatus.Rejected)
+                           ?? sr.Quotations?.OrderByDescending(q => q.CreatedAt).FirstOrDefault();
         var primaryInvoice = sr.Invoices?.OrderByDescending(i => i.CreatedAt).FirstOrDefault();
 
         return new ServiceRequestDto(

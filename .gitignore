@@ -43,6 +43,12 @@ Thumbs.db
 # Docker / Temporary
 *.log
 *.tmp
+*.db
+*.db-shm
+*.db-wal
+.nuget/
+**/[Nn]uget/
+**/.nuget/
 docker-compose.override.yml
 scratch/
 artifacts/

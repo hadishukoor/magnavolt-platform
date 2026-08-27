@@ -19,6 +19,10 @@ import {
 import { QuotationDto } from '../../types/quotation.types';
 import { useCompleteAndInvoiceServiceRequest } from '../../features/servicerequests/hooks/useServiceRequests';
 import { useToastStore } from '../../store/useToastStore';
+import {
+  isQuotationActive,
+  isQuotationApproved,
+} from '../../utils/quotationStatusUtils';
 
 export interface CompleteAndInvoiceModalProps {
   isOpen: boolean;
@@ -68,19 +72,17 @@ export function CompleteAndInvoiceModal({
 
   // Filter out superseded and rejected revisions
   const validQuotations = useMemo(() => {
-    return (linkedQuotations || []).filter(
-      (q) =>
-        q.status !== 'Revised' &&
-        String(q.status) !== '5' &&
-        q.status !== 'Rejected' &&
-        String(q.status) !== '4'
-    );
+    return (linkedQuotations || []).filter((q) => isQuotationActive(q.status));
   }, [linkedQuotations]);
+
+  const approvedQuotations = useMemo(() => {
+    return validQuotations.filter((q) => isQuotationApproved(q.status));
+  }, [validQuotations]);
 
   // Synchronize when modal opens or initialQuotation changes
   useEffect(() => {
     if (isOpen) {
-      const targetQuotation = initialQuotation || (validQuotations.length > 0 ? validQuotations[0] : null);
+      const targetQuotation = initialQuotation || (approvedQuotations.length > 0 ? approvedQuotations[0] : (validQuotations.length > 0 ? validQuotations[0] : null));
       if (targetQuotation) {
         setSelectedQuotationId(targetQuotation.id);
         const laborItem = targetQuotation.items?.find(
@@ -108,7 +110,7 @@ export function CompleteAndInvoiceModal({
       setPaymentAmount('');
       setPaymentReference('');
     }
-  }, [isOpen, initialQuotation, serviceRequest, validQuotations]);
+  }, [isOpen, initialQuotation, serviceRequest, validQuotations, approvedQuotations]);
 
   // Selected Quotation Entity
   const activeQuotation = useMemo(() => {

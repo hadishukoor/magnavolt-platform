@@ -131,8 +131,8 @@ public class PublicWebsiteService : IPublicWebsiteService
                 company = new Company
                 {
                     CompanyName = companyNameClean,
-                    Address = "UAE Commercial Property",
-                    City = "Dubai",
+                    Address = !string.IsNullOrWhiteSpace(request.ServiceAddress) ? request.ServiceAddress.Trim() : "UAE Commercial Property",
+                    City = !string.IsNullOrWhiteSpace(request.LocationArea) ? request.LocationArea.Trim() : "Dubai",
                     CreatedAt = DateTime.UtcNow
                 };
                 _dbContext.Companies.Add(company);
@@ -159,6 +159,33 @@ public class PublicWebsiteService : IPublicWebsiteService
             await _dbContext.SaveChangesAsync(cancellationToken);
         }
 
+        // 2b. Record Customer Location if address provided
+        if (!string.IsNullOrWhiteSpace(request.ServiceAddress))
+        {
+            var addressClean = request.ServiceAddress.Trim();
+            var existingLoc = await _dbContext.CustomerLocations
+                .FirstOrDefaultAsync(l => l.CustomerId == customer.Id && l.Address.ToLower() == addressClean.ToLower(), cancellationToken);
+
+            if (existingLoc == null)
+            {
+                var newLoc = new CustomerLocation
+                {
+                    CustomerId = customer.Id,
+                    LocationName = !string.IsNullOrWhiteSpace(request.LocationName) ? request.LocationName.Trim() : (!string.IsNullOrWhiteSpace(company?.CompanyName) ? company.CompanyName : $"{customer.FirstName} Site"),
+                    Address = addressClean,
+                    Area = !string.IsNullOrWhiteSpace(request.LocationArea) ? request.LocationArea.Trim() : null,
+                    City = !string.IsNullOrWhiteSpace(request.LocationArea) ? request.LocationArea.Trim() : "Dubai",
+                    LandmarkNotes = request.LandmarkNotes?.Trim(),
+                    MapUrl = request.MapUrl?.Trim(),
+                    IsPrimary = true,
+                    CreatedAt = DateTime.UtcNow,
+                    UpdatedAt = DateTime.UtcNow
+                };
+                _dbContext.CustomerLocations.Add(newLoc);
+                await _dbContext.SaveChangesAsync(cancellationToken);
+            }
+        }
+
         // 3. Generate Service Request Reference Code
         var currentYear = DateTime.UtcNow.Year;
         var countThisYear = await _dbContext.ServiceRequests
@@ -178,6 +205,14 @@ public class PublicWebsiteService : IPublicWebsiteService
             ? $"[{request.EquipmentType}] {request.ProblemDescription.Trim()}"
             : request.ProblemDescription.Trim();
 
+        var locationArea = !string.IsNullOrWhiteSpace(request.LocationArea) 
+            ? request.LocationArea.Trim() 
+            : (company?.City ?? "Dubai");
+
+        var serviceAddress = !string.IsNullOrWhiteSpace(request.ServiceAddress) 
+            ? request.ServiceAddress.Trim() 
+            : (company?.Address ?? "UAE Commercial Property");
+
         var serviceRequest = new ServiceRequest
         {
             ReferenceCode = referenceCode,
@@ -186,12 +221,16 @@ public class PublicWebsiteService : IPublicWebsiteService
             ContactPerson = $"{request.FirstName} {request.LastName}".Trim(),
             CustomerPhone = request.Phone.Trim(),
             WhatsAppNumber = request.Phone.Trim(),
-            LocationArea = company?.City ?? "Dubai",
-            ServiceAddress = company?.Address ?? "UAE Commercial Property",
+            LocationName = request.LocationName?.Trim(),
+            LocationArea = locationArea,
+            ServiceAddress = serviceAddress,
+            LandmarkNotes = request.LandmarkNotes?.Trim(),
+            MapUrl = request.MapUrl?.Trim(),
             EquipmentType = request.EquipmentType,
             Priority = priority,
             Status = ServiceRequestStatus.PendingReview,
             ServiceType = ServiceRequestType.Standard,
+            CreationSource = "PublicWebsite",
             PreferredVisitDate = request.PreferredVisitDate,
             ProblemDescription = problem,
             CreatedAt = DateTime.UtcNow,

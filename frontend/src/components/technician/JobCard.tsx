@@ -21,6 +21,7 @@ import { PriorityBadge } from '../common/PriorityBadge';
 import { WhatsAppIcon } from '../common/WhatsAppIcon';
 import { QuickFixBadge } from '../common/QuickFixBadge';
 import { isQuickFixJob } from '../../utils/quickFixUtils';
+import { parseServiceRequestJobInfo } from '../../utils/serviceRequestParser';
 import {
   getServiceRequestStatusBadgeConfig,
   getServiceRequestQuotationSummary,
@@ -44,6 +45,7 @@ export function JobCard({ job }: JobCardProps) {
 
   // Operational status derivation
   const partsCount = job.requiredParts?.length || 0;
+  const parsedJob = parseServiceRequestJobInfo(job);
 
   return (
     <div className="bg-white border border-slate-200 hover:border-slate-300 rounded-xl p-5 flex flex-col justify-between transition-all shadow-xs hover:shadow-md group">
@@ -76,22 +78,23 @@ export function JobCard({ job }: JobCardProps) {
         <div className="border-l-4 border-slate-300 pl-3.5 py-1.5 bg-slate-50/60 rounded-r mb-3 space-y-1">
           <div className="text-[11px] font-bold text-slate-800 flex items-center space-x-1.5">
             <Wrench className="h-3.5 w-3.5 text-[#E09C47] shrink-0" />
-            <span>
-              {job.equipmentSummary ||
+            <span className="truncate">
+              {parsedJob.equipmentType ||
+                job.equipmentSummary ||
                 (job.equipmentType
                   ? `${job.equipmentType} ${job.equipmentModel || ''}`.trim()
                   : 'Commercial Equipment')}
             </span>
           </div>
           <p className="text-xs text-slate-600 line-clamp-2 leading-relaxed">
-            {job.problemDescription}
+            {parsedJob.reportedIssue}
           </p>
         </div>
 
         {/* 4. Service Location */}
         <div className="text-xs text-slate-600 mb-3 flex items-start space-x-1.5">
           <MapPin className="h-3.5 w-3.5 text-slate-400 shrink-0 mt-0.5" />
-          <span className="line-clamp-1">{job.locationArea || job.serviceAddress || 'Dubai / Northern Emirates'}</span>
+          <span className="line-clamp-1">{parsedJob.location || job.locationArea || job.serviceAddress || 'Dubai / Northern Emirates'}</span>
         </div>
 
         {/* 5. Key Operational & Commercial Metrics Strip */}
@@ -111,7 +114,7 @@ export function JobCard({ job }: JobCardProps) {
               <FileText className="h-3 w-3 text-blue-600" />
               <span>Quotation</span>
             </span>
-            <span className={`mt-0.5 block truncate ${quotationSummary.badgeClass}`}>
+            <span className={`mt-0.5 block truncate ${quotationSummary.badgeClass || (quotationSummary.exists ? 'text-slate-700 font-bold' : 'font-semibold text-slate-500')}`}>
               {quotationSummary.label}
             </span>
           </div>
@@ -138,26 +141,28 @@ export function JobCard({ job }: JobCardProps) {
         </div>
 
         {/* 6. Date & Time Display */}
-        <div className="grid grid-cols-2 gap-2 bg-slate-50/80 p-2.5 rounded-lg border border-slate-100 mb-4 text-[11px]">
-          <div>
-            <span className="text-[10px] text-slate-500 block uppercase font-bold tracking-wider">
-              Visit Date
-            </span>
-            <div className="font-bold text-slate-900 flex items-center space-x-1 mt-0.5">
-              <Calendar className="h-3 w-3 text-slate-500 shrink-0" />
-              <span>{formatPreferredVisitDate(job.preferredVisitDate)}</span>
+        <div className="bg-slate-50 border border-slate-100 rounded-xl p-4 mb-3 text-xs space-y-3">
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <span className="text-[10px] text-slate-500 block uppercase font-bold tracking-wider mb-1">
+                Visit Date
+              </span>
+              <div className="font-bold text-slate-900 flex items-center space-x-1.5">
+                <Calendar className="h-3.5 w-3.5 text-slate-500 shrink-0" />
+                <span className="truncate">{formatPreferredVisitDate(job.preferredVisitDate)}</span>
+              </div>
+            </div>
+            <div>
+              <span className="text-[10px] text-slate-500 block uppercase font-bold tracking-wider mb-1">
+                Visit Time
+              </span>
+              <div className="font-bold text-slate-900 flex items-center space-x-1.5">
+                <Clock className="h-3.5 w-3.5 text-slate-500 shrink-0" />
+                <span className="truncate">{formatPreferredVisitTime(job.preferredVisitDate).timeText}</span>
+              </div>
             </div>
           </div>
-          <div>
-            <span className="text-[10px] text-slate-500 block uppercase font-bold tracking-wider">
-              Visit Time
-            </span>
-            <div className="font-bold text-slate-900 flex items-center space-x-1 mt-0.5">
-              <Clock className="h-3 w-3 text-slate-500 shrink-0" />
-              <span>{formatPreferredVisitTime(job.preferredVisitDate).timeText}</span>
-            </div>
-          </div>
-          <div className="col-span-2 pt-1 border-t border-slate-200/60 text-[10px] text-slate-500">
+          <div className="pt-2.5 border-t border-slate-200/70 text-[11px] text-slate-500 font-medium">
             Logged: {formatPersistedTimestamp(job.createdAt, true)}
           </div>
         </div>

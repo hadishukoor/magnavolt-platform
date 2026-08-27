@@ -78,8 +78,7 @@ public class QuotationService : IQuotationService
 
         var preparedByStaffId = request.PreparedByStaffId ?? _currentUserService.StaffMemberId;
 
-        var primaryCompany = await _dbContext.Companies.AsNoTracking().FirstOrDefaultAsync(c => c.Id == 1, cancellationToken)
-            ?? await _dbContext.Companies.AsNoTracking().FirstOrDefaultAsync(cancellationToken);
+        var primaryCompany = await GetPrimaryCompanyAsync(cancellationToken);
 
         var (grossSubtotal, items) = ProcessItems(request.Items);
         var discountAmount = Math.Max(0.00m, request.DiscountAmountAed);
@@ -110,12 +109,12 @@ public class QuotationService : IQuotationService
 
         var scopeSummary = !string.IsNullOrWhiteSpace(request.ScopeSummary)
             ? request.ScopeSummary
-            : (!string.IsNullOrWhiteSpace(serviceRequest.RecommendedScope) || !string.IsNullOrWhiteSpace(serviceRequest.DiagnosticFindings)
-                ? $"Recommended Scope: {serviceRequest.RecommendedScope ?? "N/A"}\nDiagnostic Findings: {serviceRequest.DiagnosticFindings ?? "N/A"}"
+            : (!string.IsNullOrWhiteSpace(serviceRequest.RecommendedScope)
+                ? serviceRequest.RecommendedScope
                 : serviceRequest.ProblemDescription);
 
         // Derive Authorized Signatory Snapshot from Company Settings
-        string signatoryName = "Mohammed Al-Amri";
+        string signatoryName = "BASHEER MUKKUVACHERI";
         string signatoryDesignation = "Managing Director";
         if (primaryCompany != null)
         {
@@ -240,7 +239,7 @@ public class QuotationService : IQuotationService
                 cancellationToken);
         }
 
-        return Result.Success(MapToDto(quotation, serviceRequest, serviceRequest.Customer, serviceRequest.Customer?.Company, validityDays, quotation.Notes, revisionNumber: 0));
+        return Result.Success(MapToDto(quotation, serviceRequest, serviceRequest.Customer, serviceRequest.Customer?.Company, primaryCompany, validityDays, quotation.Notes, revisionNumber: 0));
     }
 
     public async Task<Result<QuotationDto>> CreateCommercialAsync(CreateCommercialQuotationDto request, CancellationToken cancellationToken = default)
@@ -455,7 +454,8 @@ public class QuotationService : IQuotationService
 
         await _dbContext.SaveChangesAsync(cancellationToken);
 
-        return Result.Success(MapToDto(quotation, null, customer, customer?.Company, validityDays, quotation.Notes, revisionNumber: 0));
+        var primaryCompany = await GetPrimaryCompanyAsync(cancellationToken);
+        return Result.Success(MapToDto(quotation, null, customer, customer?.Company, primaryCompany, validityDays, quotation.Notes, revisionNumber: 0));
     }
 
     public async Task<Result<QuotationDto>> UpdateCommercialQuotationAsync(long id, CreateCommercialQuotationDto request, CancellationToken cancellationToken = default)
@@ -643,7 +643,8 @@ public class QuotationService : IQuotationService
         var validityDays = (quotation.ValidUntil - quotation.CreatedAt).Days;
         if (validityDays <= 0) validityDays = 30;
 
-        return Result.Success(MapToDto(quotation, null, quotation.Customer, quotation.Customer?.Company, validityDays, quotation.Notes, revNum));
+        var primaryCompany = await GetPrimaryCompanyAsync(cancellationToken);
+        return Result.Success(MapToDto(quotation, null, quotation.Customer, quotation.Customer?.Company, primaryCompany, validityDays, quotation.Notes, revNum));
     }
 
     public async Task<Result<QuotationDto>> GetByIdAsync(long id, CancellationToken cancellationToken = default)
@@ -688,7 +689,8 @@ public class QuotationService : IQuotationService
 
         var customer = quotation.Customer ?? quotation.ServiceRequest?.Customer;
         var revisionNumber = CalculateRevisionNumber(quotation);
-        return Result.Success(MapToDto(quotation, quotation.ServiceRequest, customer, customer?.Company, validityDays: 30, notes: quotation.Notes, revisionNumber));
+        var primaryCompany = await GetPrimaryCompanyAsync(cancellationToken);
+        return Result.Success(MapToDto(quotation, quotation.ServiceRequest, customer, customer?.Company, primaryCompany, validityDays: 30, notes: quotation.Notes, revisionNumber));
     }
 
     public async Task<Result<IReadOnlyList<QuotationDto>>> GetAllAsync(CancellationToken cancellationToken = default)
@@ -720,18 +722,187 @@ public class QuotationService : IQuotationService
                                 || (techStaffId != null && q.PreparedByStaffId == techStaffId)));
         }
 
-        var quotations = await query
+        var allQuotations = await query
             .OrderByDescending(q => q.CreatedAt)
             .ToListAsync(cancellationToken);
 
-        var dtos = quotations.Select(q =>
+        // Group by ticket/root identity to show ONLY the single latest active quotation per ticket/identity
+        var consolidatedQuotations = allQuotations
+            .GroupBy(q => q.ServiceRequestId.HasValue 
+                ? $"SR_{q.ServiceRequestId.Value}" 
+                : $"CQ_{q.ParentQuotationId ?? q.Id}_{q.QuotationNumber.Split("-R")[0]}")
+            .Select(group => 
+                // Prefer active (non-revised) quotation, otherwise latest by Id/CreatedAt
+                group.FirstOrDefault(q => q.Status != QuotationStatus.Revised) ?? group.OrderByDescending(q => q.Id).First()
+            )
+            .OrderByDescending(q => q.CreatedAt)
+            .ToList();
+
+        var primaryCompany = await GetPrimaryCompanyAsync(cancellationToken);
+
+        var dtos = consolidatedQuotations.Select(q =>
         {
             var customer = q.Customer ?? q.ServiceRequest?.Customer;
             var revNum = CalculateRevisionNumber(q);
-            return MapToDto(q, q.ServiceRequest, customer, customer?.Company, validityDays: 30, notes: q.Notes, revNum);
+            return MapToDto(q, q.ServiceRequest, customer, customer?.Company, primaryCompany, validityDays: 30, notes: q.Notes, revNum);
         }).ToList();
 
         return Result.Success<IReadOnlyList<QuotationDto>>(dtos);
+    }
+
+    public async Task<Result<QuotationDto>> UpdateAsync(long id, CreateQuotationDto request, CancellationToken cancellationToken = default)
+    {
+        var quotation = await _dbContext.Quotations
+            .Include(q => q.ServiceRequest)
+                .ThenInclude(sr => sr.Customer)
+                    .ThenInclude(c => c.Company)
+            .Include(q => q.ServiceRequest)
+                .ThenInclude(sr => sr.Equipment)
+            .Include(q => q.ServiceRequest)
+                .ThenInclude(sr => sr.AssignedStaffMember)
+            .Include(q => q.PreparedByStaff)
+            .Include(q => q.ReviewedByStaff)
+            .Include(q => q.ApprovedByStaff)
+            .Include(q => q.Items)
+            .FirstOrDefaultAsync(q => q.Id == id, cancellationToken);
+
+        if (quotation is null)
+        {
+            return Result.Failure<QuotationDto>(new Error("Quotation.NotFound", $"Quotation with ID {id} was not found."));
+        }
+
+        // Tenancy / IDOR check for Technician role
+        if (_currentUserService.IsAuthenticated && _currentUserService.IsTechnician)
+        {
+            var isAuthorized = (quotation.ServiceRequest != null && (quotation.ServiceRequest.AssignedStaffMemberId == _currentUserService.StaffMemberId || (quotation.ServiceRequest.AssignedStaffMember != null && quotation.ServiceRequest.AssignedStaffMember.UserId == _currentUserService.UserId)))
+                            || quotation.PreparedByStaffId == _currentUserService.StaffMemberId;
+            if (!isAuthorized)
+            {
+                return Result.Failure<QuotationDto>(new Error("Auth.Forbidden", "You are not authorized to update this quotation."));
+            }
+        }
+
+        var linkedInvoices = await _dbContext.Invoices
+            .Include(i => i.Items)
+            .Where(i => i.QuotationId == quotation.Id)
+            .ToListAsync(cancellationToken);
+
+        var hasIssuedOrPaidInvoice = linkedInvoices.Any(i => i.Status == InvoiceStatus.Issued || i.Status == InvoiceStatus.Paid || i.Status == InvoiceStatus.PartiallyPaid || i.FinalizedAt != null);
+        if (hasIssuedOrPaidInvoice)
+        {
+            return Result.Failure<QuotationDto>(new Error("Quotation.Locked", "This quotation is linked to an issued or finalized tax invoice and cannot be modified."));
+        }
+
+        var validationResult = await ValidateItemsAsync(request.Items, cancellationToken);
+        if (validationResult.IsFailure)
+        {
+            return Result.Failure<QuotationDto>(validationResult.Error);
+        }
+
+        var oldGrandTotal = quotation.GrandTotal;
+        var oldItemCount = quotation.Items.Count;
+
+        var (grossSubtotal, processedItems) = ProcessItems(request.Items);
+        var discountAmount = Math.Max(0.00m, request.DiscountAmountAed);
+        if (discountAmount > grossSubtotal)
+        {
+            return Result.Failure<QuotationDto>(new Error("Quotation.InvalidDiscount", "Discount amount cannot exceed items subtotal."));
+        }
+
+        var taxableSubtotal = grossSubtotal - discountAmount;
+        var vatRate = request.VatRate ?? quotation.VatRate;
+        if (vatRate < 0 || vatRate > 100)
+        {
+            return Result.Failure<QuotationDto>(new Error("Quotation.InvalidVatRate", "VAT rate must be between 0% and 100%."));
+        }
+
+        var isVatApplied = request.IsVatApplied;
+        var vatAmount = isVatApplied ? Math.Round(taxableSubtotal * (vatRate / 100.00m), 2, MidpointRounding.AwayFromZero) : 0.00m;
+        var grandTotal = taxableSubtotal + vatAmount;
+
+        _dbContext.QuotationItems.RemoveRange(quotation.Items);
+        quotation.Items = processedItems;
+        quotation.Subtotal = grossSubtotal;
+        quotation.DiscountAmount = discountAmount;
+        quotation.TaxableSubtotal = taxableSubtotal;
+        quotation.IsVatApplied = isVatApplied;
+        quotation.VatRate = vatRate;
+        quotation.VatAmount = vatAmount;
+        quotation.GrandTotal = grandTotal;
+
+        if (request.ValidityDays > 0)
+        {
+            quotation.ValidUntil = quotation.CreatedAt.AddDays(request.ValidityDays);
+        }
+
+        if (request.PaymentTerms != null) quotation.PaymentTerms = request.PaymentTerms;
+        if (request.WarrantyDuration.HasValue && request.WarrantyDuration.Value >= 0) quotation.WarrantyDuration = request.WarrantyDuration.Value;
+        if (request.WarrantyUnit != null) quotation.WarrantyUnit = request.WarrantyUnit;
+        if (request.WarrantyDescription != null) quotation.WarrantyDescription = request.WarrantyDescription;
+        if (request.ScopeSummary != null) quotation.ScopeSummary = request.ScopeSummary;
+        if (request.Notes != null) quotation.Notes = request.Notes;
+        if (request.PreparedByStaffId.HasValue) quotation.PreparedByStaffId = request.PreparedByStaffId.Value;
+        if (request.ReviewedByStaffId.HasValue) quotation.ReviewedByStaffId = request.ReviewedByStaffId.Value;
+        if (request.ApprovedByStaffId.HasValue) quotation.ApprovedByStaffId = request.ApprovedByStaffId.Value;
+
+        quotation.UpdatedAt = DateTime.UtcNow;
+
+        // Synchronize linked draft invoice if present
+        var draftInvoice = linkedInvoices.FirstOrDefault(i => i.Status == InvoiceStatus.Draft && i.FinalizedAt == null);
+        if (draftInvoice != null)
+        {
+            _dbContext.InvoiceItems.RemoveRange(draftInvoice.Items);
+            var newInvoiceItems = processedItems.Select(qi => new InvoiceItem
+            {
+                PartId = qi.PartId,
+                ItemDescription = qi.ItemDescription,
+                Quantity = qi.Quantity,
+                UnitPrice = qi.UnitPrice,
+                TotalPrice = qi.TotalPrice
+            }).ToList();
+            draftInvoice.Items = newInvoiceItems;
+            draftInvoice.Subtotal = grossSubtotal;
+            draftInvoice.DiscountAmount = discountAmount;
+            draftInvoice.TaxableSubtotal = taxableSubtotal;
+            draftInvoice.IsVatApplied = isVatApplied;
+            draftInvoice.VatRate = vatRate;
+            draftInvoice.VatAmount = vatAmount;
+            draftInvoice.GrandTotal = grandTotal;
+            draftInvoice.BalanceDue = Math.Max(0.00m, grandTotal - draftInvoice.AmountPaid);
+            if (!string.IsNullOrWhiteSpace(request.Notes)) draftInvoice.Notes = request.Notes;
+        }
+
+        var performerName = _currentUserService.Username ?? "Administrator";
+        var performerId = _currentUserService.UserId ?? 1;
+        var diffSummary = $"Total: AED {oldGrandTotal:N2} → AED {grandTotal:N2}, Line Items: {processedItems.Count}";
+
+        _dbContext.AuditLogs.Add(new AuditLog
+        {
+            EntityName = "Quotation",
+            EntityId = quotation.Id,
+            Action = $"Quotation {quotation.QuotationNumber} updated by {performerName}. ({diffSummary})",
+            PerformedByUserId = performerId,
+            CreatedAt = DateTime.UtcNow
+        });
+
+        if (quotation.ServiceRequestId.HasValue)
+        {
+            _dbContext.AuditLogs.Add(new AuditLog
+            {
+                EntityName = "ServiceRequest",
+                EntityId = quotation.ServiceRequestId.Value,
+                Action = $"Quotation {quotation.QuotationNumber} updated by {performerName}. ({diffSummary})",
+                PerformedByUserId = performerId,
+                CreatedAt = DateTime.UtcNow
+            });
+        }
+
+        await _dbContext.SaveChangesAsync(cancellationToken);
+
+        var revNum = CalculateRevisionNumber(quotation);
+        var primaryCompany = await GetPrimaryCompanyAsync(cancellationToken);
+        var validityDays = request.ValidityDays > 0 ? request.ValidityDays : 30;
+        return Result.Success(MapToDto(quotation, quotation.ServiceRequest, quotation.ServiceRequest?.Customer, quotation.ServiceRequest?.Customer?.Company, primaryCompany, validityDays, quotation.Notes, revNum));
     }
 
     public async Task<Result<QuotationDto>> UpdateStatusAsync(long id, UpdateQuotationStatusDto request, CancellationToken cancellationToken = default)
@@ -826,7 +997,8 @@ public class QuotationService : IQuotationService
         await _dbContext.SaveChangesAsync(cancellationToken);
 
         var revNum = CalculateRevisionNumber(quotation);
-        return Result.Success(MapToDto(quotation, quotation.ServiceRequest, quotation.ServiceRequest?.Customer, quotation.ServiceRequest?.Customer?.Company, validityDays: 30, notes: quotation.Notes, revNum));
+        var primaryCompany = await GetPrimaryCompanyAsync(cancellationToken);
+        return Result.Success(MapToDto(quotation, quotation.ServiceRequest, quotation.ServiceRequest?.Customer, quotation.ServiceRequest?.Customer?.Company, primaryCompany, validityDays: 30, notes: quotation.Notes, revNum));
     }
 
     public async Task<Result<QuotationDto>> ReviseAsync(long id, CreateQuotationDto request, CancellationToken cancellationToken = default)
@@ -888,8 +1060,7 @@ public class QuotationService : IQuotationService
             return Result.Failure<QuotationDto>(validationResult.Error);
         }
 
-        var primaryCompany = await _dbContext.Companies.AsNoTracking().FirstOrDefaultAsync(c => c.Id == 1, cancellationToken)
-            ?? await _dbContext.Companies.AsNoTracking().FirstOrDefaultAsync(cancellationToken);
+        var primaryCompany = await GetPrimaryCompanyAsync(cancellationToken);
 
         var (grossSubtotal, items) = ProcessItems(request.Items);
         var discountAmount = Math.Max(0.00m, request.DiscountAmountAed);
@@ -991,7 +1162,7 @@ public class QuotationService : IQuotationService
 
         await _dbContext.SaveChangesAsync(cancellationToken);
 
-        return Result.Success(MapToDto(revisedQuotation, originalQuotation.ServiceRequest, originalQuotation.ServiceRequest?.Customer, originalQuotation.ServiceRequest?.Customer?.Company, validityDays, revisedQuotation.Notes, nextRevisionNumber));
+        return Result.Success(MapToDto(revisedQuotation, originalQuotation.ServiceRequest, originalQuotation.ServiceRequest?.Customer, originalQuotation.ServiceRequest?.Customer?.Company, primaryCompany, validityDays, revisedQuotation.Notes, nextRevisionNumber));
     }
 
     public async Task<Result<QuotationDto>> UpdateCommercialAsync(long id, UpdateQuotationCommercialDto request, CancellationToken cancellationToken = default)
@@ -1116,7 +1287,8 @@ public class QuotationService : IQuotationService
         await _dbContext.SaveChangesAsync(cancellationToken);
 
         var revNum = CalculateRevisionNumber(quotation);
-        return Result.Success(MapToDto(quotation, quotation.ServiceRequest, quotation.ServiceRequest?.Customer, quotation.ServiceRequest?.Customer?.Company, validityDays: 30, notes: quotation.Notes, revNum));
+        var primaryCompany = await GetPrimaryCompanyAsync(cancellationToken);
+        return Result.Success(MapToDto(quotation, quotation.ServiceRequest, quotation.ServiceRequest?.Customer, quotation.ServiceRequest?.Customer?.Company, primaryCompany, validityDays: 30, notes: quotation.Notes, revNum));
     }
 
     public async Task<Result<IReadOnlyList<ServiceRequestDto>>> GetEligibleServiceRequestsForQuotationAsync(CancellationToken cancellationToken = default)
@@ -1350,7 +1522,11 @@ public class QuotationService : IQuotationService
             items.Add(new QuotationItem
             {
                 PartId = (isLabor || !dto.PartId.HasValue || dto.PartId.Value <= 0) ? null : dto.PartId,
+                ItemName = isLabor ? "Labor Charge" : (!string.IsNullOrWhiteSpace(dto.ItemName) ? dto.ItemName : dto.ItemDescription),
                 ItemDescription = dto.ItemDescription,
+                Brand = dto.Brand,
+                Model = dto.Model,
+                Unit = isLabor ? "SRV" : (!string.IsNullOrWhiteSpace(dto.Unit) ? dto.Unit.ToUpper().Trim() : "PCS"),
                 Quantity = quantity,
                 UnitPrice = unitPrice,
                 TotalPrice = totalPrice
@@ -1373,34 +1549,50 @@ public class QuotationService : IQuotationService
         return 0;
     }
 
-    private static QuotationDto MapToDto(Quotation q, ServiceRequest? sr, Customer? customer, Company? company, int validityDays, string? notes, int revisionNumber)
+    private static QuotationDto MapToDto(Quotation q, ServiceRequest? sr, Customer? customer, Company? clientCompany, Company? primaryCompany, int validityDays, string? notes, int revisionNumber)
     {
         var customerName = q.CustomerNameSnapshot ?? sr?.ContactPerson ?? (customer != null ? $"{customer.FirstName} {customer.LastName}".Trim() : (sr?.BusinessName ?? "Commercial Client"));
-        var companyName = q.CompanyNameSnapshot ?? sr?.BusinessName ?? company?.CompanyName ?? customer?.Company?.CompanyName;
-        var companyId = company?.Id ?? customer?.CompanyId;
+        var companyName = q.CompanyNameSnapshot ?? sr?.BusinessName ?? clientCompany?.CompanyName ?? customer?.Company?.CompanyName;
+        var companyId = clientCompany?.Id ?? customer?.CompanyId;
 
         var isCommercial = q.QuotationType == QuotationType.Commercial;
         var leadEng = isCommercial ? string.Empty : (sr?.AssignedStaffMember?.StaffName ?? q.TechnicianNameSnapshot ?? "Unassigned");
 
-        var compSignatory = company != null && company.DocumentSignatory == "Manager"
-            ? (!string.IsNullOrWhiteSpace(company.ManagerName) ? company.ManagerName : company.OwnerName)
-            : (!string.IsNullOrWhiteSpace(company?.OwnerName) ? company.OwnerName : company?.ManagerName);
+        // Master Company Signatory & Corporate Identity (from authoritative MAGNAVOLT Primary Company)
+        var compSignatory = primaryCompany != null && primaryCompany.DocumentSignatory == "Manager"
+            ? (!string.IsNullOrWhiteSpace(primaryCompany.ManagerName) ? primaryCompany.ManagerName : primaryCompany.OwnerName)
+            : (!string.IsNullOrWhiteSpace(primaryCompany?.OwnerName) ? primaryCompany.OwnerName : primaryCompany?.ManagerName);
 
-        var compSignatoryRole = company != null && company.DocumentSignatory == "Manager"
-            ? (!string.IsNullOrWhiteSpace(company.ManagerDesignation) ? company.ManagerDesignation : "General Manager")
-            : (!string.IsNullOrWhiteSpace(company?.OwnerDesignation) ? company.OwnerDesignation : "Managing Director");
+        var compSignatoryRole = primaryCompany != null && primaryCompany.DocumentSignatory == "Manager"
+            ? (!string.IsNullOrWhiteSpace(primaryCompany.ManagerDesignation) ? primaryCompany.ManagerDesignation : "General Manager")
+            : (!string.IsNullOrWhiteSpace(primaryCompany?.OwnerDesignation) ? primaryCompany.OwnerDesignation : "Managing Director");
 
         var preparedName = q.PreparedByStaff?.StaffName ?? q.CreatedByName ?? "Administrator";
         var preparedRole = q.PreparedByStaff?.Expertise ?? (string.Equals(q.CreatedByName, "admin", StringComparison.OrdinalIgnoreCase) ? "Administrator" : string.Empty);
         var isAdminOverride = !isCommercial && (string.Equals(q.CreatedByName, "admin", StringComparison.OrdinalIgnoreCase) || string.Equals(preparedRole, "Administrator", StringComparison.OrdinalIgnoreCase));
         var reviewedName = q.ReviewedByStaff?.StaffName ?? string.Empty;
         var reviewedRole = q.ReviewedByStaff?.Expertise;
-        var approvedName = q.ApprovedByName ?? q.ApprovedByStaff?.StaffName ?? (!string.IsNullOrWhiteSpace(q.SignatoryName) ? q.SignatoryName : (!string.IsNullOrWhiteSpace(compSignatory) ? compSignatory : "Mohammed Al-Amri"));
-        var approvedRole = q.ApprovedByStaff?.Expertise ?? (!string.IsNullOrWhiteSpace(q.SignatoryDesignation) ? q.SignatoryDesignation : (!string.IsNullOrWhiteSpace(compSignatoryRole) ? compSignatoryRole : "General Manager"));
+        var approverFromSignatory = !string.IsNullOrWhiteSpace(q.SignatoryName) && !q.SignatoryName.Equals("Mohammed Al-Amri", StringComparison.OrdinalIgnoreCase) && !q.SignatoryName.Equals("Authorized Representative", StringComparison.OrdinalIgnoreCase)
+            ? q.SignatoryName
+            : null;
+
+        var approvedName = q.ApprovedByName 
+            ?? q.ApprovedByStaff?.StaffName 
+            ?? approverFromSignatory 
+            ?? (!string.IsNullOrWhiteSpace(compSignatory) && !compSignatory.Equals("Mohammed Al-Amri", StringComparison.OrdinalIgnoreCase) && !compSignatory.Equals("Authorized Representative", StringComparison.OrdinalIgnoreCase) ? compSignatory : "BASHEER MUKKUVACHERI");
+
+        var approvedRole = q.ApprovedByStaff?.Expertise 
+            ?? (!string.IsNullOrWhiteSpace(q.SignatoryDesignation) && !q.SignatoryDesignation.Equals("Management", StringComparison.OrdinalIgnoreCase) ? q.SignatoryDesignation : (!string.IsNullOrWhiteSpace(compSignatoryRole) && !compSignatoryRole.Equals("Management", StringComparison.OrdinalIgnoreCase) ? compSignatoryRole : "Managing Director"));
 
         var itemDtos = q.Items?.OrderBy(i => i.SortOrder).Select(i =>
         {
             var isLabor = i.PartId == null && (
+                string.Equals(i.Unit, "SRV", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(i.Unit, "SVC", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(i.Unit, "LABOR", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(i.ItemName, "Labor Charge", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(i.ItemName, "Labor / Service", StringComparison.OrdinalIgnoreCase) ||
+                (!string.IsNullOrWhiteSpace(q.ServiceRequest?.RecommendedScope) && string.Equals(i.ItemDescription?.Trim(), q.ServiceRequest.RecommendedScope.Trim(), StringComparison.OrdinalIgnoreCase)) ||
                 i.ItemDescription.Contains("Labor", StringComparison.OrdinalIgnoreCase) ||
                 i.ItemDescription.Contains("Service", StringComparison.OrdinalIgnoreCase) ||
                 i.ItemDescription.Contains("Repair", StringComparison.OrdinalIgnoreCase) ||
@@ -1409,10 +1601,12 @@ public class QuotationService : IQuotationService
                 i.ItemDescription.Contains("Calibration", StringComparison.OrdinalIgnoreCase) ||
                 i.ItemDescription.Contains("Inspection", StringComparison.OrdinalIgnoreCase) ||
                 i.ItemDescription.Contains("Replacement &", StringComparison.OrdinalIgnoreCase) ||
-                i.ItemDescription.Contains("Installation", StringComparison.OrdinalIgnoreCase)
+                i.ItemDescription.Contains("Installation", StringComparison.OrdinalIgnoreCase) ||
+                i.ItemDescription.Contains("Scope", StringComparison.OrdinalIgnoreCase) ||
+                i.ItemDescription.Contains("Work", StringComparison.OrdinalIgnoreCase)
             );
 
-            var itemType = isLabor ? "Labor" : (!string.IsNullOrWhiteSpace(i.ItemName) || i.Brand != null || i.Model != null ? "Product" : "Part");
+            var itemType = isLabor ? "Labor" : (!string.IsNullOrWhiteSpace(i.ItemName) && !string.Equals(i.ItemName, "Labor Charge", StringComparison.OrdinalIgnoreCase) || i.Brand != null || i.Model != null ? "Product" : "Part");
 
             return new QuotationItemDto(
                 i.Id,
@@ -1426,7 +1620,7 @@ public class QuotationService : IQuotationService
                 i.ItemName,
                 i.Brand,
                 i.Model,
-                !string.IsNullOrWhiteSpace(i.Unit) ? i.Unit : "PCS",
+                !string.IsNullOrWhiteSpace(i.Unit) ? i.Unit : (isLabor ? "SRV" : "PCS"),
                 i.DiscountAmount,
                 i.SortOrder
             );
@@ -1434,10 +1628,12 @@ public class QuotationService : IQuotationService
 
         var customerEmail = q.CustomerEmailSnapshot ?? customer?.Email;
         var customerTrn = q.CustomerTrnSnapshot ?? customer?.Company?.TrnNumber;
-        var compTrn = string.Empty;
-        var tradeLic = "CN-6650361";
-        var compAddr = "Musaffah 32, Abu Dhabi, United Arab Emirates";
-        var compPhone = "+971 55 962 0032";
+        
+        // Authoritative MAGNAVOLT Issuer Metadata from Primary Company
+        var compTrn = primaryCompany?.TrnNumber ?? string.Empty;
+        var tradeLic = primaryCompany?.TradeLicenseNumber ?? "CN-6650361";
+        var compAddr = primaryCompany?.Address ?? "Musaffah 32, Abu Dhabi, United Arab Emirates";
+        var compPhone = primaryCompany?.ContactPhone ?? "+971 55 962 0032";
 
         return new QuotationDto(
             q.Id,
@@ -1482,7 +1678,7 @@ public class QuotationService : IQuotationService
             q.PhoneSnapshot ?? sr?.CustomerPhone ?? customer?.Phone,
             customerEmail,
             customerTrn,
-            q.ServiceAddressSnapshot ?? sr?.ServiceAddress ?? company?.Address,
+            q.ServiceAddressSnapshot ?? sr?.ServiceAddress ?? clientCompany?.Address,
             q.EquipmentSummarySnapshot ?? (sr?.Equipment != null ? $"{sr.Equipment.Brand} {sr.Equipment.Model} ({sr.Equipment.SerialNumber})" : (!string.IsNullOrWhiteSpace(sr?.EquipmentType) ? $"{sr.EquipmentType} {sr.EquipmentModel}".Trim() : null)),
             q.DiagnosticFindingsSnapshot ?? sr?.DiagnosticFindings,
             q.RecommendedScopeSnapshot ?? sr?.RecommendedScope,
@@ -1491,8 +1687,8 @@ public class QuotationService : IQuotationService
             q.ApprovedByUserId,
             q.ApprovedByName,
             q.ApprovedAt,
-            q.SignatoryName ?? (!string.IsNullOrWhiteSpace(compSignatory) ? compSignatory : "Mohammed Al-Amri"),
-            q.SignatoryDesignation ?? (!string.IsNullOrWhiteSpace(compSignatoryRole) ? compSignatoryRole : "General Manager"),
+            q.SignatoryName ?? (!string.IsNullOrWhiteSpace(compSignatory) && !compSignatory.Equals("Mohammed Al-Amri", StringComparison.OrdinalIgnoreCase) && !compSignatory.Equals("Authorized Representative", StringComparison.OrdinalIgnoreCase) ? compSignatory : "BASHEER MUKKUVACHERI"),
+            q.SignatoryDesignation ?? (!string.IsNullOrWhiteSpace(compSignatoryRole) && !compSignatoryRole.Equals("Management", StringComparison.OrdinalIgnoreCase) ? compSignatoryRole : "Managing Director"),
             compTrn,
             tradeLic,
             compAddr,
@@ -1510,5 +1706,29 @@ public class QuotationService : IQuotationService
             q.AdditionalChargesDescription,
             isAdminOverride
         );
+    }
+
+    private async Task<Company> GetPrimaryCompanyAsync(CancellationToken cancellationToken)
+    {
+        var company = await _dbContext.Companies.AsNoTracking().FirstOrDefaultAsync(c => c.Id == 1, cancellationToken);
+        if (company != null)
+            return company;
+
+        return new Company
+        {
+            Id = 1,
+            CompanyName = "MAGNAVOLT TECHNICAL SERVICES L.L.C - S.P.C",
+            Address = "Musaffah 32, Abu Dhabi, United Arab Emirates",
+            City = "Abu Dhabi",
+            ContactPhone = "+971 55 962 0032",
+            ContactEmail = "info@magnavoltuae.com",
+            Website = "magnavoltuae.com",
+            TradeLicenseNumber = "CN-6650361",
+            TrnNumber = "",
+            BankName = "Commercial Bank of Dubai (CBD) / First Abu Dhabi Bank (FAB)",
+            BankAccountName = "MAGNAVOLT TECHNICAL SERVICES L.L.C - S.P.C",
+            Iban = "AE48 0260 0000 1234 5678 901",
+            SwiftCode = "CBDUAE2X"
+        };
     }
 }

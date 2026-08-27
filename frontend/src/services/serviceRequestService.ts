@@ -3,6 +3,7 @@ import {
   ServiceRequestDto,
   CreateServiceRequestDto,
   UpdateServiceRequestStatusDto,
+  UpdateServiceRequestLocationDto,
   AdminOverrideRequestDto,
   AssignStaffDto,
   RecordDiagnosisDto,
@@ -33,6 +34,11 @@ export const serviceRequestService = {
 
   updateStatus: async (id: number, data: UpdateServiceRequestStatusDto): Promise<ServiceRequestDto> => {
     const response = await apiClient.patch<ServiceRequestDto>(`/api/servicerequests/${id}/status`, data);
+    return response.data;
+  },
+
+  updateLocation: async (id: number, data: UpdateServiceRequestLocationDto): Promise<ServiceRequestDto> => {
+    const response = await apiClient.patch<ServiceRequestDto>(`/api/servicerequests/${id}/location`, data);
     return response.data;
   },
 

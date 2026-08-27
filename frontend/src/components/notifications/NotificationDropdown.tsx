@@ -49,7 +49,7 @@ export function NotificationDropdown({ onClose }: NotificationDropdownProps) {
             Notifications
           </span>
           {unreadCount > 0 && (
-            <span className="inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-brand-orange border border-brand-orange/30">
+            <span className="inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-brand-orange/10 text-brand-orange border border-brand-orange/30">
               {unreadCount}
             </span>
           )}
@@ -93,7 +93,7 @@ export function NotificationDropdown({ onClose }: NotificationDropdownProps) {
               key={item.id}
               onClick={() => handleNotificationClick(item)}
               className={`p-3.5 text-left transition-colors cursor-pointer hover:bg-gray-50 flex items-start space-x-3 ${
-                !item.isRead ? 'bg-amber-50/30 border-l-2 border-l-brand-orange' : 'bg-white'
+                !item.isRead ? 'bg-brand-orange-light/50 border-l-2 border-l-brand-orange' : 'bg-white'
               }`}
             >
               <div className="p-2 rounded-lg bg-gray-100 text-gray-700 mt-0.5 shrink-0">

@@ -12,5 +12,8 @@ public record ServiceRequestPartDto(
     decimal TotalPriceAed,
     string? Notes = null,
     string? Description = null,
-    string? Supplier = null
+    string? Supplier = null,
+    string Status = "USED",
+    long? QuotationId = null,
+    string? QuotationNumber = null
 );

@@ -479,12 +479,12 @@ export const StandaloneCommercialQuotationEditor: React.FC<StandaloneCommercialQ
       {/* Optional Top Sticky Header for Standalone Builder Route */}
       {showStandaloneHeader && (
         <header className="sticky top-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 shadow-xs mb-6">
-          <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex items-center justify-between">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex items-center space-x-3.5">
               <button
                 type="button"
                 onClick={handleCancelClick}
-                className="p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 hover:text-slate-900 dark:hover:text-white transition-colors cursor-pointer"
+                className="p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 hover:text-slate-900 dark:hover:text-white transition-colors cursor-pointer shrink-0"
                 title="Back"
               >
                 <ArrowLeft className="w-5 h-5" />
@@ -509,14 +509,14 @@ export const StandaloneCommercialQuotationEditor: React.FC<StandaloneCommercialQ
               </div>
             </div>
 
-            <div className="flex items-center space-x-2.5">
+            <div className="flex items-center gap-2 w-full sm:w-auto">
               <Button
                 type="button"
                 variant="outline"
                 size="sm"
                 onClick={handleCancelClick}
                 disabled={isSaving}
-                className="text-xs font-semibold"
+                className="flex-1 sm:flex-none justify-center text-xs font-semibold py-2"
               >
                 Cancel / Back
               </Button>
@@ -524,7 +524,7 @@ export const StandaloneCommercialQuotationEditor: React.FC<StandaloneCommercialQ
                 type="button"
                 onClick={handleSubmit}
                 disabled={isSaving}
-                className="bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs sm:text-sm px-4 py-2 shadow-xs cursor-pointer"
+                className="flex-1 sm:flex-none justify-center bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs sm:text-sm px-4 py-2 shadow-xs cursor-pointer"
               >
                 <Save className="w-4 h-4 mr-1.5" />
                 {isSaving
@@ -707,27 +707,27 @@ export const StandaloneCommercialQuotationEditor: React.FC<StandaloneCommercialQ
 
         {/* Section 2: Commercial Equipment & Line Items Table */}
         <Card className="border-slate-200 shadow-xs bg-white dark:bg-slate-800">
-          <CardHeader className="flex flex-row items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-700">
+          <CardHeader className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-3 border-b border-slate-100 dark:border-slate-700">
             <CardTitle className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider flex items-center space-x-2">
-              <Package className="h-4 w-4 text-amber-500" />
+              <Package className="h-4 w-4 text-amber-500 shrink-0" />
               <span>Commercial Items & Equipment Schedule ({items.length})</span>
             </CardTitle>
 
-            <div className="flex items-center space-x-2">
+            <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 w-full sm:w-auto">
               {/* Quick Catalog Parts Dropdown */}
-              <div className="relative">
+              <div className="relative flex-1 sm:flex-none">
                 <Button
                   type="button"
                   size="xs"
                   variant="outline"
                   onClick={() => setPartDropdownOpen(!partDropdownOpen)}
-                  className="text-xs font-semibold text-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-600"
+                  className="w-full sm:w-auto justify-center text-xs font-semibold text-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-600 py-2 sm:py-1 px-3 whitespace-nowrap shadow-2xs"
                 >
-                  <Plus className="h-3.5 w-3.5 mr-1 text-amber-600" /> Add from Catalog
+                  <Plus className="h-3.5 w-3.5 mr-1 text-amber-600 shrink-0" /> Add from Catalog
                 </Button>
 
                 {partDropdownOpen && (
-                  <div className="absolute right-0 mt-1 w-80 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl shadow-xl z-50 p-2 space-y-2">
+                  <div className="absolute left-0 sm:left-auto sm:right-0 mt-1.5 w-[calc(100vw-2.5rem)] max-w-sm sm:w-80 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl shadow-xl z-50 p-2.5 space-y-2">
                     <div className="relative">
                       <Search className="h-3.5 w-3.5 absolute left-2.5 top-2.5 text-slate-400" />
                       <input
@@ -736,7 +736,7 @@ export const StandaloneCommercialQuotationEditor: React.FC<StandaloneCommercialQ
                         placeholder="Search parts catalog by name / SKU..."
                         value={partSearch}
                         onChange={(e) => setPartSearch(e.target.value)}
-                        className="w-full pl-8 pr-3 py-1.5 text-xs bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:ring-1 focus:ring-slate-900 dark:text-white"
+                        className="w-full pl-8 pr-3 py-2 text-xs bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:ring-1 focus:ring-slate-900 dark:text-white"
                       />
                     </div>
                     <div className="max-h-48 overflow-y-auto space-y-1 divide-y divide-slate-100 dark:divide-slate-700">
@@ -774,9 +774,9 @@ export const StandaloneCommercialQuotationEditor: React.FC<StandaloneCommercialQ
                 size="xs"
                 variant="outline"
                 onClick={() => handleAddItem()}
-                className="text-xs font-semibold text-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-600"
+                className="flex-1 sm:flex-none justify-center text-xs font-semibold text-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-600 py-2 sm:py-1 px-3 whitespace-nowrap shadow-2xs"
               >
-                <Plus className="h-3.5 w-3.5 mr-1 text-slate-600" /> Custom Item
+                <Plus className="h-3.5 w-3.5 mr-1 text-slate-600 shrink-0" /> Custom Item
               </Button>
             </div>
           </CardHeader>
@@ -805,68 +805,84 @@ export const StandaloneCommercialQuotationEditor: React.FC<StandaloneCommercialQ
                 <p className="text-[11px] text-slate-400 mt-1">Use the buttons above to add machinery, equipment, or products.</p>
               </div>
             ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs border-collapse">
-                  <thead>
-                    <tr className="bg-slate-50 dark:bg-slate-800/80 border-b border-slate-200 dark:border-slate-700 text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-                      <th className="py-2.5 px-3 w-10 text-center">#</th>
-                      <th className="py-2.5 px-3 min-w-[200px]">Item Name / Description *</th>
-                      <th className="py-2.5 px-3 w-40">Brand / Model / Spec</th>
-                      <th className="py-2.5 px-2 w-20 text-center">Unit</th>
-                      <th className="py-2.5 px-2 w-20 text-center">Qty</th>
-                      <th className="py-2.5 px-3 w-32 text-right">Unit Price (AED)</th>
-                      <th className="py-2.5 px-3 w-32 text-right">Line Total (AED)</th>
-                      <th className="py-2.5 px-3 w-12 text-center">Action</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100 dark:divide-slate-700 font-mono">
-                    {items.map((item, idx) => {
-                      const lineTotal = Math.max(0, item.quantity * item.unitPriceAed);
-                      return (
-                        <tr key={item.tempId} className="hover:bg-slate-50/60 dark:hover:bg-slate-800/50 transition-colors">
-                          <td className="py-2.5 px-3 text-center text-slate-400 font-sans">{idx + 1}</td>
-                          <td className="py-2 px-3 font-sans">
-                            <input
-                              type="text"
-                              required
-                              value={item.itemName}
-                              onChange={(e) => handleUpdateItem(item.tempId, 'itemName', e.target.value)}
-                              placeholder="Item / Product Name..."
-                              className="w-full px-2.5 py-1 text-xs border border-slate-300 dark:border-slate-600 rounded-md focus:ring-1 focus:ring-slate-900 bg-white dark:bg-slate-800 dark:text-white font-medium"
-                            />
-                            <input
-                              type="text"
-                              value={item.itemDescription || ''}
-                              onChange={(e) => handleUpdateItem(item.tempId, 'itemDescription', e.target.value)}
-                              placeholder="Detailed description / remarks (e.g. As is condition)..."
-                              className="w-full px-2.5 py-0.5 mt-1 text-[11px] border border-slate-200 dark:border-slate-700 rounded text-slate-500 dark:text-slate-400 focus:ring-1 focus:ring-slate-900 bg-slate-50/60 dark:bg-slate-900/60"
-                            />
-                          </td>
-                          <td className="py-2 px-3 font-sans space-y-1">
+              <>
+                {/* Mobile View: Dedicated Item Cards (< sm) */}
+                <div className="block sm:hidden space-y-3 p-3.5 bg-slate-50/50 dark:bg-slate-900/50">
+                  {items.map((item, idx) => {
+                    const lineTotal = Math.max(0, item.quantity * item.unitPriceAed);
+                    return (
+                      <div key={item.tempId} className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 p-3.5 shadow-2xs space-y-3">
+                        <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-700 pb-2">
+                          <span className="text-[11px] font-black font-mono tracking-wider text-slate-500 dark:text-slate-400 uppercase">
+                            ITEM #{idx + 1}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveItem(item.tempId)}
+                            className="p-1.5 -mr-1 text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-lg transition-colors cursor-pointer"
+                            title={`Remove Item #${idx + 1}`}
+                            aria-label={`Remove Item #${idx + 1}`}
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                        </div>
+
+                        <div>
+                          <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">
+                            Item Name / Description *
+                          </label>
+                          <input
+                            type="text"
+                            required
+                            value={item.itemName}
+                            onChange={(e) => handleUpdateItem(item.tempId, 'itemName', e.target.value)}
+                            placeholder="Item / Product Name..."
+                            className="w-full px-3 py-2 text-xs border border-slate-300 dark:border-slate-600 rounded-lg focus:ring-2 focus:ring-slate-900 bg-white dark:bg-slate-900 dark:text-white font-medium"
+                          />
+                          <input
+                            type="text"
+                            value={item.itemDescription || ''}
+                            onChange={(e) => handleUpdateItem(item.tempId, 'itemDescription', e.target.value)}
+                            placeholder="Detailed description / remarks..."
+                            className="w-full px-3 py-1.5 mt-1.5 text-xs border border-slate-200 dark:border-slate-700 rounded-lg text-slate-600 dark:text-slate-400 focus:ring-1 focus:ring-slate-900 bg-slate-50 dark:bg-slate-900/60"
+                          />
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-2.5">
+                          <div>
+                            <label className="block text-[10px] font-semibold text-slate-500 dark:text-slate-400 mb-0.5">Brand</label>
                             <input
                               type="text"
                               value={item.brand || ''}
                               onChange={(e) => handleUpdateItem(item.tempId, 'brand', e.target.value)}
-                              placeholder="Brand (e.g. Fibramatic)"
-                              className="w-full px-2 py-0.5 text-[11px] border border-slate-200 dark:border-slate-700 rounded bg-white dark:bg-slate-800 dark:text-white"
+                              placeholder="Brand"
+                              className="w-full px-2.5 py-1.5 text-xs border border-slate-200 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-900 dark:text-white"
                             />
+                          </div>
+                          <div>
+                            <label className="block text-[10px] font-semibold text-slate-500 dark:text-slate-400 mb-0.5">Model / Spec</label>
                             <input
                               type="text"
                               value={item.model || ''}
                               onChange={(e) => handleUpdateItem(item.tempId, 'model', e.target.value)}
-                              placeholder="Model (e.g. FD-450 Pro)"
-                              className="w-full px-2 py-0.5 text-[11px] border border-slate-200 dark:border-slate-700 rounded bg-white dark:bg-slate-800 dark:text-white font-mono"
+                              placeholder="Model / Spec"
+                              className="w-full px-2.5 py-1.5 text-xs border border-slate-200 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-900 dark:text-white font-mono"
                             />
-                          </td>
-                          <td className="py-2 px-2 text-center">
+                          </div>
+                        </div>
+
+                        <div className="grid grid-cols-3 gap-2">
+                          <div>
+                            <label className="block text-[10px] font-semibold text-slate-500 dark:text-slate-400 mb-0.5">Unit</label>
                             <input
                               type="text"
                               value={item.unit || 'PCS'}
                               onChange={(e) => handleUpdateItem(item.tempId, 'unit', e.target.value)}
-                              className="w-16 px-1.5 py-1 text-center font-sans text-xs border border-slate-300 dark:border-slate-600 rounded-md bg-white dark:bg-slate-800 dark:text-white uppercase font-medium"
+                              className="w-full px-2 py-1.5 text-center font-sans text-xs border border-slate-300 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-900 dark:text-white uppercase font-medium"
                             />
-                          </td>
-                          <td className="py-2 px-2 text-center">
+                          </div>
+                          <div>
+                            <label className="block text-[10px] font-semibold text-slate-500 dark:text-slate-400 mb-0.5">Qty</label>
                             <input
                               type="number"
                               min="1"
@@ -879,10 +895,11 @@ export const StandaloneCommercialQuotationEditor: React.FC<StandaloneCommercialQ
                                   Math.max(1, parseInt(e.target.value, 10) || 1)
                                 )
                               }
-                              className="w-16 px-1.5 py-1 text-center font-mono text-xs border border-slate-300 dark:border-slate-600 rounded-md focus:ring-1 focus:ring-slate-900 bg-white dark:bg-slate-800 dark:text-white font-bold"
+                              className="w-full px-2 py-1.5 text-center font-mono text-xs border border-slate-300 dark:border-slate-600 rounded-lg focus:ring-1 focus:ring-slate-900 bg-white dark:bg-slate-900 dark:text-white font-bold"
                             />
-                          </td>
-                          <td className="py-2 px-3 text-right">
+                          </div>
+                          <div>
+                            <label className="block text-[10px] font-semibold text-slate-500 dark:text-slate-400 mb-0.5">Price (AED)</label>
                             <input
                               type="number"
                               min="0"
@@ -895,28 +912,136 @@ export const StandaloneCommercialQuotationEditor: React.FC<StandaloneCommercialQ
                                   Math.max(0, parseFloat(e.target.value) || 0)
                                 )
                               }
-                              className="w-28 px-2 py-1 text-right font-mono text-xs border border-slate-300 dark:border-slate-600 rounded-md focus:ring-1 focus:ring-slate-900 bg-white dark:bg-slate-800 dark:text-white font-bold"
+                              className="w-full px-2 py-1.5 text-right font-mono text-xs border border-slate-300 dark:border-slate-600 rounded-lg focus:ring-1 focus:ring-slate-900 bg-white dark:bg-slate-900 dark:text-white font-bold"
                             />
-                          </td>
-                          <td className="py-2 px-3 text-right font-bold text-slate-900 dark:text-white font-mono text-xs">
-                            {lineTotal.toFixed(2)}
-                          </td>
-                          <td className="py-2 px-3 text-center">
-                            <button
-                              type="button"
-                              onClick={() => handleRemoveItem(item.tempId)}
-                              className="p-1 text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 rounded transition-colors cursor-pointer"
-                              title="Remove item"
-                            >
-                              <Trash2 className="h-4 w-4" />
-                            </button>
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
+                          </div>
+                        </div>
+
+                        <div className="flex justify-between items-center pt-2 border-t border-slate-100 dark:border-slate-700 text-xs">
+                          <span className="text-slate-500 dark:text-slate-400 font-medium">Line Total:</span>
+                          <span className="font-bold font-mono text-slate-900 dark:text-white">
+                            {lineTotal.toFixed(2)} AED
+                          </span>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {/* Desktop View: Full Data Table (>= sm) */}
+                <div className="hidden sm:block overflow-x-auto">
+                  <table className="w-full text-left text-xs border-collapse">
+                    <thead>
+                      <tr className="bg-slate-50 dark:bg-slate-800/80 border-b border-slate-200 dark:border-slate-700 text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+                        <th className="py-2.5 px-3 w-10 text-center">#</th>
+                        <th className="py-2.5 px-3 min-w-[200px]">Item Name / Description *</th>
+                        <th className="py-2.5 px-3 w-40">Brand / Model / Spec</th>
+                        <th className="py-2.5 px-2 w-20 text-center">Unit</th>
+                        <th className="py-2.5 px-2 w-20 text-center">Qty</th>
+                        <th className="py-2.5 px-3 w-32 text-right">Unit Price (AED)</th>
+                        <th className="py-2.5 px-3 w-32 text-right">Line Total (AED)</th>
+                        <th className="py-2.5 px-3 w-12 text-center">Action</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100 dark:divide-slate-700 font-mono">
+                      {items.map((item, idx) => {
+                        const lineTotal = Math.max(0, item.quantity * item.unitPriceAed);
+                        return (
+                          <tr key={item.tempId} className="hover:bg-slate-50/60 dark:hover:bg-slate-800/50 transition-colors">
+                            <td className="py-2.5 px-3 text-center text-slate-400 font-sans">{idx + 1}</td>
+                            <td className="py-2 px-3 font-sans">
+                              <input
+                                type="text"
+                                required
+                                value={item.itemName}
+                                onChange={(e) => handleUpdateItem(item.tempId, 'itemName', e.target.value)}
+                                placeholder="Item / Product Name..."
+                                className="w-full px-2.5 py-1 text-xs border border-slate-300 dark:border-slate-600 rounded-md focus:ring-1 focus:ring-slate-900 bg-white dark:bg-slate-800 dark:text-white font-medium"
+                              />
+                              <input
+                                type="text"
+                                value={item.itemDescription || ''}
+                                onChange={(e) => handleUpdateItem(item.tempId, 'itemDescription', e.target.value)}
+                                placeholder="Detailed description / remarks (e.g. As is condition)..."
+                                className="w-full px-2.5 py-0.5 mt-1 text-[11px] border border-slate-200 dark:border-slate-700 rounded text-slate-500 dark:text-slate-400 focus:ring-1 focus:ring-slate-900 bg-slate-50/60 dark:bg-slate-900/60"
+                              />
+                            </td>
+                            <td className="py-2 px-3 font-sans space-y-1">
+                              <input
+                                type="text"
+                                value={item.brand || ''}
+                                onChange={(e) => handleUpdateItem(item.tempId, 'brand', e.target.value)}
+                                placeholder="Brand (e.g. Fibramatic)"
+                                className="w-full px-2 py-0.5 text-[11px] border border-slate-200 dark:border-slate-700 rounded bg-white dark:bg-slate-800 dark:text-white"
+                              />
+                              <input
+                                type="text"
+                                value={item.model || ''}
+                                onChange={(e) => handleUpdateItem(item.tempId, 'model', e.target.value)}
+                                placeholder="Model (e.g. FD-450 Pro)"
+                                className="w-full px-2 py-0.5 text-[11px] border border-slate-200 dark:border-slate-700 rounded bg-white dark:bg-slate-800 dark:text-white font-mono"
+                              />
+                            </td>
+                            <td className="py-2 px-2 text-center">
+                              <input
+                                type="text"
+                                value={item.unit || 'PCS'}
+                                onChange={(e) => handleUpdateItem(item.tempId, 'unit', e.target.value)}
+                                className="w-16 px-1.5 py-1 text-center font-sans text-xs border border-slate-300 dark:border-slate-600 rounded-md bg-white dark:bg-slate-800 dark:text-white uppercase font-medium"
+                              />
+                            </td>
+                            <td className="py-2 px-2 text-center">
+                              <input
+                                type="number"
+                                min="1"
+                                step="1"
+                                value={item.quantity}
+                                onChange={(e) =>
+                                  handleUpdateItem(
+                                    item.tempId,
+                                    'quantity',
+                                    Math.max(1, parseInt(e.target.value, 10) || 1)
+                                  )
+                                }
+                                className="w-16 px-1.5 py-1 text-center font-mono text-xs border border-slate-300 dark:border-slate-600 rounded-md focus:ring-1 focus:ring-slate-900 bg-white dark:bg-slate-800 dark:text-white font-bold"
+                              />
+                            </td>
+                            <td className="py-2 px-3 text-right">
+                              <input
+                                type="number"
+                                min="0"
+                                step="0.01"
+                                value={item.unitPriceAed}
+                                onChange={(e) =>
+                                  handleUpdateItem(
+                                    item.tempId,
+                                    'unitPriceAed',
+                                    Math.max(0, parseFloat(e.target.value) || 0)
+                                  )
+                                }
+                                className="w-28 px-2 py-1 text-right font-mono text-xs border border-slate-300 dark:border-slate-600 rounded-md focus:ring-1 focus:ring-slate-900 bg-white dark:bg-slate-800 dark:text-white font-bold"
+                              />
+                            </td>
+                            <td className="py-2 px-3 text-right font-bold text-slate-900 dark:text-white font-mono text-xs">
+                              {lineTotal.toFixed(2)}
+                            </td>
+                            <td className="py-2 px-3 text-center">
+                              <button
+                                type="button"
+                                onClick={() => handleRemoveItem(item.tempId)}
+                                className="p-1 text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 rounded transition-colors cursor-pointer"
+                                title="Remove item"
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </button>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              </>
             )}
           </CardContent>
         </Card>
@@ -983,20 +1108,20 @@ export const StandaloneCommercialQuotationEditor: React.FC<StandaloneCommercialQ
         </div>
 
         {/* Section 4: Bottom Action Buttons */}
-        <div className="flex justify-end items-center space-x-3 pt-3 border-t border-slate-200 dark:border-slate-700">
+        <div className="flex flex-col-reverse sm:flex-row justify-end items-stretch sm:items-center gap-2.5 sm:space-x-3 pt-3 border-t border-slate-200 dark:border-slate-700">
           <Button
             type="button"
             variant="outline"
             onClick={handleCancelClick}
             disabled={isSaving}
-            className="text-xs font-semibold cursor-pointer"
+            className="w-full sm:w-auto justify-center py-2.5 sm:py-2 text-xs font-semibold cursor-pointer"
           >
             Cancel / Back to Preview
           </Button>
           <Button
             type="submit"
             disabled={isSaving}
-            className="bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs sm:text-sm px-6 py-2 shadow-xs cursor-pointer"
+            className="w-full sm:w-auto justify-center bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs sm:text-sm px-6 py-2.5 sm:py-2 shadow-xs cursor-pointer"
           >
             <Save className="w-4 h-4 mr-1.5" />
             {isSaving

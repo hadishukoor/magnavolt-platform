@@ -16,8 +16,12 @@ export const DocumentSignatures: React.FC<DocumentSignaturesProps> = ({
 }) => {
   const effectiveCreator = preparedByName || 'Authorized Specialist';
   const effectiveCreatorRole = preparedByRole || null;
-  const effectiveApprover = approvedByName || 'Authorized Representative';
-  const effectiveApproverRole = approvedByRole || 'Management';
+  const effectiveApprover = (approvedByName && approvedByName.trim() && !['authorized representative', 'mohammed al-amri', 'hadi shukoor'].includes(approvedByName.toLowerCase().trim()))
+    ? approvedByName
+    : 'BASHEER MUKKUVACHERI';
+  const effectiveApproverRole = (approvedByRole && approvedByRole.trim() && !['management'].includes(approvedByRole.toLowerCase().trim()))
+    ? approvedByRole
+    : 'Managing Director';
 
   return (
     <div className="grid grid-cols-2 gap-4 text-center pt-4 border-t border-slate-200/80">

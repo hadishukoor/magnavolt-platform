@@ -1,0 +1,520 @@
+/* ==========================================================================
+   MAGNAVOLT TECHNICAL SERVICES L.L.C - S.P.C
+   Official Corporate Blank Letterhead System — Master Stylesheet
+   Strict A4 Print Architecture & Flawless Margin Alignment
+   ========================================================================== */
+
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&family=Manrope:wght@600;700;800;900&display=swap');
+
+/* --- Design Tokens & Variables --- */
+:root {
+  --navy-deep: #070C1A;
+  --navy-dark: #0B132B;
+  --navy-primary: #1D293B;
+  --navy-surface: #131E33;
+  --navy-light: #2A3B52;
+
+  --accent-orange: #E09C47;
+  --accent-hover: #CD832A;
+  --accent-dark: #B87220;
+  --accent-light: #FEF6EC;
+  --accent-border: #F6D9B4;
+
+  --slate-900: #0F172A;
+  --slate-800: #1E293B;
+  --slate-700: #334155;
+  --slate-600: #475569;
+  --slate-500: #64748B;
+  --slate-400: #94A3B8;
+  --slate-300: #CBD5E1;
+  --slate-200: #E2E8F0;
+  --slate-100: #F1F5F9;
+  --slate-50: #F8FAFC;
+
+  --white: #FFFFFF;
+
+  --font-heading: 'Manrope', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-body: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  /* Strict True A4 Dimensions & Bounding Box */
+  --page-width: 210mm;
+  --page-height: 297mm;
+  --page-pad-x: 18mm;
+  --page-pad-y: 16mm;
+}
+
+/* --- Base & Reset --- */
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  font-size: 14px;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+body {
+  font-family: var(--font-body);
+  color: var(--slate-800);
+  background-color: #0A0F1D;
+  line-height: 1.6;
+}
+
+img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+/* --- Screen Preview Toolbar (Hidden in Print) --- */
+.toolbar-container {
+  position: sticky;
+  top: 0;
+  z-index: 1000;
+  background: #070C1A;
+  border-bottom: 1px solid rgba(226, 232, 240, 0.15);
+  padding: 12px 32px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.6);
+}
+
+.toolbar-brand {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.toolbar-logo {
+  height: 26px;
+  width: auto;
+}
+
+.toolbar-title {
+  color: var(--white);
+  font-family: var(--font-heading);
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+}
+
+.toolbar-subtitle {
+  color: var(--accent-orange);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1px;
+}
+
+.toolbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.template-badge {
+  color: var(--slate-300);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  background: rgba(255, 255, 255, 0.08);
+  padding: 5px 12px;
+  border-radius: 4px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.btn-print {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--accent-orange);
+  color: var(--navy-deep);
+  border: none;
+  font-family: var(--font-heading);
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+  padding: 8px 18px;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  box-shadow: 0 2px 8px rgba(224, 156, 71, 0.35);
+}
+
+.btn-print:hover {
+  background: #E8AB5E;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 14px rgba(224, 156, 71, 0.5);
+}
+
+.btn-print svg {
+  width: 14px;
+  height: 14px;
+  fill: currentColor;
+}
+
+/* --- Document Canvas & Page Layout --- */
+.document-canvas {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 40px;
+  padding: 40px 0 80px;
+  background: #0A0F1D;
+  min-height: calc(100vh - 60px);
+}
+
+.letterhead-page {
+  width: var(--page-width);
+  height: var(--page-height);
+  min-height: var(--page-height);
+  max-height: var(--page-height);
+  background-color: var(--white);
+  box-sizing: border-box;
+  position: relative;
+  overflow: hidden;
+  box-shadow: 0 16px 45px rgba(0, 0, 0, 0.5);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+/* Strict Global Bounding Box */
+.letterhead-inner {
+  padding: var(--page-pad-y) var(--page-pad-x);
+  height: 100%;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  box-sizing: border-box;
+  position: relative;
+  z-index: 10;
+}
+
+/* --- Subtle Background Watermark --- */
+.letterhead-watermark {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 105mm;
+  height: auto;
+  opacity: 0.028;
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* ==========================================================================
+   1. HEADER DESIGN (Flawless Left & Right Margin Alignment)
+   ========================================================================== */
+.letterhead-header {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.header-content-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.header-left {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+}
+
+.header-logo {
+  height: 34px;
+  width: auto;
+  margin: 0;
+  padding: 0;
+  display: block;
+}
+
+.header-company-name {
+  font-family: var(--font-heading);
+  font-size: 8.5px;
+  font-weight: 800;
+  color: var(--navy-primary);
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+  margin: 0;
+  padding: 0;
+}
+
+.header-right {
+  text-align: right;
+  border-left: 2px solid var(--accent-orange);
+  padding-left: 12px;
+  margin: 0;
+}
+
+.header-tag-line {
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+  font-weight: 700;
+  color: var(--accent-orange);
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  display: block;
+}
+
+.header-sub-tag {
+  font-family: var(--font-heading);
+  font-size: 9.5px;
+  font-weight: 800;
+  color: var(--navy-primary);
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+}
+
+/* Full Width Header Divider Bar */
+.header-divider-bar {
+  width: 100%;
+  height: 2.5px;
+  background: linear-gradient(to right, var(--accent-orange) 0%, var(--accent-orange) 45%, var(--slate-200) 45%, var(--slate-200) 100%);
+  border-radius: 1px;
+}
+
+/* ==========================================================================
+   2. LARGE BLANK CONTENT WRITING AREA (Central Zone)
+   ========================================================================== */
+.letter-content-area {
+  flex: 1;
+  width: 100%;
+  min-height: 200mm;
+  padding: 18px 0;
+  box-sizing: border-box;
+  font-size: 10pt;
+  color: var(--slate-800);
+  line-height: 1.65;
+  outline: none;
+  position: relative;
+  z-index: 10;
+}
+
+.letter-content-area p {
+  margin-bottom: 12px;
+}
+
+.letter-content-area h1,
+.letter-content-area h2,
+.letter-content-area h3 {
+  font-family: var(--font-heading);
+  color: var(--navy-deep);
+  margin-top: 16px;
+  margin-bottom: 8px;
+}
+
+.letter-content-area table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 14px 0;
+  font-size: 9pt;
+}
+
+.letter-content-area table th,
+.letter-content-area table td {
+  border: 1px solid var(--slate-200);
+  padding: 6px 10px;
+}
+
+.letter-content-area table th {
+  background: var(--slate-50);
+  font-weight: 700;
+}
+
+/* ==========================================================================
+   3. POLISHED FOOTER (Strict Flex-Col & Perfect Vertical Alignment)
+   ========================================================================== */
+.letterhead-footer {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* Full Width Footer Divider Bar */
+.footer-divider-bar {
+  width: 100%;
+  height: 2px;
+  background: linear-gradient(to left, var(--accent-orange) 0%, var(--accent-orange) 35%, var(--slate-200) 35%, var(--slate-200) 100%);
+  border-radius: 1px;
+}
+
+.footer-top-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.footer-legal-entity {
+  font-family: var(--font-heading);
+  font-weight: 800;
+  font-size: 8pt;
+  color: var(--navy-primary);
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+}
+
+.footer-location {
+  font-family: var(--font-mono);
+  font-size: 7.5pt;
+  color: var(--slate-600);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.loc-pin-icon {
+  width: 10px;
+  height: 10px;
+  fill: var(--accent-orange);
+  flex-shrink: 0;
+  display: inline-block;
+}
+
+.footer-contacts-grid {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 6px;
+  border-top: 1px dashed var(--slate-200);
+  font-family: var(--font-mono);
+  font-size: 7.5pt;
+  color: var(--slate-600);
+}
+
+.contact-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--slate-700);
+}
+
+.footer-icon {
+  width: 11px;
+  height: 11px;
+  fill: var(--accent-orange);
+  flex-shrink: 0;
+  display: inline-block;
+}
+
+.footer-contacts-grid span.sep {
+  color: #CBD5E1; /* text-gray-300 */
+  font-size: 8pt;
+  display: inline-flex;
+  align-items: center;
+}
+
+/* ==========================================================================
+   COMMERCIAL LETTERHEAD VARIANT
+   ========================================================================== */
+.commercial-page .header-divider-bar {
+  background: linear-gradient(to right, var(--accent-orange) 0%, var(--accent-orange) 55%, var(--navy-primary) 55%, var(--navy-primary) 100%);
+}
+
+.commercial-page .footer-divider-bar {
+  background: linear-gradient(to left, var(--accent-orange) 0%, var(--accent-orange) 45%, var(--navy-primary) 45%, var(--navy-primary) 100%);
+}
+
+/* ==========================================================================
+   PRINT MEDIA ARCHITECTURE (@media print)
+   ========================================================================== */
+@page {
+  size: A4 portrait;
+  margin: 0;
+}
+
+@media print {
+  html, body {
+    margin: 0 !important;
+    padding: 0 !important;
+    background: white !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  .screen-only,
+  .no-print,
+  .toolbar-container {
+    display: none !important;
+  }
+
+  .document-canvas {
+    padding: 0 !important;
+    gap: 0 !important;
+    background: none !important;
+    min-height: auto !important;
+  }
+
+  .letterhead-page {
+    width: 210mm !important;
+    height: 297mm !important;
+    min-height: 297mm !important;
+    max-height: 297mm !important;
+    margin: 0 !important;
+    box-shadow: none !important;
+    border: none !important;
+    border-radius: 0 !important;
+    page-break-after: always !important;
+    page-break-inside: avoid !important;
+    break-after: page !important;
+    break-inside: avoid !important;
+    overflow: hidden !important;
+  }
+
+  .letterhead-watermark {
+    opacity: 0.025 !important;
+  }
+
+  * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+}
+
+/* ==========================================================================
+   RESPONSIVE SCREEN PREVIEW (Mobile & Tablet Viewport Scaling)
+   ========================================================================== */
+@media screen and (max-width: 860px) {
+  .toolbar-container {
+    padding: 10px 16px;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .document-canvas {
+    padding: 16px 8px 40px;
+    gap: 20px;
+    overflow-x: auto;
+    width: 100%;
+  }
+
+  .letterhead-page {
+    max-width: 100%;
+  }
+}

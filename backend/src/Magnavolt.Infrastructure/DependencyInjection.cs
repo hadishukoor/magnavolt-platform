@@ -48,6 +48,8 @@ public static class DependencyInjection
         services.AddScoped<INotificationService, NotificationService>();
         services.AddScoped<IQuickFixService, QuickFixService>();
         services.AddScoped<ICustomerService, CustomerService>();
+        services.AddScoped<IEquipmentService, EquipmentService>();
+        services.AddScoped<IClientCompanyService, ClientCompanyService>();
 
         // 4. Configure JWT Bearer Authentication
         var secretKey = configuration["JwtSettings:Secret"]

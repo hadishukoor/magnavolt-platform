@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { serviceRequestService } from '../../services/serviceRequestService';
+import { equipmentService } from '../../services/equipmentService';
 import { AdminPageHeader } from '../../components/layout/AdminPageHeader';
 import { Card, CardHeader, CardTitle, CardContent } from '../../components/ui/Card';
 import { Badge } from '../../components/ui/Badge';
@@ -13,63 +13,19 @@ import {
   Wrench,
   AlertCircle,
   ShieldCheck,
+  Activity,
 } from 'lucide-react';
 
-interface EquipmentSummary {
-  id: number;
-  equipmentName: string;
-  brand: string;
-  modelNumber: string;
-  serialNumber: string;
-  category: string;
-  customerName: string;
-  companyName?: string;
-}
-
 export function EquipmentList() {
-  const { data: serviceRequests, isLoading, isError } = useQuery({
-    queryKey: ['servicerequests'],
-    queryFn: serviceRequestService.getAll,
-  });
-
   const [searchTerm, setSearchTerm] = useState('');
 
-  // Extract unique commercial laundry equipment units from live backend service requests
-  const equipmentMap = new Map<number, EquipmentSummary>();
-
-  (serviceRequests || []).forEach((sr) => {
-    if (sr.equipmentId && !equipmentMap.has(sr.equipmentId)) {
-      const equipName = sr.equipmentSummary || 'Commercial Washer Extractor';
-      let brand = 'Electrolux Professional';
-      if (equipName.toLowerCase().includes('girbau')) brand = 'Girbau';
-      if (equipName.toLowerCase().includes('primus')) brand = 'Primus Laundry';
-      if (equipName.toLowerCase().includes('jensen')) brand = 'Jensen Group';
-
-      equipmentMap.set(sr.equipmentId, {
-        id: sr.equipmentId,
-        equipmentName: equipName,
-        brand: brand,
-        modelNumber: sr.equipmentModel || 'Commercial Series',
-        serialNumber: `EQ-${String(sr.equipmentId).padStart(4, '0')}`,
-        category: equipName.toLowerCase().includes('dryer') ? 'Tumble Dryer' : 'Washer Extractor',
-        customerName: sr.customerName,
-        companyName: sr.companyName,
-      });
-    }
+  const { data: equipmentList, isLoading, isError } = useQuery({
+    queryKey: ['equipment', searchTerm],
+    queryFn: () => equipmentService.getAll(searchTerm.trim() || undefined),
+    staleTime: 30000,
   });
 
-  const equipmentList = Array.from(equipmentMap.values());
-
-  const filteredEquipment = equipmentList.filter((eq) => {
-    return (
-      eq.equipmentName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      eq.brand.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      eq.modelNumber.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      eq.serialNumber.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      eq.customerName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      (eq.companyName && eq.companyName.toLowerCase().includes(searchTerm.toLowerCase()))
-    );
-  });
+  const filteredEquipment = equipmentList || [];
 
   return (
     <div className="space-y-6">
@@ -120,7 +76,8 @@ export function EquipmentList() {
                     <th className="py-3 px-4">OEM Manufacturer</th>
                     <th className="py-3 px-3">Model #</th>
                     <th className="py-3 px-4">Serial Number</th>
-                    <th className="py-3 px-4">Customer / Facility</th>
+                    <th className="py-3 px-4">Owner / Facility Company</th>
+                    <th className="py-3 px-3 text-center">Active Jobs</th>
                     <th className="py-3 px-3 text-center">Service Status</th>
                   </tr>
                 </thead>
@@ -129,25 +86,33 @@ export function EquipmentList() {
                     <tr key={eq.id} className="hover:bg-slate-50/80 transition-colors">
                       <td className="py-3 px-4 font-bold text-slate-900 flex items-center whitespace-nowrap">
                         <Cog className="h-4 w-4 mr-2 text-magnavolt-accent" />
-                        {eq.equipmentName}
+                        {eq.equipmentType || 'Machinery Unit'}
                       </td>
-                      <td className="py-3 px-4 font-semibold text-slate-800 whitespace-nowrap">{eq.brand}</td>
-                      <td className="py-3 px-3 font-mono text-slate-600 whitespace-nowrap">{eq.modelNumber}</td>
-                      <td className="py-3 px-4 font-mono font-bold text-slate-900 whitespace-nowrap">{eq.serialNumber}</td>
+                      <td className="py-3 px-4 font-semibold text-slate-800 whitespace-nowrap">{eq.brand || '—'}</td>
+                      <td className="py-3 px-3 font-mono text-slate-600 whitespace-nowrap">{eq.model || '—'}</td>
+                      <td className="py-3 px-4 font-mono font-bold text-slate-900 whitespace-nowrap">{eq.serialNumber || '—'}</td>
                       <td className="py-3 px-4">
-                        <div className="flex flex-col">
-                          <span className="font-semibold text-slate-900">{eq.customerName}</span>
-                          {eq.companyName && (
-                            <span className="text-[11px] text-slate-500 flex items-center mt-0.5">
-                              <Building className="h-3 w-3 mr-1 text-slate-400" />
-                              {eq.companyName}
-                            </span>
-                          )}
-                        </div>
+                        {eq.companyName ? (
+                          <span className="font-semibold text-slate-900 flex items-center">
+                            <Building className="h-3 w-3 mr-1 text-slate-400" />
+                            {eq.companyName}
+                          </span>
+                        ) : (
+                          <span className="text-slate-400 italic">Unassigned Company</span>
+                        )}
+                      </td>
+                      <td className="py-3 px-3 text-center font-mono">
+                        {eq.activeServiceRequestsCount > 0 ? (
+                          <Badge variant="warning" className="font-mono">
+                            <Activity className="h-3 w-3 mr-1" /> {eq.activeServiceRequestsCount} Active
+                          </Badge>
+                        ) : (
+                          <span className="text-slate-400">0 Active</span>
+                        )}
                       </td>
                       <td className="py-3 px-3 text-center">
-                        <Badge variant="success" className="inline-flex items-center">
-                          <ShieldCheck className="h-3 w-3 mr-1" /> Operational
+                        <Badge variant={eq.activeServiceRequestsCount > 0 ? 'warning' : 'success'} className="inline-flex items-center">
+                          <ShieldCheck className="h-3 w-3 mr-1" /> {eq.activeServiceRequestsCount > 0 ? 'Under Service' : 'Operational'}
                         </Badge>
                       </td>
                     </tr>

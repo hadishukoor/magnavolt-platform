@@ -14,24 +14,46 @@ import {
   Calendar,
 } from 'lucide-react';
 import { formatPersistedTimestamp } from '../../utils/dateUtils';
+import { getQuotationStatusBadgeConfig } from '../../utils/quotationStatusUtils';
 
 export function TechnicianQuotationsList() {
   const { data: quotations, isLoading, isError, refetch } = useQuotations();
   const { addToast } = useToastStore();
   const [searchTerm, setSearchTerm] = useState('');
 
-  const filteredQuotations = useMemo(() => {
+  const consolidatedQuotations = useMemo(() => {
     if (!quotations) return [];
-    if (!searchTerm.trim()) return quotations;
+    const map = new Map<string, typeof quotations[0]>();
+    for (const q of quotations) {
+      const key = q.serviceRequestId ? `SR_${q.serviceRequestId}` : `CQ_${q.parentQuotationId || q.id}_${q.quotationNumber.split('-R')[0]}`;
+      const existing = map.get(key);
+      if (!existing) {
+        map.set(key, q);
+      } else {
+        const isCurrentActive = q.status !== 'Revised' && String(q.status) !== '3';
+        const isExistingActive = existing.status !== 'Revised' && String(existing.status) !== '3';
+        if (isCurrentActive && !isExistingActive) {
+          map.set(key, q);
+        } else if (isCurrentActive === isExistingActive && q.id > existing.id) {
+          map.set(key, q);
+        }
+      }
+    }
+    return Array.from(map.values()).sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+  }, [quotations]);
+
+  const filteredQuotations = useMemo(() => {
+    if (!consolidatedQuotations) return [];
+    if (!searchTerm.trim()) return consolidatedQuotations;
     const term = searchTerm.toLowerCase();
-    return quotations.filter((q) => {
+    return consolidatedQuotations.filter((q) => {
       const num = q.quotationNumber.toLowerCase();
       const srRef = (q.serviceRequestReference || `sr-${q.serviceRequestId}`).toLowerCase();
       const cust = (q.customerName || '').toLowerCase();
       const comp = (q.companyName || '').toLowerCase();
       return num.includes(term) || srRef.includes(term) || cust.includes(term) || comp.includes(term);
     });
-  }, [quotations, searchTerm]);
+  }, [consolidatedQuotations, searchTerm]);
 
   const handleDownloadPdf = async (e: React.MouseEvent, id: number, quoteNum: string) => {
     e.preventDefault();
@@ -56,25 +78,13 @@ export function TechnicianQuotationsList() {
   };
 
   const getStatusBadge = (status: any) => {
-    const s = typeof status === 'string' ? status.toLowerCase() : String(status);
-    switch (s) {
-      case 'draft':
-      case '1':
-        return <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-700 border border-slate-200">Draft</span>;
-      case 'sent':
-      case 'senttocustomer':
-      case '2':
-        return <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">Sent</span>;
-      case 'invoiced':
-      case '6':
-        return <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">Invoiced</span>;
-      case 'revised':
-      case 'superseded':
-      case '5':
-        return <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-500 border border-slate-300">Superseded</span>;
-      default:
-        return <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-700 border border-slate-200">{String(status)}</span>;
-    }
+    const config = getQuotationStatusBadgeConfig(status);
+    return (
+      <span className={`inline-flex items-center space-x-1 px-2 py-0.5 rounded text-[10px] font-bold border ${config.badgeClass}`}>
+        <span className={`w-1 h-1 rounded-full ${config.dotClass} shrink-0`} />
+        <span>{config.label}</span>
+      </span>
+    );
   };
 
   return (

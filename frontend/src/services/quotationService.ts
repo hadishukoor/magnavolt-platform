@@ -30,6 +30,11 @@ export const quotationService = {
     return response.data;
   },
 
+  update: async (id: number, data: CreateQuotationDto): Promise<QuotationDto> => {
+    const response = await apiClient.put<QuotationDto>(`/api/quotations/${id}`, data);
+    return response.data;
+  },
+
   updateStatus: async (id: number, data: UpdateQuotationStatusDto): Promise<QuotationDto> => {
     const response = await apiClient.patch<QuotationDto>(`/api/quotations/${id}/status`, data);
     return response.data;

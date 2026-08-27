@@ -14,7 +14,9 @@ public record CustomerSearchDto(
     string? PrimaryArea,
     string? PrimaryCity,
     int LocationsCount,
-    List<CustomerLocationDto> Locations
+    List<CustomerLocationDto> Locations,
+    int TotalServiceRequests = 0,
+    DateTime? LastActiveAt = null
 );
 
 public record CustomerDetailDto(

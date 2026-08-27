@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { Link, useSearchParams, useNavigate } from 'react-router-dom';
 import {
   useQuotations,
@@ -9,12 +9,10 @@ import { quotationService } from '../../services/quotationService';
 import { QuotationDto, QuotationStatus } from '../../types/quotation.types';
 import { AdminPageHeader } from '../../components/layout/AdminPageHeader';
 import { Card, CardHeader, CardTitle, CardContent } from '../../components/ui/Card';
-import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
 import { Dialog } from '../../components/ui/Dialog';
 import { SkeletonTable } from '../../components/ui/Skeleton';
-import { CreateQuotationModal } from '../../components/quotations/CreateQuotationModal';
 import { NewQuotationChoiceModal } from '../../features/quotations/components/NewQuotationChoiceModal';
 import { useToastStore } from '../../store/useToastStore';
 import { formatUaeDate } from '../../utils/dateUtils';
@@ -33,6 +31,10 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { WhatsAppIcon } from '../../components/common/WhatsAppIcon';
+import {
+  normalizeQuotationStatus,
+  getQuotationStatusBadgeConfig,
+} from '../../utils/quotationStatusUtils';
 
 export function QuotationsList() {
   const [searchParams] = useSearchParams();
@@ -45,16 +47,15 @@ export function QuotationsList() {
   const generateInvoiceMutation = useGenerateInvoice();
 
   const [searchTerm, setSearchTerm] = useState('');
-  const [statusFilter, setStatusFilter] = useState('ALL');
+  const [statusFilter, setStatusFilter] = useState<string>('ALL');
   const [typeFilter, setTypeFilter] = useState<'ALL' | 'SERVICE' | 'COMMERCIAL'>('ALL');
   const [isChoiceModalOpen, setIsChoiceModalOpen] = useState(false);
-  const [isCreateOpen, setIsCreateOpen] = useState(false);
 
   useEffect(() => {
     if (initialReqId && !isNaN(Number(initialReqId))) {
-      setIsCreateOpen(true);
+      navigate(`/admin/quotations/new?serviceRequestId=${initialReqId}`);
     }
-  }, [initialReqId]);
+  }, [initialReqId, navigate]);
   const [emailTarget, setEmailTarget] = useState<QuotationDto | null>(null);
   const [overrideEmail, setOverrideEmail] = useState('');
 
@@ -62,35 +63,13 @@ export function QuotationsList() {
   const [paymentTermsDays, setPaymentTermsDays] = useState(30);
 
   const getStatusBadge = (status: QuotationStatus) => {
-    const s = typeof status === 'string' ? status.toLowerCase() : String(status);
-    switch (s) {
-      case 'draft':
-      case '1':
-        return <Badge variant="neutral">Draft</Badge>;
-      case 'sent':
-      case 'senttocustomer':
-      case '2':
-        return <Badge variant="warning">Sent</Badge>;
-      case 'invoiced':
-      case '6':
-        return <Badge variant="success">Invoiced</Badge>;
-      case 'revised':
-      case 'superseded':
-      case '5':
-        return (
-          <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-600 border border-slate-300">
-            Superseded
-          </span>
-        );
-      case 'approved':
-      case '3':
-        return <Badge variant="success">Approved</Badge>;
-      case 'rejected':
-      case '4':
-        return <Badge variant="destructive">Rejected</Badge>;
-      default:
-        return <Badge variant="neutral">{String(status)}</Badge>;
-    }
+    const config = getQuotationStatusBadgeConfig(status);
+    return (
+      <span className={`inline-flex items-center space-x-1 px-2.5 py-0.5 rounded text-[11px] font-bold border ${config.badgeClass}`}>
+        <span className={`w-1.5 h-1.5 rounded-full ${config.dotClass} shrink-0`} />
+        <span>{config.label}</span>
+      </span>
+    );
   };
 
   const isCommercialQuotation = (q: QuotationDto) => {
@@ -98,7 +77,29 @@ export function QuotationsList() {
     return t === 'Commercial' || t === 2 || q.quotationNumber.startsWith('CQ-');
   };
 
-  const filteredQuotations = (quotations || []).filter((q) => {
+  // Deduplicate and consolidate to only 1 visible quotation per ticket / standalone proposal
+  const consolidatedQuotations = useMemo(() => {
+    if (!quotations) return [];
+    const map = new Map<string, QuotationDto>();
+    for (const q of quotations) {
+      const key = q.serviceRequestId ? `SR_${q.serviceRequestId}` : `CQ_${q.parentQuotationId || q.id}_${q.quotationNumber.split('-R')[0]}`;
+      const existing = map.get(key);
+      if (!existing) {
+        map.set(key, q);
+      } else {
+        const isCurrentActive = q.status !== 'Revised' && String(q.status) !== '3';
+        const isExistingActive = existing.status !== 'Revised' && String(existing.status) !== '3';
+        if (isCurrentActive && !isExistingActive) {
+          map.set(key, q);
+        } else if (isCurrentActive === isExistingActive && q.id > existing.id) {
+          map.set(key, q);
+        }
+      }
+    }
+    return Array.from(map.values()).sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+  }, [quotations]);
+
+  const filteredQuotations = (consolidatedQuotations || []).filter((q: QuotationDto) => {
     const term = searchTerm.toLowerCase();
     const isCommercial = isCommercialQuotation(q);
 
@@ -114,20 +115,24 @@ export function QuotationsList() {
       q.customerName.toLowerCase().includes(term) ||
       (q.companyName && q.companyName.toLowerCase().includes(term));
 
-    const s = typeof q.status === 'string' ? q.status.toLowerCase() : String(q.status);
     let matchesStatus = statusFilter === 'ALL';
     if (!matchesStatus) {
+      const canonicalStatus = normalizeQuotationStatus(q.status);
       const filterLower = statusFilter.toLowerCase();
       if (filterLower === 'draft') {
-        matchesStatus = s === 'draft' || s === '1';
+        matchesStatus = canonicalStatus === 'Draft';
       } else if (filterLower === 'sent') {
-        matchesStatus = s === 'sent' || s === 'senttocustomer' || s === '2';
+        matchesStatus = canonicalStatus === 'Sent';
+      } else if (filterLower === 'approved') {
+        matchesStatus = canonicalStatus === 'Approved';
       } else if (filterLower === 'invoiced') {
-        matchesStatus = s === 'invoiced' || s === '6';
+        matchesStatus = canonicalStatus === 'Invoiced';
       } else if (filterLower === 'revised' || filterLower === 'superseded') {
-        matchesStatus = s === 'revised' || s === 'superseded' || s === '5';
+        matchesStatus = canonicalStatus === 'Revised';
+      } else if (filterLower === 'rejected') {
+        matchesStatus = canonicalStatus === 'Rejected';
       } else {
-        matchesStatus = s === filterLower;
+        matchesStatus = canonicalStatus.toLowerCase() === filterLower;
       }
     }
 
@@ -202,7 +207,7 @@ export function QuotationsList() {
           <div className="flex flex-wrap items-center justify-end gap-3">
             <button
               type="button"
-              onClick={() => setIsCreateOpen(true)}
+              onClick={() => navigate('/admin/quotations/new')}
               className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-lg border border-slate-300 bg-white text-slate-800 hover:bg-slate-50 hover:text-slate-900 shadow-xs transition-all cursor-pointer dark:bg-slate-800 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-700"
             >
               <Wrench className="h-4 w-4 text-blue-600 dark:text-blue-400" />
@@ -329,7 +334,7 @@ export function QuotationsList() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 dark:divide-slate-700 font-medium">
-                  {filteredQuotations.map((q) => {
+                  {filteredQuotations.map((q: QuotationDto) => {
                     const isCommercial = isCommercialQuotation(q);
 
                     return (
@@ -446,15 +451,7 @@ export function QuotationsList() {
       <NewQuotationChoiceModal
         isOpen={isChoiceModalOpen}
         onClose={() => setIsChoiceModalOpen(false)}
-        onSelectServiceQuotation={() => setIsCreateOpen(true)}
-      />
-
-      {/* Modal 1: Create Quotation Dialog (Service Quotation) */}
-      <CreateQuotationModal
-        isOpen={isCreateOpen}
-        onClose={() => setIsCreateOpen(false)}
-        preselectedServiceRequestId={initialReqId && !isNaN(Number(initialReqId)) ? Number(initialReqId) : undefined}
-        onSuccess={(quotationId) => navigate(`/admin/quotations/${quotationId}`)}
+        onSelectServiceQuotation={() => navigate('/admin/quotations/new')}
       />
 
       {/* Modal 2: Send Email Dialog */}

@@ -29,6 +29,8 @@ export interface CustomerSearchDto {
   primaryCity?: string;
   locationsCount: number;
   locations: CustomerLocationDto[];
+  totalServiceRequests?: number;
+  lastActiveAt?: string | null;
 }
 
 export interface CustomerDetailDto {

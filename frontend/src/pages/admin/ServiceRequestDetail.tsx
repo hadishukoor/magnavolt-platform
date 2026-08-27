@@ -27,11 +27,12 @@ import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { Dialog } from '../../components/ui/Dialog';
 import { SkeletonCard } from '../../components/ui/Skeleton';
-import { CreateQuotationModal } from '../../components/quotations/CreateQuotationModal';
 import { CompleteAndInvoiceModal } from '../../components/technician/CompleteAndInvoiceModal';
 import { ServiceRequestHistoryCard } from '../../components/common/ServiceRequestHistoryCard';
 import { JobSparePartsSection } from '../../components/technician/JobSparePartsSection';
 import { ServiceLocationCard } from '../../components/common/ServiceLocationCard';
+import { EditServiceLocationModal } from '../../components/admin/EditServiceLocationModal';
+import { ServiceRequestJobInfoCard } from '../../components/common/ServiceRequestJobInfoCard';
 import {
   Wrench,
   User,
@@ -40,7 +41,6 @@ import {
   FileText,
   UserCheck,
   AlertTriangle,
-  Cog,
   CheckCircle2,
   CheckCheck,
   FileCheck,
@@ -56,8 +56,14 @@ import {
   ShieldAlert,
   ChevronDown,
   ChevronUp,
+  Download,
 } from 'lucide-react';
-import { ServiceRequestDto } from '../../types/serviceRequest.types';
+import {
+  ServiceRequestDto,
+  ServiceRequestCompletionResultDto,
+} from '../../types/serviceRequest.types';
+import { invoiceService } from '../../services/invoiceService';
+import { useToastStore } from '../../store/useToastStore';
 import {
   formatPreferredVisitDate,
   formatPreferredVisitTime,
@@ -66,6 +72,12 @@ import {
 } from '../../utils/dateUtils';
 import { WhatsAppIcon } from '../../components/common/WhatsAppIcon';
 import { QuickFixBadge } from '../../components/common/QuickFixBadge';
+import {
+  isQuotationActive,
+  isQuotationApproved,
+  getQuotationStatusShortLabel,
+  getQuotationStatusBadgeConfig,
+} from '../../utils/quotationStatusUtils';
 
 function buildTechnicianWhatsAppUrl(sr: ServiceRequestDto): string | null {
   if (!sr.assignedStaffPhone) return null;
@@ -159,13 +171,7 @@ export function ServiceRequestDetail() {
   const activeQuotation = useMemo(() => {
     if (linkedQuotations.length === 0) return null;
     return (
-      linkedQuotations.find(
-        (q) =>
-          q.status !== 'Revised' &&
-          String(q.status) !== '5' &&
-          q.status !== 'Rejected' &&
-          String(q.status) !== '4'
-      ) || linkedQuotations[0]
+      linkedQuotations.find((q) => isQuotationActive(q.status)) || linkedQuotations[0]
     );
   }, [linkedQuotations]);
 
@@ -181,6 +187,27 @@ export function ServiceRequestDetail() {
         linkedQuotations.some((q) => q.quotationNumber === inv.quotationNumber)
     );
   }, [allInvoices, id, linkedQuotations]);
+
+  const isQuickFix = useMemo(() => {
+    return String(request?.serviceType || '').toLowerCase() === 'quickfix' || String(request?.serviceType) === '2';
+  }, [request?.serviceType]);
+
+  const isQuoteApproved = useMemo(() => {
+    if (!activeQuotation) return false;
+    return isQuotationApproved(activeQuotation.status);
+  }, [activeQuotation]);
+
+  const isCompleted = isServiceRequestCompleted(request?.status);
+
+  const canCompleteService = useMemo(() => {
+    if (!request || isCompleted || !request.assignedStaffMemberId || !isServiceRequestInProgress(request.status)) {
+      return false;
+    }
+    if (isQuickFix) {
+      return true;
+    }
+    return isQuoteApproved;
+  }, [request, isCompleted, isQuickFix, isQuoteApproved]);
 
   // Revision History Accordion State
   const [showRevisionHistory, setShowRevisionHistory] = useState(false);
@@ -205,10 +232,41 @@ export function ServiceRequestDetail() {
   const [estimatedLaborHours, setEstimatedLaborHours] = useState('2.5');
 
   // Authoritative Complete & Invoice Modal State
+  const { addToast } = useToastStore();
   const [isCompleteAndInvoiceOpen, setIsCompleteAndInvoiceOpen] = useState(false);
+  const [resultData, setResultData] = useState<ServiceRequestCompletionResultDto | null>(null);
 
-  // Create Quotation Modal State
-  const [isCreateQuotationOpen, setIsCreateQuotationOpen] = useState(false);
+  const handleDownloadPdf = async (invoiceId: number, invNumber: string) => {
+    try {
+      addToast({ type: 'info', title: 'Generating PDF', description: 'Rendering official tax invoice document...' });
+      const blob = await invoiceService.downloadPdf(invoiceId);
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.setAttribute('download', `TaxInvoice-${invNumber}.pdf`);
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.URL.revokeObjectURL(url);
+    } catch {
+      addToast({ type: 'error', title: 'PDF Error', description: 'Failed to download tax invoice PDF.' });
+    }
+  };
+
+  const handleWhatsAppCustomer = async (res: ServiceRequestCompletionResultDto) => {
+    try {
+      const resp = await invoiceService.getWhatsAppUrl(res.invoice.id);
+      if (resp?.whatsAppUrl) {
+        window.open(resp.whatsAppUrl, '_blank');
+      } else {
+        addToast({ type: 'warning', title: 'Phone Missing', description: 'Customer WhatsApp number is not available.' });
+      }
+    } catch {
+      addToast({ type: 'warning', title: 'Phone Missing', description: 'Customer WhatsApp number is not available.' });
+    }
+  };
+
+  const [isEditLocationOpen, setIsEditLocationOpen] = useState(false);
 
   const getServiceTypeBadge = (type?: any) => {
     const t = String(type || '').toLowerCase();
@@ -332,7 +390,6 @@ export function ServiceRequestDetail() {
   }
 
   const operationalInfo = getServiceRequestOperationalInfo(request, allQuotations, allInvoices);
-  const isCompleted = isServiceRequestCompleted(request.status);
 
   return (
     <div className="space-y-6">
@@ -344,14 +401,14 @@ export function ServiceRequestDetail() {
           <div className="flex items-center space-x-2">
             {activeQuotation ? (
               <Link to={`/admin/quotations/${activeQuotation.id}`}>
-                <Button size="sm" variant="outline" className="text-xs border-amber-300 bg-amber-50/60 hover:bg-amber-100/80 text-amber-900 font-bold">
+                <Button size="sm" variant="outline" className="text-xs border border-brand-orange text-brand-orange hover:bg-orange-50 bg-white font-bold">
                   <FileText className="h-3.5 w-3.5 mr-1 text-brand-orange" /> Quotation ({activeQuotation.quotationNumber}){supersededRevisions.length > 0 ? ` • v${supersededRevisions.length + 1}` : ''}
                 </Button>
               </Link>
             ) : (
               <Link to={`/admin/quotations?serviceRequestId=${request.id}`}>
-                <Button size="sm" variant="outline" className="text-xs border-slate-300 bg-white hover:bg-slate-50">
-                  <FileText className="h-3.5 w-3.5 mr-1 text-slate-700" /> Quotation (None)
+                <Button size="sm" variant="outline" className="text-xs border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-medium">
+                  <FileText className="h-3.5 w-3.5 mr-1 text-slate-500" /> Quotation (None)
                 </Button>
               </Link>
             )}
@@ -360,9 +417,9 @@ export function ServiceRequestDetail() {
               size="sm"
               variant="outline"
               onClick={() => setIsAdminOverrideOpen(true)}
-              className="text-xs border-amber-300 text-amber-900 bg-amber-50 hover:bg-amber-100 font-bold"
+              className="text-xs border border-gray-300 text-gray-700 bg-white hover:bg-gray-50 font-bold"
             >
-              <ShieldAlert className="h-3.5 w-3.5 mr-1 text-amber-700" /> Admin Override
+              <ShieldAlert className="h-3.5 w-3.5 mr-1 text-gray-500" /> Admin Override
             </Button>
           </div>
         }
@@ -474,26 +531,37 @@ export function ServiceRequestDetail() {
               </Button>
             )}
 
-            {!isCompleted && request.diagnosticFindings && !activeQuotation && (
-              <Button
-                size="sm"
-                onClick={() => setIsCreateQuotationOpen(true)}
-                className="bg-brand-orange hover:bg-[#c98b3c] text-white font-bold text-xs uppercase tracking-wider px-4 rounded-md shadow-sm border-none"
+            {!isCompleted && request.diagnosticFindings && !activeQuotation && !isQuickFix && (
+              <Link
+                to={{
+                  pathname: '/admin/quotations/new',
+                  search: `?serviceRequestId=${request.id}&returnTo=serviceRequest`,
+                }}
+                state={{
+                  from: `/admin/servicerequests/${request.id}`,
+                  serviceRequestId: request.id,
+                  serviceRequestReference: request.referenceCode,
+                  originLabel: 'Back to Service Request',
+                }}
               >
-                <FileText className="w-4 h-4 mr-1 text-white" />
-                CREATE SERVICE QUOTATION ➔
-              </Button>
+                <Button
+                  size="sm"
+                  className="bg-brand-orange hover:bg-[#c98b3c] text-white font-bold text-xs uppercase tracking-wider px-4 rounded-md shadow-sm border-none cursor-pointer"
+                >
+                  <FileText className="w-4 h-4 mr-1 text-white" />
+                  CREATE SERVICE QUOTATION ➔
+                </Button>
+              </Link>
             )}
 
             {activeQuotation && (
               <Link to={`/admin/quotations/${activeQuotation.id}`}>
                 <Button
                   size="sm"
-                  variant="outline"
-                  className="border-amber-300 bg-amber-50/70 hover:bg-amber-100/90 text-amber-950 font-bold text-xs uppercase px-3 rounded-md shadow-2xs"
+                  className="bg-brand-orange hover:opacity-90 text-white font-bold text-xs uppercase px-4 rounded-md shadow-xs border-none cursor-pointer"
                 >
-                  <FileText className="w-4 h-4 mr-1 text-brand-orange" />
-                  VIEW QUOTATION ({activeQuotation.quotationNumber}){supersededRevisions.length > 0 ? ` [v${supersededRevisions.length + 1}]` : ''}
+                  <FileText className="w-4 h-4 mr-1.5 text-white" />
+                  VIEW QUOTATION ({activeQuotation.quotationNumber} • {getQuotationStatusShortLabel(activeQuotation.status).toUpperCase()}){supersededRevisions.length > 0 ? ` [v${supersededRevisions.length + 1}]` : ''}
                 </Button>
               </Link>
             )}
@@ -521,8 +589,8 @@ export function ServiceRequestDetail() {
               </Link>
             )}
 
-            {/* Authoritative Final Invoice & Complete Job Button */}
-            {!isCompleted && request.assignedStaffMemberId && isServiceRequestInProgress(request.status) && (
+            {/* Authoritative Final Invoice & Complete Job Button (Requires Approved Quotation for Normal Service) */}
+            {canCompleteService && (
               <Button
                 size="sm"
                 onClick={() => setIsCompleteAndInvoiceOpen(true)}
@@ -610,64 +678,46 @@ export function ServiceRequestDetail() {
               </div>
             )}
 
-            {/* Section 2: Problem Description & Visit Details */}
-            <div className="p-6 space-y-4">
-              <div className="flex items-center space-x-2">
-                <Wrench className="h-5 w-5 text-brand-orange" />
-                <h2 className="text-base font-bold text-gray-900">
-                  Job Ticket Problem Description
-                </h2>
-              </div>
-
-              <p className="text-sm text-gray-900 leading-relaxed font-sans">
-                {request.problemDescription}
-              </p>
-
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs pt-4 border-t border-gray-100">
-                <div>
-                  <span className="text-xs text-gray-500 font-bold uppercase tracking-wider block mb-0.5">
-                    Preferred Visit Date:
-                  </span>
-                  <p className="font-bold text-gray-900 mt-0.5 flex items-center space-x-1.5 text-xs">
-                    <Calendar className="h-4 w-4 text-brand-orange shrink-0" />
-                    <span>{formatPreferredVisitDate(request.preferredVisitDate)}</span>
-                  </p>
-                </div>
-                <div>
-                  <span className="text-xs text-gray-500 font-bold uppercase tracking-wider block mb-0.5">
-                    Scheduled Visit Time:
-                  </span>
-                  <p className="font-bold text-gray-900 mt-0.5 flex items-center space-x-1.5 text-xs">
-                    <Clock className="h-4 w-4 text-gray-500 shrink-0" />
-                    <span>{formatPreferredVisitTime(request.preferredVisitDate).timeText}</span>
-                  </p>
-                </div>
-                <div>
-                  <span className="text-xs text-gray-500 font-bold uppercase tracking-wider block mb-0.5">
-                    Ticket Created:
-                  </span>
-                  <p className="font-semibold text-gray-700 mt-0.5 text-xs">
-                    {formatPersistedTimestamp(request.createdAt, true)}
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            {/* Section 3: Registered Commercial Equipment Unit */}
-            <div className="p-6 space-y-2">
-              <div className="flex items-center space-x-2">
-                <Cog className="h-5 w-5 text-gray-500" />
-                <h2 className="text-base font-bold text-gray-900">
-                  Registered Commercial Equipment Unit
-                </h2>
-              </div>
-              {request.equipmentSummary ? (
-                <p className="text-sm font-semibold text-gray-900 mt-1">
-                  {request.equipmentSummary}
-                </p>
-              ) : (
-                <p className="text-xs text-gray-400 italic">No specific equipment unit linked to this ticket.</p>
-              )}
+            {/* Section 2: Structured Job Information & Reported Problem */}
+            <div className="p-0 border-b border-gray-100">
+              <ServiceRequestJobInfoCard
+                request={request}
+                title="Job Ticket Problem Description & Equipment Details"
+                className="border-0 shadow-none rounded-none"
+                showLocation={false}
+                showSchedule={false}
+                visitScheduleNode={
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-4 mt-4 border-t border-slate-100">
+                    <div>
+                      <span className="flex items-center text-xs text-slate-500 uppercase tracking-wider mb-1 space-x-1.5">
+                        <Calendar className="h-3.5 w-3.5 text-brand-orange shrink-0" />
+                        <span>Preferred Visit Date</span>
+                      </span>
+                      <p className="text-sm font-medium text-slate-900">
+                        {formatPreferredVisitDate(request.preferredVisitDate)}
+                      </p>
+                    </div>
+                    <div>
+                      <span className="flex items-center text-xs text-slate-500 uppercase tracking-wider mb-1 space-x-1.5">
+                        <Clock className="h-3.5 w-3.5 text-slate-400 shrink-0" />
+                        <span>Scheduled Visit Time</span>
+                      </span>
+                      <p className="text-sm font-medium text-slate-900">
+                        {formatPreferredVisitTime(request.preferredVisitDate).timeText}
+                      </p>
+                    </div>
+                    <div>
+                      <span className="flex items-center text-xs text-slate-500 uppercase tracking-wider mb-1 space-x-1.5">
+                        <FileText className="h-3.5 w-3.5 text-slate-400 shrink-0" />
+                        <span>Ticket Created</span>
+                      </span>
+                      <p className="text-sm font-medium text-slate-700">
+                        {formatPersistedTimestamp(request.createdAt, true)}
+                      </p>
+                    </div>
+                  </div>
+                }
+              />
             </div>
 
             {/* Section 4: Submitted Fault Attachments & Documents */}
@@ -773,6 +823,7 @@ export function ServiceRequestDetail() {
                   showAuditBadge={true}
                   creationSource={request.creationSource}
                   createdByName={request.createdByName}
+                  onEdit={() => setIsEditLocationOpen(true)}
                 />
               </div>
 
@@ -780,22 +831,22 @@ export function ServiceRequestDetail() {
                 <div className="pt-3 border-t border-gray-100 space-y-2">
                   <span className="text-xs text-gray-500 font-bold uppercase tracking-wider block">Direct Contact</span>
                   <p className="font-bold text-gray-900 text-xs">{request.customerPhone}</p>
-                  <div className="flex gap-2">
+                  <div className="grid grid-cols-2 gap-3 w-full pt-1">
                     <a
                       href={`tel:${request.customerPhone.replace(/[^\d+]/g, '')}`}
-                      className="flex-1 py-2 px-3 bg-white border border-gray-300 text-gray-700 hover:bg-gray-50 hover:text-gray-900 rounded-md text-xs font-bold flex items-center justify-center space-x-2 transition-all shadow-2xs"
+                      className="w-full py-2.5 px-3 bg-white border border-gray-300 text-gray-700 hover:bg-gray-50 hover:text-gray-900 rounded-lg text-xs font-bold flex items-center justify-center space-x-2 transition-all shadow-2xs cursor-pointer"
                     >
-                      <Phone className="h-3.5 w-3.5 text-blue-600" />
-                      <span>Call Client</span>
+                      <Phone className="h-4 w-4 text-blue-600 shrink-0" />
+                      <span className="truncate">Call Client</span>
                     </a>
                     <a
                       href={`https://wa.me/${(request.whatsAppNumber || request.customerPhone).replace(/[^\d]/g, '')}?text=Hello%20${encodeURIComponent(request.contactPerson || request.customerName)},%20this%20is%20MAGNAVOLT%20Technical%20Services%20regarding%20work%20order%20${encodeURIComponent(request.referenceCode)}.`}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="flex-1 py-2 px-3 bg-white border border-gray-300 text-gray-700 hover:bg-gray-50 hover:text-gray-900 rounded-md text-xs font-bold flex items-center justify-center space-x-2 transition-all shadow-2xs"
+                      className="w-full py-2.5 px-3 bg-white border border-gray-300 text-gray-700 hover:bg-gray-50 hover:text-gray-900 rounded-lg text-xs font-bold flex items-center justify-center space-x-2 transition-all shadow-2xs cursor-pointer"
                     >
-                      <WhatsAppIcon className="h-3.5 w-3.5 text-[#25D366]" />
-                      <span>WhatsApp</span>
+                      <WhatsAppIcon className="h-4 w-4 text-[#25D366] shrink-0" />
+                      <span className="truncate">WhatsApp</span>
                     </a>
                   </div>
                 </div>
@@ -863,28 +914,31 @@ export function ServiceRequestDetail() {
                         serviceRequestReference: request.referenceCode,
                         originLabel: 'Back to Service Request',
                       }}
-                      className="flex items-center justify-between p-3 bg-amber-50/70 hover:bg-amber-100/80 rounded-lg border border-amber-200/90 transition-colors shadow-2xs"
+                      className="flex items-center justify-between p-3 bg-gray-50 hover:bg-gray-100 rounded-lg border border-gray-200 transition-colors shadow-2xs"
                     >
                       <div>
                         <div className="flex items-center space-x-1.5">
-                          <span className="font-mono font-bold text-amber-950 text-xs block">
+                          <span className="font-mono font-bold text-slate-900 text-xs block">
                             {activeQuotation.quotationNumber}
                           </span>
                           {supersededRevisions.length > 0 && (
-                            <span className="px-1.5 py-0.5 rounded bg-amber-200/80 text-amber-900 font-mono text-[10px] font-black">
+                            <span className="px-1.5 py-0.5 rounded bg-gray-200 text-gray-700 font-mono text-[10px] font-bold">
                               REV {supersededRevisions.length}
                             </span>
                           )}
                         </div>
-                        <span className="text-xs font-bold text-amber-900 font-mono">
+                        <span className="text-xs font-bold text-slate-700 font-mono">
                           {activeQuotation.totalAmountAed.toFixed(2)} AED
                         </span>
                       </div>
-                      <Badge variant="info">
-                        {String(activeQuotation.status).toUpperCase() === 'DRAFT'
-                          ? 'ACTIVE (DRAFT)'
-                          : String(activeQuotation.status).toUpperCase()}
-                      </Badge>
+                      {(() => {
+                        const badge = getQuotationStatusBadgeConfig(activeQuotation.status);
+                        return (
+                          <Badge variant={badge.variant}>
+                            {badge.label.toUpperCase()}
+                          </Badge>
+                        );
+                      })()}
                     </Link>
 
                     {/* Superseded Revisions Accordion */}
@@ -904,7 +958,7 @@ export function ServiceRequestDetail() {
                         </button>
 
                         {showRevisionHistory && (
-                          <div className="mt-1 pl-2 border-l-2 border-amber-200 space-y-1.5">
+                          <div className="mt-1 pl-2 border-l-2 border-gray-200 space-y-1.5">
                             {supersededRevisions.map((rev) => (
                               <Link
                                 key={rev.id}
@@ -942,14 +996,27 @@ export function ServiceRequestDetail() {
                   <div className="space-y-2">
                     <p className="text-xs text-gray-400 italic">No quotation issued yet.</p>
                     {isServiceRequestActive(request.status) && (
-                      <Button
-                        size="xs"
-                        onClick={() => setIsCreateQuotationOpen(true)}
-                        className="w-full bg-brand-orange hover:bg-[#c98b3c] text-white font-bold uppercase tracking-wider text-xs py-2 rounded-md shadow-sm border-none cursor-pointer flex items-center justify-center space-x-1.5"
+                      <Link
+                        to={{
+                          pathname: '/admin/quotations/new',
+                          search: `?serviceRequestId=${request.id}&returnTo=serviceRequest`,
+                        }}
+                        state={{
+                          from: `/admin/servicerequests/${request.id}`,
+                          serviceRequestId: request.id,
+                          serviceRequestReference: request.referenceCode,
+                          originLabel: 'Back to Service Request',
+                        }}
+                        className="block"
                       >
-                        <FileText className="w-3.5 h-3.5 text-white" />
-                        <span>+ Create Service Quotation</span>
-                      </Button>
+                        <Button
+                          size="xs"
+                          className="w-full bg-brand-orange hover:bg-[#c98b3c] text-white font-bold uppercase tracking-wider text-xs py-2 rounded-md shadow-sm border-none cursor-pointer flex items-center justify-center space-x-1.5"
+                        >
+                          <FileText className="w-3.5 h-3.5 text-white" />
+                          <span>+ Create Service Quotation</span>
+                        </Button>
+                      </Link>
                     )}
                   </div>
                 )}
@@ -1457,21 +1524,107 @@ export function ServiceRequestDetail() {
         isOpen={isCompleteAndInvoiceOpen}
         onClose={() => setIsCompleteAndInvoiceOpen(false)}
         serviceRequest={request}
+        initialQuotation={activeQuotation}
         linkedQuotations={linkedQuotations}
-        onSuccess={(_result) => {
+        onSuccess={(result) => {
           setIsCompleteAndInvoiceOpen(false);
+          setResultData(result);
         }}
       />
 
-      {/* Modal 5: Create Quotation Modal */}
-      <CreateQuotationModal
-        isOpen={isCreateQuotationOpen}
-        onClose={() => setIsCreateQuotationOpen(false)}
-        preselectedServiceRequestId={requestId}
-        onSuccess={(quotationId) =>
-          navigate(`/admin/quotations/${quotationId}?serviceRequestId=${requestId}&returnTo=serviceRequest`)
-        }
-      />
+      {/* SUCCESS / COMPLETION POPUP MODAL (Admin Workflow Parity) */}
+      {resultData && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/70 backdrop-blur-xs font-sans animate-in fade-in duration-150">
+          <div className="bg-white border border-slate-200 rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl text-center">
+            <div className="h-14 w-14 bg-emerald-50 text-emerald-600 rounded-full flex items-center justify-center mx-auto border border-emerald-200">
+              <CheckCircle2 className="h-7 w-7" />
+            </div>
+
+            <div>
+              <h3 className="text-base font-black text-slate-900">
+                Service Job Completed Successfully
+              </h3>
+              <p className="text-xs text-slate-500 mt-0.5">
+                Final tax invoice generated and work order archived.
+              </p>
+            </div>
+
+            {/* Details Box */}
+            <div className="bg-slate-50 border border-slate-200 rounded-xl p-3.5 text-xs text-left space-y-1.5">
+              <div className="flex justify-between items-center">
+                <span className="text-slate-500 font-medium">Service Ticket:</span>
+                <span className="font-mono font-bold text-slate-900">
+                  {resultData.serviceRequest.referenceCode}
+                </span>
+              </div>
+              <div className="flex justify-between items-center">
+                <span className="text-slate-500 font-medium">Final Invoice Number:</span>
+                <span className="font-mono font-bold text-emerald-700">
+                  {resultData.invoice.invoiceNumber}
+                </span>
+              </div>
+              <div className="flex justify-between items-center">
+                <span className="text-slate-500 font-medium">Grand Total:</span>
+                <span className="font-mono font-black text-slate-900 text-sm">
+                  {resultData.invoice.totalAmountAed?.toFixed(2)} AED
+                </span>
+              </div>
+              <div className="flex justify-between items-center pt-1 border-t border-slate-200/60">
+                <span className="text-slate-500 font-medium">Settlement:</span>
+                <span className="font-mono font-bold text-slate-800">
+                  {(resultData.invoice.amountPaidAed || 0).toFixed(2)} AED Paid (Balance: {(resultData.invoice.balanceDueAed || 0).toFixed(2)} AED)
+                </span>
+              </div>
+            </div>
+
+            {/* Action Buttons */}
+            <div className="space-y-2 pt-1">
+              <button
+                type="button"
+                onClick={() =>
+                  handleDownloadPdf(resultData.invoice.id, resultData.invoice.invoiceNumber)
+                }
+                className="w-full py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs flex items-center justify-center space-x-2 transition-colors cursor-pointer"
+              >
+                <Download className="h-4 w-4" />
+                <span>Download Official Invoice PDF</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => handleWhatsAppCustomer(resultData)}
+                className="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center justify-center space-x-2 transition-colors cursor-pointer"
+              >
+                <WhatsAppIcon className="h-4 w-4" />
+                <span>WhatsApp Customer Receipt</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setResultData(null)}
+                className="w-full py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs transition-colors cursor-pointer"
+              >
+                Close & View Service Request
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+
+      {/* Modal 6: Edit Service Location & Map URL Modal */}
+      {request && (
+        <EditServiceLocationModal
+          isOpen={isEditLocationOpen}
+          onClose={() => setIsEditLocationOpen(false)}
+          serviceRequestId={requestId}
+          initialLocationName={request.locationName}
+          initialLocationArea={request.locationArea}
+          initialServiceAddress={request.serviceAddress}
+          initialLandmarkNotes={request.landmarkNotes}
+          initialMapUrl={request.mapUrl}
+        />
+      )}
     </div>
   );
 }

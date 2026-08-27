@@ -1,6 +1,9 @@
 import React, { useState } from 'react';
-import { MapPin, Phone, Mail, ArrowRight, CheckCircle2, PhoneCall, MessageCircle } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { MapPin, Phone, Mail, ArrowRight, CheckCircle2, PhoneCall, MessageCircle, Loader2, AlertCircle, RefreshCw } from 'lucide-react';
 import { useCompany } from '../../hooks/useCompany';
+import { publicService, PublicInquiryResult } from '../../services/publicService';
+import { ROUTES } from '../../app/routes';
 
 export const PublicContact: React.FC = () => {
   const { companyInfo, displayPhone, telPhone, whatsAppUrl } = useCompany();
@@ -9,12 +12,62 @@ export const PublicContact: React.FC = () => {
   const [phone, setPhone] = useState('');
   const [sector, setSector] = useState('Hospitality & Commercial Laundry');
   const [projectDetails, setProjectDetails] = useState('');
-  const [submitted, setSubmitted] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [result, setResult] = useState<PublicInquiryResult | null>(null);
 
-  const handleInquirySubmit = (e: React.FormEvent) => {
+  const handleInquirySubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!fullName.trim() || !email.trim() || !projectDetails.trim()) return;
-    setSubmitted(true);
+    setError(null);
+
+    const cleanName = fullName.trim();
+    const cleanEmail = email.trim();
+    const cleanPhone = phone.trim();
+    const cleanDetails = projectDetails.trim();
+
+    if (!cleanName || !cleanEmail || !cleanPhone || !cleanDetails) {
+      setError('Please fill in all required fields marked with an asterisk (*).');
+      return;
+    }
+
+    const nameParts = cleanName.split(/\s+/);
+    const firstName = nameParts[0];
+    const lastName = nameParts.length > 1 ? nameParts.slice(1).join(' ') : 'Inquiry';
+
+    const combinedProblemDescription = `[Sector: ${sector}] ${cleanDetails}`;
+
+    setIsSubmitting(true);
+    try {
+      const response = await publicService.submitInquiry({
+        firstName,
+        lastName,
+        phone: cleanPhone,
+        email: cleanEmail,
+        equipmentType: sector,
+        problemDescription: combinedProblemDescription,
+        urgency: 1, // Routine commercial inquiry
+      });
+
+      setResult(response);
+    } catch (err: any) {
+      setError(
+        err?.response?.data?.message ||
+        err?.response?.data?.error ||
+        'Failed to submit inquiry. Please check your connection and try again.'
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleResetForm = () => {
+    setFullName('');
+    setEmail('');
+    setPhone('');
+    setSector('Hospitality & Commercial Laundry');
+    setProjectDetails('');
+    setError(null);
+    setResult(null);
   };
 
   return (
@@ -150,14 +203,62 @@ export const PublicContact: React.FC = () => {
               </p>
             </div>
 
-            {submitted ? (
-              <div className="p-6 rounded-xs bg-emerald-50 border border-emerald-200 text-center space-y-3">
-                <CheckCircle2 className="w-8 h-8 text-emerald-600 mx-auto" />
-                <h3 className="text-sm font-bold text-emerald-900 uppercase font-display">Inquiry Received</h3>
-                <p className="text-xs text-emerald-700">Thank you. Our service team will review your requirements and contact you shortly.</p>
+            {result ? (
+              <div className="p-8 rounded-xs bg-emerald-50 border border-emerald-200 text-center space-y-5">
+                <div className="w-12 h-12 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto">
+                  <CheckCircle2 className="w-7 h-7 text-emerald-600" />
+                </div>
+                <div className="space-y-1">
+                  <span className="text-[11px] font-mono font-bold text-emerald-700 uppercase tracking-widest block">
+                    INQUIRY RECEIVED //
+                  </span>
+                  <h3 className="text-xl font-extrabold uppercase text-slate-900 font-display">
+                    Thank You For Reaching Out
+                  </h3>
+                  <p className="text-xs text-slate-600 max-w-md mx-auto">
+                    Your inquiry has been registered in our technical dispatch system. Our commercial operations desk will review your requirements and respond promptly.
+                  </p>
+                </div>
+
+                <div className="p-5 rounded-xs bg-[#0B1528] text-white space-y-2 max-w-sm mx-auto border border-slate-800 shadow-xs">
+                  <span className="text-[10px] font-mono text-slate-400 uppercase tracking-wider block">
+                    Service Reference Code
+                  </span>
+                  <div className="text-2xl sm:text-3xl font-extrabold text-[#E09C47] font-mono tracking-wider">
+                    {result.referenceCode}
+                  </div>
+                  <span className="text-[10px] text-slate-400 block pt-1">
+                    Save this reference code for updates and inquiries.
+                  </span>
+                </div>
+
+                <div className="pt-2 flex flex-wrap items-center justify-center gap-3">
+                  <button
+                    type="button"
+                    onClick={handleResetForm}
+                    className="inline-flex items-center justify-center bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 px-4 py-2.5 rounded-md font-bold text-xs uppercase tracking-wider transition-all cursor-pointer shadow-xs"
+                  >
+                    <RefreshCw className="w-3.5 h-3.5 mr-2 text-slate-500" />
+                    Submit Another Inquiry
+                  </button>
+
+                  <Link
+                    to={ROUTES.PUBLIC.HOME}
+                    className="inline-flex items-center justify-center bg-[#0B1528] hover:bg-slate-800 text-white px-5 py-2.5 rounded-md font-bold text-xs uppercase tracking-wider transition-all shadow-xs"
+                  >
+                    Return to Home
+                  </Link>
+                </div>
               </div>
             ) : (
               <form onSubmit={handleInquirySubmit} className="space-y-4">
+                {error && (
+                  <div className="p-3.5 rounded-md bg-rose-50 border border-rose-200 flex items-start space-x-2.5 text-rose-700 text-xs">
+                    <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+                    <div className="font-medium leading-relaxed">{error}</div>
+                  </div>
+                )}
+
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <label className="block text-xs font-extrabold uppercase text-slate-700 mb-1">
@@ -166,10 +267,11 @@ export const PublicContact: React.FC = () => {
                     <input
                       type="text"
                       required
+                      disabled={isSubmitting}
                       placeholder="e.g. Sultan Al-Maktoum"
                       value={fullName}
                       onChange={(e) => setFullName(e.target.value)}
-                      className="w-full px-3.5 py-2.5 rounded-md border border-slate-300 text-xs font-mono focus:ring-2 focus:ring-[#E09C47] focus:border-[#E09C47] focus:outline-none"
+                      className="w-full px-3.5 py-2.5 rounded-md border border-slate-300 text-xs font-mono focus:ring-2 focus:ring-[#E09C47] focus:border-[#E09C47] focus:outline-none disabled:bg-slate-100 disabled:cursor-not-allowed"
                     />
                   </div>
 
@@ -180,23 +282,26 @@ export const PublicContact: React.FC = () => {
                     <input
                       type="email"
                       required
+                      disabled={isSubmitting}
                       placeholder="corporate@company.ae"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
-                      className="w-full px-3.5 py-2.5 rounded-md border border-slate-300 text-xs font-mono focus:ring-2 focus:ring-[#E09C47] focus:border-[#E09C47] focus:outline-none"
+                      className="w-full px-3.5 py-2.5 rounded-md border border-slate-300 text-xs font-mono focus:ring-2 focus:ring-[#E09C47] focus:border-[#E09C47] focus:outline-none disabled:bg-slate-100 disabled:cursor-not-allowed"
                     />
                   </div>
 
                   <div>
                     <label className="block text-xs font-extrabold uppercase text-slate-700 mb-1">
-                      PHONE NUMBER
+                      PHONE NUMBER <span className="text-rose-500">*</span>
                     </label>
                     <input
                       type="tel"
-                      placeholder="+971 -- --- ----"
+                      required
+                      disabled={isSubmitting}
+                      placeholder="+971 50 000 0000"
                       value={phone}
                       onChange={(e) => setPhone(e.target.value)}
-                      className="w-full px-3.5 py-2.5 rounded-md border border-slate-300 text-xs font-mono focus:ring-2 focus:ring-[#E09C47] focus:border-[#E09C47] focus:outline-none"
+                      className="w-full px-3.5 py-2.5 rounded-md border border-slate-300 text-xs font-mono focus:ring-2 focus:ring-[#E09C47] focus:border-[#E09C47] focus:outline-none disabled:bg-slate-100 disabled:cursor-not-allowed"
                     />
                   </div>
 
@@ -205,9 +310,10 @@ export const PublicContact: React.FC = () => {
                       SECTOR
                     </label>
                     <select
+                      disabled={isSubmitting}
                       value={sector}
                       onChange={(e) => setSector(e.target.value)}
-                      className="w-full px-3.5 py-2.5 rounded-md border border-slate-300 text-xs font-mono focus:ring-2 focus:ring-[#E09C47] focus:border-[#E09C47] focus:outline-none"
+                      className="w-full px-3.5 py-2.5 rounded-md border border-slate-300 text-xs font-mono focus:ring-2 focus:ring-[#E09C47] focus:border-[#E09C47] focus:outline-none disabled:bg-slate-100 disabled:cursor-not-allowed"
                     >
                       <option value="Hospitality & Commercial Laundry">Hospitality & Commercial Laundry</option>
                       <option value="Central Linen Plants">Central Linen Plants</option>
@@ -223,10 +329,11 @@ export const PublicContact: React.FC = () => {
                     <textarea
                       rows={4}
                       required
+                      disabled={isSubmitting}
                       placeholder="Briefly describe your equipment service requirements..."
                       value={projectDetails}
                       onChange={(e) => setProjectDetails(e.target.value)}
-                      className="w-full px-3.5 py-2.5 rounded-md border border-slate-300 text-xs font-mono focus:ring-2 focus:ring-[#E09C47] focus:border-[#E09C47] focus:outline-none"
+                      className="w-full px-3.5 py-2.5 rounded-md border border-slate-300 text-xs font-mono focus:ring-2 focus:ring-[#E09C47] focus:border-[#E09C47] focus:outline-none disabled:bg-slate-100 disabled:cursor-not-allowed"
                     />
                   </div>
                 </div>
@@ -234,10 +341,20 @@ export const PublicContact: React.FC = () => {
                 <div className="pt-2">
                   <button
                     type="submit"
-                    className="inline-flex items-center justify-center bg-[#0B1528] hover:bg-slate-800 active:scale-[0.98] text-white px-7 py-3.5 rounded-md font-extrabold text-xs uppercase tracking-widest shadow-sm transition-all cursor-pointer focus:outline-none focus:ring-2 focus:ring-slate-700"
+                    disabled={isSubmitting}
+                    className="inline-flex items-center justify-center bg-[#0B1528] hover:bg-slate-800 active:scale-[0.98] text-white px-7 py-3.5 rounded-md font-extrabold text-xs uppercase tracking-widest shadow-sm transition-all cursor-pointer focus:outline-none focus:ring-2 focus:ring-slate-700 disabled:opacity-60 disabled:cursor-not-allowed"
                   >
-                    <span>SUBMIT INQUIRY</span>
-                    <ArrowRight className="w-3.5 h-3.5 ml-2 text-[#E09C47]" />
+                    {isSubmitting ? (
+                      <>
+                        <Loader2 className="w-4 h-4 mr-2 animate-spin text-[#E09C47]" />
+                        <span>SUBMITTING...</span>
+                      </>
+                    ) : (
+                      <>
+                        <span>SUBMIT INQUIRY</span>
+                        <ArrowRight className="w-3.5 h-3.5 ml-2 text-[#E09C47]" />
+                      </>
+                    )}
                   </button>
                 </div>
               </form>

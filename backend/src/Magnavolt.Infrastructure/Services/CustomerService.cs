@@ -49,7 +49,7 @@ public class CustomerService : ICustomerService
         var results = await dbQuery
             .OrderBy(c => c.Company != null ? c.Company.CompanyName : c.FirstName)
             .ThenBy(c => c.FirstName)
-            .Take(30)
+            .Take(100)
             .Select(c => new CustomerSearchDto(
                 c.Id,
                 c.FirstName,
@@ -81,7 +81,9 @@ public class CustomerService : ICustomerService
                     l.ContactPerson,
                     l.ContactPhone,
                     l.IsPrimary
-                )).ToList()
+                )).ToList(),
+                c.ServiceRequests.Count,
+                c.ServiceRequests.Max(sr => (DateTime?)sr.CreatedAt) ?? c.UpdatedAt
             ))
             .ToListAsync(cancellationToken);
 

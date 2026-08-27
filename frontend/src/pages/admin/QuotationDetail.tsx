@@ -11,7 +11,6 @@ import { QuotationStatus } from '../../types/quotation.types';
 import { ServiceRequestCompletionResultDto } from '../../types/serviceRequest.types';
 import { AdminPageHeader } from '../../components/layout/AdminPageHeader';
 import { Card } from '../../components/ui/Card';
-import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { Dialog } from '../../components/ui/Dialog';
 import { SkeletonCard } from '../../components/ui/Skeleton';
@@ -35,6 +34,7 @@ import {
 import { CompleteAndInvoiceModal } from '../../components/technician/CompleteAndInvoiceModal';
 import { formatUaeDate } from '../../utils/dateUtils';
 import { resolveDocumentBackNavigation } from '../../utils/navigationUtils';
+import { getQuotationStatusBadgeConfig } from '../../utils/quotationStatusUtils';
 
 export function QuotationDetail() {
   const { id } = useParams<{ id: string }>();
@@ -78,35 +78,13 @@ export function QuotationDetail() {
   const [completionResultModal, setCompletionResultModal] = useState<ServiceRequestCompletionResultDto | null>(null);
 
   const getStatusBadge = (status: QuotationStatus) => {
-    const s = typeof status === 'string' ? status.toLowerCase() : String(status);
-    switch (s) {
-      case 'draft':
-      case '1':
-        return <Badge variant="neutral">Draft</Badge>;
-      case 'sent':
-      case 'senttocustomer':
-      case '2':
-        return <Badge variant="warning">Sent</Badge>;
-      case 'invoiced':
-      case '6':
-        return <Badge variant="success">Invoiced</Badge>;
-      case 'revised':
-      case 'superseded':
-      case '5':
-        return (
-          <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-600 border border-slate-300">
-            Superseded
-          </span>
-        );
-      case 'approved':
-      case '3':
-        return <Badge variant="success">Approved</Badge>;
-      case 'rejected':
-      case '4':
-        return <Badge variant="destructive">Rejected</Badge>;
-      default:
-        return <Badge variant="neutral">{String(status)}</Badge>;
-    }
+    const config = getQuotationStatusBadgeConfig(status);
+    return (
+      <span className={`inline-flex items-center space-x-1.5 px-2.5 py-0.5 rounded-md text-[11px] font-bold border ${config.badgeClass}`}>
+        <span className={`w-1.5 h-1.5 rounded-full ${config.dotClass} shrink-0`} />
+        <span>{config.label}</span>
+      </span>
+    );
   };
 
   const handleDownloadPdf = async () => {

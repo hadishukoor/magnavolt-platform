@@ -310,8 +310,8 @@ public class QuotationPdfDocument : IDocument
                     ));
                 }
 
-                // Simplified 2-Block Authorization Area (CREATED BY | APPROVED BY)
-                column.Item().Element(c => PdfSharedComponents.ComposeSignatureArea(
+                // Signature section naturally consumes remaining vertical space and aligns toward the bottom
+                column.Item().ExtendVertical().AlignBottom().Element(c => PdfSharedComponents.ComposeSignatureArea(
                     c,
                     _vm.PreparedByName,
                     _vm.PreparedByRole,

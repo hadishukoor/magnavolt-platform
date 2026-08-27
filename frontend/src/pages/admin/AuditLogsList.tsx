@@ -48,14 +48,41 @@ export function AuditLogsList() {
     }
   };
 
-  const formatReferenceId = (entityName?: string, entityId?: number | string) => {
-    if (!entityId) return 'N/A';
+  const formatReferenceId = (entityName?: string, entityId?: number | string, timestamp?: string | Date) => {
+    if (!entityId && entityId !== 0) return 'N/A';
+    const idStr = String(entityId).trim();
+    if (!idStr) return 'N/A';
+
+    // If already formatted (e.g., "SR-2026-0001", "QT-2026-0001", "INV-2026-0001", "PRT-0001")
+    if (/^[A-Z]{2,4}-\d{4}-\d{4}/i.test(idStr) || /^[A-Z]{2,4}-\d{3,6}/i.test(idStr)) {
+      return idStr.toUpperCase();
+    }
+
+    const year = timestamp ? new Date(timestamp).getFullYear() : new Date().getFullYear();
     const mod = (entityName || '').toLowerCase();
-    if (mod.includes('servicerequest')) return `SR-2026-000${entityId}`;
-    if (mod.includes('quotation')) return `QT-2026-000${entityId}`;
-    if (mod.includes('invoice')) return `INV-2026-000${entityId}`;
-    if (mod.includes('part')) return `PRT-00${entityId}`;
-    return `#${entityId}`;
+    const num = parseInt(idStr, 10);
+    const padded4 = !isNaN(num) ? String(num).padStart(4, '0') : idStr;
+
+    if (mod.includes('servicerequest') || mod.includes('service request') || mod === 'sr') {
+      return `SR-${year}-${padded4}`;
+    }
+    if (mod.includes('quotation') || mod === 'qt') {
+      return `QT-${year}-${padded4}`;
+    }
+    if (mod.includes('invoice') || mod === 'inv') {
+      return `INV-${year}-${padded4}`;
+    }
+    if (mod.includes('part') || mod === 'sparepart' || mod === 'prt') {
+      return `PRT-${padded4}`;
+    }
+    if (mod.includes('customer') || mod === 'cust') {
+      return `CUST-${padded4}`;
+    }
+    if (mod.includes('company') || mod === 'comp') {
+      return `COMP-${padded4}`;
+    }
+
+    return !isNaN(num) ? `#${num}` : idStr;
   };
 
   const filteredLogs = (activityLogs || []).filter((log) => {
@@ -176,7 +203,7 @@ export function AuditLogsList() {
 
                       {/* Reference ID */}
                       <td className="py-3 px-3 font-mono font-bold text-slate-900 whitespace-nowrap">
-                        {formatReferenceId(log.entityName || log.entityType, log.entityId)}
+                        {formatReferenceId(log.entityName || log.entityType, log.entityId, log.createdAt || log.timestamp)}
                       </td>
 
                       {/* Action Performed */}

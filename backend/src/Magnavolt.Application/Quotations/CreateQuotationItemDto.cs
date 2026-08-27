@@ -6,5 +6,9 @@ public record CreateQuotationItemDto(
     int? Quantity = null,
     decimal? UnitPriceAed = null,
     decimal? ChargeAmountAed = null,
-    string ItemType = "Part"
+    string ItemType = "Part",
+    string? ItemName = null,
+    string? Brand = null,
+    string? Model = null,
+    string? Unit = null
 );

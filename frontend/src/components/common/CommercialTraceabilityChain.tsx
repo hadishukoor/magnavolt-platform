@@ -99,7 +99,7 @@ export function CommercialTraceabilityChain({
               <Wrench className="h-3 w-3 text-slate-600" />
               <span>{serviceRequestReference || `SR-${serviceRequestId}`}</span>
               <span className={`px-1 py-0.2 rounded text-[9px] font-sans font-bold ${
-                isJobCompleted ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'
+                isJobCompleted ? 'bg-emerald-100 text-emerald-800' : 'bg-orange-100 text-orange-800'
               }`}>
                 {isJobCompleted ? 'Done' : 'Active'}
               </span>
@@ -120,19 +120,19 @@ export function CommercialTraceabilityChain({
                 search: jobOriginSearch,
               }}
               state={jobOriginState}
-              className="inline-flex items-center space-x-1.5 px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-950 font-mono font-bold transition-colors border border-amber-200"
+              className="inline-flex items-center space-x-1.5 px-2.5 py-1 rounded-lg bg-gray-50 hover:bg-gray-100 text-slate-700 font-mono font-bold transition-colors border border-gray-200"
               title="Commercial Proposal (Pre-Bill)"
             >
-              <FileText className="h-3 w-3 text-amber-600" />
+              <FileText className="h-3 w-3 text-slate-500" />
               <span>{quotationNumber || `QT-${quotationId}`}</span>
               {quotationTotalAed && (
-                <span className="text-[10px] font-sans font-bold text-amber-800 hidden sm:inline">
+                <span className="text-[10px] font-mono font-bold text-slate-600 hidden sm:inline">
                   ({quotationTotalAed.toFixed(0)} AED)
                 </span>
               )}
             </Link>
           ) : isQuickFix ? (
-            <span className="inline-flex items-center space-x-1.5 px-2.5 py-1 rounded-lg bg-orange-50 text-orange-800 font-bold text-[11px] border border-orange-200">
+            <span className="inline-flex items-center space-x-1.5 px-2.5 py-1 rounded-lg bg-gray-50 text-slate-700 font-bold text-[11px] border border-gray-200">
               <Zap className="w-3 h-3 text-brand-orange fill-current" />
               <span>Quick Fix Direct</span>
             </span>
@@ -177,7 +177,7 @@ export function CommercialTraceabilityChain({
                 isSettledPaid
                   ? 'bg-emerald-600 text-white'
                   : isPartiallyPaid
-                  ? 'bg-amber-500 text-white'
+                  ? 'bg-brand-orange text-white'
                   : 'bg-rose-600 text-white'
               }`}>
                 <CheckCircle2 className="h-2.5 w-2.5" />

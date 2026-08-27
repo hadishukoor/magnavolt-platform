@@ -23,7 +23,11 @@ export const NewQuotationChoiceModal: React.FC<NewQuotationChoiceModalProps> = (
 
   const handleSelectService = () => {
     onClose();
-    onSelectServiceQuotation();
+    if (onSelectServiceQuotation) {
+      onSelectServiceQuotation();
+    } else {
+      navigate('/admin/quotations/new');
+    }
   };
 
   return (

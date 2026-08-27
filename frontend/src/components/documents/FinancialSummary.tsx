@@ -60,7 +60,7 @@ export const FinancialSummary: React.FC<FinancialSummaryProps> = ({
         )}
 
         <div className={`flex justify-between text-slate-700 font-sans ${!hideVat && (safeParts > 0 || safeLabor > 0) ? 'pt-1 border-t border-slate-200/60' : ''}`}>
-          <span>Subtotal:</span>
+          <span>{!hideVat && (safeParts > 0 || safeLabor > 0) ? 'Gross Subtotal:' : 'Subtotal:'}</span>
           <span className="font-bold text-slate-900 font-mono">{safeGross.toFixed(2)} AED</span>
         </div>
 
@@ -104,7 +104,7 @@ export const FinancialSummary: React.FC<FinancialSummaryProps> = ({
           <span className="text-xs font-bold uppercase tracking-wider font-sans">
             {isInvoice ? 'TOTAL AMOUNT PAYABLE:' : 'GRAND TOTAL:'}
           </span>
-          <span className="text-base font-black text-amber-400 font-mono">
+          <span className="text-base font-black text-brand-orange font-mono">
             {safeGrandTotal.toFixed(2)} AED
           </span>
         </div>

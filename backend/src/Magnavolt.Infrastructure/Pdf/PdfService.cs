@@ -48,15 +48,25 @@ public class PdfService : IPdfService
         }
 
         // Server-Side Tenancy & RBAC Enforcement (IDOR Protection)
-        if (_currentUserService.IsTechnician && _currentUserService.StaffMemberId.HasValue)
+        if (_currentUserService.IsTechnician)
         {
             if (quotation.QuotationType == QuotationType.Commercial)
             {
                 return Result.Failure<byte[]>(new Error("Access.Forbidden", "Technicians are not authorized to download PDF for commercial quotations."));
             }
 
+            var effectiveStaffId = await GetEffectiveTechnicianStaffIdAsync(cancellationToken);
+            if (!effectiveStaffId.HasValue)
+            {
+                return Result.Failure<byte[]>(new Error("Access.Forbidden", "Technician profile is not linked to an active staff record."));
+            }
+
             var assignedStaffId = quotation.ServiceRequest?.AssignedStaffMemberId;
-            if (assignedStaffId != _currentUserService.StaffMemberId.Value)
+            var assignedUserId = quotation.ServiceRequest?.AssignedStaffMember?.UserId;
+            var isAssignedToThisTech = (assignedStaffId.HasValue && assignedStaffId.Value == effectiveStaffId.Value)
+                                    || (_currentUserService.UserId.HasValue && assignedUserId.HasValue && assignedUserId.Value == _currentUserService.UserId.Value);
+
+            if (!isAssignedToThisTech)
             {
                 return Result.Failure<byte[]>(new Error("Access.Forbidden", "You are not authorized to download PDF for this quotation."));
             }
@@ -111,10 +121,20 @@ public class PdfService : IPdfService
         var serviceRequest = invoice.Quotation?.ServiceRequest ?? invoice.ServiceRequest;
 
         // Server-Side Tenancy & RBAC Enforcement (IDOR Protection)
-        if (_currentUserService.IsTechnician && _currentUserService.StaffMemberId.HasValue)
+        if (_currentUserService.IsTechnician)
         {
+            var effectiveStaffId = await GetEffectiveTechnicianStaffIdAsync(cancellationToken);
+            if (!effectiveStaffId.HasValue)
+            {
+                return Result.Failure<byte[]>(new Error("Access.Forbidden", "Technician profile is not linked to an active staff record."));
+            }
+
             var assignedStaffId = serviceRequest?.AssignedStaffMemberId;
-            if (assignedStaffId != _currentUserService.StaffMemberId.Value)
+            var assignedUserId = serviceRequest?.AssignedStaffMember?.UserId;
+            var isAssignedToThisTech = (assignedStaffId.HasValue && assignedStaffId.Value == effectiveStaffId.Value)
+                                    || (_currentUserService.UserId.HasValue && assignedUserId.HasValue && assignedUserId.Value == _currentUserService.UserId.Value);
+
+            if (!isAssignedToThisTech)
             {
                 return Result.Failure<byte[]>(new Error("Access.Forbidden", "You are not authorized to download PDF for this invoice."));
             }
@@ -193,9 +213,11 @@ public class PdfService : IPdfService
                 ))
             );
 
-            var description = !string.IsNullOrWhiteSpace(item.ItemName) && !string.IsNullOrWhiteSpace(item.ItemDescription) && !item.ItemDescription.StartsWith(item.ItemName, StringComparison.OrdinalIgnoreCase)
-                ? $"{item.ItemName}: {item.ItemDescription}"
-                : (!string.IsNullOrWhiteSpace(item.ItemDescription) ? item.ItemDescription : (item.ItemName ?? "Item"));
+            var description = isLabor
+                ? (!string.IsNullOrWhiteSpace(item.ItemDescription) ? item.ItemDescription : (item.ItemName ?? "Labor / Service Charge"))
+                : (!string.IsNullOrWhiteSpace(item.ItemName) && !string.IsNullOrWhiteSpace(item.ItemDescription) && !item.ItemDescription.StartsWith(item.ItemName, StringComparison.OrdinalIgnoreCase)
+                    ? $"{item.ItemName}: {item.ItemDescription}"
+                    : (!string.IsNullOrWhiteSpace(item.ItemDescription) ? item.ItemDescription : (item.ItemName ?? "Item")));
 
             return new QuotationPdfItemViewModel(
                 idx + 1,
@@ -274,8 +296,18 @@ public class PdfService : IPdfService
 
         var reviewedName = q.ReviewedByStaff?.StaffName ?? string.Empty;
         var reviewedRole = q.ReviewedByStaff?.Expertise;
-        var approvedName = q.ApprovedByName ?? q.ApprovedByStaff?.StaffName ?? (!string.IsNullOrWhiteSpace(q.SignatoryName) ? q.SignatoryName : (!string.IsNullOrWhiteSpace(compSignatory) ? compSignatory : "Authorized Representative"));
-        var approvedRole = q.ApprovedByStaff?.Expertise ?? (!string.IsNullOrWhiteSpace(q.SignatoryDesignation) ? q.SignatoryDesignation : (!string.IsNullOrWhiteSpace(compSignatoryRole) ? compSignatoryRole : "Management"));
+        
+        var approvedName = q.ApprovedByName 
+            ?? q.ApprovedByStaff?.StaffName 
+            ?? "BASHEER MUKKUVACHERI";
+            
+        var approvedRole = q.ApprovedByStaff?.Expertise 
+            ?? "Managing Director";
+
+        // Clean customer-facing base quotation number (strip -R\d+ revision suffix)
+        var customerFacingQuoteNum = !string.IsNullOrWhiteSpace(q.QuotationNumber)
+            ? System.Text.RegularExpressions.Regex.Replace(q.QuotationNumber, @"-R\d+$", "", System.Text.RegularExpressions.RegexOptions.IgnoreCase)
+            : string.Empty;
 
         return new QuotationPdfViewModel
         {
@@ -288,9 +320,9 @@ public class PdfService : IPdfService
             TradeLicenseNumber = !string.IsNullOrWhiteSpace(company.TradeLicenseNumber) ? company.TradeLicenseNumber : "CN-6650361",
             CompanyTrn = company.TrnNumber ?? string.Empty,
 
-            QuotationNumber = q.QuotationNumber,
+            QuotationNumber = customerFacingQuoteNum,
             IsCommercialQuotation = isCommercial,
-            RevisionText = revNum > 0 ? $"Revision: {revNum}" : "Version: 1",
+            RevisionText = null, // Customer-facing PDF hides internal revision metadata
             StatusText = q.Status.ToString(),
             IssueDate = q.CreatedAt,
             ValidUntil = q.ValidUntil,
@@ -520,5 +552,23 @@ public class PdfService : IPdfService
 
             Items = invoiceItems
         };
+    }
+
+    private async Task<long?> GetEffectiveTechnicianStaffIdAsync(CancellationToken cancellationToken)
+    {
+        if (_currentUserService.StaffMemberId.HasValue)
+        {
+            return _currentUserService.StaffMemberId.Value;
+        }
+
+        if (_currentUserService.UserId.HasValue)
+        {
+            var staff = await _dbContext.StaffMembers
+                .AsNoTracking()
+                .FirstOrDefaultAsync(s => s.UserId == _currentUserService.UserId.Value && s.IsActive, cancellationToken);
+            return staff?.Id;
+        }
+
+        return null;
     }
 }

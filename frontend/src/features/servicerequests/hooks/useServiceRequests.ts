@@ -3,6 +3,7 @@ import { serviceRequestService } from '../../../services/serviceRequestService';
 import {
   CreateServiceRequestDto,
   UpdateServiceRequestStatusDto,
+  UpdateServiceRequestLocationDto,
   AdminOverrideRequestDto,
   AssignStaffDto,
   RecordDiagnosisDto,
@@ -117,6 +118,34 @@ export function useUpdateServiceRequestStatus() {
       addToast({
         type: 'error',
         title: 'Status Update Failed',
+        description: msg,
+      });
+    },
+  });
+}
+
+export function useUpdateServiceRequestLocation() {
+  const queryClient = useQueryClient();
+  const { addToast } = useToastStore();
+
+  return useMutation({
+    mutationFn: ({ id, data }: { id: number; data: UpdateServiceRequestLocationDto }) =>
+      serviceRequestService.updateLocation(id, data),
+    onSuccess: (_, { id }) => {
+      queryClient.invalidateQueries({ queryKey: ['serviceRequests'] });
+      queryClient.invalidateQueries({ queryKey: ['serviceRequests', id] });
+      queryClient.invalidateQueries({ queryKey: ['serviceRequestActivities', id] });
+      addToast({
+        type: 'success',
+        title: 'Location Updated',
+        description: 'Service request location and map details updated successfully.',
+      });
+    },
+    onError: (error: any) => {
+      const msg = error.response?.data?.message || 'Failed to update service location.';
+      addToast({
+        type: 'error',
+        title: 'Location Update Failed',
         description: msg,
       });
     },

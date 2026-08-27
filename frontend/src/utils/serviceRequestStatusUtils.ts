@@ -275,8 +275,31 @@ export interface ServiceRequestInvoiceSummary {
   badgeClass: string;
 }
 
+import {
+  normalizeQuotationStatus,
+  getQuotationStatusShortLabel,
+} from './quotationStatusUtils';
+function getQuotationStatusTextClass(status: string): string {
+  switch (status) {
+    case 'Draft':
+      return 'text-slate-700 font-bold';
+    case 'Approved':
+      return 'text-emerald-700 font-bold';
+    case 'Sent':
+      return 'text-blue-700 font-bold';
+    case 'Revised':
+      return 'text-indigo-700 font-bold';
+    case 'Rejected':
+      return 'text-rose-700 font-bold';
+    case 'Expired':
+      return 'text-slate-500 font-semibold';
+    default:
+      return 'text-slate-700 font-bold';
+  }
+}
+
 /**
- * Single authoritative source of truth for deriving Quotation summary state
+ * Normalizes and produces a structured summary of quotation status
  * across Service Request cards, lists, tables, and detail headers.
  */
 export function getServiceRequestQuotationSummary(
@@ -292,32 +315,17 @@ export function getServiceRequestQuotationSummary(
 ): ServiceRequestQuotationSummary {
   // 1. Direct DTO linkage
   if (job.hasQuotation || (job.primaryQuotationId && job.primaryQuotationId > 0)) {
-    const rawStatus = String(job.quotationStatus || '').toLowerCase();
-    let label = 'Created';
-    let badgeClass = 'text-blue-700 font-bold';
-
-    if (rawStatus === 'approved' || rawStatus === '3') {
-      label = 'Approved';
-      badgeClass = 'text-emerald-700 font-bold';
-    } else if (rawStatus === 'invoiced' || rawStatus === 'convertedtoinvoice') {
-      label = 'Invoiced';
-      badgeClass = 'text-purple-700 font-bold';
-    } else if (rawStatus === 'draft' || rawStatus === '0') {
-      label = 'Draft';
-      badgeClass = 'text-amber-700 font-bold';
-    } else if (rawStatus === 'sent' || rawStatus === '1') {
-      label = 'Sent';
-      badgeClass = 'text-sky-700 font-bold';
-    }
+    const rawStatus = job.quotationStatus;
+    const canonical = normalizeQuotationStatus(rawStatus);
 
     return {
       exists: true,
-      label,
+      label: getQuotationStatusShortLabel(canonical),
       quotationId: job.primaryQuotationId,
       quotationNumber: job.primaryQuotationNumber || `QT-${job.primaryQuotationId}`,
-      quotationStatus: String(job.quotationStatus),
+      quotationStatus: canonical,
       quotationTotalAed: job.quotationTotalAed,
-      badgeClass,
+      badgeClass: getQuotationStatusTextClass(canonical),
     };
   }
 
@@ -325,29 +333,16 @@ export function getServiceRequestQuotationSummary(
   if (allQuotations && (job as any).id) {
     const found = allQuotations.find((q) => q.serviceRequestId === (job as any).id);
     if (found) {
-      const rawStatus = String(found.status || '').toLowerCase();
-      let label = 'Created';
-      let badgeClass = 'text-blue-700 font-bold';
-
-      if (rawStatus === 'approved' || rawStatus === '3') {
-        label = 'Approved';
-        badgeClass = 'text-emerald-700 font-bold';
-      } else if (rawStatus === 'invoiced' || rawStatus === 'convertedtoinvoice') {
-        label = 'Invoiced';
-        badgeClass = 'text-purple-700 font-bold';
-      } else if (rawStatus === 'draft' || rawStatus === '0') {
-        label = 'Draft';
-        badgeClass = 'text-amber-700 font-bold';
-      }
+      const canonical = normalizeQuotationStatus(found.status);
 
       return {
         exists: true,
-        label,
+        label: getQuotationStatusShortLabel(canonical),
         quotationId: found.id,
         quotationNumber: found.quotationNumber || `QT-${found.id}`,
-        quotationStatus: String(found.status),
+        quotationStatus: canonical,
         quotationTotalAed: found.totalAmountAed,
-        badgeClass,
+        badgeClass: getQuotationStatusTextClass(canonical),
       };
     }
   }
@@ -364,7 +359,7 @@ export function getServiceRequestQuotationSummary(
   return {
     exists: false,
     label: 'Not Created',
-    badgeClass: 'text-slate-600 font-semibold',
+    badgeClass: 'text-slate-500 font-semibold',
   };
 }
 

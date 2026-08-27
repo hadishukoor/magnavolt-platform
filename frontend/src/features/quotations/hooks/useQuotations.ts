@@ -42,6 +42,8 @@ export function useCreateQuotation() {
     onSuccess: (newQuotation) => {
       queryClient.invalidateQueries({ queryKey: ['quotations'] });
       queryClient.invalidateQueries({ queryKey: ['serviceRequests'] });
+      queryClient.invalidateQueries({ queryKey: ['serviceRequest'] });
+      queryClient.invalidateQueries({ queryKey: ['parts'] });
       queryClient.invalidateQueries({ queryKey: ['dashboard'] });
       addToast({
         type: 'success',
@@ -71,6 +73,8 @@ export function useUpdateQuotationStatus() {
       queryClient.invalidateQueries({ queryKey: ['quotations'] });
       queryClient.invalidateQueries({ queryKey: ['quotations', id] });
       queryClient.invalidateQueries({ queryKey: ['serviceRequests'] });
+      queryClient.invalidateQueries({ queryKey: ['serviceRequest'] });
+      queryClient.invalidateQueries({ queryKey: ['parts'] });
       queryClient.invalidateQueries({ queryKey: ['dashboard'] });
       addToast({
         type: 'success',
@@ -89,6 +93,36 @@ export function useUpdateQuotationStatus() {
   });
 }
 
+export function useUpdateQuotation() {
+  const queryClient = useQueryClient();
+  const { addToast } = useToastStore();
+
+  return useMutation({
+    mutationFn: ({ id, data }: { id: number; data: CreateQuotationDto }) => quotationService.update(id, data),
+    onSuccess: (updatedQuotation) => {
+      queryClient.invalidateQueries({ queryKey: ['quotations'] });
+      queryClient.invalidateQueries({ queryKey: ['quotations', updatedQuotation.id] });
+      queryClient.invalidateQueries({ queryKey: ['serviceRequests'] });
+      queryClient.invalidateQueries({ queryKey: ['serviceRequest'] });
+      queryClient.invalidateQueries({ queryKey: ['parts'] });
+      queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+      addToast({
+        type: 'success',
+        title: 'Quotation Updated',
+        description: `Proposal #${updatedQuotation.quotationNumber} updated successfully.`,
+      });
+    },
+    onError: (error: any) => {
+      const msg = error.response?.data?.message || 'Failed to update quotation.';
+      addToast({
+        type: 'error',
+        title: 'Update Failed',
+        description: msg,
+      });
+    },
+  });
+}
+
 export function useReviseQuotation() {
   const queryClient = useQueryClient();
   const { addToast } = useToastStore();
@@ -98,6 +132,8 @@ export function useReviseQuotation() {
     onSuccess: (revisedQuotation) => {
       queryClient.invalidateQueries({ queryKey: ['quotations'] });
       queryClient.invalidateQueries({ queryKey: ['serviceRequests'] });
+      queryClient.invalidateQueries({ queryKey: ['serviceRequest'] });
+      queryClient.invalidateQueries({ queryKey: ['parts'] });
       queryClient.invalidateQueries({ queryKey: ['dashboard'] });
       addToast({
         type: 'success',

@@ -19,6 +19,7 @@ export const PublicRequestService: React.FC = () => {
   const [serviceLocation, setServiceLocation] = useState('');
   const [city, setCity] = useState('Dubai');
   const [areaZone, setAreaZone] = useState('');
+  const [mapUrl, setMapUrl] = useState('');
   const [faultDescription, setFaultDescription] = useState('');
   const [preferredVisitDate, setPreferredVisitDate] = useState('');
   const [urgencyLevel, setUrgencyLevel] = useState<'Routine' | 'Priority' | 'Emergency'>('Routine');
@@ -107,6 +108,9 @@ export const PublicRequestService: React.FC = () => {
         email: email.trim(),
         companyName: companyName.trim() || undefined,
         equipmentType: equipmentType.trim() || undefined,
+        serviceAddress: serviceLocation.trim() || undefined,
+        locationArea: areaZone.trim() || city,
+        mapUrl: mapUrl.trim() || undefined,
         problemDescription: combinedProblemDescription,
         preferredVisitDate: preferredVisitDate ? preferredVisitDate : undefined,
         urgency: urgencyNum,
@@ -422,6 +426,19 @@ export const PublicRequestService: React.FC = () => {
                       placeholder="e.g. Oud Metha / Jebel Ali"
                       value={areaZone}
                       onChange={(e) => setAreaZone(e.target.value)}
+                      className="w-full px-3.5 py-2.5 rounded-xs border border-slate-300 text-xs text-slate-900 focus:ring-1 focus:ring-[#E09C47] focus:border-[#E09C47] focus:outline-none"
+                    />
+                  </div>
+
+                  <div className="sm:col-span-2">
+                    <label className="block text-xs font-extrabold uppercase text-slate-700 mb-1">
+                      GOOGLE MAPS LINK / LOCATION URL <span className="text-slate-400 font-normal">(OPTIONAL)</span>
+                    </label>
+                    <input
+                      type="url"
+                      placeholder="e.g. https://maps.app.goo.gl/..."
+                      value={mapUrl}
+                      onChange={(e) => setMapUrl(e.target.value)}
                       className="w-full px-3.5 py-2.5 rounded-xs border border-slate-300 text-xs text-slate-900 focus:ring-1 focus:ring-[#E09C47] focus:border-[#E09C47] focus:outline-none"
                     />
                   </div>

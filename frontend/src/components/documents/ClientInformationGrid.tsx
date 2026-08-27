@@ -44,78 +44,84 @@ export const ClientInformationGrid: React.FC<ClientInformationGridProps> = ({
   const quotePath = quotationId ? `/${rolePrefix}/quotations/${quotationId}` : null;
 
   return (
-    <div className="grid grid-cols-2 gap-4 print:grid-cols-2">
+    <div className="grid grid-cols-2 gap-5 print:grid-cols-2">
       {/* Left Column: Customer Bill-To Details */}
-      <div className="bg-slate-50/80 border border-slate-200/80 rounded-xl p-4.5 space-y-2.5 print:bg-slate-50 print:border-slate-300">
-        <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block">
-          CLIENT / CUSTOMER INFORMATION
-        </span>
+      <div className="bg-slate-50/80 border border-slate-200/80 rounded-xl p-5 space-y-3.5 print:bg-slate-50 print:border-slate-300 flex flex-col justify-between">
         <div>
-          <p className="font-bold text-slate-900 text-sm">
-            {companyName || customerName || 'Valued Corporate Client'}
-          </p>
-          {companyName && customerName && (
-            <p className="text-xs text-slate-600 font-medium">Attention: {customerName}</p>
-          )}
+          <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block mb-2">
+            CLIENT / CUSTOMER INFORMATION
+          </span>
+          <div className="space-y-0.5">
+            <p className="font-bold text-slate-900 text-sm leading-snug">
+              {companyName || customerName || 'Valued Corporate Client'}
+            </p>
+            {companyName && customerName && (
+              <p className="text-xs text-slate-600 font-medium">Attention: {customerName}</p>
+            )}
+          </div>
         </div>
 
-        <div className="space-y-1 text-xs text-slate-600">
+        <div className="space-y-2 text-xs text-slate-600 pt-2 border-t border-slate-200/70">
           {customerPhone && (
-            <p className="flex items-center">
-              <span className="text-slate-400 w-16 shrink-0">Phone:</span>
+            <div className="grid grid-cols-[72px_1fr] gap-2 items-center">
+              <span className="text-slate-400 font-medium">Phone:</span>
               <span className="font-mono text-slate-800">{customerPhone}</span>
-            </p>
+            </div>
           )}
           {customerEmail && (
-            <p className="flex items-center">
-              <span className="text-slate-400 w-16 shrink-0">Email:</span>
-              <span className="text-slate-800">{customerEmail}</span>
-            </p>
+            <div className="grid grid-cols-[72px_1fr] gap-2 items-center">
+              <span className="text-slate-400 font-medium">Email:</span>
+              <span className="text-slate-800 truncate">{customerEmail}</span>
+            </div>
           )}
           {serviceAddress && (
-            <p className="flex items-start">
-              <span className="text-slate-400 w-16 shrink-0">Site:</span>
+            <div className="grid grid-cols-[72px_1fr] gap-2 items-start">
+              <span className="text-slate-400 font-medium">Site:</span>
               <span className="text-slate-800">{serviceAddress}</span>
-            </p>
+            </div>
           )}
-          <p className="flex items-center pt-0.5">
-            <span className="text-slate-400 w-16 shrink-0">Client TRN:</span>
+          <div className="grid grid-cols-[72px_1fr] gap-2 items-center">
+            <span className="text-slate-400 font-medium">Client TRN:</span>
             <span className="font-mono font-medium text-slate-800">
               {customerTrn ? `${customerTrn} (Registered Corporate Account)` : 'Not provided'}
             </span>
-          </p>
+          </div>
         </div>
       </div>
 
       {/* Right Column: Workflow Traceability & Document Metadata */}
-      <div className="bg-slate-50/80 border border-slate-200/80 rounded-xl p-4.5 space-y-2.5 print:bg-slate-50 print:border-slate-300">
-        <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block">
-          DOCUMENT & WORKFLOW TRACEABILITY
-        </span>
-        <div className="space-y-2 text-xs">
-          <div className="flex justify-between items-center">
-            <span className="text-slate-500">Linked Service Ticket:</span>
-            {serviceRequestId ? (
-              srPath ? (
-                <Link
-                  to={srPath}
-                  className="font-bold text-blue-700 hover:underline font-mono print:text-slate-900 print:no-underline"
-                >
-                  {serviceRequestReference || `SR-${serviceRequestId}`} (Job Ticket #{serviceRequestId})
-                </Link>
+      <div className="bg-slate-50/80 border border-slate-200/80 rounded-xl p-5 space-y-3.5 print:bg-slate-50 print:border-slate-300 flex flex-col justify-between">
+        <div>
+          <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block mb-2">
+            DOCUMENT & WORKFLOW TRACEABILITY
+          </span>
+          <div className="space-y-0.5">
+            <div className="flex justify-between items-center text-xs">
+              <span className="text-slate-500 font-medium">Linked Service Ticket:</span>
+              {serviceRequestId ? (
+                srPath ? (
+                  <Link
+                    to={srPath}
+                    className="font-bold text-blue-700 hover:underline font-mono print:text-slate-900 print:no-underline"
+                  >
+                    {serviceRequestReference || `SR-${serviceRequestId}`} (Job Ticket #{serviceRequestId})
+                  </Link>
+                ) : (
+                  <span className="font-bold text-slate-900 font-mono">
+                    {serviceRequestReference || `SR-${serviceRequestId}`} (Job Ticket #{serviceRequestId})
+                  </span>
+                )
               ) : (
-                <span className="font-bold text-slate-900 font-mono">
-                  {serviceRequestReference || `SR-${serviceRequestId}`} (Job Ticket #{serviceRequestId})
-                </span>
-              )
-            ) : (
-              <span className="font-bold text-slate-900 font-mono">Direct Service Record</span>
-            )}
+                <span className="font-bold text-slate-900 font-mono">Direct Service Record</span>
+              )}
+            </div>
           </div>
+        </div>
 
+        <div className="space-y-2 text-xs text-slate-600 pt-2 border-t border-slate-200/70">
           {isInvoice && (
             <div className="flex justify-between items-center">
-              <span className="text-slate-500">Source Quotation Ref:</span>
+              <span className="text-slate-500 font-medium">Source Quotation Ref:</span>
               {quotationNumber ? (
                 quotePath ? (
                   <Link
@@ -134,22 +140,22 @@ export const ClientInformationGrid: React.FC<ClientInformationGridProps> = ({
           )}
 
           <div className="flex justify-between items-center">
-            <span className="text-slate-500">Assigned Specialist:</span>
+            <span className="text-slate-500 font-medium">Assigned Specialist:</span>
             <span className="font-semibold text-slate-900">
               {assignedSpecialist || 'Unassigned'}
             </span>
           </div>
 
           {paymentTerms && (
-            <div className="flex justify-between items-center">
-              <span className="text-slate-500">Payment Terms:</span>
-              <span className="font-semibold text-slate-900">{paymentTerms}</span>
+            <div className="flex justify-between items-start gap-2">
+              <span className="text-slate-500 font-medium shrink-0">Payment Terms:</span>
+              <span className="font-semibold text-slate-900 text-right">{paymentTerms}</span>
             </div>
           )}
 
           {(dueDate || validUntil) && (
             <div className="flex justify-between items-center">
-              <span className="text-slate-500">{isInvoice ? 'Payment Due Date:' : 'Valid Until / Expiry:'}</span>
+              <span className="text-slate-500 font-medium">{isInvoice ? 'Payment Due Date:' : 'Valid Until / Expiry:'}</span>
               <span className="font-semibold text-slate-900 font-mono">
                 {formatUaeDate(dueDate || validUntil)}
               </span>
@@ -157,7 +163,7 @@ export const ClientInformationGrid: React.FC<ClientInformationGridProps> = ({
           )}
 
           <div className="flex justify-between items-center">
-            <span className="text-slate-500">Transaction Currency:</span>
+            <span className="text-slate-500 font-medium">Transaction Currency:</span>
             <span className="font-bold text-slate-900 font-mono">AED (United Arab Emirates Dirham)</span>
           </div>
         </div>

@@ -273,6 +273,14 @@ public class QuickFixService : IQuickFixService
             var srCountThisYear = await _dbContext.ServiceRequests.CountAsync(sr => sr.CreatedAt.Year == currentYear, cancellationToken);
             var srRefCode = $"SR-{currentYear}-{(srCountThisYear + 1):D4}";
 
+            var locationArea = !string.IsNullOrWhiteSpace(request.LocationArea)
+                ? request.LocationArea.Trim()
+                : (customer.Company?.City ?? "Dubai");
+
+            var serviceAddress = !string.IsNullOrWhiteSpace(request.ServiceAddress)
+                ? request.ServiceAddress.Trim()
+                : (customer.Company?.Address ?? "UAE Commercial Location");
+
             var serviceRequest = new ServiceRequest
             {
                 ReferenceCode = srRefCode,
@@ -283,8 +291,12 @@ public class QuickFixService : IQuickFixService
                 ContactPerson = $"{customer.FirstName} {customer.LastName}".Trim(),
                 CustomerPhone = customer.Phone,
                 WhatsAppNumber = customer.Phone,
-                LocationArea = customer.Company?.City ?? "Dubai",
-                ServiceAddress = customer.Company?.Address ?? "UAE Commercial Location",
+                LocationName = request.LocationName?.Trim(),
+                LocationArea = locationArea,
+                ServiceAddress = serviceAddress,
+                LandmarkNotes = request.LandmarkNotes?.Trim(),
+                MapUrl = request.MapUrl?.Trim(),
+                CreationSource = "QuickFix",
                 Priority = ServicePriority.Normal,
                 Status = ServiceRequestStatus.Completed,
                 ServiceType = ServiceRequestType.QuickFix,

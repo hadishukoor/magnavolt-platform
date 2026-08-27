@@ -24,7 +24,11 @@ builder.Services.AddAuthorization(options =>
     options.AddPolicy("RequireTechnician", policy => policy.RequireRole("Technician"));
     options.AddPolicy("RequireTechnicianOrAdmin", policy => policy.RequireRole("Admin", "Technician"));
 });
-builder.Services.AddControllers();
+builder.Services.AddControllers()
+    .AddJsonOptions(options =>
+    {
+        options.JsonSerializerOptions.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter());
+    });
 builder.Services.AddSignalR();
 
 var app = builder.Build();

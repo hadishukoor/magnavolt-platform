@@ -29,6 +29,7 @@ import {
   FileText,
   ChevronDown,
   ChevronUp,
+  Pencil,
 } from 'lucide-react';
 import {
   formatPersistedTimestamp,
@@ -37,6 +38,7 @@ import { PriorityBadge } from '../../components/common/PriorityBadge';
 import { ServiceRequestHistoryCard } from '../../components/common/ServiceRequestHistoryCard';
 import { JobSparePartsSection } from '../../components/technician/JobSparePartsSection';
 import { WhatsAppIcon } from '../../components/common/WhatsAppIcon';
+import { ServiceRequestJobInfoCard } from '../../components/common/ServiceRequestJobInfoCard';
 import { QuickFixBadge } from '../../components/common/QuickFixBadge';
 import { CommercialTraceabilityChain } from '../../components/common/CommercialTraceabilityChain';
 import { CompleteAndInvoiceModal } from '../../components/technician/CompleteAndInvoiceModal';
@@ -50,6 +52,13 @@ import {
   isServiceRequestQuoted,
   getServiceRequestStatusBadgeConfig,
 } from '../../utils/serviceRequestStatusUtils';
+import {
+  getQuotationStatusLabel,
+  getQuotationStatusShortLabel,
+  getQuotationBannerInfo,
+  isQuotationApproved,
+  isQuotationActive,
+} from '../../utils/quotationStatusUtils';
 import { resolveNavigationUrl } from '../../utils/locationUtils';
 
 export function TechnicianJobDetail() {
@@ -84,13 +93,7 @@ export function TechnicianJobDetail() {
   const activeQuotation = useMemo(() => {
     if (linkedQuotations.length === 0) return null;
     return (
-      linkedQuotations.find(
-        (q) =>
-          q.status !== 'Revised' &&
-          String(q.status) !== '5' &&
-          q.status !== 'Rejected' &&
-          String(q.status) !== '4'
-      ) || linkedQuotations[0]
+      linkedQuotations.find((q) => isQuotationActive(q.status)) || linkedQuotations[0]
     );
   }, [linkedQuotations]);
 
@@ -113,12 +116,18 @@ export function TechnicianJobDetail() {
   );
   const latestOverride = overrideActivities.length > 0 ? overrideActivities[0] : null;
 
-  // Authoritative status evaluation (via centralized serviceRequestStatusUtils)
+  // Authoritative status evaluation (via centralized serviceRequestStatusUtils & quotationStatusUtils)
   const isCompleted = isServiceRequestCompleted(job?.status);
+  const isQuickFix = Boolean(job && isQuickFixJob(job));
   const hasDiagnosis = Boolean(job?.diagnosticFindings && job.diagnosticFindings.trim().length > 0);
   const isInProgress = isServiceRequestInProgress(job?.status) || isServiceRequestQuoted(job?.status) || hasDiagnosis;
   const hasScope = Boolean(job?.recommendedScope && job.recommendedScope.trim().length > 0);
-  const canComplete = isInProgress && hasDiagnosis && hasScope;
+  const isQuoteApproved = Boolean(
+    activeQuotation && isQuotationApproved(activeQuotation.status)
+  );
+  const canComplete = isQuickFix
+    ? (isInProgress && hasDiagnosis && hasScope)
+    : (isInProgress && hasDiagnosis && hasScope && isQuoteApproved);
 
   // Navigation URL using centralized strict 4-tier resolver
   const navUrl = useMemo(() => {
@@ -232,7 +241,7 @@ export function TechnicianJobDetail() {
   const displayAddress = job.serviceAddress || job.serviceLocation || job.locationArea || 'Dubai, United Arab Emirates';
 
   return (
-    <div className="space-y-3 sm:space-y-4 max-w-5xl mx-auto font-sans pb-36 sm:pb-32 md:pb-12">
+    <div className="space-y-3 sm:space-y-4 max-w-5xl mx-auto font-sans pb-44 sm:pb-40 md:pb-12">
       {/* 5. Desktop Breadcrumbs vs Mobile Simplified Header */}
       <div className="hidden md:block">
         <Breadcrumbs
@@ -318,7 +327,7 @@ export function TechnicianJobDetail() {
             <button
               onClick={() => startWorkMutation.mutate(jobId)}
               disabled={startWorkMutation.isPending}
-              className="px-4 py-2 rounded-lg bg-brand-orange hover:bg-[#c98b3c] text-white font-black text-xs inline-flex items-center justify-center space-x-1.5 transition-colors shadow-xs active:scale-98 disabled:opacity-50 cursor-pointer"
+              className="px-4 py-2 rounded-lg bg-brand-orange hover:opacity-90 text-white font-black text-xs inline-flex items-center justify-center space-x-1.5 transition-opacity duration-200 shadow-xs active:scale-98 disabled:opacity-50 cursor-pointer border-none"
             >
               <Play className="h-4 w-4 fill-current shrink-0" />
               <span>{startWorkMutation.isPending ? 'Starting Work...' : 'START WORK'}</span>
@@ -327,25 +336,21 @@ export function TechnicianJobDetail() {
             <>
               <button
                 onClick={handleOpenDiagnosisModal}
-                className="px-3 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 font-bold text-xs inline-flex items-center space-x-1.5 transition-colors cursor-pointer"
+                className="px-3.5 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 font-bold text-xs inline-flex items-center space-x-1.5 transition-colors cursor-pointer"
               >
                 <Stethoscope className="h-3.5 w-3.5 text-purple-600 shrink-0" />
                 <span>{hasDiagnosis ? 'Update Diagnosis' : 'Log Diagnosis'}</span>
               </button>
 
-              <button
-                onClick={() => setCompleteInvoiceOpen(true)}
-                disabled={!canComplete}
-                title={!canComplete ? "Complete on-site diagnosis and recommended scope before invoicing" : undefined}
-                className={`px-4 py-2 rounded-lg font-black text-xs inline-flex items-center space-x-1.5 transition-all shadow-xs shrink-0 whitespace-nowrap ${
-                  canComplete
-                    ? "bg-[#00875A] hover:bg-[#007048] text-white shadow-emerald-700/20 active:scale-98 cursor-pointer"
-                    : "bg-slate-100 border border-slate-200 text-slate-400 cursor-not-allowed opacity-60"
-                }`}
-              >
-                <Receipt className="h-3.5 w-3.5 text-white shrink-0" />
-                <span>GENERATE FINAL INVOICE & COMPLETE JOB</span>
-              </button>
+              {canComplete && (
+                <button
+                  onClick={() => setCompleteInvoiceOpen(true)}
+                  className="px-4 py-2 rounded-lg font-black text-xs inline-flex items-center space-x-1.5 transition-all shadow-xs shrink-0 whitespace-nowrap bg-[#00875A] hover:bg-[#007048] text-white shadow-emerald-700/20 active:scale-98 cursor-pointer"
+                >
+                  <Receipt className="h-3.5 w-3.5 text-white shrink-0" />
+                  <span>GENERATE FINAL INVOICE & COMPLETE JOB</span>
+                </button>
+              )}
             </>
           )}
         </div>
@@ -376,11 +381,11 @@ export function TechnicianJobDetail() {
 
       {/* ADMIN OVERRIDE BANNER (If Admin Intervened) */}
       {latestOverride && (
-        <div className="p-3 bg-amber-500/10 border border-amber-300 rounded-xl space-y-1 text-amber-950 text-xs">
+        <div className="p-3 bg-orange-50/70 border border-orange-200 rounded-xl space-y-1 text-orange-950 text-xs">
           <div className="flex items-center space-x-2 font-bold">
-            <ShieldAlert className="h-4 w-4 text-amber-700 shrink-0" />
+            <ShieldAlert className="h-4 w-4 text-brand-orange shrink-0" />
             <span>Administrative Workflow Update ({latestOverride.performedByUsername})</span>
-            <span className="text-[10px] text-amber-800 ml-auto font-mono">
+            <span className="text-[10px] text-orange-800 ml-auto font-mono">
               {formatPersistedTimestamp(latestOverride.createdAt, true)}
             </span>
           </div>
@@ -388,16 +393,33 @@ export function TechnicianJobDetail() {
         </div>
       )}
 
-      {/* Contextual Warning if Diagnosis is Missing (In Progress) */}
-      {isInProgress && !canComplete && (
-        <div className="p-3 rounded-xl bg-purple-50 border border-purple-200 text-xs text-purple-800 flex items-center space-x-2.5">
-          <AlertCircle className="h-4 w-4 text-purple-600 shrink-0" />
-          <span className="font-medium">
-            {!hasDiagnosis
-              ? 'Record on-site diagnostic findings & recommended scope to unlock final invoice generation.'
-              : 'Recommended scope required before final invoicing.'}
-          </span>
-        </div>
+      {/* Contextual Guidance Banner */}
+      {isInProgress && !isCompleted && (
+        !hasDiagnosis ? (
+          <div className="p-3 rounded-xl bg-purple-50 border border-purple-200 text-xs text-purple-800 flex items-center space-x-2.5">
+            <AlertCircle className="h-4 w-4 text-purple-600 shrink-0" />
+            <span className="font-medium">
+              Record on-site diagnostic findings & recommended scope to proceed with quotation or repair.
+            </span>
+          </div>
+        ) : !isQuickFix && !activeQuotation ? (
+          <div className="p-3 rounded-xl bg-orange-50/70 border border-orange-200/90 text-xs text-orange-950 flex items-center space-x-2.5">
+            <AlertCircle className="h-4 w-4 text-brand-orange shrink-0" />
+            <span className="font-medium">
+              Diagnosis completed. Create a service quotation and obtain customer approval before executing repairs and final invoicing.
+            </span>
+          </div>
+        ) : !isQuickFix && activeQuotation && !isQuoteApproved ? (() => {
+          const banner = getQuotationBannerInfo(activeQuotation.quotationNumber, activeQuotation.status);
+          return (
+            <div className={`p-3 rounded-xl border text-xs flex items-center space-x-2.5 ${banner.bannerClass}`}>
+              <AlertCircle className={`h-4 w-4 shrink-0 ${banner.iconColor}`} />
+              <span className="font-medium">
+                {banner.message}
+              </span>
+            </div>
+          );
+        })() : null
       )}
 
       {/* 4. MAIN CONTENT GRID (Tightened Vertical Spacing) */}
@@ -406,62 +428,69 @@ export function TechnicianJobDetail() {
         {/* LEFT 2 COLS: Work Order Operational Content */}
         <div className="lg:col-span-2 space-y-3 sm:space-y-4">
           
-          {/* HIGH PRIORITY: REPORTED ISSUE & DIAGNOSTICS CARD */}
-          <div className="bg-white border border-slate-200 rounded-xl p-3.5 sm:p-4 shadow-2xs space-y-3">
-            <div>
-              <span className="text-[10px] font-black text-slate-500 uppercase tracking-wider block mb-1">
-                Reported Issue
-              </span>
-              <p className="text-sm text-slate-900 leading-relaxed font-sans font-medium">
-                {job.problemDescription || 'No problem description recorded.'}
-              </p>
-            </div>
+          {/* HIGH PRIORITY 1: STRUCTURED JOB INFORMATION & REPORTED PROBLEM */}
+          <ServiceRequestJobInfoCard
+            request={job}
+            title="Job Ticket & Equipment Details"
+            showLocation={false}
+            showSchedule={false}
+          />
 
-            {/* Diagnostics Section */}
-            <div className="space-y-2 pt-2 border-t border-slate-100">
-              <div className="flex items-center justify-between">
-                <span className="text-[10px] font-black text-slate-500 uppercase tracking-wider flex items-center space-x-1.5">
-                  <Stethoscope className="h-3.5 w-3.5 text-purple-600" />
-                  <span>On-Site Diagnostics & Scope</span>
+          {/* HIGH PRIORITY 2: ON-SITE DIAGNOSTICS & SCOPE CARD */}
+          <div className="bg-white border border-slate-200 rounded-xl p-3.5 sm:p-4 shadow-2xs space-y-3">
+            <div className="space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-[10px] sm:text-xs font-black text-slate-500 uppercase tracking-wider flex items-center space-x-1.5 min-w-0">
+                  <Stethoscope className="h-3.5 w-3.5 text-purple-600 shrink-0" />
+                  <span className="truncate">On-Site Diagnostics & Scope</span>
                 </span>
-                {job.diagnosedAt && (
-                  <span className="text-[10px] text-purple-700 font-mono font-bold">
-                    {formatPersistedTimestamp(job.diagnosedAt, true)}
-                  </span>
-                )}
+
+                <div className="flex items-center space-x-2 shrink-0">
+                  {job.diagnosedAt && (
+                    <span className="text-[10px] text-purple-700 font-mono font-bold">
+                      {formatPersistedTimestamp(job.diagnosedAt, true)}
+                    </span>
+                  )}
+                  {isInProgress && !isCompleted && hasDiagnosis && (
+                    <button
+                      type="button"
+                      onClick={handleOpenDiagnosisModal}
+                      className="md:hidden inline-flex h-8 w-8 items-center justify-center rounded-lg border border-purple-200 bg-purple-50 text-purple-700 hover:bg-purple-100 active:scale-95 transition-all shadow-2xs cursor-pointer"
+                      aria-label="Edit diagnosis"
+                      title="Edit diagnosis"
+                    >
+                      <Pencil className="h-3.5 w-3.5" />
+                    </button>
+                  )}
+                </div>
               </div>
 
               {job.diagnosticFindings ? (
-                <div className="p-3 bg-purple-50/50 border border-purple-100 rounded-xl space-y-2 text-xs">
+                <div className="p-3.5 bg-purple-50/40 border border-purple-100 rounded-xl space-y-3 text-xs">
                   <div>
-                    <span className="font-bold text-purple-900 text-[10px] uppercase block">Findings:</span>
-                    <p className="text-slate-900 bg-white p-2.5 rounded-lg border border-purple-100 mt-0.5 leading-relaxed font-sans">
+                    <span className="text-xs font-semibold uppercase tracking-wider text-purple-700/80 block mb-1">
+                      Findings
+                    </span>
+                    <p className="text-sm text-gray-800 leading-relaxed mt-1 bg-gray-50/50 p-2 rounded-md font-sans">
                       {job.diagnosticFindings}
                     </p>
                   </div>
                   <div>
-                    <span className="font-bold text-purple-900 text-[10px] uppercase block">Recommended Scope:</span>
-                    <p className="text-slate-900 bg-white p-2.5 rounded-lg border border-purple-100 mt-0.5 leading-relaxed font-sans">
+                    <span className="text-xs font-semibold uppercase tracking-wider text-purple-700/80 block mb-1">
+                      Recommended Scope
+                    </span>
+                    <p className="text-sm text-gray-800 leading-relaxed mt-1 bg-gray-50/50 p-2 rounded-md font-sans">
                       {job.recommendedScope}
                     </p>
                   </div>
                   {job.estimatedLaborHours && (
-                    <div className="text-[11px] text-purple-900 font-medium pt-0.5">
-                      Est. Labor: <strong className="font-bold">{job.estimatedLaborHours} Hours</strong>
-                    </div>
-                  )}
-
-                  {/* Contextual Inline Update Action for Diagnostics */}
-                  {isInProgress && !isCompleted && (
-                    <div className="pt-1.5">
-                      <button
-                        type="button"
-                        onClick={handleOpenDiagnosisModal}
-                        className="w-full md:w-auto inline-flex items-center justify-center gap-2 rounded-lg border border-purple-200 bg-white px-4 py-2.5 text-xs font-bold text-purple-700 shadow-2xs transition-all hover:bg-purple-50 hover:border-purple-300 active:scale-[0.98] cursor-pointer"
-                      >
-                        <Stethoscope className="h-3.5 w-3.5 text-purple-600 shrink-0" />
-                        <span>Update Diagnosis</span>
-                      </button>
+                    <div className="flex items-center space-x-2 pt-0.5">
+                      <span className="text-xs font-semibold uppercase tracking-wider text-purple-700/80">
+                        Est. Labor:
+                      </span>
+                      <span className="text-sm font-bold text-slate-900 font-sans">
+                        {job.estimatedLaborHours} Hours
+                      </span>
                     </div>
                   )}
                 </div>
@@ -570,7 +599,7 @@ export function TechnicianJobDetail() {
                 {customerPhoneClean ? (
                   <a
                     href={`tel:${customerPhoneClean}`}
-                    className="flex flex-col items-center justify-center py-2 px-1 rounded-lg bg-white border border-gray-200 hover:bg-gray-50 text-gray-700 hover:text-gray-900 shadow-2xs text-xs font-bold transition-all active:scale-95 text-center"
+                    className="flex flex-col items-center justify-center py-2 px-1 rounded-lg bg-white border border-slate-200 hover:border-slate-300 hover:bg-slate-50 text-slate-700 hover:text-slate-900 shadow-2xs text-xs font-bold transition-all duration-200 active:scale-95 text-center"
                     title={`Call ${job.customerPhone}`}
                   >
                     <Phone className="h-4 w-4 text-blue-600 mb-0.5" />
@@ -579,9 +608,9 @@ export function TechnicianJobDetail() {
                 ) : (
                   <button
                     disabled
-                    className="flex flex-col items-center justify-center py-2 px-1 rounded-lg bg-gray-50 border border-gray-200 text-gray-400 shadow-2xs text-xs font-medium cursor-not-allowed opacity-60 text-center"
+                    className="flex flex-col items-center justify-center py-2 px-1 rounded-lg bg-slate-50 border border-slate-200 text-slate-400 shadow-2xs text-xs font-medium cursor-not-allowed opacity-60 text-center"
                   >
-                    <Phone className="h-4 w-4 text-gray-300 mb-0.5" />
+                    <Phone className="h-4 w-4 text-slate-300 mb-0.5" />
                     <span className="text-[11px]">No Phone</span>
                   </button>
                 )}
@@ -592,7 +621,7 @@ export function TechnicianJobDetail() {
                     href={`https://wa.me/${whatsAppPhoneClean}`}
                     target="_blank"
                     rel="noreferrer"
-                    className="flex flex-col items-center justify-center py-2 px-1 rounded-lg bg-white border border-gray-200 hover:bg-gray-50 text-gray-700 hover:text-gray-900 shadow-2xs text-xs font-bold transition-all active:scale-95 text-center"
+                    className="flex flex-col items-center justify-center py-2 px-1 rounded-lg bg-white border border-slate-200 hover:border-slate-300 hover:bg-slate-50 text-slate-700 hover:text-slate-900 shadow-2xs text-xs font-bold transition-all duration-200 active:scale-95 text-center"
                     title="Send WhatsApp Message"
                   >
                     <WhatsAppIcon className="h-4 w-4 text-[#25D366] mb-0.5" />
@@ -601,9 +630,9 @@ export function TechnicianJobDetail() {
                 ) : (
                   <button
                     disabled
-                    className="flex flex-col items-center justify-center py-2 px-1 rounded-lg bg-gray-50 border border-gray-200 text-gray-400 shadow-2xs text-xs font-medium cursor-not-allowed opacity-60 text-center"
+                    className="flex flex-col items-center justify-center py-2 px-1 rounded-lg bg-slate-50 border border-slate-200 text-slate-400 shadow-2xs text-xs font-medium cursor-not-allowed opacity-60 text-center"
                   >
-                    <WhatsAppIcon className="h-4 w-4 text-gray-300 mb-0.5" />
+                    <WhatsAppIcon className="h-4 w-4 text-slate-300 mb-0.5" />
                     <span className="text-[11px]">No App</span>
                   </button>
                 )}
@@ -615,7 +644,7 @@ export function TechnicianJobDetail() {
                     target="_blank"
                     rel="noopener noreferrer"
                     data-testid="navigate-button"
-                    className="flex flex-col items-center justify-center py-2 px-1 rounded-lg bg-white border border-gray-200 hover:bg-gray-50 text-gray-700 hover:text-gray-900 shadow-2xs text-xs font-bold transition-all active:scale-95 text-center"
+                    className="flex flex-col items-center justify-center py-2 px-1 rounded-lg bg-white border border-slate-200 hover:border-slate-300 hover:bg-slate-50 text-slate-700 hover:text-slate-900 shadow-2xs text-xs font-bold transition-all duration-200 active:scale-95 text-center"
                     title="Open in Google Maps & Navigate"
                   >
                     <Navigation className="h-4 w-4 text-brand-orange mb-0.5" />
@@ -623,8 +652,10 @@ export function TechnicianJobDetail() {
                   </a>
                 ) : (
                   <button
+                    type="button"
                     disabled
                     className="flex flex-col items-center justify-center py-2 px-1 rounded-lg bg-gray-50 border border-gray-200 text-gray-400 shadow-2xs text-xs font-medium cursor-not-allowed opacity-60 text-center"
+                    title="Location map not available"
                   >
                     <Navigation className="h-4 w-4 text-gray-300 mb-0.5" />
                     <span className="text-[11px]">No Map</span>
@@ -660,9 +691,9 @@ export function TechnicianJobDetail() {
               {activeQuotation ? (
                 <Link
                   to={`/tech/quotations/${activeQuotation.id}`}
-                  className="w-full py-2 px-3 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 font-bold text-xs flex items-center justify-center space-x-1.5 transition-colors"
+                  className="w-full py-2 px-3 rounded-lg bg-brand-orange hover:opacity-90 text-white font-bold text-xs flex items-center justify-center space-x-1.5 transition-opacity duration-200 border-none shadow-xs cursor-pointer active:scale-98"
                 >
-                  <FileText className="h-4 w-4 text-brand-orange" />
+                  <FileText className="h-4 w-4 text-white" />
                   <span>
                     View / Revise Quotation ({activeQuotation.quotationNumber})
                     {supersededRevisions.length > 0 ? ` [v${supersededRevisions.length + 1}]` : ''}
@@ -671,18 +702,18 @@ export function TechnicianJobDetail() {
               ) : (
                 <Link
                   to={`/tech/quotations/new?serviceRequestId=${job.id}&returnTo=job`}
-                  className="w-full py-2 px-3 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 font-bold text-xs flex items-center justify-center space-x-1.5 transition-colors"
+                  className="hidden md:flex w-full py-2 px-3 rounded-lg bg-slate-100 hover:bg-slate-200 hover:border-slate-300 text-slate-800 border border-slate-200 font-bold text-xs items-center justify-center space-x-1.5 transition-all duration-200"
                 >
-                  <Plus className="h-4 w-4 text-[#df9f4b]" />
+                  <Plus className="h-4 w-4 text-brand-orange" />
                   <span>Create Service Quotation</span>
                 </Link>
               )}
 
               <Link
                 to="/tech/quick-fix"
-                className="w-full py-2 px-3 rounded-lg bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200 font-bold text-xs flex items-center justify-center space-x-1.5 transition-colors"
+                className="w-full py-2 px-3 rounded-lg bg-slate-50 hover:bg-slate-100 hover:border-slate-300 text-slate-700 border border-slate-200 font-bold text-xs flex items-center justify-center space-x-1.5 transition-all duration-200"
               >
-                <Zap className="h-4 w-4 fill-current text-[#df9f4b]" />
+                <Zap className="h-4 w-4 fill-current text-brand-orange" />
                 <span>Convert to Quick Fix Job</span>
               </Link>
             </div>
@@ -712,24 +743,24 @@ export function TechnicianJobDetail() {
                         serviceRequestReference: job.referenceCode,
                         originLabel: 'Back to Job Details',
                       }}
-                      className="p-2.5 rounded-lg bg-amber-50/70 border border-amber-200/90 hover:bg-amber-100 flex items-center justify-between text-xs transition-colors shadow-2xs"
+                      className="p-2.5 rounded-lg bg-white border border-slate-200 hover:border-slate-300 hover:bg-slate-50 flex items-center justify-between text-xs transition-all duration-200 shadow-2xs group"
                     >
                       <div>
                         <div className="flex items-center space-x-1.5">
-                          <span className="font-mono font-bold text-amber-950 block">
+                          <span className="font-mono font-bold text-slate-900 block group-hover:text-brand-orange transition-colors">
                             {activeQuotation.quotationNumber}
                           </span>
                           {supersededRevisions.length > 0 && (
-                            <span className="px-1.5 py-0.2 rounded bg-amber-200/80 text-amber-900 font-mono text-[9px] font-black">
+                            <span className="px-1.5 py-0.2 rounded bg-slate-100 text-slate-700 font-mono text-[9px] font-black border border-slate-200">
                               REV {supersededRevisions.length}
                             </span>
                           )}
                         </div>
-                        <span className="text-[10px] text-amber-800 font-semibold">
-                          Service Quotation • {String(activeQuotation.status).toUpperCase()}
+                        <span className="text-[10px] text-slate-500 font-medium">
+                          Service Quotation • {getQuotationStatusLabel(activeQuotation.status)}
                         </span>
                       </div>
-                      <span className="font-mono font-bold text-amber-900 text-xs">
+                      <span className="font-mono font-bold text-slate-900 text-xs">
                         {activeQuotation.totalAmountAed?.toFixed(2)} AED
                       </span>
                     </Link>
@@ -740,7 +771,7 @@ export function TechnicianJobDetail() {
                         <button
                           type="button"
                           onClick={() => setShowRevisionHistory(!showRevisionHistory)}
-                          className="text-[10px] font-bold text-slate-500 hover:text-slate-800 flex items-center space-x-1 cursor-pointer py-0.5"
+                          className="text-[10px] font-bold text-slate-500 hover:text-slate-800 flex items-center space-x-1 cursor-pointer py-0.5 transition-colors"
                         >
                           <span>Revision History ({supersededRevisions.length})</span>
                           {showRevisionHistory ? (
@@ -751,7 +782,7 @@ export function TechnicianJobDetail() {
                         </button>
 
                         {showRevisionHistory && (
-                          <div className="mt-1 pl-2 border-l-2 border-amber-200 space-y-1">
+                          <div className="mt-1 pl-2 border-l-2 border-slate-200 space-y-1">
                             {supersededRevisions.map((rev) => (
                               <Link
                                 key={rev.id}
@@ -765,7 +796,7 @@ export function TechnicianJobDetail() {
                                   serviceRequestReference: job.referenceCode,
                                   originLabel: 'Back to Job Details',
                                 }}
-                                className="p-1.5 rounded bg-slate-50 border border-slate-200 hover:bg-slate-100 flex items-center justify-between text-[11px] transition-colors"
+                                className="p-1.5 rounded bg-slate-50 border border-slate-200 hover:border-slate-300 hover:bg-slate-100 flex items-center justify-between text-[11px] transition-all duration-200"
                               >
                                 <div>
                                   <span className="font-mono text-slate-700 font-medium block">
@@ -820,56 +851,95 @@ export function TechnicianJobDetail() {
 
       {/* 1. SOLIDIFIED MOBILE STICKY BOTTOM DOCKING BAR (< md screens) */}
       {/* Positioned at bottom-16 with solid bg-white to prevent content peeking through */}
-      <div className="md:hidden fixed bottom-16 left-0 right-0 w-full bg-white px-4 py-3 border-t border-gray-200 z-40 shadow-[0_-4px_12px_rgba(0,0,0,0.08)]">
-        {isCompleted && primaryInvoice ? (
-          <Link
-            to={{
-              pathname: `/tech/invoices/${primaryInvoice.id}`,
-              search: `?returnTo=job&serviceRequestId=${jobId}`,
-            }}
-            state={{
-              from: `/tech/jobs/${jobId}`,
-              serviceRequestId: jobId,
-              serviceRequestReference: job.referenceCode,
-              originLabel: 'Back to Job Details',
-            }}
-            className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 px-6 rounded-lg text-center shadow-md flex items-center justify-center space-x-2 text-xs uppercase tracking-wider active:scale-98 transition-all"
-          >
-            <Receipt className="h-4 w-4 shrink-0" />
-            <span>VIEW FINAL TAX INVOICE ({primaryInvoice.invoiceNumber})</span>
-          </Link>
-        ) : !isInProgress ? (
-          <button
-            onClick={() => startWorkMutation.mutate(jobId)}
-            disabled={startWorkMutation.isPending}
-            className="w-full bg-brand-orange hover:opacity-90 text-white font-bold py-3 px-6 rounded-lg text-center shadow-md flex items-center justify-center space-x-2 text-xs uppercase tracking-wider active:scale-98 transition-all disabled:opacity-50 cursor-pointer"
-          >
-            <Play className="h-4 w-4 fill-current shrink-0" />
-            <span>{startWorkMutation.isPending ? 'Starting Work...' : 'START WORK'}</span>
-          </button>
-        ) : !hasDiagnosis ? (
-          <button
-            onClick={handleOpenDiagnosisModal}
-            className="w-full bg-purple-600 hover:bg-purple-700 text-white font-bold py-3 px-6 rounded-lg text-center shadow-md flex items-center justify-center space-x-2 text-xs uppercase tracking-wider active:scale-98 transition-all cursor-pointer"
-          >
-            <Stethoscope className="h-4 w-4 shrink-0" />
-            <span>RECORD DIAGNOSTIC</span>
-          </button>
-        ) : (
-          <button
-            onClick={() => setCompleteInvoiceOpen(true)}
-            disabled={!canComplete}
-            className={`w-full py-3 px-4 rounded-lg font-bold text-xs uppercase tracking-wider flex items-center justify-center space-x-1.5 shadow-md active:scale-98 transition-all ${
-              canComplete
-                ? 'bg-[#00875A] hover:bg-[#007048] text-white cursor-pointer'
-                : 'bg-slate-200 text-slate-400 cursor-not-allowed'
-            }`}
-          >
-            <Receipt className="h-4 w-4 shrink-0" />
-            <span>COMPLETE JOB & INVOICE</span>
-          </button>
-        )}
-      </div>
+      {(() => {
+        const actionContent = (() => {
+          if (isCompleted && primaryInvoice) {
+            return (
+              <Link
+                to={{
+                  pathname: `/tech/invoices/${primaryInvoice.id}`,
+                  search: `?returnTo=job&serviceRequestId=${jobId}`,
+                }}
+                state={{
+                  from: `/tech/jobs/${jobId}`,
+                  serviceRequestId: jobId,
+                  serviceRequestReference: job.referenceCode,
+                  originLabel: 'Back to Job Details',
+                }}
+                className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 px-6 rounded-lg text-center shadow-md flex items-center justify-center space-x-2 text-xs uppercase tracking-wider active:scale-98 transition-all"
+              >
+                <Receipt className="h-4 w-4 shrink-0" />
+                <span>VIEW FINAL TAX INVOICE ({primaryInvoice.invoiceNumber})</span>
+              </Link>
+            );
+          }
+          if (!isInProgress) {
+            return (
+              <button
+                onClick={() => startWorkMutation.mutate(jobId)}
+                disabled={startWorkMutation.isPending}
+                className="w-full bg-brand-orange hover:opacity-90 text-white font-bold py-3 px-6 rounded-lg text-center shadow-md flex items-center justify-center space-x-2 text-xs uppercase tracking-wider active:scale-98 transition-opacity duration-200 disabled:opacity-50 cursor-pointer border-none"
+              >
+                <Play className="h-4 w-4 fill-current shrink-0" />
+                <span>{startWorkMutation.isPending ? 'Starting Work...' : 'START WORK'}</span>
+              </button>
+            );
+          }
+          if (!hasDiagnosis) {
+            return (
+              <button
+                onClick={handleOpenDiagnosisModal}
+                className="w-full bg-purple-600 hover:bg-purple-700 text-white font-bold py-3 px-6 rounded-lg text-center shadow-md flex items-center justify-center space-x-2 text-xs uppercase tracking-wider active:scale-98 transition-all duration-200 cursor-pointer border-none"
+              >
+                <Stethoscope className="h-4 w-4 shrink-0" />
+                <span>RECORD DIAGNOSTIC</span>
+              </button>
+            );
+          }
+          if (!isQuickFix && !activeQuotation) {
+            return (
+              <Link
+                to={`/tech/quotations/new?serviceRequestId=${job.id}&returnTo=job`}
+                className="w-full bg-brand-orange hover:opacity-90 text-white font-bold py-3 px-6 rounded-lg text-center shadow-md flex items-center justify-center space-x-2 text-xs uppercase tracking-wider active:scale-98 transition-opacity duration-200 cursor-pointer border-none"
+              >
+                <FileText className="h-4 w-4 shrink-0" />
+                <span>CREATE SERVICE QUOTATION</span>
+              </Link>
+            );
+          }
+          if (!isQuickFix && activeQuotation && !isQuoteApproved) {
+            return (
+              <Link
+                to={`/tech/quotations/${activeQuotation.id}`}
+                className="w-full bg-brand-orange hover:opacity-90 text-white font-bold py-3 px-6 rounded-lg text-center shadow-md flex items-center justify-center space-x-2 text-xs uppercase tracking-wider active:scale-98 transition-opacity duration-200 cursor-pointer border-none"
+              >
+                <FileText className="h-4 w-4 shrink-0" />
+                <span>VIEW QUOTATION ({getQuotationStatusShortLabel(activeQuotation.status).toUpperCase()})</span>
+              </Link>
+            );
+          }
+          if (canComplete) {
+            return (
+              <button
+                onClick={() => setCompleteInvoiceOpen(true)}
+                className="w-full py-3 px-4 rounded-lg font-bold text-xs uppercase tracking-wider flex items-center justify-center space-x-1.5 shadow-md active:scale-98 transition-all bg-[#00875A] hover:bg-[#007048] text-white cursor-pointer"
+              >
+                <Receipt className="h-4 w-4 shrink-0" />
+                <span>GENERATE FINAL INVOICE & COMPLETE JOB</span>
+              </button>
+            );
+          }
+          return null;
+        })();
+
+        if (!actionContent) return null;
+
+        return (
+          <div className="md:hidden fixed bottom-16 left-0 right-0 w-full bg-white px-4 py-3 border-t border-gray-200 z-40 shadow-[0_-4px_12px_rgba(0,0,0,0.08)]">
+            {actionContent}
+          </div>
+        );
+      })()}
 
       {/* DIAGNOSIS MODAL */}
       {diagnosisOpen && (

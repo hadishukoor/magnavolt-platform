@@ -8,7 +8,7 @@ namespace Magnavolt.Api.Controllers;
 [ApiController]
 [Route("api/[controller]")]
 [Route("api/quick-fix")]
-[Authorize(Policy = "RequireTechnician")]
+[Authorize(Policy = "RequireTechnicianOrAdmin")]
 public class QuickFixController : ControllerBase
 {
     private readonly IQuickFixService _quickFixService;

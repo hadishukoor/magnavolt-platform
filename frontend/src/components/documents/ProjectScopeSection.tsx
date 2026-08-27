@@ -20,7 +20,20 @@ export const ProjectScopeSection: React.FC<ProjectScopeSectionProps> = ({
   warrantyDescription,
 }) => {
   const hasWarranty = (warrantyDuration ?? 0) > 0 || Boolean(warrantyDescription && warrantyDescription.trim().length > 0);
-  const effectiveScope = scopeSummary || recommendedScope;
+  
+  const sanitizeScope = (raw?: string | null) => {
+    if (!raw) return '';
+    let cleaned = raw.trim();
+    // Strip trailing or inline "Diagnostic Findings: ..." if already separately displayed
+    if (cleaned.includes('Diagnostic Findings:')) {
+      cleaned = cleaned.split(/Diagnostic Findings:/i)[0].trim();
+    }
+    // Strip leading "Recommended Scope:" prefix
+    cleaned = cleaned.replace(/^Recommended Scope:\s*/i, '').trim();
+    return cleaned;
+  };
+
+  const effectiveScope = sanitizeScope(recommendedScope || scopeSummary);
 
   if (!diagnosticFindings && !effectiveScope && !hasWarranty) {
     return null;
@@ -49,15 +62,15 @@ export const ProjectScopeSection: React.FC<ProjectScopeSectionProps> = ({
       {effectiveScope && (
         <p className="text-slate-700 leading-relaxed">
           <strong className="text-slate-900 font-semibold">
-            {scopeSummary ? 'Scope Summary:' : 'Scope of Work:'}
+            Scope of Work:
           </strong>{' '}
           {effectiveScope}
         </p>
       )}
 
       {hasWarranty && (
-        <p className="text-amber-800 font-medium">
-          <strong className="text-amber-900 font-semibold">Warranty Terms:</strong>{' '}
+        <p className="text-slate-700 font-medium">
+          <strong className="text-brand-orange font-bold">Warranty Terms:</strong>{' '}
           {warrantyDuration && warrantyDuration > 0 ? `${warrantyDuration} ${warrantyUnit} ` : ''}
           {warrantyDescription ? (warrantyDuration && warrantyDuration > 0 ? `— ${warrantyDescription}` : warrantyDescription) : ''}
         </p>

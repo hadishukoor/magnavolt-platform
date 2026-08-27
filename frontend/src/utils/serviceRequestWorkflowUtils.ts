@@ -144,10 +144,11 @@ export function getServiceRequestOperationalInfo(
     badgeClass = 'bg-emerald-50 text-emerald-800 border-emerald-300';
     badgeDotClass = 'bg-emerald-500';
     badgeBorderClass = 'border-emerald-300';
-    nextActionDescription = 'Customer approved quotation. Technician is authorized to execute repair.';
-    primaryAction = latestQuote
-      ? { label: `View Quotation #${latestQuote.quotationNumber}`, actionType: 'view-quotation', path: `/admin/quotations?serviceRequestId=${sr.id}` }
-      : { label: 'Complete Service', actionType: 'finish-work' };
+    nextActionDescription = 'Customer approved quotation. Technician is authorized to execute repair and complete final invoicing.';
+    primaryAction = {
+      label: 'Generate Final Invoice & Complete Job',
+      actionType: 'finish-work',
+    };
   } else if (latestQuote) {
     if (!isAssigned) {
       const isExplicitAdminOverride = Boolean(

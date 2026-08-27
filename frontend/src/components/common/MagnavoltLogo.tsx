@@ -32,9 +32,11 @@ export function MagnavoltLogo({
     // Primary (Dark Navy) logo with gold emblem for light backgrounds
     logoSrc = isStacked ? `/assets/logo/primary/reverseStacked.${ext}` : `/assets/logo/primary/reverse.${ext}`;
   } else if (variant === 'icon') {
-    logoSrc = `/assets/logo/icon/icon.${ext}`;
-  } else if (variant === 'reverseIcon') {
+    // Primary (Dark Navy) standalone icon for light backgrounds
     logoSrc = `/assets/logo/icon/reverseIcon.${ext}`;
+  } else if (variant === 'reverseIcon') {
+    // Reverse (Light/White) standalone icon with gold emblem for dark navy backgrounds
+    logoSrc = `/assets/logo/icon/icon.${ext}`;
   } else if (variant === 'stacked-reverse') {
     logoSrc = `/assets/logo/stacked/newPrimaryStacked.${ext}`;
   } else if (variant === 'stacked-primary') {

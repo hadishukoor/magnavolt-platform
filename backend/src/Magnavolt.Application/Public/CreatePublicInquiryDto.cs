@@ -35,5 +35,20 @@ public class CreatePublicInquiryDto
     [Range(1, 3, ErrorMessage = "Urgency must be 1 (Routine), 2 (Priority), or 3 (Emergency).")]
     public int Urgency { get; set; } = 1;
 
+    [StringLength(100, ErrorMessage = "Location name cannot exceed 100 characters.")]
+    public string? LocationName { get; set; }
+
+    [StringLength(100, ErrorMessage = "Location area cannot exceed 100 characters.")]
+    public string? LocationArea { get; set; }
+
+    [StringLength(255, ErrorMessage = "Service address cannot exceed 255 characters.")]
+    public string? ServiceAddress { get; set; }
+
+    [StringLength(255, ErrorMessage = "Landmark notes cannot exceed 255 characters.")]
+    public string? LandmarkNotes { get; set; }
+
+    [StringLength(500, ErrorMessage = "Map URL cannot exceed 500 characters.")]
+    public string? MapUrl { get; set; }
+
     public Microsoft.AspNetCore.Http.IFormFileCollection? Attachments { get; set; }
 }

@@ -47,6 +47,10 @@ export function TechnicianQuickFix() {
   const [customerName, setCustomerName] = useState('');
   const [customerPhone, setCustomerPhone] = useState('+971 ');
   const [customerEmail, setCustomerEmail] = useState('');
+  const [serviceAddress, setServiceAddress] = useState('');
+  const [locationArea, setLocationArea] = useState('Dubai');
+  const [locationName, setLocationName] = useState('');
+  const [mapUrl, setMapUrl] = useState('');
   const [scopeOfWork, setScopeOfWork] = useState('');
   const [laborCharge, setLaborCharge] = useState<number>(250);
   const [selectedParts, setSelectedParts] = useState<
@@ -160,6 +164,10 @@ export function TechnicianQuickFix() {
       customerPhone,
       customerEmail: customerEmail.trim() || undefined,
       companyName: companyName.trim() || trimmedName,
+      serviceAddress: serviceAddress.trim() || undefined,
+      locationArea: locationArea.trim() || undefined,
+      locationName: locationName.trim() || undefined,
+      mapUrl: mapUrl.trim() || undefined,
       laborCharge: Number(laborCharge || 0),
       parts: selectedParts,
       discountAmount: Number(discountAmount || 0),
@@ -286,6 +294,10 @@ export function TechnicianQuickFix() {
                 type="button"
                 onClick={() => {
                   setSelectedCustomer(null);
+                  setServiceAddress('');
+                  setLocationArea('Dubai');
+                  setLocationName('');
+                  setMapUrl('');
                 }}
                 className="text-[11px] text-amber-700 hover:text-amber-800 font-semibold underline"
               >
@@ -298,7 +310,13 @@ export function TechnicianQuickFix() {
           {selectedCustomer ? (
             <ClientSummaryCard
               customer={selectedCustomer}
-              onChangeClient={() => setSelectedCustomer(null)}
+              onChangeClient={() => {
+                setSelectedCustomer(null);
+                setServiceAddress('');
+                setLocationArea('Dubai');
+                setLocationName('');
+                setMapUrl('');
+              }}
             />
           ) : (
             <div className="space-y-1.5">
@@ -314,6 +332,9 @@ export function TechnicianQuickFix() {
                     setCustomerName(cust.fullName || `${cust.firstName} ${cust.lastName}`.trim());
                     setCustomerPhone(cust.phone || '+971 ');
                     setCustomerEmail(cust.email || '');
+                    setServiceAddress(cust.primaryAddress || '');
+                    setLocationArea(cust.primaryArea || 'Dubai');
+                    setLocationName(cust.companyName || '');
                   }
                 }}
                 placeholder="Search registered company name, owner, or +971 phone..."
@@ -385,6 +406,32 @@ export function TechnicianQuickFix() {
                   className="w-full pl-10 pr-4 py-2 border border-slate-300 rounded-md text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900 focus:border-slate-900 transition-colors shadow-2xs"
                 />
               </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">
+                Site / Street Address (Optional)
+              </label>
+              <input
+                type="text"
+                value={serviceAddress}
+                onChange={(e) => setServiceAddress(e.target.value)}
+                placeholder="e.g. Al Quoz 3, Warehouse 12"
+                className="w-full px-3.5 py-2 border border-slate-300 rounded-md text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900 focus:border-slate-900 transition-colors shadow-2xs"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">
+                Google Maps Link / URL (Optional)
+              </label>
+              <input
+                type="url"
+                value={mapUrl}
+                onChange={(e) => setMapUrl(e.target.value)}
+                placeholder="e.g. https://maps.app.goo.gl/..."
+                className="w-full px-3.5 py-2 border border-slate-300 rounded-md text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900 focus:border-slate-900 transition-colors shadow-2xs"
+              />
             </div>
           </div>
         </div>

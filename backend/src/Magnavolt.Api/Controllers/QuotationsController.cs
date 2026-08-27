@@ -70,6 +70,31 @@ public class QuotationsController : ControllerBase
         return CreatedAtAction(nameof(GetById), new { id = result.Value.Id }, result.Value);
     }
 
+    [HttpPut("{id:long}")]
+    public async Task<IActionResult> Update(long id, [FromBody] CreateQuotationDto request, CancellationToken cancellationToken)
+    {
+        var result = await _quotationService.UpdateAsync(id, request, cancellationToken);
+
+        if (result.IsFailure)
+        {
+            if (result.Error.Code == "Auth.Forbidden" || result.Error.Code == "Access.Forbidden")
+            {
+                return StatusCode(StatusCodes.Status403Forbidden, new { error = result.Error.Code, message = result.Error.Message });
+            }
+            if (result.Error.Code == "Quotation.NotFound")
+            {
+                return NotFound(new { error = result.Error.Code, message = result.Error.Message });
+            }
+            if (result.Error.Code == "Quotation.Locked")
+            {
+                return BadRequest(new { error = result.Error.Code, message = result.Error.Message });
+            }
+            return BadRequest(new { error = result.Error.Code, message = result.Error.Message });
+        }
+
+        return Ok(result.Value);
+    }
+
     [HttpPut("{id:long}/commercial-full")]
     public async Task<IActionResult> UpdateCommercialQuotation(long id, [FromBody] CreateCommercialQuotationDto request, CancellationToken cancellationToken)
     {

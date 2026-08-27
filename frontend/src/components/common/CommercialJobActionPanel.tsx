@@ -103,20 +103,20 @@ export const CommercialJobActionPanel: React.FC<CommercialJobActionPanelProps> =
   if (isDraftInvoice && linkedInvoice && invoiceLink) {
     return (
       <div
-        className={`p-3.5 sm:p-4 rounded-xl border bg-amber-50 border-amber-200 text-amber-950 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs shadow-xs ${className}`}
+        className={`p-3.5 sm:p-4 rounded-xl border bg-slate-50 border-slate-200 text-slate-900 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs shadow-xs ${className}`}
       >
         <div className="flex items-center space-x-3">
-          <div className="h-8 w-8 rounded-lg bg-amber-200 text-amber-800 flex items-center justify-center font-bold shrink-0">
+          <div className="h-8 w-8 rounded-lg bg-slate-200 text-slate-700 flex items-center justify-center font-bold shrink-0">
             <FileText className="h-5 w-5" />
           </div>
           <div>
             <div className="flex items-center space-x-2">
-              <span className="font-mono font-bold text-amber-900">{serviceRequestReference}</span>
-              <span className="text-amber-700 font-medium">
+              <span className="font-mono font-bold text-slate-900">{serviceRequestReference}</span>
+              <span className="text-slate-600 font-medium">
                 • {companyName || customerName || 'Commercial Client'}
               </span>
             </div>
-            <p className="text-[11px] text-amber-800 mt-0.5">
+            <p className="text-[11px] text-slate-600 mt-0.5">
               Draft Tax Invoice <strong className="font-mono">#{linkedInvoice.invoiceNumber}</strong> is currently active and synced with latest quote.
             </p>
           </div>
@@ -126,7 +126,7 @@ export const CommercialJobActionPanel: React.FC<CommercialJobActionPanelProps> =
           {jobLink && (
             <Link
               to={jobLink}
-              className="px-3 py-1.5 rounded-lg font-bold text-xs inline-flex items-center space-x-1.5 bg-white border border-amber-300 text-amber-900 hover:bg-amber-100 transition-colors shadow-2xs"
+              className="px-3 py-1.5 rounded-lg font-bold text-xs inline-flex items-center space-x-1.5 bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 transition-colors shadow-2xs"
             >
               <span>Open Job</span>
               <ExternalLink className="h-3 w-3" />
@@ -134,7 +134,7 @@ export const CommercialJobActionPanel: React.FC<CommercialJobActionPanelProps> =
           )}
           <Link
             to={invoiceLink}
-            className="px-3.5 py-1.5 rounded-lg font-bold text-xs inline-flex items-center space-x-1.5 bg-amber-600 hover:bg-amber-700 text-white transition-colors shadow-xs"
+            className="px-3.5 py-1.5 rounded-lg font-bold text-xs inline-flex items-center space-x-1.5 bg-brand-orange hover:bg-[#CD832A] text-white transition-colors shadow-xs"
           >
             <Receipt className="h-3.5 w-3.5" />
             <span>Open Draft Invoice</span>
@@ -150,8 +150,8 @@ export const CommercialJobActionPanel: React.FC<CommercialJobActionPanelProps> =
       className={`p-3.5 sm:p-4 rounded-xl border bg-slate-900 text-white border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs shadow-md ${className}`}
     >
       <div className="flex items-center space-x-3">
-        <div className="h-8 w-8 rounded-lg bg-slate-800 text-amber-400 flex items-center justify-center font-bold shrink-0 border border-slate-700">
-          <Wrench className="h-4 w-4 text-amber-400" />
+        <div className="h-8 w-8 rounded-lg bg-slate-800 text-brand-orange flex items-center justify-center font-bold shrink-0 border border-slate-700">
+          <Wrench className="h-4 w-4 text-brand-orange" />
         </div>
         <div>
           <div className="flex items-center space-x-2">

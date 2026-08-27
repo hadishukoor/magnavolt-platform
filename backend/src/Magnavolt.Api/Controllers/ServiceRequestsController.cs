@@ -81,6 +81,19 @@ public class ServiceRequestsController : ControllerBase
         return Ok(result.Value);
     }
 
+    [HttpPatch("{id:long}/location")]
+    [HttpPut("{id:long}/location")]
+    [Authorize(Policy = "RequireAdmin")]
+    public async Task<IActionResult> UpdateLocation(long id, [FromBody] UpdateServiceRequestLocationDto request, CancellationToken cancellationToken)
+    {
+        var result = await _serviceRequestService.UpdateLocationAsync(id, request, cancellationToken);
+        if (result.IsFailure)
+        {
+            return HandleErrorResult(result.Error);
+        }
+        return Ok(result.Value);
+    }
+
     [HttpPost("{id:long}/admin-override")]
     [Authorize(Policy = "RequireAdmin")]
     public async Task<IActionResult> AdminOverride(long id, [FromBody] AdminOverrideRequestDto request, CancellationToken cancellationToken)

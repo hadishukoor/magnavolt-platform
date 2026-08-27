@@ -15,6 +15,7 @@ import { ServiceRequestsList } from '../pages/admin/ServiceRequestsList';
 import { ServiceRequestDetail } from '../pages/admin/ServiceRequestDetail';
 import { QuotationsList } from '../pages/admin/QuotationsList';
 import { QuotationDetail } from '../pages/admin/QuotationDetail';
+import { AdminQuotationEditor } from '../pages/admin/AdminQuotationEditor';
 import { AdminCommercialQuotationBuilder } from '../pages/admin/AdminCommercialQuotationBuilder';
 import { InvoicesList } from '../pages/admin/InvoicesList';
 import { InvoiceDetail } from '../pages/admin/InvoiceDetail';
@@ -126,9 +127,10 @@ export const router = createBrowserRouter([
 
       // Commercial Quotations
       { path: 'quotations', element: <QuotationsList /> },
+      { path: 'quotations/new', element: <AdminQuotationEditor /> },
       { path: 'quotations/new-custom', element: <AdminCommercialQuotationBuilder /> },
       { path: 'quotations/:id', element: <QuotationDetail /> },
-      { path: 'quotations/:id/edit', element: <AdminCommercialQuotationBuilder /> },
+      { path: 'quotations/:id/edit', element: <AdminQuotationEditor /> },
 
       // Financial Invoices
       { path: 'invoices', element: <InvoicesList /> },

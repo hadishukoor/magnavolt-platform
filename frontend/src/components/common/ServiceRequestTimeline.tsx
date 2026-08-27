@@ -43,7 +43,7 @@ export function ServiceRequestTimeline({ steps, className = '' }: ServiceRequest
                         : isCurrent
                         ? isDiagnostic
                           ? 'bg-purple-300'
-                          : 'bg-amber-300'
+                          : 'bg-brand-orange/40'
                         : 'bg-slate-200'
                     }`}
                   />
@@ -59,7 +59,7 @@ export function ServiceRequestTimeline({ steps, className = '' }: ServiceRequest
                       : isCurrent
                       ? isDiagnostic
                         ? 'bg-purple-600 text-white ring-4 ring-purple-100 animate-pulse font-black'
-                        : 'bg-[#df9f4b] text-slate-950 ring-4 ring-amber-100 animate-pulse font-black'
+                        : 'bg-brand-orange text-white ring-4 ring-brand-orange/20 animate-pulse font-black'
                       : isSkipped
                       ? 'bg-slate-200 text-slate-400 ring-2 ring-slate-100'
                       : 'bg-white border-2 border-slate-300 text-slate-400'
@@ -75,12 +75,12 @@ export function ServiceRequestTimeline({ steps, className = '' }: ServiceRequest
                     isDiagnostic ? (
                       <Stethoscope className="w-4 h-4 text-white stroke-[2.5]" />
                     ) : (
-                      <Clock className="w-4 h-4 text-slate-950 stroke-[2.5]" />
+                      <Clock className="w-4 h-4 text-white stroke-[2.5]" />
                     )
                   ) : isSkipped ? (
                     <Minus className="w-3.5 h-3.5 text-slate-500" />
                   ) : isDiagnostic ? (
-                    <Stethoscope className="w-3 h-3 text-slate-300" />
+                    <Stethoscope className="w-3.5 h-3.5 text-slate-300" />
                   ) : (
                     <Circle className="w-2.5 h-2.5 text-slate-300 fill-slate-300" />
                   )}
@@ -97,7 +97,7 @@ export function ServiceRequestTimeline({ steps, className = '' }: ServiceRequest
                         : isCurrent
                         ? isDiagnostic
                           ? 'text-purple-800 font-extrabold'
-                          : 'text-amber-800 font-extrabold'
+                          : 'text-brand-orange font-extrabold'
                         : isSkipped
                         ? 'text-slate-400 line-through'
                         : 'text-slate-500'
@@ -137,7 +137,7 @@ export function ServiceRequestTimeline({ steps, className = '' }: ServiceRequest
                       : isCurrent
                       ? isDiagnostic
                         ? 'bg-purple-600 text-white ring-3 ring-purple-100 font-black animate-pulse'
-                        : 'bg-[#df9f4b] text-slate-950 ring-3 ring-amber-100 font-black animate-pulse'
+                        : 'bg-brand-orange text-white ring-3 ring-brand-orange/20 font-black animate-pulse'
                       : isSkipped
                       ? 'bg-slate-200 text-slate-400'
                       : 'bg-white border-2 border-slate-300 text-slate-400'
@@ -153,7 +153,7 @@ export function ServiceRequestTimeline({ steps, className = '' }: ServiceRequest
                     isDiagnostic ? (
                       <Stethoscope className="w-3.5 h-3.5 text-white stroke-[2.5]" />
                     ) : (
-                      <Clock className="w-3.5 h-3.5 text-slate-950 stroke-[2.5]" />
+                      <Clock className="w-3.5 h-3.5 text-white stroke-[2.5]" />
                     )
                   ) : isSkipped ? (
                     <Minus className="w-2.5 h-2.5 text-slate-500" />
@@ -175,7 +175,7 @@ export function ServiceRequestTimeline({ steps, className = '' }: ServiceRequest
                           : isCurrent
                           ? isDiagnostic
                             ? 'text-purple-800 font-extrabold'
-                            : 'text-amber-800 font-extrabold'
+                            : 'text-brand-orange font-extrabold'
                           : isSkipped
                           ? 'text-slate-400 line-through'
                           : 'text-slate-500'

@@ -60,6 +60,9 @@ export interface ServiceRequestPartDto {
   notes?: string;
   description?: string;
   supplier?: string;
+  status?: string;
+  quotationId?: number | null;
+  quotationNumber?: string | null;
 }
 
 export interface AddServiceRequestPartDto {
@@ -80,6 +83,16 @@ export interface UpdateServiceRequestPartDto {
   quantity: number;
   unitPriceOverride?: number;
   notes?: string;
+}
+
+export interface UpdateServiceRequestLocationDto {
+  locationName?: string;
+  locationArea?: string;
+  serviceAddress?: string;
+  landmarkNotes?: string;
+  mapUrl?: string;
+  latitude?: number;
+  longitude?: number;
 }
 
 export interface ServiceRequestDto {

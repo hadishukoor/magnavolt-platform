@@ -38,6 +38,11 @@ public class InvoiceConfiguration : IEntityTypeConfiguration<Invoice>
         builder.Property(i => i.FinalizedAt).HasColumnName("finalized_at").HasColumnType("datetime").IsRequired(false);
         builder.Property(i => i.CreatedAt).HasColumnName("created_at").HasColumnType("datetime").HasDefaultValueSql("CURRENT_TIMESTAMP").IsRequired();
 
+        builder.Property(i => i.CustomerId).HasColumnName("customer_id").IsRequired(false);
+        builder.HasIndex(i => i.CustomerId);
+        builder.Property(i => i.CompanyId).HasColumnName("company_id").IsRequired(false);
+        builder.HasIndex(i => i.CompanyId);
+
         builder.HasOne(i => i.Quotation)
             .WithMany(q => q.Invoices)
             .HasForeignKey(i => i.QuotationId)
@@ -47,5 +52,15 @@ public class InvoiceConfiguration : IEntityTypeConfiguration<Invoice>
             .WithMany(sr => sr.Invoices)
             .HasForeignKey(i => i.ServiceRequestId)
             .OnDelete(DeleteBehavior.Restrict);
+
+        builder.HasOne(i => i.Customer)
+            .WithMany(c => c.Invoices)
+            .HasForeignKey(i => i.CustomerId)
+            .OnDelete(DeleteBehavior.SetNull);
+
+        builder.HasOne(i => i.Company)
+            .WithMany(c => c.Invoices)
+            .HasForeignKey(i => i.CompanyId)
+            .OnDelete(DeleteBehavior.SetNull);
     }
 }

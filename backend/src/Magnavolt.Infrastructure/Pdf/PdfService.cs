@@ -12,17 +12,21 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 
+using Microsoft.Extensions.DependencyInjection;
+
 namespace Magnavolt.Infrastructure.Pdf;
 
 public class PdfService : IPdfService
 {
     private readonly MagnavoltDbContext _dbContext;
     private readonly ICurrentUserService _currentUserService;
+    private readonly IServiceProvider _serviceProvider;
 
-    public PdfService(MagnavoltDbContext dbContext, ICurrentUserService currentUserService)
+    public PdfService(MagnavoltDbContext dbContext, ICurrentUserService currentUserService, IServiceProvider serviceProvider)
     {
         _dbContext = dbContext;
         _currentUserService = currentUserService;
+        _serviceProvider = serviceProvider;
     }
 
     public async Task<Result<byte[]>> GenerateQuotationPdfAsync(long quotationId, CancellationToken cancellationToken = default)
@@ -522,6 +526,105 @@ public class PdfService : IPdfService
 
             Items = invoiceItems
         };
+    }
+
+    public async Task<Result<byte[]>> GenerateCustomerSoaPdfAsync(long accountId, string accountType = "Company", DateTime? from = null, DateTime? to = null, CancellationToken cancellationToken = default)
+    {
+        var financialService = _serviceProvider.GetRequiredService<IFinancialService>();
+        var soaResult = await financialService.GetCustomerSoaAsync(accountId, accountType, from, to, cancellationToken);
+        if (soaResult.IsFailure)
+        {
+            return Result.Failure<byte[]>(soaResult.Error);
+        }
+
+        var primaryCompany = await GetPrimaryCompanyAsync(cancellationToken);
+        var doc = new CustomerSoaPdfDocument(
+            soaResult.Value,
+            primaryCompany?.CompanyName ?? "MAGNAVOLT TECHNICAL SERVICES L.L.C - S.P.C",
+            primaryCompany?.Address ?? "Musaffah 32, Abu Dhabi, United Arab Emirates",
+            primaryCompany?.TradeLicenseNumber ?? "CN-6650361",
+            primaryCompany?.TrnNumber ?? "100293847500003",
+            primaryCompany?.BankName ?? "Commercial Bank of Dubai (CBD) / First Abu Dhabi Bank (FAB)",
+            primaryCompany?.BankAccountName ?? "MAGNAVOLT TECHNICAL SERVICES L.L.C - S.P.C",
+            primaryCompany?.Iban ?? "AE48 0260 0000 1234 5678 901",
+            primaryCompany?.SwiftCode ?? "CBDUAE2X"
+        );
+
+        var bytes = doc.GeneratePdf();
+        return Result.Success(bytes);
+    }
+
+    public async Task<Result<byte[]>> GenerateOutstandingInvoicesPdfAsync(long accountId, string accountType = "Company", CancellationToken cancellationToken = default)
+    {
+        var financialService = _serviceProvider.GetRequiredService<IFinancialService>();
+        var accountResult = await financialService.GetAccountByIdAsync(accountId, accountType, cancellationToken);
+        if (accountResult.IsFailure) return Result.Failure<byte[]>(accountResult.Error);
+
+        var invoicesResult = await financialService.GetOutstandingInvoicesAsync(accountId, accountType, cancellationToken);
+        if (invoicesResult.IsFailure) return Result.Failure<byte[]>(invoicesResult.Error);
+
+        var primaryCompany = await GetPrimaryCompanyAsync(cancellationToken);
+        var doc = new OutstandingInvoicesPdfDocument(
+            accountResult.Value,
+            invoicesResult.Value,
+            primaryCompany?.CompanyName ?? "MAGNAVOLT TECHNICAL SERVICES L.L.C - S.P.C",
+            primaryCompany?.Address ?? "Musaffah 32, Abu Dhabi, United Arab Emirates",
+            primaryCompany?.TradeLicenseNumber ?? "CN-6650361",
+            primaryCompany?.TrnNumber ?? "100293847500003",
+            primaryCompany?.BankName ?? "Commercial Bank of Dubai (CBD) / First Abu Dhabi Bank (FAB)",
+            primaryCompany?.BankAccountName ?? "MAGNAVOLT TECHNICAL SERVICES L.L.C - S.P.C",
+            primaryCompany?.Iban ?? "AE48 0260 0000 1234 5678 901",
+            primaryCompany?.SwiftCode ?? "CBDUAE2X"
+        );
+
+        var bytes = doc.GeneratePdf();
+        return Result.Success(bytes);
+    }
+
+    public async Task<Result<byte[]>> GeneratePaymentHistoryPdfAsync(long accountId, string accountType = "Company", DateTime? from = null, DateTime? to = null, CancellationToken cancellationToken = default)
+    {
+        var financialService = _serviceProvider.GetRequiredService<IFinancialService>();
+        var accountResult = await financialService.GetAccountByIdAsync(accountId, accountType, cancellationToken);
+        if (accountResult.IsFailure) return Result.Failure<byte[]>(accountResult.Error);
+
+        var paymentsResult = await financialService.GetPaymentHistoryAsync(accountId, accountType, from, to, cancellationToken);
+        if (paymentsResult.IsFailure) return Result.Failure<byte[]>(paymentsResult.Error);
+
+        var primaryCompany = await GetPrimaryCompanyAsync(cancellationToken);
+        var doc = new PaymentHistoryPdfDocument(
+            accountResult.Value,
+            paymentsResult.Value,
+            primaryCompany?.CompanyName ?? "MAGNAVOLT TECHNICAL SERVICES L.L.C - S.P.C",
+            primaryCompany?.Address ?? "Musaffah 32, Abu Dhabi, United Arab Emirates",
+            primaryCompany?.TradeLicenseNumber ?? "CN-6650361",
+            primaryCompany?.TrnNumber ?? "100293847500003"
+        );
+
+        var bytes = doc.GeneratePdf();
+        return Result.Success(bytes);
+    }
+
+    public async Task<Result<byte[]>> GenerateWorkHistoryPdfAsync(long accountId, string accountType = "Company", DateTime? from = null, DateTime? to = null, CancellationToken cancellationToken = default)
+    {
+        var financialService = _serviceProvider.GetRequiredService<IFinancialService>();
+        var accountResult = await financialService.GetAccountByIdAsync(accountId, accountType, cancellationToken);
+        if (accountResult.IsFailure) return Result.Failure<byte[]>(accountResult.Error);
+
+        var workResult = await financialService.GetWorkHistoryAsync(accountId, accountType, from, to, cancellationToken);
+        if (workResult.IsFailure) return Result.Failure<byte[]>(workResult.Error);
+
+        var primaryCompany = await GetPrimaryCompanyAsync(cancellationToken);
+        var doc = new WorkHistoryPdfDocument(
+            accountResult.Value,
+            workResult.Value,
+            primaryCompany?.CompanyName ?? "MAGNAVOLT TECHNICAL SERVICES L.L.C - S.P.C",
+            primaryCompany?.Address ?? "Musaffah 32, Abu Dhabi, United Arab Emirates",
+            primaryCompany?.TradeLicenseNumber ?? "CN-6650361",
+            primaryCompany?.TrnNumber ?? "100293847500003"
+        );
+
+        var bytes = doc.GeneratePdf();
+        return Result.Success(bytes);
     }
 
     private async Task<long?> GetEffectiveTechnicianStaffIdAsync(CancellationToken cancellationToken)

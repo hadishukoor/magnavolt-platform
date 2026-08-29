@@ -50,6 +50,7 @@ export default {
         },
         magnavolt: {
           navy: '#1D293B',
+          orange: '#E09C47',
           accent: '#E09C47',
           slate: '#334155',
           surface: '#F8FAFC',
@@ -65,9 +66,10 @@ export default {
             border: '#F6D9B4',
           },
           navy: {
-            DEFAULT: '#0B132B',
-            light: '#1C2541',
-            dark: '#070C1A',
+            DEFAULT: '#1D293B',
+            deep: '#0B1528',
+            dark: '#0F172A',
+            light: '#334155',
           },
         },
       },

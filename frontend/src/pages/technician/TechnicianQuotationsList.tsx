@@ -106,7 +106,7 @@ export function TechnicianQuotationsList() {
 
         <Link
           to="/tech/quotations/new"
-          className="inline-flex items-center justify-center space-x-2 px-4 py-2.5 rounded-lg bg-[#df9f4b] hover:bg-[#c98b3c] text-white font-bold text-xs transition-all shadow-sm hover:shadow-md active:scale-95 cursor-pointer"
+          className="inline-flex items-center justify-center space-x-2 px-4 py-2.5 rounded-lg bg-[#E09C47] hover:bg-[#CD832A] text-white font-bold text-xs transition-all shadow-sm hover:shadow-md active:scale-95 cursor-pointer"
         >
           <Plus className="h-4 w-4 text-white" />
           <span>New Quotation</span>

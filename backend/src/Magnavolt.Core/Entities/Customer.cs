@@ -16,4 +16,11 @@ public class Customer
     public Company? Company { get; set; }
     public ICollection<ServiceRequest> ServiceRequests { get; set; } = new List<ServiceRequest>();
     public ICollection<CustomerLocation> Locations { get; set; } = new List<CustomerLocation>();
+    public ICollection<Invoice> Invoices { get; set; } = new List<Invoice>();
+    public ICollection<CreditNote> CreditNotes { get; set; } = new List<CreditNote>();
+    public ICollection<DebitNote> DebitNotes { get; set; } = new List<DebitNote>();
+    public ICollection<FinancialOpeningBalance> OpeningBalances { get; set; } = new List<FinancialOpeningBalance>();
+    public ICollection<FinancialWriteOff> WriteOffs { get; set; } = new List<FinancialWriteOff>();
+    public ICollection<CustomerAdvancePayment> AdvancePayments { get; set; } = new List<CustomerAdvancePayment>();
+    public ICollection<FinancialAdjustment> Adjustments { get; set; } = new List<FinancialAdjustment>();
 }

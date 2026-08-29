@@ -398,7 +398,7 @@ export function JobSparePartsSection({ job, isReadOnly = false }: JobSparePartsS
                   <td colSpan={isReadOnly || isCompleted ? 4 : 5} className="py-3 px-3 text-right uppercase tracking-wider text-[11px] text-slate-500">
                     Parts Subtotal:
                   </td>
-                  <td className="py-3 px-3 text-right font-mono text-sm text-[#0B132B]">
+                  <td className="py-3 px-3 text-right font-mono text-sm text-slate-900 font-extrabold">
                     {Number(partsSubtotal).toFixed(2)} AED
                   </td>
                   {!isReadOnly && !isCompleted && <td></td>}
@@ -518,7 +518,7 @@ export function JobSparePartsSection({ job, isReadOnly = false }: JobSparePartsS
           <div className="bg-white border border-slate-200 rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-2xl font-sans">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <h3 className="text-sm font-extrabold text-slate-900 flex items-center space-x-2">
-                <Package className="h-4 w-4 text-[#df9f4b]" />
+                <Package className="h-4 w-4 text-[#E09C47]" />
                 <span>Add Spare Part to Service Request</span>
               </h3>
               <button
@@ -573,7 +573,7 @@ export function JobSparePartsSection({ job, isReadOnly = false }: JobSparePartsS
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
                         placeholder="Search by part name, SKU (e.g. SP-MC-001), category..."
-                        className="w-full pl-9 pr-3 py-2 border border-slate-200 rounded-lg text-slate-900 focus:outline-hidden focus:ring-2 focus:ring-[#df9f4b]"
+                        className="w-full pl-9 pr-3 py-2 border border-slate-200 rounded-lg text-slate-900 focus:outline-hidden focus:ring-2 focus:ring-[#E09C47]"
                         autoFocus
                       />
                     </div>
@@ -698,7 +698,7 @@ export function JobSparePartsSection({ job, isReadOnly = false }: JobSparePartsS
                         value={notes}
                         onChange={(e) => setNotes(e.target.value)}
                         placeholder="e.g. Replaced worn drive coupling due to vibration"
-                        className="w-full px-3 py-2 border border-slate-200 rounded-lg text-slate-900 focus:outline-hidden focus:ring-2 focus:ring-[#df9f4b]"
+                        className="w-full px-3 py-2 border border-slate-200 rounded-lg text-slate-900 focus:outline-hidden focus:ring-2 focus:ring-[#E09C47]"
                       />
                     </div>
                   </>
@@ -715,7 +715,7 @@ export function JobSparePartsSection({ job, isReadOnly = false }: JobSparePartsS
                   <button
                     type="submit"
                     disabled={!selectedPart || quantity <= 0 || quantity > (selectedPart?.stockQuantity || 0) || addMutation.isPending}
-                    className="px-4 py-2 rounded-lg bg-[#df9f4b] hover:bg-[#c98b3c] text-white font-bold disabled:opacity-50"
+                    className="px-4 py-2 rounded-lg bg-[#E09C47] hover:bg-[#CD832A] text-white font-bold disabled:opacity-50"
                   >
                     {addMutation.isPending ? 'Adding Part...' : 'Add to Work Order'}
                   </button>
@@ -735,7 +735,7 @@ export function JobSparePartsSection({ job, isReadOnly = false }: JobSparePartsS
                     value={customPartName}
                     onChange={(e) => setCustomPartName(e.target.value)}
                     placeholder="e.g. Siemens 3HP Motor Coupling"
-                    className="w-full px-3 py-2 border border-slate-200 rounded-lg text-slate-900 focus:outline-hidden focus:ring-2 focus:ring-[#df9f4b]"
+                    className="w-full px-3 py-2 border border-slate-200 rounded-lg text-slate-900 focus:outline-hidden focus:ring-2 focus:ring-[#E09C47]"
                     autoFocus
                   />
                 </div>
@@ -750,7 +750,7 @@ export function JobSparePartsSection({ job, isReadOnly = false }: JobSparePartsS
                     value={customDescription}
                     onChange={(e) => setCustomDescription(e.target.value)}
                     placeholder="e.g. Replacement coupling purchased from external supplier"
-                    className="w-full px-3 py-2 border border-slate-200 rounded-lg text-slate-900 focus:outline-hidden focus:ring-2 focus:ring-[#df9f4b]"
+                    className="w-full px-3 py-2 border border-slate-200 rounded-lg text-slate-900 focus:outline-hidden focus:ring-2 focus:ring-[#E09C47]"
                   />
                 </div>
 
@@ -765,7 +765,7 @@ export function JobSparePartsSection({ job, isReadOnly = false }: JobSparePartsS
                       value={customSupplier}
                       onChange={(e) => setCustomSupplier(e.target.value)}
                       placeholder="e.g. Al Quoz Industrial Hardware"
-                      className="w-full px-3 py-2 border border-slate-200 rounded-lg text-slate-900 focus:outline-hidden focus:ring-2 focus:ring-[#df9f4b]"
+                      className="w-full px-3 py-2 border border-slate-200 rounded-lg text-slate-900 focus:outline-hidden focus:ring-2 focus:ring-[#E09C47]"
                     />
                   </div>
 
@@ -779,7 +779,7 @@ export function JobSparePartsSection({ job, isReadOnly = false }: JobSparePartsS
                       value={customPartNumber}
                       onChange={(e) => setCustomPartNumber(e.target.value)}
                       placeholder="e.g. SI-CPL-3HP"
-                      className="w-full px-3 py-2 border border-slate-200 rounded-lg text-slate-900 font-mono focus:outline-hidden focus:ring-2 focus:ring-[#df9f4b]"
+                      className="w-full px-3 py-2 border border-slate-200 rounded-lg text-slate-900 font-mono focus:outline-hidden focus:ring-2 focus:ring-[#E09C47]"
                     />
                   </div>
                 </div>
@@ -796,7 +796,7 @@ export function JobSparePartsSection({ job, isReadOnly = false }: JobSparePartsS
                       required
                       value={customQuantity}
                       onChange={(e) => setCustomQuantity(Math.max(1, Number(e.target.value)))}
-                      className="w-full px-3 py-2 border border-slate-200 rounded-lg text-slate-900 font-bold font-mono focus:outline-hidden focus:ring-2 focus:ring-[#df9f4b]"
+                      className="w-full px-3 py-2 border border-slate-200 rounded-lg text-slate-900 font-bold font-mono focus:outline-hidden focus:ring-2 focus:ring-[#E09C47]"
                     />
                   </div>
 
@@ -812,7 +812,7 @@ export function JobSparePartsSection({ job, isReadOnly = false }: JobSparePartsS
                       required
                       value={customUnitPrice}
                       onChange={(e) => setCustomUnitPrice(Math.max(0, Number(e.target.value)))}
-                      className="w-full px-3 py-2 border border-slate-200 rounded-lg text-slate-900 font-bold font-mono focus:outline-hidden focus:ring-2 focus:ring-[#df9f4b]"
+                      className="w-full px-3 py-2 border border-slate-200 rounded-lg text-slate-900 font-bold font-mono focus:outline-hidden focus:ring-2 focus:ring-[#E09C47]"
                     />
                   </div>
                 </div>
@@ -834,7 +834,7 @@ export function JobSparePartsSection({ job, isReadOnly = false }: JobSparePartsS
                     value={customNotes}
                     onChange={(e) => setCustomNotes(e.target.value)}
                     placeholder="e.g. Field emergency repair component"
-                    className="w-full px-3 py-2 border border-slate-200 rounded-lg text-slate-900 focus:outline-hidden focus:ring-2 focus:ring-[#df9f4b]"
+                    className="w-full px-3 py-2 border border-slate-200 rounded-lg text-slate-900 focus:outline-hidden focus:ring-2 focus:ring-[#E09C47]"
                   />
                 </div>
 
@@ -845,7 +845,7 @@ export function JobSparePartsSection({ job, isReadOnly = false }: JobSparePartsS
                       id="custom-part-save-catalog"
                       checked={saveToMasterCatalog}
                       onChange={(e) => setSaveToMasterCatalog(e.target.checked)}
-                      className="w-4 h-4 rounded border-slate-300 text-[#df9f4b] focus:ring-[#df9f4b]"
+                      className="w-4 h-4 rounded border-slate-300 text-[#E09C47] focus:ring-[#E09C47]"
                     />
                     <span>Also save this part to Spare Parts Master Catalog</span>
                   </label>
@@ -863,7 +863,7 @@ export function JobSparePartsSection({ job, isReadOnly = false }: JobSparePartsS
                     type="submit"
                     id="custom-part-submit-btn"
                     disabled={!customPartName.trim() || customQuantity <= 0 || customUnitPrice < 0 || addMutation.isPending}
-                    className="px-4 py-2 rounded-lg bg-[#df9f4b] hover:bg-[#c98b3c] text-white font-bold disabled:opacity-50"
+                    className="px-4 py-2 rounded-lg bg-[#E09C47] hover:bg-[#CD832A] text-white font-bold disabled:opacity-50"
                   >
                     {addMutation.isPending ? 'Adding Part...' : 'Add External Part'}
                   </button>
@@ -881,7 +881,7 @@ export function JobSparePartsSection({ job, isReadOnly = false }: JobSparePartsS
             <div className="flex items-center justify-between border-b border-slate-100 pb-3 shrink-0">
               <div>
                 <h3 className="text-sm font-extrabold text-slate-900 flex items-center space-x-2">
-                  <BookOpen className="h-4 w-4 text-[#df9f4b]" />
+                  <BookOpen className="h-4 w-4 text-[#E09C47]" />
                   <span>MAGNAVOLT Spare Parts Master Catalog</span>
                 </h3>
                 <p className="text-[11px] text-slate-500 mt-0.5">
@@ -905,7 +905,7 @@ export function JobSparePartsSection({ job, isReadOnly = false }: JobSparePartsS
                 value={catalogSearch}
                 onChange={(e) => setCatalogSearch(e.target.value)}
                 placeholder="Search catalog by name, part number, description..."
-                className="w-full pl-9 pr-3 py-2 border border-slate-200 rounded-lg text-slate-900 text-xs focus:outline-hidden focus:ring-2 focus:ring-[#df9f4b]"
+                className="w-full pl-9 pr-3 py-2 border border-slate-200 rounded-lg text-slate-900 text-xs focus:outline-hidden focus:ring-2 focus:ring-[#E09C47]"
               />
             </div>
 
@@ -937,7 +937,7 @@ export function JobSparePartsSection({ job, isReadOnly = false }: JobSparePartsS
                       type="button"
                       disabled={part.stockQuantity <= 0}
                       onClick={() => handleOpenAddWithPart(part)}
-                      className="px-3 py-1.5 rounded-lg bg-[#df9f4b] hover:bg-[#c98b3c] text-white font-bold text-xs flex items-center space-x-1 disabled:opacity-40 shadow-xs"
+                      className="px-3 py-1.5 rounded-lg bg-[#E09C47] hover:bg-[#CD832A] text-white font-bold text-xs flex items-center space-x-1 disabled:opacity-40 shadow-xs"
                     >
                       <Plus className="h-3 w-3" />
                       <span>Select Part</span>

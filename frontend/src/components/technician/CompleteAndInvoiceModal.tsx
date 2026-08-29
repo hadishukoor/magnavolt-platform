@@ -334,10 +334,10 @@ export function CompleteAndInvoiceModal({
       />
 
       {/* Full-Screen Mobile Takeover / Centered Desktop Modal with Strict Flexbox & Scrolling */}
-      <div className="fixed inset-0 z-50 w-full h-full bg-white flex flex-col md:fixed md:top-1/2 md:left-1/2 md:-translate-x-1/2 md:-translate-y-1/2 md:w-[800px] md:h-[88vh] md:max-h-[90vh] md:rounded-xl md:border md:border-gray-200 md:shadow-2xl overflow-hidden font-sans">
+      <div className="fixed inset-0 z-50 w-full h-full bg-white flex flex-col md:fixed md:top-1/2 md:left-1/2 md:-translate-x-1/2 md:-translate-y-1/2 md:w-[800px] md:h-[88vh] md:max-h-[90vh] md:rounded-xl md:border md:border-slate-200 md:shadow-2xl overflow-hidden font-sans">
         
         {/* 2. LIGHTENED HEADER (Clean Light Theme) */}
-        <div className="px-4 py-3.5 sm:px-6 sm:py-4 bg-white text-gray-900 flex items-center justify-between shrink-0 border-b border-gray-200">
+        <div className="px-4 py-3.5 sm:px-6 sm:py-4 bg-white text-slate-900 flex items-center justify-between shrink-0 border-b border-slate-200">
           <div className="flex items-center space-x-3 min-w-0">
             <div className="h-8 w-8 sm:h-9 sm:w-9 rounded-lg sm:rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0 border border-emerald-200/80 font-bold">
               <Receipt className="h-4 w-4 sm:h-5 sm:w-5" />
@@ -348,12 +348,12 @@ export function CompleteAndInvoiceModal({
                   {serviceRequest.referenceCode}
                 </span>
                 {activeQuotation && (
-                  <span className="font-mono text-[10px] sm:text-[11px] text-[#df9f4b] font-bold truncate">
+                  <span className="font-mono text-[10px] sm:text-[11px] text-[#E09C47] font-bold truncate">
                     via {activeQuotation.quotationNumber}
                   </span>
                 )}
               </div>
-              <h2 className="text-sm sm:text-base font-bold tracking-tight text-gray-900 mt-0.5 truncate">
+              <h2 className="text-sm sm:text-base font-bold tracking-tight text-slate-900 mt-0.5 truncate">
                 Generate Final Invoice & Complete Job
               </h2>
             </div>
@@ -361,7 +361,7 @@ export function CompleteAndInvoiceModal({
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 sm:p-2 rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors cursor-pointer shrink-0 ml-2"
+            className="p-1.5 sm:p-2 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer shrink-0 ml-2"
             title="Close modal"
           >
             <X className="h-5 w-5" />
@@ -376,9 +376,9 @@ export function CompleteAndInvoiceModal({
         >
           
           {/* SECTION 1: COMMERCIAL REVIEW */}
-          <div className="space-y-3.5 pb-6 border-b border-gray-100">
+          <div className="space-y-3.5 pb-6 border-b border-slate-100">
             <div className="flex items-center justify-between">
-              <span className="font-bold text-gray-900 uppercase tracking-wider text-xs flex items-center space-x-1.5">
+              <span className="font-bold text-slate-900 uppercase tracking-wider text-xs flex items-center space-x-1.5">
                 <FileText className="h-3.5 w-3.5 text-slate-500" />
                 <span>1. Commercial Review</span>
               </span>
@@ -390,13 +390,13 @@ export function CompleteAndInvoiceModal({
             {/* Quotation Selector (if multiple available) */}
             {validQuotations.length > 1 && !initialQuotation && (
               <div>
-                <label className="block text-[10px] font-bold uppercase text-gray-500 mb-1">
+                <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">
                   Source Proposal (Pre-Bill)
                 </label>
                 <select
                   value={selectedQuotationId || ''}
                   onChange={(e) => setSelectedQuotationId(e.target.value ? Number(e.target.value) : null)}
-                  className="w-full px-3 py-2 bg-white border border-gray-300 rounded-lg text-xs font-medium focus:ring-2 focus:ring-slate-900 focus:border-slate-900"
+                  className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs font-medium focus:ring-2 focus:ring-slate-900 focus:border-slate-900"
                 >
                   <option value="">Direct Service Completion (No Pre-Bill)</option>
                   {validQuotations.map((q) => (
@@ -410,8 +410,8 @@ export function CompleteAndInvoiceModal({
 
             {/* Parts & Labor Summary Cards */}
             <div className="grid grid-cols-2 gap-2 sm:gap-3 text-xs">
-              <div className="bg-gray-50/90 p-3 rounded-lg border border-gray-200/80">
-                <div className="flex items-center justify-between text-gray-500 text-[11px]">
+              <div className="bg-slate-50/90 p-3 rounded-lg border border-slate-200/80">
+                <div className="flex items-center justify-between text-slate-500 text-[11px]">
                   <span className="flex items-center space-x-1">
                     <Package className="h-3 w-3 text-slate-400" />
                     <span>Parts:</span>
@@ -427,31 +427,31 @@ export function CompleteAndInvoiceModal({
                     </button>
                   )}
                 </div>
-                <div className="font-mono font-bold text-gray-900 mt-1 text-sm sm:text-base">
-                  {partsSubtotal.toFixed(2)} <span className="text-[10px] font-normal text-gray-500">AED</span>
+                <div className="font-mono font-bold text-slate-900 mt-1 text-sm sm:text-base">
+                  {partsSubtotal.toFixed(2)} <span className="text-[10px] font-normal text-slate-500">AED</span>
                 </div>
               </div>
 
-              <div className="bg-gray-50/90 p-3 rounded-lg border border-gray-200/80">
-                <div className="flex items-center justify-between text-gray-500 text-[11px]">
+              <div className="bg-slate-50/90 p-3 rounded-lg border border-slate-200/80">
+                <div className="flex items-center justify-between text-slate-500 text-[11px]">
                   <span className="flex items-center space-x-1">
                     <Wrench className="h-3 w-3 text-slate-400" />
                     <span>Labor Scope:</span>
                   </span>
                 </div>
-                <div className="font-mono font-bold text-gray-900 mt-1 text-sm sm:text-base">
-                  {effectiveLabor.toFixed(2)} <span className="text-[10px] font-normal text-gray-500">AED</span>
+                <div className="font-mono font-bold text-slate-900 mt-1 text-sm sm:text-base">
+                  {effectiveLabor.toFixed(2)} <span className="text-[10px] font-normal text-slate-500">AED</span>
                 </div>
               </div>
             </div>
 
             {/* Collapsible Parts List if requested */}
             {showPartsDetails && serviceRequest.requiredParts && serviceRequest.requiredParts.length > 0 && (
-              <div className="border border-gray-200 rounded-lg p-2.5 bg-white divide-y divide-gray-100 max-h-36 overflow-y-auto">
+              <div className="border border-slate-200 rounded-lg p-2.5 bg-white divide-y divide-slate-100 max-h-36 overflow-y-auto">
                 {serviceRequest.requiredParts.map((p) => (
                   <div key={p.id} className="py-1.5 flex items-center justify-between text-[11px]">
-                    <span className="text-gray-800 font-medium truncate pr-2">{p.partName} (x{p.quantity})</span>
-                    <span className="font-mono font-bold text-gray-900 shrink-0">
+                    <span className="text-slate-800 font-medium truncate pr-2">{p.partName} (x{p.quantity})</span>
+                    <span className="font-mono font-bold text-slate-900 shrink-0">
                       {(p.totalPriceAed ?? p.quantity * p.unitPriceAed).toFixed(2)} AED
                     </span>
                   </div>
@@ -463,52 +463,52 @@ export function CompleteAndInvoiceModal({
             {!activeQuotation && (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
                 <div>
-                  <label className="block text-[10px] font-bold text-gray-600 uppercase mb-1">Labor Charge (AED)</label>
+                  <label className="block text-[10px] font-bold text-slate-600 uppercase mb-1">Labor Charge (AED)</label>
                   <input
                     type="number"
                     min="0"
                     step="0.01"
                     value={laborCharge}
                     onChange={(e) => setLaborCharge(Number(e.target.value))}
-                    className="w-full px-3 py-2 bg-white border border-gray-300 rounded-lg font-mono font-bold text-gray-900 text-xs focus:ring-2 focus:ring-slate-900"
+                    className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg font-mono font-bold text-slate-900 text-xs focus:ring-2 focus:ring-slate-900"
                     required
                   />
                 </div>
                 <div>
-                  <label className="block text-[10px] font-bold text-gray-600 uppercase mb-1">Discount (AED)</label>
+                  <label className="block text-[10px] font-bold text-slate-600 uppercase mb-1">Discount (AED)</label>
                   <input
                     type="number"
                     min="0"
                     step="0.01"
                     value={discountAmount}
                     onChange={(e) => setDiscountAmount(Number(e.target.value))}
-                    className="w-full px-3 py-2 bg-white border border-gray-300 rounded-lg font-mono font-bold text-gray-900 text-xs focus:ring-2 focus:ring-slate-900"
+                    className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg font-mono font-bold text-slate-900 text-xs focus:ring-2 focus:ring-slate-900"
                   />
                 </div>
               </div>
             )}
 
             {/* Financial Summary Strip */}
-            <div className="flex items-center justify-between bg-gray-50/80 p-3 sm:p-3.5 rounded-lg border border-gray-200/80 font-mono text-xs">
+            <div className="flex items-center justify-between bg-slate-50/80 p-3 sm:p-3.5 rounded-lg border border-slate-200/80 font-mono text-xs">
               <div>
-                <span className="text-[10px] uppercase font-bold text-gray-400 block">Gross Subtotal</span>
-                <span className="text-gray-700 font-semibold">{grossSubtotal.toFixed(2)} AED</span>
+                <span className="text-[10px] uppercase font-bold text-slate-400 block">Gross Subtotal</span>
+                <span className="text-slate-700 font-semibold">{grossSubtotal.toFixed(2)} AED</span>
               </div>
               <div>
-                <span className="text-[10px] uppercase font-bold text-gray-400 block">VAT (5%)</span>
-                <span className="text-gray-700 font-semibold">+{calculatedVat.toFixed(2)} AED</span>
+                <span className="text-[10px] uppercase font-bold text-slate-400 block">VAT (5%)</span>
+                <span className="text-slate-700 font-semibold">+{calculatedVat.toFixed(2)} AED</span>
               </div>
               <div className="text-right">
                 <span className="text-[10px] uppercase font-bold text-emerald-700 block">Grand Total</span>
-                <span className="text-sm sm:text-base font-black text-gray-900">{grandTotal.toFixed(2)} AED</span>
+                <span className="text-sm sm:text-base font-black text-slate-900">{grandTotal.toFixed(2)} AED</span>
               </div>
             </div>
           </div>
 
           {/* SECTION 2: PAYMENT & SETTLEMENT */}
-          <div className="space-y-3.5 pb-6 border-b border-gray-100">
+          <div className="space-y-3.5 pb-6 border-b border-slate-100">
             <div className="flex items-center justify-between">
-              <span className="font-bold text-gray-900 uppercase tracking-wider text-xs flex items-center space-x-1.5">
+              <span className="font-bold text-slate-900 uppercase tracking-wider text-xs flex items-center space-x-1.5">
                 <CreditCard className="h-3.5 w-3.5 text-slate-500" />
                 <span>2. Payment & Settlement</span>
               </span>
@@ -574,7 +574,7 @@ export function CompleteAndInvoiceModal({
               <div className="space-y-3.5 pt-1 animate-in fade-in duration-150">
                 {/* Payment Method Pills */}
                 <div>
-                  <label className="block text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1.5">
+                  <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1.5">
                     Payment Method
                   </label>
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
@@ -602,7 +602,7 @@ export function CompleteAndInvoiceModal({
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
                   <div>
                     <div className="flex items-center justify-between mb-1">
-                      <label className="text-[10px] font-bold text-gray-600 uppercase">
+                      <label className="text-[10px] font-bold text-slate-600 uppercase">
                         Amount Received (AED) *
                       </label>
                       <button
@@ -625,7 +625,7 @@ export function CompleteAndInvoiceModal({
                       className={`w-full px-3 py-2 bg-white border rounded-lg font-mono font-bold text-sm focus:ring-2 ${
                         isPaymentInvalid
                           ? 'border-rose-500 text-rose-900 bg-rose-50/30 focus:border-rose-600 focus:ring-rose-500/20'
-                          : 'border-gray-300 text-gray-900 focus:ring-emerald-600 focus:border-emerald-600'
+                          : 'border-slate-300 text-slate-900 focus:ring-emerald-600 focus:border-emerald-600'
                       }`}
                       required={collectPaymentNow}
                     />
@@ -650,7 +650,7 @@ export function CompleteAndInvoiceModal({
                   </div>
 
                   <div>
-                    <label className="block text-[10px] font-bold text-gray-600 uppercase mb-1">
+                    <label className="block text-[10px] font-bold text-slate-600 uppercase mb-1">
                       Receipt / Transaction Ref # (Optional)
                     </label>
                     <input
@@ -658,16 +658,16 @@ export function CompleteAndInvoiceModal({
                       value={paymentReference}
                       onChange={(e) => setPaymentReference(e.target.value)}
                       placeholder="e.g. POS-9841 / CASH-REC"
-                      className="w-full px-3 py-2 bg-white border border-gray-300 rounded-lg text-gray-900 text-xs font-mono focus:ring-2 focus:ring-slate-900"
+                      className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-slate-900 text-xs font-mono focus:ring-2 focus:ring-slate-900"
                     />
                   </div>
                 </div>
 
                 {/* Live Settlement 3-Box Metrics */}
                 <div className="grid grid-cols-3 gap-2 pt-1 font-mono text-center">
-                  <div className="bg-gray-50 p-2.5 rounded-lg border border-gray-200/80">
-                    <span className="text-[9px] uppercase font-bold text-gray-400 block">Total Due</span>
-                    <span className="font-bold text-gray-900 text-xs sm:text-sm">{grandTotal.toFixed(2)} AED</span>
+                  <div className="bg-slate-50 p-2.5 rounded-lg border border-slate-200/80">
+                    <span className="text-[9px] uppercase font-bold text-slate-400 block">Total Due</span>
+                    <span className="font-bold text-slate-900 text-xs sm:text-sm">{grandTotal.toFixed(2)} AED</span>
                   </div>
                   <div className={`p-2.5 rounded-lg border ${
                     isPaymentOverpaid
@@ -683,10 +683,10 @@ export function CompleteAndInvoiceModal({
                       {isPaymentOverpaid ? `${parsedPaymentAmount.toFixed(2)} AED (INVALID)` : `${numericPaymentAmount.toFixed(2)} AED`}
                     </span>
                   </div>
-                  <div className="bg-gray-50 p-2.5 rounded-lg border border-gray-200/80">
-                    <span className="text-[9px] uppercase font-bold text-gray-400 block">Balance Due</span>
+                  <div className="bg-slate-50 p-2.5 rounded-lg border border-slate-200/80">
+                    <span className="text-[9px] uppercase font-bold text-slate-400 block">Balance Due</span>
                     <span className={`font-bold text-xs sm:text-sm ${
-                      isPaymentOverpaid ? 'text-rose-600' : remainingBalance > 0 ? 'text-rose-600' : 'text-gray-700'
+                      isPaymentOverpaid ? 'text-rose-600' : remainingBalance > 0 ? 'text-rose-600' : 'text-slate-700'
                     }`}>
                       {isPaymentOverpaid ? '0.00 AED' : `${remainingBalance.toFixed(2)} AED`}
                     </span>
@@ -700,14 +700,14 @@ export function CompleteAndInvoiceModal({
               <div className="space-y-3 pt-1 animate-in fade-in duration-150">
                 <div>
                   <div className="flex items-center justify-between mb-1.5">
-                    <label className="text-[10px] font-bold text-gray-600 uppercase">
+                    <label className="text-[10px] font-bold text-slate-600 uppercase">
                       Payment Terms / Credit Schedule (Optional)
                     </label>
                     {paymentTerms && (
                       <button
                         type="button"
                         onClick={() => setPaymentTerms('')}
-                        className="text-[10px] text-gray-400 hover:text-gray-600 underline cursor-pointer"
+                        className="text-[10px] text-slate-400 hover:text-slate-600 underline cursor-pointer"
                       >
                         Clear terms
                       </button>
@@ -724,7 +724,7 @@ export function CompleteAndInvoiceModal({
                         className={`text-[11px] px-2.5 py-1 rounded-md border font-medium cursor-pointer transition-colors ${
                           paymentTerms === preset
                             ? 'bg-slate-900 text-white border-slate-900'
-                            : 'bg-white text-gray-700 border-gray-200 hover:bg-gray-50'
+                            : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
                         }`}
                       >
                         {preset}
@@ -737,9 +737,9 @@ export function CompleteAndInvoiceModal({
                     value={paymentTerms}
                     onChange={(e) => setPaymentTerms(e.target.value)}
                     placeholder="e.g. Net 30 Days / Custom terms (starts blank)"
-                    className="w-full px-3 py-2 bg-white border border-gray-300 rounded-lg text-gray-900 text-xs font-mono focus:ring-2 focus:ring-slate-900"
+                    className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-slate-900 text-xs font-mono focus:ring-2 focus:ring-slate-900"
                   />
-                  <p className="text-[10px] text-gray-400 mt-1 italic">
+                  <p className="text-[10px] text-slate-400 mt-1 italic">
                     Starts blank. No payment terms are recorded or printed unless explicitly selected or entered above.
                   </p>
                 </div>
@@ -762,14 +762,14 @@ export function CompleteAndInvoiceModal({
           {/* SECTION 3: WORK SUMMARY & WARRANTY */}
           <div className="space-y-3.5">
             <div className="flex items-center justify-between">
-              <span className="font-bold text-gray-900 uppercase tracking-wider text-xs flex items-center space-x-1.5">
+              <span className="font-bold text-slate-900 uppercase tracking-wider text-xs flex items-center space-x-1.5">
                 <CheckCircle2 className="h-3.5 w-3.5 text-slate-500" />
                 <span>3. Work Summary & Warranty</span>
               </span>
             </div>
 
             <div>
-              <label className="block text-[10px] font-bold text-gray-600 uppercase mb-1">
+              <label className="block text-[10px] font-bold text-slate-600 uppercase mb-1">
                 Work Summary / Technical Remarks *
               </label>
               <textarea
@@ -778,7 +778,7 @@ export function CompleteAndInvoiceModal({
                 value={completionNotes}
                 onChange={(e) => setCompletionNotes(e.target.value)}
                 placeholder="Describe work completed, parts replaced, and operating cycle verified..."
-                className="w-full px-3 py-2 bg-white border border-gray-300 rounded-lg text-gray-900 text-xs focus:ring-2 focus:ring-slate-900"
+                className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-slate-900 text-xs focus:ring-2 focus:ring-slate-900"
               />
             </div>
 
@@ -789,30 +789,30 @@ export function CompleteAndInvoiceModal({
                   type="checkbox"
                   checked={provideWarranty}
                   onChange={(e) => setProvideWarranty(e.target.checked)}
-                  className="h-4 w-4 text-[#df9f4b] rounded border-gray-300 focus:ring-[#df9f4b]"
+                  className="h-4 w-4 text-[#E09C47] rounded border-slate-300 focus:ring-[#E09C47]"
                 />
-                <span className="font-bold text-xs text-gray-800 flex items-center space-x-1">
-                  <ShieldCheck className="h-3.5 w-3.5 text-[#df9f4b]" />
+                <span className="font-bold text-xs text-slate-800 flex items-center space-x-1">
+                  <ShieldCheck className="h-3.5 w-3.5 text-[#E09C47]" />
                   <span>Provide Official Commercial Warranty</span>
                 </span>
               </label>
 
               {provideWarranty && (
-                <div className="mt-2.5 p-3 bg-gray-50 border border-gray-200 rounded-lg grid grid-cols-1 sm:grid-cols-2 gap-3 animate-in fade-in duration-150">
+                <div className="mt-2.5 p-3 bg-slate-50 border border-slate-200 rounded-lg grid grid-cols-1 sm:grid-cols-2 gap-3 animate-in fade-in duration-150">
                   <div>
-                    <label className="block text-[10px] font-bold text-gray-500 uppercase mb-1">Duration</label>
+                    <label className="block text-[10px] font-bold text-slate-500 uppercase mb-1">Duration</label>
                     <div className="flex space-x-2">
                       <input
                         type="number"
                         min="1"
                         value={warrantyDuration}
                         onChange={(e) => setWarrantyDuration(Number(e.target.value))}
-                        className="w-20 px-2 py-1.5 bg-white border border-gray-300 rounded-lg font-mono font-bold text-xs"
+                        className="w-20 px-2 py-1.5 bg-white border border-slate-300 rounded-lg font-mono font-bold text-xs"
                       />
                       <select
                         value={warrantyUnit}
                         onChange={(e) => setWarrantyUnit(e.target.value)}
-                        className="flex-1 px-2 py-1.5 bg-white border border-gray-300 rounded-lg text-xs"
+                        className="flex-1 px-2 py-1.5 bg-white border border-slate-300 rounded-lg text-xs"
                       >
                         <option value="Days">Days</option>
                         <option value="Months">Months</option>
@@ -821,12 +821,12 @@ export function CompleteAndInvoiceModal({
                     </div>
                   </div>
                   <div>
-                    <label className="block text-[10px] font-bold text-gray-500 uppercase mb-1">Coverage Scope</label>
+                    <label className="block text-[10px] font-bold text-slate-500 uppercase mb-1">Coverage Scope</label>
                     <input
                       type="text"
                       value={warrantyDescription}
                       onChange={(e) => setWarrantyDescription(e.target.value)}
-                      className="w-full px-2.5 py-1.5 bg-white border border-gray-300 rounded-lg text-xs"
+                      className="w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs"
                     />
                   </div>
                 </div>
@@ -836,16 +836,16 @@ export function CompleteAndInvoiceModal({
         </form>
 
         {/* 3. LIGHTENED FOOTER (Responsive Stack on mobile, horizontal on desktop) */}
-        <div className="p-4 sm:px-6 bg-white text-gray-900 shrink-0 border-t border-gray-200 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.05)] flex flex-col md:flex-row md:items-center md:justify-between gap-3 sm:gap-4">
+        <div className="p-4 sm:px-6 bg-white text-slate-900 shrink-0 border-t border-slate-200 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.05)] flex flex-col md:flex-row md:items-center md:justify-between gap-3 sm:gap-4">
           
           {/* Totals Summary */}
           <div className="flex items-center justify-between md:justify-start md:space-x-6 text-xs font-mono">
             <div>
-              <span className="text-[10px] text-gray-400 block uppercase font-bold">Invoice Total</span>
-              <span className="text-sm sm:text-base font-black text-gray-900">{grandTotal.toFixed(2)} AED</span>
+              <span className="text-[10px] text-slate-400 block uppercase font-bold">Invoice Total</span>
+              <span className="text-sm sm:text-base font-black text-slate-900">{grandTotal.toFixed(2)} AED</span>
             </div>
-            <div className="border-l border-gray-200 pl-4 sm:pl-6 text-right md:text-left">
-              <span className="text-[10px] text-gray-400 block uppercase font-bold">Collected Now</span>
+            <div className="border-l border-slate-200 pl-4 sm:pl-6 text-right md:text-left">
+              <span className="text-[10px] text-slate-400 block uppercase font-bold">Collected Now</span>
               <span className={`text-sm sm:text-base font-black ${isPaymentOverpaid ? 'text-rose-600' : 'text-emerald-600'}`}>
                 {isPaymentOverpaid ? `${parsedPaymentAmount.toFixed(2)} AED (EXCEEDS TOTAL)` : `${numericPaymentAmount.toFixed(2)} AED`}
               </span>
@@ -858,7 +858,7 @@ export function CompleteAndInvoiceModal({
               type="button"
               onClick={onClose}
               disabled={completeMutation.isPending}
-              className="w-full sm:w-auto px-4 py-2.5 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-bold transition-colors cursor-pointer order-2 sm:order-1"
+              className="w-full sm:w-auto px-4 py-2.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-colors cursor-pointer order-2 sm:order-1"
             >
               Cancel
             </button>

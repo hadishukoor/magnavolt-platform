@@ -131,7 +131,7 @@ export function TechnicianLogin() {
           </div>
           <Link
             to={ROUTES.PUBLIC.HOME}
-            className="text-sm text-gray-500 hover:text-gray-900 inline-flex items-center space-x-1 transition-colors ml-auto font-medium"
+            className="text-sm text-slate-500 hover:text-slate-900 inline-flex items-center space-x-1 transition-colors ml-auto font-medium"
           >
             <ArrowLeft className="h-4 w-4 mr-1" />
             <span>Corporate Website</span>
@@ -141,10 +141,10 @@ export function TechnicianLogin() {
         {/* Center Card / Form */}
         <div className="w-full max-w-md mx-auto my-auto py-6">
           <div className="space-y-2 mb-8">
-            <h2 className="text-2xl sm:text-3xl font-bold text-gray-900 tracking-tight">
+            <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
               Field Service Sign-In
             </h2>
-            <p className="text-sm text-gray-500">
+            <p className="text-sm text-slate-500">
               Please sign in with your technician credentials to access assigned work orders.
             </p>
           </div>
@@ -158,14 +158,15 @@ export function TechnicianLogin() {
 
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
             <div>
-              <label htmlFor="tech-username" className="block text-sm font-medium text-gray-700 mb-1.5">
+              <label htmlFor="tech-username" className="block text-sm font-medium text-slate-700 mb-1.5">
                 Technician Username
               </label>
               <input
                 id="tech-username"
                 type="text"
                 autoComplete="username"
-                className="w-full border border-gray-300 rounded-lg px-4 py-3 text-sm text-gray-900 bg-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#E09C47] focus:border-transparent transition-colors"
+                required
+                className="w-full border border-slate-300 rounded-lg px-4 py-3 text-sm text-slate-900 bg-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#E09C47] focus:border-transparent transition-colors"
                 placeholder="tech.ahmed or tech.saif"
                 {...register('username')}
               />
@@ -175,7 +176,7 @@ export function TechnicianLogin() {
             </div>
 
             <div>
-              <label htmlFor="tech-password" className="block text-sm font-medium text-gray-700 mb-1.5">
+              <label htmlFor="tech-password" className="block text-sm font-medium text-slate-700 mb-1.5">
                 Password
               </label>
               <div className="relative">
@@ -183,14 +184,15 @@ export function TechnicianLogin() {
                   id="tech-password"
                   type={showPassword ? 'text' : 'password'}
                   autoComplete="current-password"
-                  className="w-full border border-gray-300 rounded-lg px-4 py-3 pr-11 text-sm text-gray-900 bg-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#E09C47] focus:border-transparent transition-colors"
+                  required
+                  className="w-full border border-slate-300 rounded-lg px-4 py-3 pr-11 text-sm text-slate-900 bg-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#E09C47] focus:border-transparent transition-colors"
                   placeholder="••••••••"
                   {...register('password')}
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 focus:outline-none p-1"
+                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 focus:outline-none p-1"
                   tabIndex={-1}
                   aria-label={showPassword ? 'Hide password' : 'Show password'}
                 >
@@ -206,7 +208,7 @@ export function TechnicianLogin() {
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="w-full bg-[#E09C47] hover:bg-[#c98b3c] active:scale-[0.99] text-white font-bold py-3.5 rounded-lg transition-all shadow-sm flex items-center justify-center text-sm disabled:opacity-60 cursor-pointer"
+                className="w-full bg-[#E09C47] hover:bg-[#CD832A] active:scale-[0.99] text-white font-bold py-3.5 rounded-lg transition-all shadow-sm flex items-center justify-center text-sm disabled:opacity-60 cursor-pointer"
               >
                 {isSubmitting ? (
                   <>
@@ -221,8 +223,8 @@ export function TechnicianLogin() {
           </form>
 
           {/* Switcher Link */}
-          <div className="mt-8 pt-6 border-t border-gray-100 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs sm:text-sm">
-            <span className="text-gray-500">System Administrator?</span>
+          <div className="mt-8 pt-6 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs sm:text-sm">
+            <span className="text-slate-500">System Administrator?</span>
             <Link
               to={ROUTES.AUTH.ADMIN_LOGIN}
               className="text-[#E09C47] hover:text-amber-700 font-semibold inline-flex items-center group"
@@ -234,7 +236,7 @@ export function TechnicianLogin() {
         </div>
 
         {/* Bottom Form Footer */}
-        <div className="text-center lg:text-left text-xs text-gray-400 mt-8 pt-4">
+        <div className="text-center lg:text-left text-xs text-slate-400 mt-8 pt-4">
           <p>© 2026 MAGNAVOLT Technical Services L.L.C - S.P.C. All rights reserved.</p>
         </div>
       </div>

@@ -41,22 +41,22 @@ export const FinalizedSummaryCard: React.FC<FinalizedSummaryCardProps> = ({
       {/* Financial Rows */}
       <div className="bg-white/80 border border-green-100 rounded-lg p-3.5 space-y-2">
         <div className="flex items-center justify-between">
-          <span className="text-gray-500 text-sm">Grand Total:</span>
-          <span className="text-gray-900 font-semibold text-sm font-mono">
+          <span className="text-slate-500 text-sm">Grand Total:</span>
+          <span className="text-slate-900 font-semibold text-sm font-mono">
             {totalAmount.toFixed(2)} AED
           </span>
         </div>
 
         <div className="flex items-center justify-between">
-          <span className="text-gray-500 text-sm">Amount Settled:</span>
-          <span className="text-gray-900 font-semibold text-sm font-mono">
+          <span className="text-slate-500 text-sm">Amount Settled:</span>
+          <span className="text-slate-900 font-semibold text-sm font-mono">
             {amountPaid.toFixed(2)} AED
           </span>
         </div>
 
         <div className="flex items-center justify-between pt-2 border-t border-green-100/70">
-          <span className="text-gray-500 text-sm">Balance Due:</span>
-          <span className="text-gray-900 font-semibold text-sm font-mono">
+          <span className="text-slate-500 text-sm">Balance Due:</span>
+          <span className="text-slate-900 font-semibold text-sm font-mono">
             {balanceDue.toFixed(2)} AED
           </span>
         </div>
@@ -66,9 +66,9 @@ export const FinalizedSummaryCard: React.FC<FinalizedSummaryCardProps> = ({
       <div className="space-y-2.5 pt-1">
         <Link
           to={`/tech/invoices/${invoice.id}`}
-          className="w-full bg-white border border-gray-300 text-gray-700 hover:bg-gray-50 hover:text-gray-900 font-medium py-2 px-4 rounded-md transition-colors flex items-center justify-center space-x-2 text-sm shadow-2xs"
+          className="w-full bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 hover:text-slate-900 font-medium py-2 px-4 rounded-md transition-colors flex items-center justify-center space-x-2 text-sm shadow-2xs"
         >
-          <Receipt className="h-4 w-4 text-gray-500 shrink-0" />
+          <Receipt className="h-4 w-4 text-slate-500 shrink-0" />
           <span>Open Invoice Workspace</span>
         </Link>
 
@@ -76,9 +76,9 @@ export const FinalizedSummaryCard: React.FC<FinalizedSummaryCardProps> = ({
           <button
             type="button"
             onClick={() => onDownloadPdf(invoice.id, invoice.invoiceNumber)}
-            className="w-full bg-white border border-gray-300 text-gray-700 hover:bg-gray-50 hover:text-gray-900 font-medium py-2 px-4 rounded-md transition-colors flex items-center justify-center space-x-2 text-sm shadow-2xs cursor-pointer"
+            className="w-full bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 hover:text-slate-900 font-medium py-2 px-4 rounded-md transition-colors flex items-center justify-center space-x-2 text-sm shadow-2xs cursor-pointer"
           >
-            <Download className="h-4 w-4 text-gray-500 shrink-0" />
+            <Download className="h-4 w-4 text-slate-500 shrink-0" />
             <span>Download Invoice PDF</span>
           </button>
         )}

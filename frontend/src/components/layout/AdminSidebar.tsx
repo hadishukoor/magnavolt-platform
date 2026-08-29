@@ -18,6 +18,7 @@ import {
   History,
   ChevronLeft,
   X,
+  Landmark,
 } from 'lucide-react';
 
 const navItems = [
@@ -25,6 +26,7 @@ const navItems = [
   { label: 'Service Requests', path: '/admin/servicerequests', icon: Wrench },
   { label: 'Quotations Engine', path: '/admin/quotations', icon: FileText },
   { label: 'Invoices Billing', path: '/admin/invoices', icon: Receipt },
+  { label: 'Financial Hub & SOA', path: '/admin/financial', icon: Landmark },
   { label: 'Spare Parts Catalog', path: '/admin/parts', icon: Package },
   { label: 'Spare Parts Orders', path: '/admin/parts-orders', icon: ShoppingBag },
   { label: 'Staff Directory', path: '/admin/staff', icon: Users },

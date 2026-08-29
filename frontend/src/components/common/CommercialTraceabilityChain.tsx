@@ -122,7 +122,7 @@ export function CommercialTraceabilityChain({
                   search: jobOriginSearch,
                 }}
                 state={jobOriginState}
-                className="inline-flex items-center space-x-1.5 px-2.5 py-1 rounded-lg bg-gray-50 hover:bg-gray-100 text-slate-700 font-mono font-bold transition-colors border border-gray-200"
+                className="inline-flex items-center space-x-1.5 px-2.5 py-1 rounded-lg bg-slate-50 hover:bg-slate-100 text-slate-700 font-mono font-bold transition-colors border border-slate-200"
                 title="Commercial Proposal (Pre-Bill)"
               >
                 <FileText className="h-3 w-3 text-slate-500 shrink-0" />
@@ -134,7 +134,7 @@ export function CommercialTraceabilityChain({
                 )}
               </Link>
             ) : isQuickFix ? (
-              <span className="inline-flex items-center space-x-1.5 px-2.5 py-1 rounded-lg bg-gray-50 text-slate-700 font-bold text-[11px] border border-gray-200">
+              <span className="inline-flex items-center space-x-1.5 px-2.5 py-1 rounded-lg bg-slate-50 text-slate-700 font-bold text-[11px] border border-slate-200">
                 <Zap className="w-3 h-3 text-brand-orange fill-current shrink-0" />
                 <span>Quick Fix Direct</span>
               </span>

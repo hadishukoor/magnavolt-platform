@@ -8,6 +8,8 @@ public class Invoice
     public string InvoiceNumber { get; set; } = string.Empty;
     public long? QuotationId { get; set; }
     public long? ServiceRequestId { get; set; }
+    public long? CustomerId { get; set; }
+    public long? CompanyId { get; set; }
     public InvoiceType InvoiceType { get; set; } = InvoiceType.Standard;
     public InvoiceStatus Status { get; set; } = InvoiceStatus.Issued;
     public string PaymentTerms { get; set; } = string.Empty;
@@ -70,9 +72,15 @@ public class Invoice
     // Navigation Properties
     public Quotation? Quotation { get; set; }
     public ServiceRequest? ServiceRequest { get; set; }
+    public Customer? Customer { get; set; }
+    public Company? Company { get; set; }
     public StaffMember? PreparedByStaff { get; set; }
     public StaffMember? ReviewedByStaff { get; set; }
     public StaffMember? ApprovedByStaff { get; set; }
     public ICollection<InvoiceItem> Items { get; set; } = new List<InvoiceItem>();
     public ICollection<InvoicePayment> Payments { get; set; } = new List<InvoicePayment>();
+    public ICollection<CreditNote> CreditNotes { get; set; } = new List<CreditNote>();
+    public ICollection<DebitNote> DebitNotes { get; set; } = new List<DebitNote>();
+    public ICollection<FinancialWriteOff> WriteOffs { get; set; } = new List<FinancialWriteOff>();
+    public ICollection<PaymentAllocation> Allocations { get; set; } = new List<PaymentAllocation>();
 }

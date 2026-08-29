@@ -446,6 +446,7 @@ export function StaffList() {
                   <div className="relative">
                     <Input
                       type={showCreatePassword ? 'text' : 'password'}
+                      autoComplete="new-password"
                       required={createForm.createTechnicianAccount}
                       placeholder="••••••••"
                       value={createForm.password}
@@ -460,7 +461,7 @@ export function StaffList() {
                       aria-label={showCreatePassword ? 'Hide password' : 'Show password'}
                       title={showCreatePassword ? 'Hide password' : 'Show password'}
                     >
-                      {showCreatePassword ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5 text-[#df9f4b]" />}
+                      {showCreatePassword ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5 text-[#E09C47]" />}
                     </button>
                   </div>
                 </div>
@@ -472,7 +473,7 @@ export function StaffList() {
             <Button type="button" variant="outline" size="sm" onClick={() => setIsCreateOpen(false)}>
               Cancel
             </Button>
-            <Button type="submit" size="sm" className="bg-[#df9f4b] hover:bg-[#c98b3c] text-white font-bold" isLoading={createMutation.isPending}>
+            <Button type="submit" size="sm" className="bg-[#E09C47] hover:bg-[#CD832A] text-white font-bold" isLoading={createMutation.isPending}>
               Register Engineer
             </Button>
           </div>
@@ -574,7 +575,7 @@ export function StaffList() {
                 <div className="pt-1">
                   <div className="flex items-center justify-between mb-1.5">
                     <label className="block text-[11px] font-bold text-slate-800 uppercase tracking-wider flex items-center space-x-1">
-                      <Lock className="h-3 w-3 text-[#df9f4b]" />
+                      <Lock className="h-3 w-3 text-[#E09C47]" />
                       <span>RESET LOGIN PASSWORD</span>
                     </label>
                     <span className="text-[10px] text-slate-500 font-medium">Leave blank to keep current password</span>
@@ -582,6 +583,7 @@ export function StaffList() {
                   <div className="relative">
                     <Input
                       type={showEditPassword ? 'text' : 'password'}
+                      autoComplete="new-password"
                       placeholder="New password (minimum 6 characters)..."
                       value={editForm.password}
                       onChange={(e) => setEditForm({ ...editForm, password: e.target.value })}
@@ -595,7 +597,7 @@ export function StaffList() {
                       aria-label={showEditPassword ? 'Hide new password' : 'Show new password'}
                       title={showEditPassword ? 'Hide new password' : 'Show new password'}
                     >
-                      {showEditPassword ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5 text-[#df9f4b]" />}
+                      {showEditPassword ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5 text-[#E09C47]" />}
                     </button>
                   </div>
                   <p className="text-[10px] text-slate-500 mt-1">
@@ -643,6 +645,7 @@ export function StaffList() {
                       <div className="relative">
                         <Input
                           type={showEditNewAccountPassword ? 'text' : 'password'}
+                          autoComplete="new-password"
                           required
                           placeholder="••••••••"
                           value={editForm.password}
@@ -657,7 +660,7 @@ export function StaffList() {
                           aria-label={showEditNewAccountPassword ? 'Hide password' : 'Show password'}
                           title={showEditNewAccountPassword ? 'Hide password' : 'Show password'}
                         >
-                          {showEditNewAccountPassword ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5 text-[#df9f4b]" />}
+                          {showEditNewAccountPassword ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5 text-[#E09C47]" />}
                         </button>
                       </div>
                     </div>
@@ -671,7 +674,7 @@ export function StaffList() {
             <Button type="button" variant="outline" size="sm" onClick={() => setEditTarget(null)}>
               Cancel
             </Button>
-            <Button type="submit" size="sm" className="bg-[#df9f4b] hover:bg-[#c98b3c] text-white font-bold" isLoading={updateMutation.isPending}>
+            <Button type="submit" size="sm" className="bg-[#E09C47] hover:bg-[#CD832A] text-white font-bold" isLoading={updateMutation.isPending}>
               Update Profile
             </Button>
           </div>

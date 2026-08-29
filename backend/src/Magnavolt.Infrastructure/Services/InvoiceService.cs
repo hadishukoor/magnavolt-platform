@@ -153,12 +153,16 @@ public class InvoiceService : IInvoiceService
         var approvedByUserId = quotation.ApprovedByUserId ?? (!isTechnician ? createdByUserId : (long?)null);
         var approvedByName = "Admin";
         var approvedAt = quotation.ApprovedAt ?? issuedAt;
+        var customerId = quotation.CustomerId ?? quotation.ServiceRequest?.CustomerId;
+        var companyId = quotation.ServiceRequest?.Customer?.CompanyId ?? quotation.Customer?.CompanyId;
 
         var invoice = new Invoice
         {
             InvoiceNumber = invoiceNumber,
             QuotationId = quotation.Id,
             ServiceRequestId = quotation.ServiceRequestId,
+            CustomerId = customerId,
+            CompanyId = companyId,
             InvoiceType = InvoiceType.Standard,
             Status = InvoiceStatus.Issued,
             PaymentTerms = paymentTerms,

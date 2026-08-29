@@ -164,8 +164,8 @@ export function getQuotationStatusBadgeConfig(status: unknown): QuotationStatusB
     case 'Draft':
       return {
         label: 'Draft',
-        badgeClass: 'bg-gray-100 text-gray-600 border-gray-200',
-        dotClass: 'bg-gray-400',
+        badgeClass: 'bg-slate-100 text-slate-600 border-slate-200',
+        dotClass: 'bg-slate-400',
         variant: 'neutral',
       };
     case 'Sent':

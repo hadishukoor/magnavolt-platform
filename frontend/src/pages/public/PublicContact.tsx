@@ -385,7 +385,7 @@ export const PublicContact: React.FC = () => {
                 <a
                   href={`tel:${telPhone}`}
                   aria-label={`Call Service Desk directly at ${displayPhone}`}
-                  className="inline-flex items-center justify-center bg-[#df9f4b] hover:bg-[#c98b3c] active:scale-[0.98] text-white px-5 py-3.5 rounded-md font-extrabold text-xs uppercase tracking-widest transition-all shadow-sm focus:outline-none focus:ring-2 focus:ring-[#df9f4b]"
+                  className="inline-flex items-center justify-center bg-[#E09C47] hover:bg-[#CD832A] active:scale-[0.98] text-white px-5 py-3.5 rounded-md font-extrabold text-xs uppercase tracking-widest transition-all shadow-sm focus:outline-none focus:ring-2 focus:ring-[#E09C47]"
                 >
                   <PhoneCall className="w-4 h-4 mr-2 text-white" /> CALL SERVICE DESK
                 </a>

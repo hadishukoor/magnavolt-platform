@@ -128,9 +128,9 @@ export const StockMovementHistoryModal: React.FC<StockMovementHistoryModalProps>
       default:
         return {
           label: type,
-          bg: 'bg-gray-100 dark:bg-gray-800',
-          text: 'text-gray-700 dark:text-gray-300',
-          border: 'border-gray-300 dark:border-gray-700',
+          bg: 'bg-slate-100 dark:bg-slate-800',
+          text: 'text-slate-700 dark:text-slate-300',
+          border: 'border-slate-300 dark:border-slate-700',
         };
     }
   };

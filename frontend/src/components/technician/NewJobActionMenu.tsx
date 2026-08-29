@@ -34,7 +34,7 @@ export const NewJobActionMenu: React.FC<NewJobActionMenuProps> = ({
         data-testid="new-job-action-menu-button"
         aria-expanded={isOpen}
         aria-haspopup="true"
-        className="bg-brand-orange hover:bg-[#c98b3c] active:scale-[0.98] text-white font-bold px-4 py-2 rounded-md shadow-sm flex items-center justify-between space-x-2 transition-all cursor-pointer w-full sm:w-auto"
+        className="bg-brand-orange hover:bg-[#CD832A] active:scale-[0.98] text-white font-bold px-4 py-2 rounded-md shadow-sm flex items-center justify-between space-x-2 transition-all cursor-pointer w-full sm:w-auto"
       >
         <span className="flex items-center space-x-2">
           <Plus className="h-4 w-4 stroke-[2.5]" />
@@ -49,10 +49,10 @@ export const NewJobActionMenu: React.FC<NewJobActionMenuProps> = ({
       {isOpen && (
         <div
           data-testid="new-job-dropdown-menu"
-          className="absolute left-0 right-0 sm:left-auto sm:right-0 mt-2 w-full sm:w-[360px] rounded-xl bg-white shadow-xl border border-gray-200 py-0 z-50 animate-in fade-in slide-in-from-top-2 duration-150 overflow-hidden"
+          className="absolute left-0 right-0 sm:left-auto sm:right-0 mt-2 w-full sm:w-[360px] rounded-xl bg-white shadow-xl border border-slate-200 py-0 z-50 animate-in fade-in slide-in-from-top-2 duration-150 overflow-hidden"
         >
-          <div className="px-4 py-2.5 bg-gray-50/80 border-b border-gray-100">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-gray-500 block">
+          <div className="px-4 py-2.5 bg-slate-50/80 border-b border-slate-100">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">
               Select Job Workflow
             </span>
           </div>
@@ -67,21 +67,21 @@ export const NewJobActionMenu: React.FC<NewJobActionMenuProps> = ({
                 setIsOpen(false);
                 navigate(ROUTES.TECH.JOB_NEW);
               }}
-              className="p-4 flex items-start space-x-4 cursor-pointer hover:bg-gray-50 transition-colors border-b border-gray-100 w-full text-left group"
+              className="p-4 flex items-start space-x-4 cursor-pointer hover:bg-slate-50 transition-colors border-b border-slate-100 w-full text-left group"
             >
-              <div className="bg-gray-100 text-gray-700 p-2 rounded-md shrink-0 mt-0.5 group-hover:bg-gray-200 group-hover:text-gray-900 transition-colors">
+              <div className="bg-slate-100 text-slate-700 p-2 rounded-md shrink-0 mt-0.5 group-hover:bg-slate-200 group-hover:text-slate-900 transition-colors">
                 <Wrench className="h-5 w-5" />
               </div>
               <div className="flex-1 min-w-0">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-bold text-gray-900 group-hover:text-brand-orange transition-colors">
+                  <span className="text-xs font-bold text-slate-900 group-hover:text-brand-orange transition-colors">
                     Normal Service Request
                   </span>
                   <span className="bg-blue-50 border border-blue-200 text-blue-700 text-xs font-bold px-2 py-0.5 rounded uppercase tracking-wide shrink-0">
                     Full Flow
                   </span>
                 </div>
-                <p className="text-[11px] text-gray-500 mt-1 leading-relaxed">
+                <p className="text-[11px] text-slate-500 mt-1 leading-relaxed">
                   Full service request workflow: Diagnosis → Quotation → Invoice → Payment.
                 </p>
               </div>
@@ -95,21 +95,21 @@ export const NewJobActionMenu: React.FC<NewJobActionMenuProps> = ({
                 setIsOpen(false);
                 navigate(ROUTES.TECH.QUICK_FIX);
               }}
-              className="p-4 flex items-start space-x-4 cursor-pointer hover:bg-gray-50 transition-colors border-b border-gray-100 last:border-0 w-full text-left group"
+              className="p-4 flex items-start space-x-4 cursor-pointer hover:bg-slate-50 transition-colors border-b border-slate-100 last:border-0 w-full text-left group"
             >
-              <div className="bg-orange-100 text-brand-orange p-2 rounded-md shrink-0 mt-0.5 group-hover:bg-orange-200 group-hover:text-[#c98b3c] transition-colors">
+              <div className="bg-orange-100 text-brand-orange p-2 rounded-md shrink-0 mt-0.5 group-hover:bg-orange-200 group-hover:text-[#CD832A] transition-colors">
                 <Zap className="h-5 w-5 fill-current" />
               </div>
               <div className="flex-1 min-w-0">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-bold text-gray-900 group-hover:text-brand-orange transition-colors">
+                  <span className="text-xs font-bold text-slate-900 group-hover:text-brand-orange transition-colors">
                     Quick Fix
                   </span>
                   <span className="bg-orange-50 border border-orange-200 text-orange-700 text-xs font-bold px-2 py-0.5 rounded uppercase tracking-wide shrink-0">
                     Fast POS
                   </span>
                 </div>
-                <p className="text-[11px] text-gray-500 mt-1 leading-relaxed">
+                <p className="text-[11px] text-slate-500 mt-1 leading-relaxed">
                   Immediate, simple service with rapid point-of-sale invoicing and direct payment.
                 </p>
               </div>

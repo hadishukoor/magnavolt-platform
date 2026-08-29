@@ -34,6 +34,15 @@ public class MagnavoltDbContext : DbContext
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
     public DbSet<ServiceRequestPart> ServiceRequestParts => Set<ServiceRequestPart>();
     public DbSet<StockMovement> StockMovements => Set<StockMovement>();
+    public DbSet<FinancialOpeningBalance> FinancialOpeningBalances => Set<FinancialOpeningBalance>();
+    public DbSet<CreditNote> CreditNotes => Set<CreditNote>();
+    public DbSet<CreditNoteItem> CreditNoteItems => Set<CreditNoteItem>();
+    public DbSet<DebitNote> DebitNotes => Set<DebitNote>();
+    public DbSet<DebitNoteItem> DebitNoteItems => Set<DebitNoteItem>();
+    public DbSet<FinancialWriteOff> FinancialWriteOffs => Set<FinancialWriteOff>();
+    public DbSet<CustomerAdvancePayment> CustomerAdvancePayments => Set<CustomerAdvancePayment>();
+    public DbSet<PaymentAllocation> PaymentAllocations => Set<PaymentAllocation>();
+    public DbSet<FinancialAdjustment> FinancialAdjustments => Set<FinancialAdjustment>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

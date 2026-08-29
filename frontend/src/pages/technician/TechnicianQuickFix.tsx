@@ -1059,7 +1059,7 @@ export function TechnicianQuickFix() {
               <div className="space-y-3.5 pt-1 animate-in fade-in duration-150">
                 {/* Payment Method Pills */}
                 <div>
-                  <label className="block text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1.5">
+                  <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1.5">
                     Payment Method
                   </label>
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
@@ -1087,7 +1087,7 @@ export function TechnicianQuickFix() {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
                   <div>
                     <div className="flex items-center justify-between mb-1">
-                      <label className="text-[10px] font-bold text-gray-600 uppercase">
+                      <label className="text-[10px] font-bold text-slate-600 uppercase">
                         Amount Received (AED) *
                       </label>
                       <button
@@ -1109,7 +1109,7 @@ export function TechnicianQuickFix() {
                       className={`w-full px-3 py-2 bg-white border rounded-lg font-mono font-bold text-sm focus:ring-2 ${
                         isPaymentInvalid
                           ? 'border-rose-500 text-rose-900 bg-rose-50/30 focus:border-rose-600 focus:ring-rose-500/20'
-                          : 'border-gray-300 text-gray-900 focus:ring-emerald-600 focus:border-emerald-600'
+                          : 'border-slate-300 text-slate-900 focus:ring-emerald-600 focus:border-emerald-600'
                       }`}
                       required={collectPaymentNow}
                     />
@@ -1138,7 +1138,7 @@ export function TechnicianQuickFix() {
                   </div>
 
                   <div>
-                    <label className="block text-[10px] font-bold text-gray-600 uppercase mb-1">
+                    <label className="block text-[10px] font-bold text-slate-600 uppercase mb-1">
                       Receipt / Transaction Ref # (Optional)
                     </label>
                     <input
@@ -1146,16 +1146,16 @@ export function TechnicianQuickFix() {
                       value={paymentReference}
                       onChange={(e) => setPaymentReference(e.target.value)}
                       placeholder="e.g. POS-9841 / CASH-REC"
-                      className="w-full px-3 py-2 bg-white border border-gray-300 rounded-lg text-gray-900 text-xs font-mono focus:ring-2 focus:ring-slate-900"
+                      className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-slate-900 text-xs font-mono focus:ring-2 focus:ring-slate-900"
                     />
                   </div>
                 </div>
 
                 {/* Live Settlement 3-Box Metrics */}
                 <div className="grid grid-cols-3 gap-2 pt-1 font-mono text-center">
-                  <div className="bg-gray-50 p-2.5 rounded-lg border border-gray-200/80">
-                    <span className="text-[9px] uppercase font-bold text-gray-400 block">Total Due</span>
-                    <span className="font-bold text-gray-900 text-xs sm:text-sm">{grandTotal.toFixed(2)} AED</span>
+                  <div className="bg-slate-50 p-2.5 rounded-lg border border-slate-200/80">
+                    <span className="text-[9px] uppercase font-bold text-slate-400 block">Total Due</span>
+                    <span className="font-bold text-slate-900 text-xs sm:text-sm">{grandTotal.toFixed(2)} AED</span>
                   </div>
                   <div
                     className={`p-2.5 rounded-lg border ${
@@ -1177,9 +1177,9 @@ export function TechnicianQuickFix() {
                       {numericPaymentAmount.toFixed(2)} AED
                     </span>
                   </div>
-                  <div className="bg-gray-50 p-2.5 rounded-lg border border-gray-200/80">
-                    <span className="text-[9px] uppercase font-bold text-gray-400 block">Balance Due</span>
-                    <span className="font-bold text-gray-900 text-xs sm:text-sm">{remainingBalance.toFixed(2)} AED</span>
+                  <div className="bg-slate-50 p-2.5 rounded-lg border border-slate-200/80">
+                    <span className="text-[9px] uppercase font-bold text-slate-400 block">Balance Due</span>
+                    <span className="font-bold text-slate-900 text-xs sm:text-sm">{remainingBalance.toFixed(2)} AED</span>
                   </div>
                 </div>
               </div>
@@ -1192,7 +1192,7 @@ export function TechnicianQuickFix() {
           <button
             type="submit"
             disabled={isSubmitting || (collectPaymentNow && isPaymentInvalid)}
-            className="w-full flex items-center justify-start text-left px-6 py-4 rounded-xl bg-[#df9f4b] hover:bg-[#c98b3c] text-white shadow-md hover:shadow-lg transition-all duration-200 active:scale-[0.99] disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
+            className="w-full flex items-center justify-start text-left px-6 py-4 rounded-xl bg-[#E09C47] hover:bg-[#CD832A] text-white shadow-md hover:shadow-lg transition-all duration-200 active:scale-[0.99] disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
           >
             {isSubmitting ? (
               <Loader2 className="h-6 w-6 animate-spin text-white flex-shrink-0 mr-4" />

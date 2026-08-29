@@ -100,7 +100,7 @@ export const EditServiceLocationModal: React.FC<EditServiceLocationModalProps> =
           <Button
             type="submit"
             size="sm"
-            className="bg-brand-orange hover:bg-[#c98b3c] text-white font-bold"
+            className="bg-brand-orange hover:bg-[#CD832A] text-white font-bold"
             disabled={updateLocationMutation.isPending}
           >
             <Save className="h-3.5 w-3.5 mr-1" />

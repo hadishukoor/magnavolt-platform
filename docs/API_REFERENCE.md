@@ -182,3 +182,62 @@ Revokes an individual active session by session ID.
 ### `POST /api/auth/admin/users/{userId}/revoke-sessions`
 Revokes all active sessions for a specific user account.
 * **Authentication:** Admin only (`[Authorize(Roles = "Admin")]`)
+
+---
+
+## 🏛️ 7. Financial Management & Statement of Account APIs (`/api/financial/*`)
+
+Pure read-only visibility, sub-ledger calculation, and QuestPDF export layer over existing authoritative operational records.
+
+### `GET /api/financial/overview`
+Returns executive Accounts Receivable metrics, lifetime invoiced total, lifetime collections, and 5-bucket aging breakdown.
+* **Authentication:** Admin only (`[Authorize(Policy = "RequireAdmin")]`)
+* **Query Parameters:** `from` (optional), `to` (optional)
+
+### `GET /api/financial/accounts`
+Returns complete corporate and direct retail customer accounts directory with aggregated financial balances.
+* **Authentication:** Admin only (`[Authorize(Policy = "RequireAdmin")]`)
+* **Query Parameters:** `search` (optional), `overdueOnly` (bool), `balanceOnly` (bool)
+
+### `GET /api/financial/accounts/{id}`
+Returns financial overview and metadata for a specific customer or company account.
+* **Authentication:** Admin only (`[Authorize(Policy = "RequireAdmin")]`)
+* **Query Parameters:** `type` ("Company" or "Customer")
+
+### `GET /api/financial/accounts/{id}/soa`
+Generates a complete chronological sub-ledger Statement of Account (SOA) with forwarded opening balance, period debits (Invoices), period credits (Payments), and running balances.
+* **Authentication:** Admin only (`[Authorize(Policy = "RequireAdmin")]`)
+* **Query Parameters:** `type` ("Company" or "Customer"), `from` (optional), `to` (optional)
+
+### `GET /api/financial/accounts/{id}/soa/pdf`
+Generates a formal, print-ready Customer Statement of Account QuestPDF document stream (`application/pdf`).
+* **Authentication:** Admin only (`[Authorize(Policy = "RequireAdmin")]`)
+* **Query Parameters:** `type` ("Company" or "Customer"), `from` (optional), `to` (optional)
+
+### `GET /api/financial/accounts/{id}/outstanding`
+Returns list of all active open invoices with aging status and balance due breakdown.
+* **Authentication:** Admin only (`[Authorize(Policy = "RequireAdmin")]`)
+* **Query Parameters:** `type` ("Company" or "Customer")
+
+### `GET /api/financial/accounts/{id}/outstanding/pdf`
+Generates an Outstanding Invoices Report QuestPDF document stream (`application/pdf`).
+* **Authentication:** Admin only (`[Authorize(Policy = "RequireAdmin")]`)
+
+### `GET /api/financial/accounts/{id}/payments`
+Returns full cleared payment receipts history for the account.
+* **Authentication:** Admin only (`[Authorize(Policy = "RequireAdmin")]`)
+* **Query Parameters:** `type` ("Company" or "Customer"), `from` (optional), `to` (optional)
+
+### `GET /api/financial/accounts/{id}/payments/pdf`
+Generates a Payment Receipts History Report QuestPDF document stream (`application/pdf`).
+* **Authentication:** Admin only (`[Authorize(Policy = "RequireAdmin")]`)
+
+### `GET /api/financial/accounts/{id}/work-history`
+Returns technical machinery service history and job tickets linked to the account.
+* **Authentication:** Admin only (`[Authorize(Policy = "RequireAdmin")]`)
+* **Query Parameters:** `type` ("Company" or "Customer"), `from` (optional), `to` (optional)
+
+### `GET /api/financial/accounts/{id}/work-history/pdf`
+Generates a Service & Work Orders History Report QuestPDF document stream (`application/pdf`).
+* **Authentication:** Admin only (`[Authorize(Policy = "RequireAdmin")]`)
+

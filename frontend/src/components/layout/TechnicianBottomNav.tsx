@@ -26,8 +26,8 @@ export function TechnicianBottomNav() {
                   <div
                     className={`h-12 w-12 rounded-full flex items-center justify-center shadow-lg transition-transform active:scale-95 ${
                       isActive
-                        ? 'bg-[#df9f4b] text-white ring-4 ring-white shadow-amber-500/40'
-                        : 'bg-[#df9f4b] hover:bg-[#c98b3c] text-white shadow-amber-500/30'
+                        ? 'bg-[#E09C47] text-white ring-4 ring-white shadow-amber-500/40'
+                        : 'bg-[#E09C47] hover:bg-[#CD832A] text-white shadow-amber-500/30'
                     }`}
                   >
                     <Icon className="h-6 w-6 fill-current text-white" />

@@ -433,7 +433,7 @@ export function InvoiceDetail() {
             )}
 
             {!isDraft && (invoice.balanceDueAed ?? invoice.totalAmountAed) > 0 && (
-              <Button size="sm" onClick={handleOpenPaymentModal} className="text-xs bg-[#df9f4b] hover:bg-[#c98b3c] text-white font-bold tracking-wider uppercase">
+              <Button size="sm" onClick={handleOpenPaymentModal} className="text-xs bg-[#E09C47] hover:bg-[#CD832A] text-white font-bold tracking-wider uppercase">
                 <CreditCard className="h-3.5 w-3.5 mr-1 text-white" /> RECORD PAYMENT ➔
               </Button>
             )}

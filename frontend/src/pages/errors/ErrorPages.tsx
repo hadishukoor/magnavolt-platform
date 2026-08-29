@@ -21,7 +21,7 @@ export function Forbidden403() {
       <div className="w-full max-w-lg bg-white border border-slate-200 shadow-xl rounded-2xl p-6 sm:p-10 text-center flex flex-col items-center">
         {/* Brand Header */}
         <div className="mb-6">
-          <MagnavoltLogo variant="reverse" height={36} />
+          <MagnavoltLogo variant="primary" height={36} />
         </div>
 
         {/* Icon & Code */}
@@ -53,7 +53,7 @@ export function Forbidden403() {
         <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-3 w-full">
           <Link
             to={safeAction.path}
-            className="w-full sm:w-auto flex-1 inline-flex items-center justify-center space-x-2 px-6 py-3 rounded-xl bg-[#df9f4b] hover:bg-[#c98b3c] text-white font-bold text-xs sm:text-sm transition-all shadow-md active:scale-98"
+            className="w-full sm:w-auto flex-1 inline-flex items-center justify-center space-x-2 px-6 py-3 rounded-xl bg-[#E09C47] hover:bg-[#CD832A] text-white font-bold text-xs sm:text-sm transition-all shadow-md active:scale-98"
           >
             {isAuthenticated ? <ArrowLeft className="h-4 w-4 text-white" /> : <LogIn className="h-4 w-4 text-white" />}
             <span>{safeAction.label}</span>
@@ -86,7 +86,7 @@ export function NotFound404() {
       <div className="w-full max-w-lg bg-white border border-slate-200 shadow-xl rounded-2xl p-6 sm:p-10 text-center flex flex-col items-center">
         {/* Brand Header */}
         <div className="mb-6">
-          <MagnavoltLogo variant="reverse" height={36} />
+          <MagnavoltLogo variant="primary" height={36} />
         </div>
 
         {/* Icon & Code */}
@@ -111,7 +111,7 @@ export function NotFound404() {
         <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-3 w-full">
           <Link
             to={safeAction.path}
-            className="w-full sm:w-auto flex-1 inline-flex items-center justify-center space-x-2 px-6 py-3 rounded-xl bg-[#df9f4b] hover:bg-[#c98b3c] text-white font-bold text-xs sm:text-sm transition-all shadow-md active:scale-98"
+            className="w-full sm:w-auto flex-1 inline-flex items-center justify-center space-x-2 px-6 py-3 rounded-xl bg-[#E09C47] hover:bg-[#CD832A] text-white font-bold text-xs sm:text-sm transition-all shadow-md active:scale-98"
           >
             <ArrowLeft className="h-4 w-4 text-white" />
             <span>{safeAction.label}</span>
@@ -145,7 +145,7 @@ export function ServerError500() {
       <div className="w-full max-w-lg bg-white border border-slate-200 shadow-xl rounded-2xl p-6 sm:p-10 text-center flex flex-col items-center">
         {/* Brand Header */}
         <div className="mb-6">
-          <MagnavoltLogo variant="reverse" height={36} />
+          <MagnavoltLogo variant="primary" height={36} />
         </div>
 
         {/* Icon & Code */}
@@ -170,7 +170,7 @@ export function ServerError500() {
         <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-3 w-full">
           <button
             onClick={() => window.location.reload()}
-            className="w-full sm:w-auto flex-1 inline-flex items-center justify-center space-x-2 px-6 py-3 rounded-xl bg-[#df9f4b] hover:bg-[#c98b3c] text-white font-bold text-xs sm:text-sm transition-all shadow-md active:scale-98"
+            className="w-full sm:w-auto flex-1 inline-flex items-center justify-center space-x-2 px-6 py-3 rounded-xl bg-[#E09C47] hover:bg-[#CD832A] text-white font-bold text-xs sm:text-sm transition-all shadow-md active:scale-98"
           >
             <RefreshCw className="h-4 w-4 text-white" />
             <span>Reload Application</span>

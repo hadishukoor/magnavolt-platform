@@ -343,6 +343,8 @@ public class QuickFixService : IQuickFixService
                 InvoiceNumber = invoiceNumber,
                 QuotationId = null,
                 ServiceRequestId = serviceRequest.Id,
+                CustomerId = customer.Id,
+                CompanyId = customer.CompanyId,
                 InvoiceType = InvoiceType.QuickFix,
                 Status = InvoiceStatus.Issued,
                 PaymentTerms = request.PaymentTerms,

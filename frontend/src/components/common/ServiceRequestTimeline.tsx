@@ -14,7 +14,7 @@ export function ServiceRequestTimeline({ steps, className = '' }: ServiceRequest
       <CardHeader className="border-b border-slate-100 pb-3">
         <div className="flex items-center justify-between">
           <CardTitle className="text-xs font-black uppercase tracking-wider text-slate-800 flex items-center space-x-2 font-mono">
-            <Clock className="w-3.5 h-3.5 text-[#df9f4b]" />
+            <Clock className="w-3.5 h-3.5 text-[#E09C47]" />
             <span>Service Request Lifecycle & Operational Timeline</span>
           </CardTitle>
           <span className="text-[10px] font-mono text-slate-400">6-Step Operational Lifecycle</span>

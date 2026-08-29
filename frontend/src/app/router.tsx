@@ -19,6 +19,9 @@ import { AdminQuotationEditor } from '../pages/admin/AdminQuotationEditor';
 import { AdminCommercialQuotationBuilder } from '../pages/admin/AdminCommercialQuotationBuilder';
 import { InvoicesList } from '../pages/admin/InvoicesList';
 import { InvoiceDetail } from '../pages/admin/InvoiceDetail';
+import { FinancialDashboard } from '../pages/admin/FinancialDashboard';
+import { FinancialAccountsList } from '../pages/admin/FinancialAccountsList';
+import { CustomerFinancialDetail } from '../pages/admin/CustomerFinancialDetail';
 import { AdminSessionsList } from '../pages/admin/AdminSessionsList';
 
 // Internal Management Pages
@@ -135,6 +138,11 @@ export const router = createBrowserRouter([
       // Financial Invoices
       { path: 'invoices', element: <InvoicesList /> },
       { path: 'invoices/:id', element: <InvoiceDetail /> },
+
+      // Financial Management & Statements of Account (SOA)
+      { path: 'financial', element: <FinancialDashboard /> },
+      { path: 'financial/accounts', element: <FinancialAccountsList /> },
+      { path: 'financial/accounts/:id', element: <CustomerFinancialDetail /> },
 
       // Spare Parts Inventory & Order Management
       { path: 'parts', element: <PartsList /> },

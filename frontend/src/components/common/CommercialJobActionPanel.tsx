@@ -181,7 +181,7 @@ export const CommercialJobActionPanel: React.FC<CommercialJobActionPanelProps> =
           <button
             type="button"
             onClick={onCreateInvoiceClick}
-            className="px-4 py-2 rounded-lg bg-[#00875A] hover:bg-[#007048] text-white font-black text-xs uppercase tracking-wider flex items-center space-x-1.5 shadow-sm active:scale-98 transition-all cursor-pointer"
+            className="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs uppercase tracking-wider flex items-center space-x-1.5 shadow-sm active:scale-98 transition-all cursor-pointer"
           >
             <Receipt className="h-3.5 w-3.5" />
             <span>CREATE FINAL INVOICE & COMPLETE JOB</span>

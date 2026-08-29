@@ -88,7 +88,7 @@ export const ServiceRequestJobInfoCard: React.FC<ServiceRequestJobInfoCardProps>
             <button
               type="button"
               onClick={onEdit}
-              className="inline-flex items-center space-x-1 px-2 py-0.5 rounded text-xs font-bold text-brand-orange hover:text-[#c98b3c] hover:bg-orange-50/80 transition-colors border border-orange-200/60 cursor-pointer"
+              className="inline-flex items-center space-x-1 px-2 py-0.5 rounded text-xs font-bold text-brand-orange hover:text-[#CD832A] hover:bg-orange-50/80 transition-colors border border-orange-200/60 cursor-pointer"
               title="Edit Service Scope & Equipment"
             >
               <Pencil className="h-3 w-3" />

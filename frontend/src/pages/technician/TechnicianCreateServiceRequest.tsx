@@ -430,7 +430,7 @@ export function TechnicianCreateServiceRequest() {
             type="submit"
             isLoading={createMutation.isPending}
             data-testid="submit-normal-service-button"
-            className="w-full sm:w-auto bg-brand-orange hover:bg-[#c98b3c] text-white font-extrabold px-6"
+            className="w-full sm:w-auto bg-brand-orange hover:bg-[#CD832A] text-white font-extrabold px-6"
           >
             <Wrench className="h-4 w-4 mr-1.5" />
             Create Normal Service Request

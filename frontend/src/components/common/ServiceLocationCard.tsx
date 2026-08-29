@@ -43,9 +43,9 @@ export const ServiceLocationCard: React.FC<ServiceLocationCardProps> = ({
         <div className="flex items-start space-x-2 min-w-0">
           <MapPin className="h-4 w-4 text-brand-orange shrink-0 mt-0.5" />
           <div className="truncate">
-            {locationName && <span className="font-bold text-gray-900 block truncate">{locationName}</span>}
-            <span className="text-gray-700 block truncate">{displayAddress}</span>
-            {landmarkNotes && <span className="text-gray-500 text-xs block truncate">{landmarkNotes}</span>}
+            {locationName && <span className="font-bold text-slate-900 block truncate">{locationName}</span>}
+            <span className="text-slate-700 block truncate">{displayAddress}</span>
+            {landmarkNotes && <span className="text-slate-500 text-xs block truncate">{landmarkNotes}</span>}
           </div>
         </div>
 
@@ -55,12 +55,12 @@ export const ServiceLocationCard: React.FC<ServiceLocationCardProps> = ({
             target="_blank"
             rel="noopener noreferrer"
             data-testid="navigate-button"
-            className="shrink-0 inline-flex items-center space-x-1 px-3 py-1.5 bg-white hover:bg-gray-50 text-gray-700 hover:text-gray-900 border border-gray-300 rounded-md text-xs font-bold transition-all shadow-2xs active:scale-95"
+            className="shrink-0 inline-flex items-center space-x-1 px-3 py-1.5 bg-white hover:bg-slate-50 text-slate-700 hover:text-slate-900 border border-slate-300 rounded-md text-xs font-bold transition-all shadow-2xs active:scale-95"
             title="Open navigation in Google Maps"
           >
             <Navigation className="h-3.5 w-3.5 text-brand-orange" />
             <span>Navigate</span>
-            <ExternalLink className="h-3 w-3 text-gray-400" />
+            <ExternalLink className="h-3 w-3 text-slate-400" />
           </a>
         )}
       </div>
@@ -68,14 +68,14 @@ export const ServiceLocationCard: React.FC<ServiceLocationCardProps> = ({
   }
 
   return (
-    <div className={`rounded-xl bg-white border border-gray-200 shadow-2xs overflow-hidden ${className}`}>
+    <div className={`rounded-xl bg-white border border-slate-200 shadow-2xs overflow-hidden ${className}`}>
       {/* Header Banner */}
-      <div className="bg-gray-50/80 px-4 py-2.5 border-b border-gray-100 flex items-center justify-between">
+      <div className="bg-slate-50/80 px-4 py-2.5 border-b border-slate-100 flex items-center justify-between">
         <div className="flex items-center space-x-2">
           <div className="p-1 rounded bg-orange-50 text-brand-orange">
             <MapPin className="h-3.5 w-3.5" />
           </div>
-          <h4 className="text-xs font-bold text-gray-700 tracking-wide uppercase">
+          <h4 className="text-xs font-bold text-slate-700 tracking-wide uppercase">
             Service Location & Site Access
           </h4>
         </div>
@@ -85,16 +85,16 @@ export const ServiceLocationCard: React.FC<ServiceLocationCardProps> = ({
           {showAuditBadge && creationSource && (
             <div
               data-testid="creation-source-badge"
-              className="inline-flex items-center bg-gray-50 border border-gray-200 text-gray-700 text-xs font-bold px-2 py-1 rounded-md uppercase tracking-wide"
+              className="inline-flex items-center bg-slate-50 border border-slate-200 text-slate-700 text-xs font-bold px-2 py-1 rounded-md uppercase tracking-wide"
             >
               {creationSource === 'TechnicianPortal' ? (
                 <>
-                  <Zap className="w-3.5 h-3.5 mr-1.5 text-gray-500 fill-current" />
+                  <Zap className="w-3.5 h-3.5 mr-1.5 text-slate-500 fill-current" />
                   <span>Field Tech Intake{createdByName ? ` (${createdByName})` : ''}</span>
                 </>
               ) : (
                 <>
-                  <Building className="w-3.5 h-3.5 mr-1.5 text-gray-500" />
+                  <Building className="w-3.5 h-3.5 mr-1.5 text-slate-500" />
                   <span>Admin Dispatch{createdByName ? ` (${createdByName})` : ''}</span>
                 </>
               )}
@@ -119,15 +119,15 @@ export const ServiceLocationCard: React.FC<ServiceLocationCardProps> = ({
       <div className="p-4 space-y-3">
         <div>
           {locationName && (
-            <h3 className="text-sm font-bold text-gray-900 tracking-tight mb-0.5">
+            <h3 className="text-sm font-bold text-slate-900 tracking-tight mb-0.5">
               {locationName}
             </h3>
           )}
-          <p className="text-xs font-medium text-gray-700 leading-relaxed">
+          <p className="text-xs font-medium text-slate-700 leading-relaxed">
             {displayAddress}
           </p>
           {locationArea && locationArea !== serviceAddress && (
-            <span className="inline-block mt-1 text-[11px] font-semibold text-gray-600 bg-gray-100 px-2 py-0.5 rounded">
+            <span className="inline-block mt-1 text-[11px] font-semibold text-slate-600 bg-slate-100 px-2 py-0.5 rounded">
               Area: {locationArea}
             </span>
           )}
@@ -135,11 +135,11 @@ export const ServiceLocationCard: React.FC<ServiceLocationCardProps> = ({
 
         {/* Access / Landmark Instructions - Clean Typography */}
         {landmarkNotes && (
-          <div className="pt-2 border-t border-gray-100">
-            <span className="text-xs text-gray-500 font-bold uppercase tracking-wider block mb-1">
+          <div className="pt-2 border-t border-slate-100">
+            <span className="text-xs text-slate-500 font-bold uppercase tracking-wider block mb-1">
               Access / Landmark Instructions
             </span>
-            <p className="text-xs text-gray-900 leading-relaxed font-sans">{landmarkNotes}</p>
+            <p className="text-xs text-slate-900 leading-relaxed font-sans">{landmarkNotes}</p>
           </div>
         )}
 
@@ -151,11 +151,11 @@ export const ServiceLocationCard: React.FC<ServiceLocationCardProps> = ({
               target="_blank"
               rel="noopener noreferrer"
               data-testid="navigate-button"
-              className="w-full sm:w-auto inline-flex items-center justify-center space-x-2 px-4 py-2 bg-white border border-gray-300 hover:bg-gray-50 text-gray-700 hover:text-gray-900 rounded-md text-xs font-bold transition-all shadow-2xs active:scale-[0.98]"
+              className="w-full sm:w-auto inline-flex items-center justify-center space-x-2 px-4 py-2 bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 hover:text-slate-900 rounded-md text-xs font-bold transition-all shadow-2xs active:scale-[0.98]"
             >
               <Navigation className="h-4 w-4 text-brand-orange shrink-0" />
               <span>Open in Google Maps & Navigate</span>
-              <ExternalLink className="h-3 w-3 text-gray-400 shrink-0" />
+              <ExternalLink className="h-3 w-3 text-slate-400 shrink-0" />
             </a>
           </div>
         ) : (

@@ -467,7 +467,7 @@ export const ImportPartsModal: React.FC<ImportPartsModalProps> = ({
               isAnalyzing ||
               bulkImportMutation.isPending
             }
-            className="bg-brand-orange hover:bg-[#c98b3c] text-white font-bold cursor-pointer disabled:opacity-50"
+            className="bg-brand-orange hover:bg-[#CD832A] text-white font-bold cursor-pointer disabled:opacity-50"
           >
             {bulkImportMutation.isPending ? (
               <>

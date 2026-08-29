@@ -195,7 +195,7 @@ export function JobCard({ job }: JobCardProps) {
 
         <Link
           to={`/tech/jobs/${job.id}`}
-          className="flex-1 h-10 px-4 rounded-lg bg-brand-orange hover:bg-[#c98b3c] text-white font-bold text-xs flex items-center justify-center space-x-1 transition-all shadow-xs active:scale-98"
+          className="flex-1 h-10 px-4 rounded-lg bg-brand-orange hover:bg-[#CD832A] text-white font-bold text-xs flex items-center justify-center space-x-1 transition-all shadow-xs active:scale-98"
         >
           <span>Open Ticket</span>
           <ChevronRight className="h-4 w-4" />

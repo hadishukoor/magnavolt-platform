@@ -188,7 +188,7 @@ export const PublicServices: React.FC = () => {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
             {/* Step 1 */}
-            <div className="bg-[#1E293B]/60 p-6 rounded-xs border border-slate-800 space-y-3">
+            <div className="bg-[#1D293B]/60 p-6 rounded-xs border border-slate-800 space-y-3">
               <span className="text-xl font-extrabold text-[#E09C47] font-mono block">01 //</span>
               <h3 className="text-sm font-extrabold uppercase font-display text-white">Diagnostics</h3>
               <p className="text-xs text-slate-400 leading-relaxed">
@@ -197,7 +197,7 @@ export const PublicServices: React.FC = () => {
             </div>
 
             {/* Step 2 */}
-            <div className="bg-[#1E293B]/60 p-6 rounded-xs border border-slate-800 space-y-3">
+            <div className="bg-[#1D293B]/60 p-6 rounded-xs border border-slate-800 space-y-3">
               <span className="text-xl font-extrabold text-[#E09C47] font-mono block">02 //</span>
               <h3 className="text-sm font-extrabold uppercase font-display text-white">Parts Identification</h3>
               <p className="text-xs text-slate-400 leading-relaxed">
@@ -206,7 +206,7 @@ export const PublicServices: React.FC = () => {
             </div>
 
             {/* Step 3 */}
-            <div className="bg-[#1E293B]/60 p-6 rounded-xs border border-slate-800 space-y-3">
+            <div className="bg-[#1D293B]/60 p-6 rounded-xs border border-slate-800 space-y-3">
               <span className="text-xl font-extrabold text-[#E09C47] font-mono block">03 //</span>
               <h3 className="text-sm font-extrabold uppercase font-display text-white">Expert Repair</h3>
               <p className="text-xs text-slate-400 leading-relaxed">
@@ -215,7 +215,7 @@ export const PublicServices: React.FC = () => {
             </div>
 
             {/* Step 4 */}
-            <div className="bg-[#1E293B]/60 p-6 rounded-xs border border-slate-800 space-y-3">
+            <div className="bg-[#1D293B]/60 p-6 rounded-xs border border-slate-800 space-y-3">
               <span className="text-xl font-extrabold text-[#E09C47] font-mono block">04 //</span>
               <h3 className="text-sm font-extrabold uppercase font-display text-white">Quality Testing</h3>
               <p className="text-xs text-slate-400 leading-relaxed">
@@ -244,7 +244,7 @@ export const PublicServices: React.FC = () => {
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 shrink-0 self-stretch md:self-auto">
             <Link
               to="/refurbished-machines"
-              className="inline-flex items-center justify-center bg-[#df9f4b] hover:bg-[#c98b3c] active:scale-[0.98] text-white px-6 py-3.5 rounded-md font-extrabold text-xs uppercase tracking-widest transition-all shadow-sm focus:outline-none focus:ring-2 focus:ring-[#df9f4b]"
+              className="inline-flex items-center justify-center bg-[#E09C47] hover:bg-[#CD832A] active:scale-[0.98] text-white px-6 py-3.5 rounded-md font-extrabold text-xs uppercase tracking-widest transition-all shadow-sm focus:outline-none focus:ring-2 focus:ring-[#E09C47]"
             >
               <span>VISIT REFURBISHED PROGRAM</span>
               <ArrowRight className="w-4 h-4 ml-2 text-white" />

@@ -288,7 +288,7 @@ export function ServiceRequestsList() {
               resetForm();
               setIsCreateOpen(true);
             }}
-            className="bg-brand-orange hover:bg-[#c98b3c] text-white font-bold"
+            className="bg-brand-orange hover:bg-[#CD832A] text-white font-bold"
           >
             <Plus className="h-4 w-4 mr-1.5" /> Log Service Request
           </Button>
@@ -457,10 +457,10 @@ export function ServiceRequestsList() {
                             {req.creationSource === 'TechnicianPortal' && (
                               <span
                                 data-testid="table-tech-intake-badge"
-                                className="inline-flex items-center text-[10px] font-bold px-1.5 py-0.5 bg-gray-50 text-gray-700 border border-gray-200 rounded uppercase tracking-wide"
+                                className="inline-flex items-center text-[10px] font-bold px-1.5 py-0.5 bg-slate-50 text-slate-700 border border-slate-200 rounded uppercase tracking-wide"
                                 title={`Logged from field portal by ${req.createdByName || 'Technician'}`}
                               >
-                                <Zap className="w-2.5 h-2.5 mr-1 text-gray-500 fill-current" />
+                                <Zap className="w-2.5 h-2.5 mr-1 text-slate-500 fill-current" />
                                 <span>Tech Intake</span>
                               </span>
                             )}
@@ -837,7 +837,7 @@ export function ServiceRequestsList() {
             <Button
               type="submit"
               size="sm"
-              className="bg-brand-orange hover:bg-[#c98b3c] text-white font-bold"
+              className="bg-brand-orange hover:bg-[#CD832A] text-white font-bold"
               isLoading={createMutation.isPending}
             >
               Create Service Request
@@ -1035,7 +1035,7 @@ export function ServiceRequestsList() {
               type="submit"
               size="sm"
               disabled={!selectedStaffId}
-              className="bg-brand-orange hover:bg-[#c98b3c] text-white font-bold"
+              className="bg-brand-orange hover:bg-[#CD832A] text-white font-bold"
               isLoading={assignMutation.isPending}
             >
               Confirm Technician Assignment

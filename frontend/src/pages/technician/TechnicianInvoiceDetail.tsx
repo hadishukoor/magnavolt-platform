@@ -505,7 +505,7 @@ export function TechnicianInvoiceDetail() {
               <button
                 onClick={handleSaveDraftChanges}
                 disabled={updateItemsMutation.isPending || updateCommercialMutation.isPending}
-                className="px-4 py-2.5 rounded-lg bg-[#df9f4b] hover:bg-[#c98b3c] text-white font-bold text-xs transition-all shadow-xs"
+                className="px-4 py-2.5 rounded-lg bg-[#E09C47] hover:bg-[#CD832A] text-white font-bold text-xs transition-all shadow-xs"
               >
                 {updateItemsMutation.isPending ? 'Saving...' : 'Save Draft Item Changes'}
               </button>

@@ -49,4 +49,11 @@ public class Company
     // Navigation Properties
     public ICollection<Customer> Customers { get; set; } = new List<Customer>();
     public ICollection<Equipment> Equipment { get; set; } = new List<Equipment>();
+    public ICollection<Invoice> Invoices { get; set; } = new List<Invoice>();
+    public ICollection<CreditNote> CreditNotes { get; set; } = new List<CreditNote>();
+    public ICollection<DebitNote> DebitNotes { get; set; } = new List<DebitNote>();
+    public ICollection<FinancialOpeningBalance> OpeningBalances { get; set; } = new List<FinancialOpeningBalance>();
+    public ICollection<FinancialWriteOff> WriteOffs { get; set; } = new List<FinancialWriteOff>();
+    public ICollection<CustomerAdvancePayment> AdvancePayments { get; set; } = new List<CustomerAdvancePayment>();
+    public ICollection<FinancialAdjustment> Adjustments { get; set; } = new List<FinancialAdjustment>();
 }

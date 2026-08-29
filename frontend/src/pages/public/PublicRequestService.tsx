@@ -505,7 +505,7 @@ export const PublicRequestService: React.FC = () => {
                       onClick={() => setUrgencyLevel('Emergency')}
                       className={`p-3 rounded-xs border text-center font-bold text-xs transition-all ${
                         urgencyLevel === 'Emergency'
-                          ? 'border-[#df9f4b] bg-[#df9f4b] text-white shadow-xs'
+                          ? 'border-[#E09C47] bg-[#E09C47] text-white shadow-xs'
                           : 'border-slate-300 text-slate-700 hover:border-slate-400 bg-slate-50'
                       }`}
                     >

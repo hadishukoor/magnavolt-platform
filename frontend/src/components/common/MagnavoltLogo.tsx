@@ -23,24 +23,28 @@ export function MagnavoltLogo({
   altText = 'MAGNAVOLT Technical Services L.L.C - S.P.C',
 }: MagnavoltLogoProps) {
   const ext = format === 'png' ? 'png' : 'svg';
-  let logoSrc = `/assets/logo/primary/primary.${ext}`;
+  let logoSrc = `/assets/branding/logos/horizontal/magnavolt-logo-horizontal-dark.${ext}`;
 
   if (variant === 'reverse') {
     // Reverse (Light/White) logo with gold emblem for dark backgrounds
-    logoSrc = isStacked ? `/assets/logo/primary/primaryStacked.${ext}` : `/assets/logo/primary/primary.${ext}`;
+    logoSrc = isStacked
+      ? `/assets/branding/logos/stacked/magnavolt-logo-stacked-light.${ext}`
+      : `/assets/branding/logos/horizontal/magnavolt-logo-horizontal-light.${ext}`;
   } else if (variant === 'primary') {
     // Primary (Dark Navy) logo with gold emblem for light backgrounds
-    logoSrc = isStacked ? `/assets/logo/primary/reverseStacked.${ext}` : `/assets/logo/primary/reverse.${ext}`;
+    logoSrc = isStacked
+      ? `/assets/branding/logos/stacked/magnavolt-logo-stacked-dark.${ext}`
+      : `/assets/branding/logos/horizontal/magnavolt-logo-horizontal-dark.${ext}`;
   } else if (variant === 'icon') {
     // Primary (Dark Navy) standalone icon for light backgrounds
-    logoSrc = `/assets/logo/icon/reverseIcon.${ext}`;
+    logoSrc = `/assets/branding/logos/icons/magnavolt-icon-dark.${ext}`;
   } else if (variant === 'reverseIcon') {
     // Reverse (Light/White) standalone icon with gold emblem for dark navy backgrounds
-    logoSrc = `/assets/logo/icon/icon.${ext}`;
+    logoSrc = `/assets/branding/logos/icons/magnavolt-icon-light.${ext}`;
   } else if (variant === 'stacked-reverse') {
-    logoSrc = `/assets/logo/stacked/newPrimaryStacked.${ext}`;
+    logoSrc = `/assets/branding/logos/stacked/magnavolt-logo-stacked-light.${ext}`;
   } else if (variant === 'stacked-primary') {
-    logoSrc = `/assets/logo/stacked/newStackedReverse.${ext}`;
+    logoSrc = `/assets/branding/logos/stacked/magnavolt-logo-stacked-dark.${ext}`;
   }
 
   // Preset sizes if height is not explicitly passed

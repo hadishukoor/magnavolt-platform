@@ -32,42 +32,31 @@ This master brand guidelines document is supported by detailed brand specificati
 
 ---
 
-## 4. Production Asset Package (`assets/logo/`)
+## 4. Production Asset Package (`assets/branding/logos/`)
 
-All physical production logo files are organized centrally in the root `assets/logo/` directory:
+All physical production logo files are organized centrally in the root `assets/branding/logos/` (and mirrored in `frontend/public/assets/branding/logos/`):
 
 ```
-assets/logo/
-├── primary/
-│   ├── magnavolt-primary.svg
-│   ├── magnavolt-primary.png
-│   └── magnavolt-primary.pdf
-│
-├── reverse/
-│   ├── magnavolt-reverse.svg
-│   ├── magnavolt-reverse.png
-│   └── magnavolt-reverse.pdf
-│
+assets/branding/logos/
 ├── horizontal/
-│   ├── magnavolt-horizontal.svg
-│   ├── magnavolt-horizontal.png
-│   ├── magnavolt-horizontal-reverse.svg
-│   └── magnavolt-horizontal-reverse.png
+│   ├── magnavolt-logo-horizontal-dark.svg    # Dark navy logo for light canvas
+│   ├── magnavolt-logo-horizontal-dark.png    # High-resolution PNG for light canvas
+│   ├── magnavolt-logo-horizontal-light.svg   # White/reverse logo for dark headers
+│   └── magnavolt-logo-horizontal-light.png   # High-resolution PNG for dark headers
 │
-├── icon/
-│   ├── magnavolt-icon.svg
-│   ├── magnavolt-icon.png
-│   ├── magnavolt-icon-reverse.svg
-│   └── magnavolt-icon-reverse.png
+├── stacked/
+│   ├── magnavolt-logo-stacked-dark.svg       # Dark navy stacked logo for light canvas
+│   ├── magnavolt-logo-stacked-dark.png       # High-resolution stacked PNG
+│   ├── magnavolt-logo-stacked-light.svg      # White/reverse stacked logo for dark canvas
+│   └── magnavolt-logo-stacked-light.png      # High-resolution stacked PNG
 │
-├── source/
-│   └── magnavolt-logo-master.svg   # Single Editable Vector Master Source
-│
-└── README.md                         # Asset Package Guide
+└── icons/
+    ├── magnavolt-icon-dark.svg               # Dark navy brand emblem
+    ├── magnavolt-icon-dark.png               # High-resolution dark emblem PNG
+    ├── magnavolt-icon-light.svg              # White/reverse brand emblem with gold accent
+    └── magnavolt-icon-light.png              # High-resolution light emblem PNG
 ```
 
-1. **Primary Logo (`primary/`)**: Standard version for light canvas (`#FFFFFE`) and legal documents.
-2. **Reverse Logo (`reverse/`)**: White/accent version for dark header bars (`#1D293B` Primary Navy).
-3. **Horizontal Variants (`horizontal/`)**: Low-height header navigation and mobile action headers.
-4. **Icon Variants (`icon/`)**: Square brand emblem for favicons, mobile app launchers, and avatar badges.
-5. **Master Vector Source (`source/`)**: Editable master source vector file (`magnavolt-logo-master.svg`).
+1. **Horizontal Variants (`horizontal/`)**: Primary logo for website headers, navigation, legal documents, and portals.
+2. **Stacked Variants (`stacked/`)**: Centered vertical layouts, splash covers, document covers, and official letterhead stationery.
+3. **Icon Variants (`icons/`)**: Standalone lightning M emblem for collapsed sidebars, document badges, favicons, and app launchers.

@@ -11,7 +11,7 @@ public class CompanySettingsDto
     public string ContactPhone { get; set; } = "+971 55 962 0032";
     public string ContactEmail { get; set; } = "admin@magnavoltuae.com";
     public string Website { get; set; } = "magnavoltuae.com";
-    public string LogoUrl { get; set; } = "assets/logo/primary/primary.png";
+    public string LogoUrl { get; set; } = "assets/branding/logos/horizontal/magnavolt-logo-horizontal-dark.png";
 
     // Master Bank Remittance Details
     public string BankName { get; set; } = "Commercial Bank of Dubai (CBD) / First Abu Dhabi Bank (FAB)";

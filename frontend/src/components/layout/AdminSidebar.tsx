@@ -63,7 +63,7 @@ export function AdminSidebar() {
             {sidebarOpen ? (
               <MagnavoltLogo variant="reverse" height={38} />
             ) : (
-              <MagnavoltLogo variant="icon" height={32} />
+              <MagnavoltLogo variant="reverseIcon" height={32} />
             )}
           </Link>
           <button

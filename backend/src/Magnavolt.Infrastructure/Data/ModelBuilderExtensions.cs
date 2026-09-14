@@ -23,7 +23,7 @@ public static class ModelBuilderExtensions
                 ContactPhone = "+971 55 962 0032",
                 ContactEmail = "admin@magnavoltuae.com",
                 Website = "magnavoltuae.com",
-                LogoUrl = "assets/logo/primary/primary.png",
+                LogoUrl = "assets/branding/logos/horizontal/magnavolt-logo-horizontal-dark.png",
                 BankName = "Commercial Bank of Dubai (CBD) / First Abu Dhabi Bank (FAB)",
                 BankAccountName = "MAGNAVOLT TECHNICAL SERVICES L.L.C - S.P.C",
                 Iban = "AE48 0260 0000 1234 5678 901",

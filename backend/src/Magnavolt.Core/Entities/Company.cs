@@ -19,7 +19,7 @@ public class Company
     public string SwiftCode { get; set; } = "CBDUAE2X";
 
     // Branding & Media
-    public string LogoUrl { get; set; } = "assets/logo/primary/primary.png";
+    public string LogoUrl { get; set; } = "assets/branding/logos/horizontal/magnavolt-logo-horizontal-dark.png";
 
     // Master Default Terms
     public string DefaultPaymentTerms { get; set; } = string.Empty;

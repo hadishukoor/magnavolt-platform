@@ -30,12 +30,13 @@ public static class PdfSharedComponents
         {
             var pathsToTry = new[]
             {
-                "/Users/hadishukoor/Developer/client-projects/MAGNAVOLT LLC-SPC UAE/frontend/public/assets/logo/icon/icon.png",
-                "/Users/hadishukoor/Developer/client-projects/MAGNAVOLT LLC-SPC UAE/assets/logo/icon/icon.png",
-                Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "wwwroot", "assets", "logo", "icon", "icon.png"),
-                Path.Combine(Directory.GetCurrentDirectory(), "frontend", "public", "assets", "logo", "icon", "icon.png"),
-                Path.Combine(Directory.GetCurrentDirectory(), "..", "frontend", "public", "assets", "logo", "icon", "icon.png"),
-                "/Users/hadishukoor/Developer/client-projects/MAGNAVOLT LLC-SPC UAE/frontend/public/assets/logo/primary/primary.png"
+                "/Users/hadishukoor/Developer/client-projects/MAGNAVOLT LLC-SPC UAE/frontend/public/assets/branding/logos/icons/magnavolt-icon-light.png",
+                "/Users/hadishukoor/Developer/client-projects/MAGNAVOLT LLC-SPC UAE/assets/branding/logos/icons/magnavolt-icon-light.png",
+                Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "wwwroot", "assets", "branding", "logos", "icons", "magnavolt-icon-light.png"),
+                Path.Combine(Directory.GetCurrentDirectory(), "frontend", "public", "assets", "branding", "logos", "icons", "magnavolt-icon-light.png"),
+                Path.Combine(Directory.GetCurrentDirectory(), "..", "frontend", "public", "assets", "branding", "logos", "icons", "magnavolt-icon-light.png"),
+                Path.Combine(Directory.GetCurrentDirectory(), "assets", "branding", "logos", "icons", "magnavolt-icon-light.png"),
+                "/Users/hadishukoor/Developer/client-projects/MAGNAVOLT LLC-SPC UAE/frontend/public/assets/branding/logos/horizontal/magnavolt-logo-horizontal-light.png"
             };
 
             foreach (var p in pathsToTry)

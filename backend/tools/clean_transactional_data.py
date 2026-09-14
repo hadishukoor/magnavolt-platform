@@ -121,7 +121,7 @@ def clean_transactional_data():
             )
             VALUES (
                 2, 'Grand Marina Resort Laundry & Dry Cleaners LLC', 'CN-1049281', '100234567800003', 'Marina Promenade Gate 4, Al Marsa St', 'Dubai', '+971 4 399 2211', 'info@grandmarinalaundry.ae', 'www.grandmarinalaundry.ae',
-                'Emirates NBD', 'Grand Marina Resort Laundry LLC', 'AE12 0330 0000 1234 5678 901', 'EBILAEAD', 'assets/logo/primary/primary.png', 'Net 30 Days', 90,
+                'Emirates NBD', 'Grand Marina Resort Laundry LLC', 'AE12 0330 0000 1234 5678 901', 'EBILAEAD', 'assets/branding/logos/horizontal/magnavolt-logo-horizontal-dark.png', 'Net 30 Days', 90,
                 'Days', 'Commercial warranty on OEM spare parts & workmanship', 'AED', 'Grand Marina Resort Laundry', 'Quotation', 'Invoice', 'Managing Director', 5.00, 1, 0, UTC_TIMESTAMP(), UTC_TIMESTAMP()
             );
         """)
@@ -146,7 +146,7 @@ def clean_transactional_data():
             )
             VALUES (
                 3, 'Gulf Precision Fabrication LLC', 'CN-1088219', '100456789000003', 'Plot 598-1122, Phase 2, Industrial Avenue', 'Dubai', '+971 4 888 1122', 'info@gulfprecision.ae', 'www.gulfprecision.ae',
-                'First Abu Dhabi Bank', 'Gulf Precision Fabrication LLC', 'AE44 0300 0000 9876 5432 109', 'FABUAEAD', 'assets/logo/primary/primary.png', 'Net 30 Days', 90,
+                'First Abu Dhabi Bank', 'Gulf Precision Fabrication LLC', 'AE44 0300 0000 9876 5432 109', 'FABUAEAD', 'assets/branding/logos/horizontal/magnavolt-logo-horizontal-dark.png', 'Net 30 Days', 90,
                 'Days', 'Commercial warranty on OEM spare parts & workmanship', 'AED', 'Gulf Precision Fabrication LLC', 'Quotation', 'Invoice', 'Operations Director', 5.00, 1, 0, UTC_TIMESTAMP(), UTC_TIMESTAMP()
             );
         """)
@@ -169,7 +169,7 @@ def clean_transactional_data():
             )
             VALUES (
                 4, 'Al Khaleej Commercial Laundry', 'CN-1029831', '100889911200003', 'Street 17, Industrial Area 4', 'Dubai', '+971 4 340 7788', 'info@alkhaleejlaundry.ae', 'www.alkhaleejlaundry.ae',
-                'Commercial Bank of Dubai', 'Al Khaleej Commercial Laundry LLC', 'AE48 0260 0000 5544 3322 110', 'CBDUAE2X', 'assets/logo/primary/primary.png', 'Net 30 Days', 90,
+                'Commercial Bank of Dubai', 'Al Khaleej Commercial Laundry LLC', 'AE48 0260 0000 5544 3322 110', 'CBDUAE2X', 'assets/branding/logos/horizontal/magnavolt-logo-horizontal-dark.png', 'Net 30 Days', 90,
                 'Days', 'Commercial warranty on OEM spare parts & workmanship', 'AED', 'Al Khaleej Commercial Laundry', 'Quotation', 'Invoice', 'Plant Director', 5.00, 1, 0, UTC_TIMESTAMP(), UTC_TIMESTAMP()
             );
         """)

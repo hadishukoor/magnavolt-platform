@@ -104,7 +104,7 @@ public class CompanySettingsService : ICompanySettingsService
             ContactPhone = company.ContactPhone ?? "+971 55 962 0032",
             ContactEmail = company.ContactEmail ?? "admin@magnavoltuae.com",
             Website = company.Website ?? "magnavoltuae.com",
-            LogoUrl = company.LogoUrl ?? "assets/logo/primary/primary.png",
+            LogoUrl = company.LogoUrl ?? "assets/branding/logos/horizontal/magnavolt-logo-horizontal-dark.png",
 
             BankName = company.BankName ?? "Commercial Bank of Dubai (CBD) / First Abu Dhabi Bank (FAB)",
             BankAccountName = company.BankAccountName ?? "MAGNAVOLT TECHNICAL SERVICES L.L.C - S.P.C",

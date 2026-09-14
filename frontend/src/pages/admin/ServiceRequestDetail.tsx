@@ -1083,7 +1083,7 @@ export function ServiceRequestDetail() {
                           className="w-full bg-brand-orange hover:bg-[#CD832A] text-white font-bold uppercase tracking-wider text-xs py-2 rounded-md shadow-sm border-none cursor-pointer flex items-center justify-center space-x-1.5"
                         >
                           <FileText className="w-3.5 h-3.5 text-white" />
-                          <span>+ Create Service Quotation</span>
+                          <span>Create Service Quotation</span>
                         </Button>
                       </Link>
                     )}

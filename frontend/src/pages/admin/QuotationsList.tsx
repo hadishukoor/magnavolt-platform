@@ -211,7 +211,7 @@ export function QuotationsList() {
               className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-lg border border-slate-300 bg-white text-slate-800 hover:bg-slate-50 hover:text-slate-900 shadow-xs transition-all cursor-pointer dark:bg-slate-800 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-700"
             >
               <Wrench className="h-4 w-4 text-blue-600 dark:text-blue-400" />
-              <span>+ Service Quotation</span>
+              <span>Service Quotation</span>
             </button>
             <button
               type="button"
@@ -219,7 +219,7 @@ export function QuotationsList() {
               className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-bold rounded-lg bg-brand-orange hover:opacity-90 text-white shadow-xs transition-all border-none cursor-pointer"
             >
               <Plus className="h-4 w-4 text-white" />
-              <span>+ New Commercial Quotation</span>
+              <span>New Commercial Quotation</span>
             </button>
           </div>
         }

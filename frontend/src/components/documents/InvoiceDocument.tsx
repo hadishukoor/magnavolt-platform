@@ -215,7 +215,7 @@ export const InvoiceDocument: React.FC<InvoiceDocumentProps> = ({
         {/* Official Legal Footer */}
         <div className="bg-slate-50 border-t border-slate-200/80 px-8 py-3 text-[11px] text-slate-500 flex flex-row justify-between items-center gap-2 print:bg-white">
           <span>© 2026 MAGNAVOLT TECHNICAL SERVICES L.L.C - S.P.C. All rights reserved.</span>
-          <span>Musaffah 32, Abu Dhabi, United Arab Emirates &nbsp;•&nbsp; +971 55 962 0032 &nbsp;•&nbsp; info@magnavoltuae.com</span>
+          <span>Musaffah 32, Abu Dhabi, United Arab Emirates &nbsp;•&nbsp; +971 55 962 0032 &nbsp;•&nbsp; admin@magnavoltuae.com</span>
         </div>
       </Card>
     </DocumentPreviewViewport>

@@ -57,7 +57,7 @@ public static class InvoiceEmailTemplate
         </div>
         <div class='footer'>
             {company.CompanyName} | Musaffah 32, Abu Dhabi, United Arab Emirates<br/>
-            License: {company.TradeLicenseNumber} | +971 55 962 0032 | info@magnavoltuae.com
+            License: {company.TradeLicenseNumber} | +971 55 962 0032 | admin@magnavoltuae.com
         </div>
     </div>
 </body>

@@ -175,8 +175,8 @@ export const PublicContact: React.FC = () => {
               </div>
               <h3 className="text-sm font-extrabold uppercase text-slate-900 font-display">Email Communication</h3>
               <div className="text-xs text-slate-600 space-y-1 font-mono">
-                <p>General: <strong className="text-slate-900">{companyInfo?.contactEmail || 'info@magnavoltuae.com'}</strong></p>
-                <p>Support: <strong className="text-slate-900">info@magnavoltuae.com</strong></p>
+                <p>General: <strong className="text-slate-900">{companyInfo?.contactEmail || 'admin@magnavoltuae.com'}</strong></p>
+                <p>Support: <strong className="text-slate-900">admin@magnavoltuae.com</strong></p>
               </div>
             </div>
             <div className="pt-2 text-[11px] font-extrabold font-mono text-slate-500 uppercase tracking-wider">

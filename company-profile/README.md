@@ -55,7 +55,7 @@ company-profile/
 - **Commercial License**: `CN-6650361` (Abu Dhabi / Dubai DED Sole Proprietorship)
 - **Primary Telephone**: `0559620032` (International: `+971 55 962 0032`)
 - **Direct WhatsApp**: `https://wa.me/971559620032`
-- **Official Email**: `info@magnavoltuae.com`
+- **Official Email**: `admin@magnavoltuae.com`
 - **Official Web Portal**: `magnavoltuae.com` (`https://magnavoltuae.com`)
 - **Operations Headquarters**: `Musaffah 32, Abu Dhabi, United Arab Emirates`
 

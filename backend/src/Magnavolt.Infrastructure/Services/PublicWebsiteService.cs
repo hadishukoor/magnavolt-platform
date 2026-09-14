@@ -362,7 +362,7 @@ public class PublicWebsiteService : IPublicWebsiteService
             Address = !string.IsNullOrWhiteSpace(company.Address) ? company.Address : "Musaffah 32, Abu Dhabi, United Arab Emirates",
             City = !string.IsNullOrWhiteSpace(company.City) ? company.City : "Abu Dhabi",
             ContactPhone = !string.IsNullOrWhiteSpace(company.ContactPhone) ? company.ContactPhone : "+971 55 962 0032",
-            ContactEmail = !string.IsNullOrWhiteSpace(company.ContactEmail) ? company.ContactEmail : "info@magnavoltuae.com",
+            ContactEmail = !string.IsNullOrWhiteSpace(company.ContactEmail) ? company.ContactEmail : "admin@magnavoltuae.com",
             Website = !string.IsNullOrWhiteSpace(company.Website) ? company.Website : "magnavoltuae.com"
         });
     }

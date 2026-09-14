@@ -24,7 +24,7 @@ export const CompanyProvider: React.FC<{ children: React.ReactNode }> = ({ child
             address: 'Musaffah 32, Abu Dhabi, United Arab Emirates',
             city: 'Abu Dhabi',
             contactPhone: '+971 55 962 0032',
-            contactEmail: 'info@magnavoltuae.com',
+            contactEmail: 'admin@magnavoltuae.com',
             website: 'magnavoltuae.com',
           });
           setLoading(false);

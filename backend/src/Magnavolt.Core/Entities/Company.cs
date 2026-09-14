@@ -9,7 +9,7 @@ public class Company
     public string? Address { get; set; } = "Musaffah 32, Abu Dhabi, United Arab Emirates";
     public string City { get; set; } = "Abu Dhabi";
     public string ContactPhone { get; set; } = "+971 55 962 0032";
-    public string ContactEmail { get; set; } = "info@magnavoltuae.com";
+    public string ContactEmail { get; set; } = "admin@magnavoltuae.com";
     public string Website { get; set; } = "magnavoltuae.com";
     
     // Master Bank Remittance Details
@@ -27,9 +27,9 @@ public class Company
     public string DefaultWarrantyUnit { get; set; } = string.Empty;
     public string DefaultWarrantyDescription { get; set; } = string.Empty;
     public string DefaultCurrency { get; set; } = "AED";
-    public string DefaultFooterText { get; set; } = "MAGNAVOLT Technical Services L.L.C - S.P.C  |  Musaffah 32, Abu Dhabi, UAE  |  +971 55 962 0032  |  info@magnavoltuae.com";
-    public string QuotationFooterText { get; set; } = "MAGNAVOLT Technical Services L.L.C - S.P.C  |  Musaffah 32, Abu Dhabi, UAE  |  +971 55 962 0032  |  info@magnavoltuae.com";
-    public string InvoiceFooterText { get; set; } = "MAGNAVOLT Technical Services L.L.C - S.P.C  |  Musaffah 32, Abu Dhabi, UAE  |  +971 55 962 0032  |  info@magnavoltuae.com";
+    public string DefaultFooterText { get; set; } = "MAGNAVOLT Technical Services L.L.C - S.P.C  |  Musaffah 32, Abu Dhabi, UAE  |  +971 55 962 0032  |  admin@magnavoltuae.com";
+    public string QuotationFooterText { get; set; } = "MAGNAVOLT Technical Services L.L.C - S.P.C  |  Musaffah 32, Abu Dhabi, UAE  |  +971 55 962 0032  |  admin@magnavoltuae.com";
+    public string InvoiceFooterText { get; set; } = "MAGNAVOLT Technical Services L.L.C - S.P.C  |  Musaffah 32, Abu Dhabi, UAE  |  +971 55 962 0032  |  admin@magnavoltuae.com";
     
     // Management & Document Identity (Configurable via Admin Company Settings)
     public string? OwnerName { get; set; }

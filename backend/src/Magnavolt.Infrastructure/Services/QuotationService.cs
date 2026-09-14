@@ -1698,7 +1698,7 @@ public class QuotationService : IQuotationService
             Address = "Musaffah 32, Abu Dhabi, United Arab Emirates",
             City = "Abu Dhabi",
             ContactPhone = "+971 55 962 0032",
-            ContactEmail = "info@magnavoltuae.com",
+            ContactEmail = "admin@magnavoltuae.com",
             Website = "magnavoltuae.com",
             TradeLicenseNumber = "CN-6650361",
             TrnNumber = "",

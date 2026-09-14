@@ -125,7 +125,7 @@ status, res = request("GET", "/api/staff", token=tech_ahmed_token)
 record(14, "Technician accessing /api/staff denied", "HTTP 403", f"HTTP {status}", status == 403)
 
 # 15. Admin updating Company Settings
-status, res = request("PUT", "/api/company/settings", {"companyName": "MAGNAVOLT TECHNICAL SERVICES L.L.C - S.P.C", "contactEmail": "info@magnavoltuae.com"}, token=admin_token)
+status, res = request("PUT", "/api/company/settings", {"companyName": "MAGNAVOLT TECHNICAL SERVICES L.L.C - S.P.C", "contactEmail": "admin@magnavoltuae.com"}, token=admin_token)
 record(15, "Admin updating /api/company/settings", "HTTP 200", f"HTTP {status}", status == 200)
 
 # 16. Technician updating Company Settings (RBAC boundary)

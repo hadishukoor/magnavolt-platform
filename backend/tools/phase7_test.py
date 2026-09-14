@@ -263,7 +263,7 @@ def main():
         "companyName": "MAGNAVOLT TECHNICAL SERVICES L.L.C - S.P.C",
         "trnNumber": "",
         "tradeLicense": "CN-6650361",
-        "primaryEmail": "info@magnavoltuae.com",
+        "primaryEmail": "admin@magnavoltuae.com",
         "primaryPhone": "+971 55 962 0032",
         "primaryAddress": "Musaffah 32, Abu Dhabi, United Arab Emirates",
         "bankName": "Commercial Bank of Dubai (CBD)",

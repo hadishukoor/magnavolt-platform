@@ -800,7 +800,7 @@ public static class PdfSharedComponents
         container.AlignMiddle().Row(row =>
         {
             var addr = !string.IsNullOrWhiteSpace(companyAddress) ? companyAddress : "Musaffah 32, Abu Dhabi, United Arab Emirates";
-            var footerText = $"{companyName}  |  {addr}  |  +971 55 962 0032  |  info@magnavoltuae.com";
+            var footerText = $"{companyName}  |  {addr}  |  +971 55 962 0032  |  admin@magnavoltuae.com";
             row.RelativeItem().Text(footerText)
                 .FontSize(6.5f).FontColor(MutedGray);
 

@@ -254,7 +254,7 @@ public class CustomerSoaPdfDocument : IDocument
                 {
                     r.RelativeItem().Text(t =>
                     {
-                        t.Span("MAGNAVOLT Technical Services L.L.C - S.P.C  |  Official Financial Record  |  info@magnavoltuae.com  |  +971 55 962 0032").FontSize(6.5f).FontColor(PdfSharedComponents.MutedGray);
+                        t.Span("MAGNAVOLT Technical Services L.L.C - S.P.C  |  Official Financial Record  |  admin@magnavoltuae.com  |  +971 55 962 0032").FontSize(6.5f).FontColor(PdfSharedComponents.MutedGray);
                     });
                     r.AutoItem().Text(t =>
                     {

@@ -102,7 +102,7 @@ public class CompanySettingsService : ICompanySettingsService
             Address = company.Address ?? "Musaffah 32, Abu Dhabi, United Arab Emirates",
             City = company.City ?? "Abu Dhabi",
             ContactPhone = company.ContactPhone ?? "+971 55 962 0032",
-            ContactEmail = company.ContactEmail ?? "info@magnavoltuae.com",
+            ContactEmail = company.ContactEmail ?? "admin@magnavoltuae.com",
             Website = company.Website ?? "magnavoltuae.com",
             LogoUrl = company.LogoUrl ?? "assets/logo/primary/primary.png",
 

@@ -614,8 +614,8 @@ export const PublicRequestService: React.FC = () => {
                   <Mail className="w-4 h-4 text-[#E09C47] shrink-0 mt-0.5" />
                   <div>
                     <span className="text-[10px] font-mono text-slate-400 uppercase block font-bold">SUPPORT EMAIL</span>
-                    <a href="mailto:info@magnavoltuae.com" className="font-bold text-slate-900 hover:text-[#E09C47] font-mono">
-                      info@magnavoltuae.com
+                    <a href="mailto:admin@magnavoltuae.com" className="font-bold text-slate-900 hover:text-[#E09C47] font-mono">
+                      admin@magnavoltuae.com
                     </a>
                   </div>
                 </div>

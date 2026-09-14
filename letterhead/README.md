@@ -64,6 +64,6 @@ letterhead/
 - **Company Name**: MAGNAVOLT TECHNICAL SERVICES L.L.C - S.P.C
 - **Primary Telephone**: `0559620032` (`+971 55 962 0032`)
 - **WhatsApp**: `+971 55 962 0032`
-- **Official Email**: `info@magnavoltuae.com`
+- **Official Email**: `admin@magnavoltuae.com`
 - **Official Web Portal**: `magnavoltuae.com`
 - **Operations Headquarters**: `Musaffah 32, Abu Dhabi, United Arab Emirates`

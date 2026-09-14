@@ -170,7 +170,7 @@ public class EmailService : IEmailService
     {
         var host = _configuration["SmtpSettings:Host"] ?? "smtp.gmail.com";
         var port = int.TryParse(_configuration["SmtpSettings:Port"], out var p) ? p : 587;
-        var senderEmail = _configuration["SmtpSettings:SenderEmail"] ?? "info@magnavoltuae.com";
+        var senderEmail = _configuration["SmtpSettings:SenderEmail"] ?? "admin@magnavoltuae.com";
         var senderName = _configuration["SmtpSettings:SenderName"] ?? "MAGNAVOLT Technical Services";
 
         // Read credentials securely from Environment Variables (SMTP_USERNAME / SMTP_PASSWORD) or User Secrets

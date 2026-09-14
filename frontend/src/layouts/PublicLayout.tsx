@@ -274,7 +274,7 @@ function PublicLayoutContent() {
               <button aria-label="Share page" className="p-2 rounded bg-slate-800/80 hover:bg-slate-700 hover:text-white transition-colors focus:outline-none focus:ring-1 focus:ring-slate-400">
                 <Share2 className="w-4 h-4" />
               </button>
-              <a href={`mailto:${companyInfo?.contactEmail || 'info@magnavoltuae.com'}`} aria-label="Email support" className="p-2 rounded bg-slate-800/80 hover:bg-slate-700 hover:text-white transition-colors focus:outline-none focus:ring-1 focus:ring-slate-400">
+              <a href={`mailto:${companyInfo?.contactEmail || 'admin@magnavoltuae.com'}`} aria-label="Email support" className="p-2 rounded bg-slate-800/80 hover:bg-slate-700 hover:text-white transition-colors focus:outline-none focus:ring-1 focus:ring-slate-400">
                 <Mail className="w-4 h-4" />
               </a>
             </div>

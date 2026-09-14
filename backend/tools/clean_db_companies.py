@@ -24,8 +24,11 @@ with conn.cursor() as cursor:
             address = 'Musaffah 32, Abu Dhabi, United Arab Emirates',
             city = 'Abu Dhabi',
             ContactPhone = '+971 55 962 0032',
-            ContactEmail = 'info@magnavoltuae.com',
-            Website = 'magnavoltuae.com'
+            ContactEmail = 'admin@magnavoltuae.com',
+            Website = 'magnavoltuae.com',
+            DefaultFooterText = 'MAGNAVOLT Technical Services L.L.C - S.P.C  |  Musaffah 32, Abu Dhabi, UAE  |  +971 55 962 0032  |  admin@magnavoltuae.com',
+            QuotationFooterText = 'MAGNAVOLT Technical Services L.L.C - S.P.C  |  Musaffah 32, Abu Dhabi, UAE  |  +971 55 962 0032  |  admin@magnavoltuae.com',
+            InvoiceFooterText = 'MAGNAVOLT Technical Services L.L.C - S.P.C  |  Musaffah 32, Abu Dhabi, UAE  |  +971 55 962 0032  |  admin@magnavoltuae.com'
         WHERE id = 1
     """)
 
@@ -47,8 +50,8 @@ with conn.cursor() as cursor:
     """)
     cursor.execute("""
         UPDATE companies
-        SET ContactEmail = 'info@magnavoltuae.com'
-        WHERE ContactEmail = 'info@magnavolt.ae' OR ContactEmail = 'service@magnavolt.ae'
+        SET ContactEmail = 'admin@magnavoltuae.com'
+        WHERE ContactEmail = 'info@magnavolt.ae' OR ContactEmail = 'service@magnavolt.ae' OR ContactEmail = 'info@magnavoltuae.com'
     """)
     conn.commit()
     print("✓ Successfully updated DB company rows")

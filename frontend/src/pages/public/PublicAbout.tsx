@@ -198,7 +198,7 @@ export const PublicAbout: React.FC = () => {
               Delivering specialized diagnostic engineering, genuine spare parts supply, and responsive field maintenance across the UAE hospitality and industrial sectors.
             </p>
             <div className="pt-2 text-[11px] text-slate-500 border-t border-slate-100 font-mono">
-              Official Contact: +971 55 962 0032 / info@magnavoltuae.com
+              Official Contact: +971 55 962 0032 / admin@magnavoltuae.com
             </div>
           </div>
         </div>

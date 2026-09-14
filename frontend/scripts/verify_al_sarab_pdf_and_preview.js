@@ -26,8 +26,8 @@ async function run() {
   await page.click('button[type="submit"]');
   await new Promise((r) => setTimeout(r, 2000));
 
-  // 2. Open Quotation 28 (AL SARAB LAUNDRY)
-  await page.goto('http://localhost:3000/admin/quotations/28', { waitUntil: 'networkidle2' });
+  // 2. Open Quotation 1
+  await page.goto('http://localhost:3000/admin/quotations/1', { waitUntil: 'networkidle2' });
   await new Promise((r) => setTimeout(r, 1500));
 
   // Capture preview screenshot
@@ -43,7 +43,7 @@ async function run() {
     { label: 'Legal Company Name', text: 'MAGNAVOLT TECHNICAL SERVICES L.L.C', expected: true },
     { label: 'Commercial License CN-6650361', text: 'CN-6650361', expected: true },
     { label: 'Official Phone +971 55 962 0032', text: '+971 55 962 0032', expected: true },
-    { label: 'Official Email info@magnavoltuae.com', text: 'info@magnavoltuae.com', expected: true },
+    { label: 'Official Email admin@magnavoltuae.com', text: 'admin@magnavoltuae.com', expected: true },
     { label: 'Official Location Musaffah 32, Abu Dhabi', text: 'Musaffah 32, Abu Dhabi', expected: true },
     { label: 'Legacy License CN-1092834 ABSENT', text: 'CN-1092834', expected: false },
     { label: 'Legacy TRN 100492817200003 ABSENT', text: '100492817200003', expected: false },
@@ -97,7 +97,7 @@ async function run() {
   console.log('\n--- VERIFYING CONTACT PAGE TEXT ---');
   const contactChecks = [
     { label: 'Official Phone +971 55 962 0032', text: '+971 55 962 0032', expected: true },
-    { label: 'Official Email info@magnavoltuae.com', text: 'info@magnavoltuae.com', expected: true },
+    { label: 'Official Email admin@magnavoltuae.com', text: 'admin@magnavoltuae.com', expected: true },
     { label: 'Official Location Musaffah 32, Abu Dhabi', text: 'Musaffah 32', expected: true },
     { label: 'Legacy Phone +971 4 888 9900 ABSENT', text: '+971 4 888 9900', expected: false },
     { label: 'Legacy Email info@magnavolt.ae ABSENT', text: 'info@magnavolt.ae', expected: false },

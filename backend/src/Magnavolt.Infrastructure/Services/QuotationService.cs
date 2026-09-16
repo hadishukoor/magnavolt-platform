@@ -1626,7 +1626,7 @@ public class QuotationService : IQuotationService
             q.DiscountAmount,
             q.GrandTotal,
             q.Status,
-            q.CreatedAt.AddDays(validityDays),
+            q.ValidUntil != default ? q.ValidUntil : q.CreatedAt.AddDays(validityDays),
             q.PaymentTerms ?? string.Empty,
             q.WarrantyDuration,
             !string.IsNullOrWhiteSpace(q.WarrantyUnit) ? q.WarrantyUnit : (q.WarrantyDuration > 0 ? "Days" : string.Empty),

@@ -163,7 +163,7 @@ public class InvoiceService : IInvoiceService
             ServiceRequestId = quotation.ServiceRequestId,
             CustomerId = customerId,
             CompanyId = companyId,
-            InvoiceType = InvoiceType.Standard,
+            InvoiceType = quotation.QuotationType == QuotationType.Commercial ? InvoiceType.Commercial : InvoiceType.Standard,
             Status = InvoiceStatus.Issued,
             PaymentTerms = paymentTerms,
             CurrencyCode = quotation.CurrencyCode ?? "AED",
@@ -273,6 +273,170 @@ public class InvoiceService : IInvoiceService
         return Result.Success(MapToDto(invoice, primaryCompany));
     }
 
+    public async Task<Result<InvoiceDto>> CreateCommercialInvoiceAsync(CreateCommercialInvoiceDto request, CancellationToken cancellationToken = default)
+    {
+        // 1. RBAC Guard: Only Admins can create commercial invoices
+        if (_currentUserService.IsAuthenticated && _currentUserService.IsTechnician)
+        {
+            return Result.Failure<InvoiceDto>(new Error("Auth.Forbidden", "Technicians are not authorized to create commercial invoices."));
+        }
+
+        // 2. Validate Items
+        if (request.Items is null || request.Items.Count == 0)
+        {
+            return Result.Failure<InvoiceDto>(new Error("Invoice.EmptyItems", "Commercial invoice must contain at least one line item."));
+        }
+
+        // 3. Resolve Customer / Company
+        Customer? customer = null;
+        if (request.CustomerId.HasValue)
+        {
+            customer = await _dbContext.Customers
+                .Include(c => c.Company)
+                .FirstOrDefaultAsync(c => c.Id == request.CustomerId.Value, cancellationToken);
+        }
+
+        var customerName = customer != null ? $"{customer.FirstName} {customer.LastName}".Trim() : request.CustomerName;
+        if (string.IsNullOrWhiteSpace(customerName) && string.IsNullOrWhiteSpace(request.CompanyName))
+        {
+            return Result.Failure<InvoiceDto>(new Error("Invoice.MissingCustomer", "Customer name or company name is required."));
+        }
+
+        // 4. Calculate Financials
+        decimal grossSubtotal = 0.00m;
+        var invoiceItems = new List<InvoiceItem>();
+
+        foreach (var item in request.Items)
+        {
+            if (string.IsNullOrWhiteSpace(item.ItemName) && string.IsNullOrWhiteSpace(item.ItemDescription))
+            {
+                return Result.Failure<InvoiceDto>(new Error("Invoice.InvalidItem", "Each line item must have a name or description."));
+            }
+
+            var qty = Math.Max(1, item.Quantity);
+            var unitPrice = Math.Max(0.00m, item.UnitPriceAed);
+            var lineDiscount = Math.Max(0.00m, item.DiscountAmountAed);
+            var lineTotal = Math.Max(0.00m, (qty * unitPrice) - lineDiscount);
+            grossSubtotal += lineTotal;
+
+            var title = !string.IsNullOrWhiteSpace(item.ItemName) ? item.ItemName.Trim() : item.ItemDescription.Trim();
+            var specs = new[] { item.Brand, item.Model }.Where(s => !string.IsNullOrWhiteSpace(s)).ToList();
+            var specText = specs.Any() ? $" [{string.Join(" / ", specs)}]" : string.Empty;
+            var fullDesc = !string.IsNullOrWhiteSpace(item.ItemDescription) && item.ItemDescription != item.ItemName
+                ? $"{title}{specText} - {item.ItemDescription.Trim()}"
+                : $"{title}{specText}";
+
+            invoiceItems.Add(new InvoiceItem
+            {
+                PartId = item.PartId,
+                ItemDescription = fullDesc,
+                Quantity = qty,
+                UnitPrice = unitPrice,
+                TotalPrice = lineTotal
+            });
+        }
+
+        var overallDiscount = Math.Max(0.00m, request.DiscountAmountAed);
+        if (overallDiscount > grossSubtotal)
+        {
+            return Result.Failure<InvoiceDto>(new Error("Invoice.InvalidDiscount", "Discount amount cannot exceed items subtotal."));
+        }
+
+        var additionalCharges = Math.Max(0.00m, request.AdditionalChargesAed);
+        var taxableSubtotal = Math.Max(0.00m, (grossSubtotal - overallDiscount) + additionalCharges);
+
+        var isVatApplied = request.IsVatApplied;
+        var vatRate = request.VatRate ?? 5.00m;
+        var vatAmount = isVatApplied ? Math.Round(taxableSubtotal * (vatRate / 100.00m), 2, MidpointRounding.AwayFromZero) : 0.00m;
+        var grandTotal = taxableSubtotal + vatAmount;
+
+        // 5. Sequence Numbering: Unified FTA continuous sequence INV-YYYY-XXXX
+        var currentYear = DateTime.UtcNow.Year;
+        var countThisYear = await _dbContext.Invoices
+            .CountAsync(i => i.CreatedAt.Year == currentYear, cancellationToken);
+        var sequenceNumber = countThisYear + 1;
+        var invoiceNumber = $"INV-{currentYear}-{sequenceNumber:D4}";
+
+        var issuedAt = request.InvoiceDate ?? DateTime.UtcNow;
+        var dueDate = request.DueDate ?? issuedAt.AddDays(30);
+        var paymentTerms = !string.IsNullOrWhiteSpace(request.PaymentTerms) ? request.PaymentTerms : "Net 30 Days";
+
+        var creatorUserId = _currentUserService.UserId ?? 1;
+        var creatorUser = await _dbContext.Users.Include(u => u.StaffMember).AsNoTracking().FirstOrDefaultAsync(u => u.Id == creatorUserId, cancellationToken);
+        var creatorName = creatorUser?.StaffMember?.StaffName ?? _currentUserService.Username ?? "Administrator";
+
+        var invoice = new Invoice
+        {
+            InvoiceNumber = invoiceNumber,
+            QuotationId = null,
+            ServiceRequestId = null,
+            CustomerId = customer?.Id,
+            CompanyId = customer?.CompanyId,
+            InvoiceType = InvoiceType.Commercial,
+            Status = InvoiceStatus.Issued,
+            PaymentTerms = paymentTerms,
+            CurrencyCode = "AED",
+            Subtotal = grossSubtotal,
+            DiscountAmount = overallDiscount,
+            TaxableSubtotal = taxableSubtotal,
+            IsVatApplied = isVatApplied,
+            VatRate = vatRate,
+            VatAmount = vatAmount,
+            GrandTotal = grandTotal,
+            AmountPaid = 0.00m,
+            BalanceDue = grandTotal,
+            IssuedAt = issuedAt,
+            DueDate = dueDate,
+            ScopeSummary = !string.IsNullOrWhiteSpace(request.ProjectName) ? request.ProjectName : "Commercial Equipment & Product Supply",
+            Notes = request.Notes,
+
+            CreatedByUserId = creatorUserId,
+            CreatedByName = creatorName,
+            IssuedByUserId = creatorUserId,
+            IssuedByName = creatorName,
+            PreparedByStaffId = request.PreparedByStaffId ?? creatorUser?.StaffMember?.Id,
+            ApprovedByUserId = creatorUserId,
+            ApprovedByName = "Admin",
+            ApprovedAt = issuedAt,
+            SignatoryName = "Admin",
+            SignatoryDesignation = "",
+
+            CustomerNameSnapshot = customerName,
+            CompanyNameSnapshot = customer?.Company?.CompanyName ?? request.CompanyName,
+            PhoneSnapshot = customer?.Phone ?? request.CustomerPhone,
+            ServiceAddressSnapshot = request.ServiceAddress ?? customer?.Company?.Address,
+
+            ReviewedByStaffId = request.ReviewedByStaffId,
+            ApprovedByStaffId = request.ApprovedByStaffId,
+            HasBankOverride = request.HasBankOverride ?? false,
+            OverrideBankName = request.OverrideBankName,
+            OverrideBankAccountName = request.OverrideBankAccountName,
+            OverrideIban = request.OverrideIban,
+            OverrideSwiftCode = request.OverrideSwiftCode,
+            CreatedAt = issuedAt,
+            Items = invoiceItems
+        };
+
+        _dbContext.Invoices.Add(invoice);
+
+        var auditLog = new AuditLog
+        {
+            EntityName = "Invoice",
+            EntityId = 0,
+            Action = "CreateCommercial",
+            PerformedByUserId = creatorUserId,
+            CreatedAt = DateTime.UtcNow
+        };
+        _dbContext.AuditLogs.Add(auditLog);
+
+        await _dbContext.SaveChangesAsync(cancellationToken);
+        auditLog.EntityId = invoice.Id;
+        await _dbContext.SaveChangesAsync(cancellationToken);
+
+        var primaryCompany = await GetPrimaryCompanyAsync(cancellationToken);
+        return Result.Success(MapToDto(invoice, primaryCompany));
+    }
+
     public async Task<Result<InvoiceDto>> GetByIdAsync(long id, CancellationToken cancellationToken = default)
     {
         var invoice = await _dbContext.Invoices
@@ -294,6 +458,9 @@ public class InvoiceService : IInvoiceService
                 .ThenInclude(sr => sr.Equipment)
             .Include(i => i.ServiceRequest)
                 .ThenInclude(sr => sr.AssignedStaffMember)
+            .Include(i => i.Customer)
+                .ThenInclude(c => c.Company)
+            .Include(i => i.Company)
             .Include(i => i.PreparedByStaff)
             .Include(i => i.ReviewedByStaff)
             .Include(i => i.ApprovedByStaff)
@@ -781,8 +948,8 @@ public class InvoiceService : IInvoiceService
     {
         var sr = invoice.ServiceRequest ?? invoice.Quotation?.ServiceRequest;
         var quotation = invoice.Quotation;
-        var customer = sr?.Customer;
-        var company = customer?.Company;
+        var customer = sr?.Customer ?? invoice.Customer;
+        var company = customer?.Company ?? invoice.Company;
 
         var customerName = invoice.CustomerNameSnapshot ?? sr?.ContactPerson ?? (customer != null ? $"{customer.FirstName} {customer.LastName}".Trim() : (sr?.BusinessName ?? "Commercial Customer"));
         var companyName = invoice.CompanyNameSnapshot ?? sr?.BusinessName ?? company?.CompanyName;
@@ -810,6 +977,10 @@ public class InvoiceService : IInvoiceService
         var swiftCode = hasBankOverride
             ? (invoice.OverrideSwiftCode ?? string.Empty)
             : (hasCompanyBank ? (primaryCompany?.SwiftCode ?? string.Empty) : string.Empty);
+
+        var bankAccountNumber = hasCompanyBank ? (primaryCompany?.BankAccountNumber ?? string.Empty) : string.Empty;
+        var bankBranch = hasCompanyBank ? (primaryCompany?.BankBranch ?? string.Empty) : string.Empty;
+        var currency = !string.IsNullOrWhiteSpace(primaryCompany?.DefaultCurrency) ? primaryCompany.DefaultCurrency : "AED";
 
         var preparedName = invoice.PreparedByStaff?.StaffName ?? invoice.CreatedByName ?? "Administrator";
         var preparedRole = invoice.PreparedByStaff?.Expertise ?? (string.Equals(invoice.CreatedByName, "admin", StringComparison.OrdinalIgnoreCase) ? "Administrator" : string.Empty);
@@ -937,7 +1108,10 @@ public class InvoiceService : IInvoiceService
             tradeLic,
             compAddr,
             compPhone,
-            hasBankConfigured
+            hasBankConfigured,
+            bankAccountNumber,
+            bankBranch,
+            currency
         );
     }
 

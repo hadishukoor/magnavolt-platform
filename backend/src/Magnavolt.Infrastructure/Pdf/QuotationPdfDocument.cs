@@ -38,7 +38,9 @@ public class QuotationPdfDocument : IDocument
                     docTitle,
                     _vm.QuotationNumber,
                     _vm.IssueDate,
-                    _vm.RevisionText
+                    _vm.RevisionText,
+                    dateOfSupply: null,
+                    logoUrl: _vm.LogoUrl
                 );
             });
 
@@ -307,6 +309,21 @@ public class QuotationPdfDocument : IDocument
                         isInvoice: false,
                         sparePartsSubtotal: _vm.SparePartsSubtotalAed,
                         laborSubtotal: _vm.LaborSubtotalAed
+                    ));
+                }
+
+                // Official MAGNAVOLT Bank Remittance Details
+                if (_vm.HasBankConfigured && !string.IsNullOrWhiteSpace(_vm.Iban))
+                {
+                    column.Item().Element(c => PdfSharedComponents.ComposePaymentRemittance(
+                        c,
+                        _vm.BankName,
+                        _vm.BankAccountName,
+                        _vm.BankAccountNumber,
+                        _vm.Iban,
+                        _vm.Currency,
+                        _vm.BankBranch,
+                        _vm.SwiftCode
                     ));
                 }
 

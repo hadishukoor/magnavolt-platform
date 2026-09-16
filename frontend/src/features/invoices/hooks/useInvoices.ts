@@ -1,6 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { invoiceService } from '../../../services/invoiceService';
 import {
+  CreateCommercialInvoiceDto,
   UpdateInvoiceStatusDto,
   UpdateInvoiceCommercialDto,
   UpdateInvoiceItemsDto,
@@ -49,6 +50,32 @@ export function useCreateInvoiceFromQuotation() {
       addToast({
         type: 'error',
         title: 'Invoice Conversion Failed',
+        description: msg,
+      });
+    },
+  });
+}
+
+export function useCreateCommercialInvoice() {
+  const queryClient = useQueryClient();
+  const { addToast } = useToastStore();
+
+  return useMutation({
+    mutationFn: (data: CreateCommercialInvoiceDto) => invoiceService.createCommercial(data),
+    onSuccess: (invoice) => {
+      queryClient.invalidateQueries({ queryKey: ['invoices'] });
+      queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+      addToast({
+        type: 'success',
+        title: 'Commercial Invoice Created',
+        description: `Commercial tax invoice ${invoice.invoiceNumber} created successfully.`,
+      });
+    },
+    onError: (error: any) => {
+      const msg = error.response?.data?.message || 'Failed to create commercial invoice.';
+      addToast({
+        type: 'error',
+        title: 'Creation Failed',
         description: msg,
       });
     },

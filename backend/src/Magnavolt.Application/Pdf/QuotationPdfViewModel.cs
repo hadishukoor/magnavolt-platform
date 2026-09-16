@@ -25,6 +25,17 @@ public class QuotationPdfViewModel
     public string CompanyWebsite { get; set; } = string.Empty;
     public string TradeLicenseNumber { get; set; } = string.Empty;
     public string CompanyTrn { get; set; } = string.Empty;
+    public string LogoUrl { get; set; } = string.Empty;
+
+    // Bank Payment Remittance Details (from Primary Company Settings)
+    public bool HasBankConfigured { get; set; } = false;
+    public string BankName { get; set; } = string.Empty;
+    public string BankAccountName { get; set; } = string.Empty;
+    public string BankAccountNumber { get; set; } = string.Empty;
+    public string Iban { get; set; } = string.Empty;
+    public string Currency { get; set; } = "AED";
+    public string BankBranch { get; set; } = string.Empty;
+    public string SwiftCode { get; set; } = string.Empty;
 
     // Quotation Identification & Validity
     public string QuotationNumber { get; set; } = string.Empty;

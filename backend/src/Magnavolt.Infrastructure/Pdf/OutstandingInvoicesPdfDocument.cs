@@ -20,6 +20,9 @@ public class OutstandingInvoicesPdfDocument : IDocument
     private readonly string _bankAccountName;
     private readonly string _iban;
     private readonly string _swiftCode;
+    private readonly string _bankAccountNumber;
+    private readonly string _bankBranch;
+    private readonly string _currency;
 
     public OutstandingInvoicesPdfDocument(
         CustomerFinancialAccountDto account,
@@ -27,11 +30,14 @@ public class OutstandingInvoicesPdfDocument : IDocument
         string companyName = "MAGNAVOLT TECHNICAL SERVICES L.L.C - S.P.C",
         string companyAddress = "Musaffah 32, Abu Dhabi, United Arab Emirates",
         string tradeLicenseNumber = "CN-6650361",
-        string trnNumber = "100293847500003",
-        string bankName = "Commercial Bank of Dubai (CBD) / First Abu Dhabi Bank (FAB)",
-        string bankAccountName = "MAGNAVOLT TECHNICAL SERVICES L.L.C - S.P.C",
-        string iban = "AE48 0260 0000 1234 5678 901",
-        string swiftCode = "CBDUAE2X")
+        string trnNumber = "",
+        string bankName = "RAK Bank",
+        string bankAccountName = "Magnavolt Technical Services LLC - S.P.C",
+        string iban = "AE100400000039375724001",
+        string swiftCode = "",
+        string bankAccountNumber = "0393735724001",
+        string bankBranch = "Mussaffah, Abu Dhabi",
+        string currency = "AED")
     {
         _account = account;
         _invoices = invoices;
@@ -43,6 +49,9 @@ public class OutstandingInvoicesPdfDocument : IDocument
         _bankAccountName = bankAccountName;
         _iban = iban;
         _swiftCode = swiftCode;
+        _bankAccountNumber = bankAccountNumber;
+        _bankBranch = bankBranch;
+        _currency = currency;
     }
 
     public DocumentMetadata GetMetadata() => DocumentMetadata.Default;
@@ -143,9 +152,35 @@ public class OutstandingInvoicesPdfDocument : IDocument
                 // Bank Details
                 col.Item().PaddingTop(10).Border(1).BorderColor(PdfSharedComponents.BorderColor).CornerRadius(4).Background(PdfSharedComponents.LightBg).Padding(6).Column(b =>
                 {
-                    b.Item().Text("BANK REMITTANCE DETAILS FOR SETTLEMENT:").FontSize(7f).Bold().FontColor(PdfSharedComponents.NavyColor);
-                    b.Item().Text($"Bank: {_bankName}  |  Account: {_bankAccountName}").FontSize(7.5f).FontColor(PdfSharedComponents.DarkGray);
-                    b.Item().Text($"IBAN: {_iban}  |  SWIFT: {_swiftCode}").FontSize(8f).FontFamily("Courier").Bold().FontColor(PdfSharedComponents.NavyColor);
+                    b.Item().Text("BANK DETAILS FOR SETTLEMENT (UAE):").FontSize(7f).Bold().FontColor(PdfSharedComponents.NavyColor);
+                    b.Item().Row(r =>
+                    {
+                        r.RelativeItem().Column(bc =>
+                        {
+                            bc.Item().Text($"Bank Name: {_bankName}").FontSize(7.5f).FontColor(PdfSharedComponents.DarkGray);
+                            bc.Item().Text($"Account Name: {_bankAccountName}").FontSize(7.5f).FontColor(PdfSharedComponents.DarkGray);
+                            if (!string.IsNullOrWhiteSpace(_bankBranch))
+                            {
+                                bc.Item().Text($"Branch: {_bankBranch}").FontSize(7.5f).FontColor(PdfSharedComponents.DarkGray);
+                            }
+                        });
+                        r.RelativeItem().Column(bc =>
+                        {
+                            if (!string.IsNullOrWhiteSpace(_bankAccountNumber))
+                            {
+                                bc.Item().Text($"Account No: {_bankAccountNumber}").FontSize(7.5f).FontColor(PdfSharedComponents.DarkGray);
+                            }
+                            bc.Item().Text($"IBAN: {_iban}").FontSize(8f).FontFamily("Courier").Bold().FontColor(PdfSharedComponents.NavyColor);
+                            if (!string.IsNullOrWhiteSpace(_currency))
+                            {
+                                bc.Item().Text($"Currency: {_currency}").FontSize(7.5f).FontColor(PdfSharedComponents.DarkGray);
+                            }
+                            if (!string.IsNullOrWhiteSpace(_swiftCode))
+                            {
+                                bc.Item().Text($"SWIFT: {_swiftCode}").FontSize(7.5f).FontFamily("Courier").FontColor(PdfSharedComponents.DarkGray);
+                            }
+                        });
+                    });
                 });
             });
 

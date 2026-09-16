@@ -307,7 +307,7 @@ export const CompanySettingsPage: React.FC = () => {
             <div className="space-y-6">
               <div>
                 <h2 className="text-lg font-bold text-slate-900">Banking & Remittance Details</h2>
-                <p className="text-xs text-slate-500">Corporate bank account details displayed on invoices and remittance requests</p>
+                <p className="text-xs text-slate-500">Official corporate bank account details displayed on quotations, invoices, and payment remittances</p>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -317,8 +317,9 @@ export const CompanySettingsPage: React.FC = () => {
                   </label>
                   <input
                     type="text"
-                    value={settings.bankName}
+                    value={settings.bankName || ''}
                     onChange={(e) => setSettings({ ...settings, bankName: e.target.value })}
+                    placeholder="RAK Bank"
                     className="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-amber-500 focus:border-transparent text-sm font-medium"
                   />
                 </div>
@@ -329,9 +330,23 @@ export const CompanySettingsPage: React.FC = () => {
                   </label>
                   <input
                     type="text"
-                    value={settings.bankAccountName}
+                    value={settings.bankAccountName || ''}
                     onChange={(e) => setSettings({ ...settings, bankAccountName: e.target.value })}
+                    placeholder="Magnavolt Technical Services LLC - S.P.C"
                     className="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-amber-500 focus:border-transparent text-sm font-medium"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
+                    Account Number
+                  </label>
+                  <input
+                    type="text"
+                    value={settings.bankAccountNumber || ''}
+                    onChange={(e) => setSettings({ ...settings, bankAccountNumber: e.target.value })}
+                    placeholder="0393735724001"
+                    className="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-amber-500 focus:border-transparent text-sm font-medium font-mono"
                   />
                 </div>
 
@@ -341,22 +356,42 @@ export const CompanySettingsPage: React.FC = () => {
                   </label>
                   <input
                     type="text"
-                    value={settings.iban}
+                    value={settings.iban || ''}
                     onChange={(e) => setSettings({ ...settings, iban: e.target.value })}
+                    placeholder="AE100400000039375724001"
                     className="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-amber-500 focus:border-transparent text-sm font-medium font-mono"
                   />
                 </div>
 
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
-                    SWIFT / BIC Code
+                    Bank Branch
                   </label>
                   <input
                     type="text"
-                    value={settings.swiftCode}
+                    value={settings.bankBranch || ''}
+                    onChange={(e) => setSettings({ ...settings, bankBranch: e.target.value })}
+                    placeholder="Mussaffah, Abu Dhabi"
+                    className="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-amber-500 focus:border-transparent text-sm font-medium"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
+                    SWIFT / BIC Code (Optional)
+                  </label>
+                  <input
+                    type="text"
+                    value={settings.swiftCode || ''}
                     onChange={(e) => setSettings({ ...settings, swiftCode: e.target.value })}
+                    placeholder="Optional SWIFT code"
                     className="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-amber-500 focus:border-transparent text-sm font-medium font-mono"
                   />
+                </div>
+
+                <div className="md:col-span-2 p-3.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-600 space-y-1">
+                  <span className="font-semibold text-slate-800 block">Currency & Settlement Policy:</span>
+                  <p>Settlement Currency is configured as <span className="font-bold text-slate-900">{settings.defaultCurrency || 'AED'}</span> (configured in Commercial Settings). These details are dynamically rendered across official Quotations, Invoices, Statements of Account, and client remittances.</p>
                 </div>
               </div>
             </div>

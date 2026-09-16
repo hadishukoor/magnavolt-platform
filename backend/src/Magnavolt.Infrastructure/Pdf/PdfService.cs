@@ -111,6 +111,8 @@ public class PdfService : IPdfService
                     .ThenInclude(c => c.Company)
             .Include(i => i.ServiceRequest)
                 .ThenInclude(sr => sr.AssignedStaffMember)
+            .Include(i => i.Customer)
+                .ThenInclude(c => c.Company)
             .Include(i => i.PreparedByStaff)
             .Include(i => i.ReviewedByStaff)
             .Include(i => i.ApprovedByStaff)
@@ -183,10 +185,13 @@ public class PdfService : IPdfService
             ContactPhone = "+971 55 962 0032",
             ContactEmail = "admin@magnavoltuae.com",
             Website = "magnavoltuae.com",
-            BankName = "Commercial Bank of Dubai (CBD) / First Abu Dhabi Bank (FAB)",
-            BankAccountName = "MAGNAVOLT TECHNICAL SERVICES L.L.C - S.P.C",
-            Iban = "AE48 0260 0000 1234 5678 901",
-            SwiftCode = "CBDUAE2X"
+            BankName = "RAK Bank",
+            BankAccountName = "Magnavolt Technical Services LLC - S.P.C",
+            BankAccountNumber = "0393735724001",
+            Iban = "AE100400000039375724001",
+            BankBranch = "Mussaffah, Abu Dhabi",
+            DefaultCurrency = "AED",
+            SwiftCode = string.Empty
         };
     }
 
@@ -302,6 +307,16 @@ public class PdfService : IPdfService
             CompanyWebsite = !string.IsNullOrWhiteSpace(company.Website) ? company.Website : "magnavoltuae.com",
             TradeLicenseNumber = !string.IsNullOrWhiteSpace(company.TradeLicenseNumber) ? company.TradeLicenseNumber : "CN-6650361",
             CompanyTrn = company.TrnNumber ?? string.Empty,
+            LogoUrl = company.LogoUrl ?? string.Empty,
+
+            HasBankConfigured = !string.IsNullOrWhiteSpace(company.Iban),
+            BankName = company.BankName ?? string.Empty,
+            BankAccountName = company.BankAccountName ?? string.Empty,
+            BankAccountNumber = company.BankAccountNumber ?? string.Empty,
+            Iban = company.Iban ?? string.Empty,
+            Currency = !string.IsNullOrWhiteSpace(company.DefaultCurrency) ? company.DefaultCurrency : "AED",
+            BankBranch = company.BankBranch ?? string.Empty,
+            SwiftCode = company.SwiftCode ?? string.Empty,
 
             QuotationNumber = customerFacingQuoteNum,
             IsCommercialQuotation = isCommercial,
@@ -364,8 +379,9 @@ public class PdfService : IPdfService
 
     private static InvoicePdfViewModel MapToInvoiceViewModel(Invoice inv, ServiceRequest? serviceRequest, Company company, User? creatorUser)
     {
-        var customer = serviceRequest?.Customer;
+        var customer = serviceRequest?.Customer ?? inv.Customer;
         var clientComp = customer?.Company;
+        var isCommercial = inv.InvoiceType == InvoiceType.Commercial;
 
         var hasBankOverride = inv.HasBankOverride && !string.IsNullOrWhiteSpace(inv.OverrideIban);
         var hasCompanyBank = !string.IsNullOrWhiteSpace(company.Iban);
@@ -375,6 +391,9 @@ public class PdfService : IPdfService
         var bankAccountName = hasBankOverride ? (inv.OverrideBankAccountName ?? string.Empty) : (hasCompanyBank ? (company.BankAccountName ?? string.Empty) : string.Empty);
         var iban = hasBankOverride ? (inv.OverrideIban ?? string.Empty) : (hasCompanyBank ? (company.Iban ?? string.Empty) : string.Empty);
         var swiftCode = hasBankOverride ? (inv.OverrideSwiftCode ?? string.Empty) : (hasCompanyBank ? (company.SwiftCode ?? string.Empty) : string.Empty);
+        var bankAccountNumber = hasCompanyBank ? (company.BankAccountNumber ?? string.Empty) : string.Empty;
+        var bankBranch = hasCompanyBank ? (company.BankBranch ?? string.Empty) : string.Empty;
+        var currency = !string.IsNullOrWhiteSpace(company.DefaultCurrency) ? company.DefaultCurrency : "AED";
 
         var latestPayment = inv.Payments?.OrderByDescending(p => p.PaymentDate).FirstOrDefault();
 
@@ -428,15 +447,20 @@ public class PdfService : IPdfService
 
         var invoiceItems = inv.Items?.Select((item, idx) =>
         {
-            var isLabor = item.PartId == null;
+            var isLabor = !isCommercial && item.PartId == null;
 
             return new InvoicePdfItemViewModel(
                 idx + 1,
                 item.ItemDescription,
-                isLabor ? null : item.Quantity,
-                isLabor ? null : item.UnitPrice,
+                item.Quantity,
+                item.UnitPrice,
                 item.TotalPrice,
-                isLabor
+                isLabor,
+                null,
+                null,
+                null,
+                "PCS",
+                0.00m
             );
         }).ToList() ?? new List<InvoicePdfItemViewModel>();
 
@@ -453,9 +477,11 @@ public class PdfService : IPdfService
             CompanyWebsite = !string.IsNullOrWhiteSpace(company.Website) ? company.Website : "magnavoltuae.com",
             TradeLicenseNumber = !string.IsNullOrWhiteSpace(company.TradeLicenseNumber) ? company.TradeLicenseNumber : "CN-6650361",
             CompanyTrn = company.TrnNumber ?? string.Empty,
+            LogoUrl = company.LogoUrl ?? string.Empty,
 
             InvoiceNumber = inv.InvoiceNumber,
             InvoiceType = inv.InvoiceType.ToString(),
+            IsCommercialInvoice = isCommercial,
             InvoiceStatusText = inv.Status switch
             {
                 InvoiceStatus.Draft => "Draft",
@@ -513,7 +539,10 @@ public class PdfService : IPdfService
             HasBankConfigured = hasBankConfigured,
             BankName = bankName,
             BankAccountName = bankAccountName,
+            BankAccountNumber = bankAccountNumber,
             Iban = iban,
+            Currency = currency,
+            BankBranch = bankBranch,
             SwiftCode = swiftCode,
 
             // Authorization & Signatories
@@ -543,11 +572,14 @@ public class PdfService : IPdfService
             primaryCompany?.CompanyName ?? "MAGNAVOLT TECHNICAL SERVICES L.L.C - S.P.C",
             primaryCompany?.Address ?? "Musaffah 32, Abu Dhabi, United Arab Emirates",
             primaryCompany?.TradeLicenseNumber ?? "CN-6650361",
-            primaryCompany?.TrnNumber ?? "100293847500003",
-            primaryCompany?.BankName ?? "Commercial Bank of Dubai (CBD) / First Abu Dhabi Bank (FAB)",
-            primaryCompany?.BankAccountName ?? "MAGNAVOLT TECHNICAL SERVICES L.L.C - S.P.C",
-            primaryCompany?.Iban ?? "AE48 0260 0000 1234 5678 901",
-            primaryCompany?.SwiftCode ?? "CBDUAE2X"
+            primaryCompany?.TrnNumber ?? string.Empty,
+            primaryCompany?.BankName ?? "RAK Bank",
+            primaryCompany?.BankAccountName ?? "Magnavolt Technical Services LLC - S.P.C",
+            primaryCompany?.Iban ?? "AE100400000039375724001",
+            primaryCompany?.SwiftCode ?? string.Empty,
+            primaryCompany?.BankAccountNumber ?? "0393735724001",
+            primaryCompany?.BankBranch ?? "Mussaffah, Abu Dhabi",
+            primaryCompany?.DefaultCurrency ?? "AED"
         );
 
         var bytes = doc.GeneratePdf();
@@ -570,11 +602,14 @@ public class PdfService : IPdfService
             primaryCompany?.CompanyName ?? "MAGNAVOLT TECHNICAL SERVICES L.L.C - S.P.C",
             primaryCompany?.Address ?? "Musaffah 32, Abu Dhabi, United Arab Emirates",
             primaryCompany?.TradeLicenseNumber ?? "CN-6650361",
-            primaryCompany?.TrnNumber ?? "100293847500003",
-            primaryCompany?.BankName ?? "Commercial Bank of Dubai (CBD) / First Abu Dhabi Bank (FAB)",
-            primaryCompany?.BankAccountName ?? "MAGNAVOLT TECHNICAL SERVICES L.L.C - S.P.C",
-            primaryCompany?.Iban ?? "AE48 0260 0000 1234 5678 901",
-            primaryCompany?.SwiftCode ?? "CBDUAE2X"
+            primaryCompany?.TrnNumber ?? string.Empty,
+            primaryCompany?.BankName ?? "RAK Bank",
+            primaryCompany?.BankAccountName ?? "Magnavolt Technical Services LLC - S.P.C",
+            primaryCompany?.Iban ?? "AE100400000039375724001",
+            primaryCompany?.SwiftCode ?? string.Empty,
+            primaryCompany?.BankAccountNumber ?? "0393735724001",
+            primaryCompany?.BankBranch ?? "Mussaffah, Abu Dhabi",
+            primaryCompany?.DefaultCurrency ?? "AED"
         );
 
         var bytes = doc.GeneratePdf();

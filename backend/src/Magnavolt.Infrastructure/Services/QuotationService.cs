@@ -1702,10 +1702,13 @@ public class QuotationService : IQuotationService
             Website = "magnavoltuae.com",
             TradeLicenseNumber = "CN-6650361",
             TrnNumber = "",
-            BankName = "Commercial Bank of Dubai (CBD) / First Abu Dhabi Bank (FAB)",
-            BankAccountName = "MAGNAVOLT TECHNICAL SERVICES L.L.C - S.P.C",
-            Iban = "AE48 0260 0000 1234 5678 901",
-            SwiftCode = "CBDUAE2X"
+            BankName = "RAK Bank",
+            BankAccountName = "Magnavolt Technical Services LLC - S.P.C",
+            BankAccountNumber = "0393735724001",
+            Iban = "AE100400000039375724001",
+            BankBranch = "Mussaffah, Abu Dhabi",
+            DefaultCurrency = "AED",
+            SwiftCode = string.Empty
         };
     }
 }

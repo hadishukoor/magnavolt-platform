@@ -31,6 +31,7 @@ import {
   CheckCircle2,
   FileSpreadsheet,
   Loader2,
+  Plus,
 } from 'lucide-react';
 
 export function InvoicesList() {
@@ -41,6 +42,7 @@ export function InvoicesList() {
 
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('ALL');
+  const [typeFilter, setTypeFilter] = useState<'ALL' | 'SERVICE' | 'COMMERCIAL'>('ALL');
   const [isExporting, setIsExporting] = useState(false);
 
   // Modals
@@ -96,19 +98,27 @@ export function InvoicesList() {
       inv.customerName.toLowerCase().includes(term) ||
       (inv.companyName && inv.companyName.toLowerCase().includes(term));
 
-    const sStatus = String(inv.status).toLowerCase();
+    const invStatusStr = typeof inv.status === 'string' ? inv.status.toLowerCase() : String(inv.status);
+    const filterLower = statusFilter.toLowerCase();
     const matchesStatus =
       statusFilter === 'ALL' ||
-      sStatus === statusFilter.toLowerCase() ||
-      (statusFilter === 'Draft' && (sStatus === '0' || sStatus === 'draft')) ||
-      (statusFilter === 'Issued' && (sStatus === '1' || sStatus === 'issued' || sStatus === 'unpaid')) ||
-      (statusFilter === 'PartiallyPaid' && (sStatus === '2' || sStatus === 'partiallypaid')) ||
-      (statusFilter === 'Paid' && (sStatus === '3' || sStatus === 'paid')) ||
-      (statusFilter === 'Overdue' && (sStatus === '4' || sStatus === 'overdue')) ||
-      (statusFilter === 'Cancelled' && (sStatus === '5' || sStatus === 'cancelled'));
+      invStatusStr === filterLower ||
+      (filterLower === 'draft' && (invStatusStr === '0' || invStatusStr === 'draft')) ||
+      (filterLower === 'issued' && (invStatusStr === '1' || invStatusStr === 'issued' || invStatusStr === 'unpaid')) ||
+      (filterLower === 'partiallypaid' && (invStatusStr === '2' || invStatusStr === 'partiallypaid')) ||
+      (filterLower === 'paid' && (invStatusStr === '3' || invStatusStr === 'paid')) ||
+      (filterLower === 'overdue' && (invStatusStr === '4' || invStatusStr === 'overdue')) ||
+      (filterLower === 'cancelled' && (invStatusStr === '5' || invStatusStr === 'cancelled'));
 
-    return matchesSearch && matchesStatus;
+    const isCommercial = inv.invoiceType === 'Commercial' || inv.invoiceType === 3;
+    const matchesType =
+      typeFilter === 'ALL' ||
+      (typeFilter === 'COMMERCIAL' && isCommercial) ||
+      (typeFilter === 'SERVICE' && !isCommercial);
+
+    return matchesSearch && matchesStatus && matchesType;
   });
+
 
   const handleDownloadPdf = async (inv: InvoiceDto) => {
     try {
@@ -206,25 +216,36 @@ export function InvoicesList() {
         title="Billing Invoices Ledger"
         subtitle="100% Immutable Snapshot Financial Invoices & Payment Ledger"
         action={
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={handleExportExcel}
-            disabled={isExporting || isLoading || filteredInvoices.length === 0}
-            className="border-slate-300 bg-white text-slate-700 hover:bg-slate-50 hover:text-slate-900 font-bold shadow-xs flex items-center space-x-1.5 cursor-pointer"
-          >
-            {isExporting ? (
-              <>
-                <Loader2 className="h-4 w-4 animate-spin text-[#E09C47]" />
-                <span>Exporting...</span>
-              </>
-            ) : (
-              <>
-                <FileSpreadsheet className="h-4 w-4 text-emerald-600" />
-                <span>Download Excel</span>
-              </>
-            )}
-          </Button>
+          <div className="flex items-center space-x-2">
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={handleExportExcel}
+              disabled={isExporting || isLoading || filteredInvoices.length === 0}
+              className="border-slate-300 bg-white text-slate-700 hover:bg-slate-50 hover:text-slate-900 font-bold shadow-xs flex items-center space-x-1.5 cursor-pointer"
+            >
+              {isExporting ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin text-[#E09C47]" />
+                  <span>Exporting...</span>
+                </>
+              ) : (
+                <>
+                  <FileSpreadsheet className="h-4 w-4 text-emerald-600" />
+                  <span>Download Excel</span>
+                </>
+              )}
+            </Button>
+            <Link to="/admin/invoices/new-commercial">
+              <Button
+                size="sm"
+                className="bg-[#E09C47] hover:bg-[#CD832A] text-white font-bold shadow-xs flex items-center space-x-1.5 cursor-pointer"
+              >
+                <Plus className="h-4 w-4" />
+                <span>New Commercial Invoice</span>
+              </Button>
+            </Link>
+          </div>
         }
       />
 
@@ -242,22 +263,37 @@ export function InvoicesList() {
             />
           </div>
 
-          <div className="flex items-center space-x-3 w-full md:w-auto">
-            <Filter className="h-4 w-4 text-slate-400" />
-            <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">Status:</span>
-            <select
-              value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
-              className="h-10 px-3 rounded-lg border border-slate-300 bg-white text-xs text-slate-700 font-semibold focus:ring-2 focus:ring-slate-900 focus:outline-none"
-            >
-              <option value="ALL">All Statuses</option>
-              <option value="Draft">Draft (Unfinalized)</option>
-              <option value="Issued">Issued (Unpaid)</option>
-              <option value="PartiallyPaid">Partially Paid</option>
-              <option value="Paid">Paid (Settled)</option>
-              <option value="Overdue">Overdue</option>
-              <option value="Cancelled">Cancelled</option>
-            </select>
+          <div className="flex flex-wrap items-center gap-3 w-full md:w-auto">
+            <div className="flex items-center space-x-2">
+              <Filter className="h-4 w-4 text-slate-400" />
+              <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">Type:</span>
+              <select
+                value={typeFilter}
+                onChange={(e) => setTypeFilter(e.target.value as any)}
+                className="h-10 px-3 rounded-lg border border-slate-300 bg-white text-xs text-slate-700 font-semibold focus:ring-2 focus:ring-slate-900 focus:outline-none"
+              >
+                <option value="ALL">All Types</option>
+                <option value="SERVICE">Service Invoices</option>
+                <option value="COMMERCIAL">Commercial Invoices</option>
+              </select>
+            </div>
+
+            <div className="flex items-center space-x-2">
+              <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">Status:</span>
+              <select
+                value={statusFilter}
+                onChange={(e) => setStatusFilter(e.target.value)}
+                className="h-10 px-3 rounded-lg border border-slate-300 bg-white text-xs text-slate-700 font-semibold focus:ring-2 focus:ring-slate-900 focus:outline-none"
+              >
+                <option value="ALL">All Statuses</option>
+                <option value="Draft">Draft (Unfinalized)</option>
+                <option value="Issued">Issued (Unpaid)</option>
+                <option value="PartiallyPaid">Partially Paid</option>
+                <option value="Paid">Paid (Settled)</option>
+                <option value="Overdue">Overdue</option>
+                <option value="Cancelled">Cancelled</option>
+              </select>
+            </div>
           </div>
         </CardContent>
       </Card>
@@ -309,14 +345,18 @@ export function InvoicesList() {
                         )}
                       </td>
                       <td className="py-3 px-3 font-mono whitespace-nowrap">
-                        {inv.quotationNumber ? (
+                        {inv.invoiceType === 'Commercial' || inv.invoiceType === 3 ? (
+                          <span className="text-[10px] font-bold text-amber-900 bg-amber-100 border border-amber-300 px-2 py-0.5 rounded-full inline-block">
+                            Commercial
+                          </span>
+                        ) : inv.quotationNumber ? (
                           <Link
                             to={`/admin/quotations/${inv.quotationId}`}
                             className="text-amber-800 hover:text-amber-900 hover:underline font-bold"
                           >
                             {inv.quotationNumber}
                           </Link>
-                        ) : (inv.invoiceType === 'QuickFix' || inv.invoiceType === 2 || inv.invoiceType === 1) ? (
+                        ) : (inv.invoiceType === 'QuickFix' || inv.invoiceType === 2) ? (
                           <QuickFixBadge size="xs" />
                         ) : (
                           <span className="text-[10px] font-medium text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded">

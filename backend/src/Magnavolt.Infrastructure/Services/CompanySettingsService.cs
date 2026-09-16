@@ -55,8 +55,10 @@ public class CompanySettingsService : ICompanySettingsService
 
         company.BankName = !string.IsNullOrWhiteSpace(request.BankName) ? request.BankName : company.BankName;
         company.BankAccountName = !string.IsNullOrWhiteSpace(request.BankAccountName) ? request.BankAccountName : company.BankAccountName;
+        company.BankAccountNumber = !string.IsNullOrWhiteSpace(request.BankAccountNumber) ? request.BankAccountNumber : company.BankAccountNumber;
         company.Iban = !string.IsNullOrWhiteSpace(request.Iban) ? request.Iban : company.Iban;
-        company.SwiftCode = !string.IsNullOrWhiteSpace(request.SwiftCode) ? request.SwiftCode : company.SwiftCode;
+        company.BankBranch = !string.IsNullOrWhiteSpace(request.BankBranch) ? request.BankBranch : company.BankBranch;
+        company.SwiftCode = request.SwiftCode ?? string.Empty;
 
         company.DefaultPaymentTerms = !string.IsNullOrWhiteSpace(request.DefaultPaymentTerms) ? request.DefaultPaymentTerms : company.DefaultPaymentTerms;
         company.DefaultWarrantyDuration = request.DefaultWarrantyDuration > 0 ? request.DefaultWarrantyDuration : company.DefaultWarrantyDuration;
@@ -106,10 +108,12 @@ public class CompanySettingsService : ICompanySettingsService
             Website = company.Website ?? "magnavoltuae.com",
             LogoUrl = company.LogoUrl ?? "assets/branding/logos/horizontal/magnavolt-logo-horizontal-dark.png",
 
-            BankName = company.BankName ?? "Commercial Bank of Dubai (CBD) / First Abu Dhabi Bank (FAB)",
-            BankAccountName = company.BankAccountName ?? "MAGNAVOLT TECHNICAL SERVICES L.L.C - S.P.C",
-            Iban = company.Iban ?? "AE48 0260 0000 1234 5678 901",
-            SwiftCode = company.SwiftCode ?? "CBDUAE2X",
+            BankName = company.BankName ?? "RAK Bank",
+            BankAccountName = company.BankAccountName ?? "Magnavolt Technical Services LLC - S.P.C",
+            BankAccountNumber = company.BankAccountNumber ?? "0393735724001",
+            Iban = company.Iban ?? "AE100400000039375724001",
+            BankBranch = company.BankBranch ?? "Mussaffah, Abu Dhabi",
+            SwiftCode = company.SwiftCode ?? string.Empty,
 
             DefaultPaymentTerms = company.DefaultPaymentTerms ?? string.Empty,
             DefaultWarrantyDuration = company.DefaultWarrantyDuration,

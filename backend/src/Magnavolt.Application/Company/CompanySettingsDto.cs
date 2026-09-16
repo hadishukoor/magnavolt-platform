@@ -14,10 +14,12 @@ public class CompanySettingsDto
     public string LogoUrl { get; set; } = "assets/branding/logos/horizontal/magnavolt-logo-horizontal-dark.png";
 
     // Master Bank Remittance Details
-    public string BankName { get; set; } = "Commercial Bank of Dubai (CBD) / First Abu Dhabi Bank (FAB)";
-    public string BankAccountName { get; set; } = "MAGNAVOLT TECHNICAL SERVICES L.L.C - S.P.C";
-    public string Iban { get; set; } = "AE48 0260 0000 1234 5678 901";
-    public string SwiftCode { get; set; } = "CBDUAE2X";
+    public string BankName { get; set; } = "RAK Bank";
+    public string BankAccountName { get; set; } = "Magnavolt Technical Services LLC - S.P.C";
+    public string BankAccountNumber { get; set; } = "0393735724001";
+    public string Iban { get; set; } = "AE100400000039375724001";
+    public string BankBranch { get; set; } = "Mussaffah, Abu Dhabi";
+    public string SwiftCode { get; set; } = string.Empty;
 
     // Master Commercial & Operational Defaults
     public string DefaultPaymentTerms { get; set; } = string.Empty;

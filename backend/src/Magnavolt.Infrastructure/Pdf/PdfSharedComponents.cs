@@ -24,34 +24,125 @@ public static class PdfSharedComponents
     public static readonly string DarkBadgeFill = "#020617";       // Slate-950 Logo Badge Fill
     public static readonly string DarkBadgeBorder = "#1E293B";     // Slate-800 Logo Badge Border
 
-    private static byte[]? GetLogoImageBytes()
-    {
-        try
-        {
-            var pathsToTry = new[]
-            {
-                "/Users/hadishukoor/Developer/client-projects/MAGNAVOLT LLC-SPC UAE/frontend/public/assets/branding/logos/icons/magnavolt-icon-light.png",
-                "/Users/hadishukoor/Developer/client-projects/MAGNAVOLT LLC-SPC UAE/assets/branding/logos/icons/magnavolt-icon-light.png",
-                Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "wwwroot", "assets", "branding", "logos", "icons", "magnavolt-icon-light.png"),
-                Path.Combine(Directory.GetCurrentDirectory(), "frontend", "public", "assets", "branding", "logos", "icons", "magnavolt-icon-light.png"),
-                Path.Combine(Directory.GetCurrentDirectory(), "..", "frontend", "public", "assets", "branding", "logos", "icons", "magnavolt-icon-light.png"),
-                Path.Combine(Directory.GetCurrentDirectory(), "assets", "branding", "logos", "icons", "magnavolt-icon-light.png"),
-                "/Users/hadishukoor/Developer/client-projects/MAGNAVOLT LLC-SPC UAE/frontend/public/assets/branding/logos/horizontal/magnavolt-logo-horizontal-light.png"
-            };
+    private static readonly object _logoLock = new();
+    private static byte[]? _cachedLogoBytes;
 
-            foreach (var p in pathsToTry)
+    public static byte[]? GetLogoImageBytes(string? configuredLogoUrl = null)
+    {
+        if (_cachedLogoBytes != null)
+        {
+            return _cachedLogoBytes;
+        }
+
+        lock (_logoLock)
+        {
+            if (_cachedLogoBytes != null)
             {
-                if (File.Exists(p))
+                return _cachedLogoBytes;
+            }
+
+            try
+            {
+                var candidatePaths = new System.Collections.Generic.List<string>();
+
+                // 1. If configured logo URL is passed from Company Settings
+                if (!string.IsNullOrWhiteSpace(configuredLogoUrl))
                 {
-                    return File.ReadAllBytes(p);
+                    if (Path.IsPathRooted(configuredLogoUrl))
+                    {
+                        candidatePaths.Add(configuredLogoUrl);
+                    }
+                    else
+                    {
+                        var cleanRel = configuredLogoUrl.TrimStart('/', '\\');
+                        candidatePaths.Add(Path.Combine(Directory.GetCurrentDirectory(), cleanRel));
+                        candidatePaths.Add(Path.Combine(Directory.GetCurrentDirectory(), "frontend", "public", cleanRel));
+                        candidatePaths.Add(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "wwwroot", cleanRel));
+                        candidatePaths.Add(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, cleanRel));
+                    }
+                }
+
+                // 2. Standard official branding icon paths (light version for dark badge)
+                candidatePaths.Add(Path.Combine(Directory.GetCurrentDirectory(), "frontend", "public", "assets", "branding", "logos", "icons", "magnavolt-icon-light.png"));
+                candidatePaths.Add(Path.Combine(Directory.GetCurrentDirectory(), "assets", "branding", "logos", "icons", "magnavolt-icon-light.png"));
+                candidatePaths.Add(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "wwwroot", "assets", "branding", "logos", "icons", "magnavolt-icon-light.png"));
+                candidatePaths.Add(Path.Combine(Directory.GetCurrentDirectory(), "..", "frontend", "public", "assets", "branding", "logos", "icons", "magnavolt-icon-light.png"));
+                candidatePaths.Add("/Users/hadishukoor/Developer/client-projects/MAGNAVOLT LLC-SPC UAE/frontend/public/assets/branding/logos/icons/magnavolt-icon-light.png");
+                candidatePaths.Add("/Users/hadishukoor/Developer/client-projects/MAGNAVOLT LLC-SPC UAE/assets/branding/logos/icons/magnavolt-icon-light.png");
+
+                // 3. Fallback to horizontal light logo if icon is missing
+                candidatePaths.Add(Path.Combine(Directory.GetCurrentDirectory(), "frontend", "public", "assets", "branding", "logos", "horizontal", "magnavolt-logo-horizontal-light.png"));
+                candidatePaths.Add("/Users/hadishukoor/Developer/client-projects/MAGNAVOLT LLC-SPC UAE/frontend/public/assets/branding/logos/horizontal/magnavolt-logo-horizontal-light.png");
+
+                foreach (var p in candidatePaths)
+                {
+                    if (!string.IsNullOrWhiteSpace(p) && File.Exists(p))
+                    {
+                        _cachedLogoBytes = File.ReadAllBytes(p);
+                        return _cachedLogoBytes;
+                    }
                 }
             }
+            catch
+            {
+                // Silently fallback if image reading fails
+            }
+
+            return null;
         }
-        catch
+    }
+
+    private static readonly object _sealLock = new();
+    private static string? _cachedSealSvg;
+
+    public static string? GetDigitalSealSvgContent()
+    {
+        if (_cachedSealSvg != null)
         {
-            // Silently fallback if image reading fails
+            return _cachedSealSvg;
         }
-        return null;
+
+        lock (_sealLock)
+        {
+            if (_cachedSealSvg != null)
+            {
+                return _cachedSealSvg;
+            }
+
+            try
+            {
+                var candidatePaths = new List<string>
+                {
+                    Path.Combine(Directory.GetCurrentDirectory(), "backend", "assets", "branding", "logos", "maganvoltSeal.svg"),
+                    Path.Combine(Directory.GetCurrentDirectory(), "assets", "branding", "logos", "maganvoltSeal.svg"),
+                    Path.Combine(Directory.GetCurrentDirectory(), "frontend", "public", "assets", "branding", "logos", "maganvoltSeal.svg"),
+                    Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "assets", "branding", "logos", "maganvoltSeal.svg"),
+                    Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "wwwroot", "assets", "branding", "logos", "maganvoltSeal.svg"),
+                    Path.Combine(Directory.GetCurrentDirectory(), "..", "frontend", "public", "assets", "branding", "logos", "maganvoltSeal.svg"),
+                    "/Users/hadishukoor/Developer/client-projects/MAGNAVOLT LLC-SPC UAE/backend/assets/branding/logos/maganvoltSeal.svg",
+                    "/Users/hadishukoor/Developer/client-projects/MAGNAVOLT LLC-SPC UAE/frontend/public/assets/branding/logos/maganvoltSeal.svg"
+                };
+
+                foreach (var path in candidatePaths)
+                {
+                    if (File.Exists(path))
+                    {
+                        var content = File.ReadAllText(path);
+                        if (!string.IsNullOrWhiteSpace(content))
+                        {
+                            _cachedSealSvg = content;
+                            return _cachedSealSvg;
+                        }
+                    }
+                }
+            }
+            catch
+            {
+                // Graceful fallback if filesystem access fails
+            }
+
+            return null;
+        }
     }
 
     public static void ComposeHeader(
@@ -64,9 +155,10 @@ public static class PdfSharedComponents
         string documentNumber, 
         DateTime issueDate,
         string? statusBadge = null,
-        DateTime? dateOfSupply = null)
+        DateTime? dateOfSupply = null,
+        string? logoUrl = null)
     {
-        var logoBytes = GetLogoImageBytes();
+        var logoBytes = GetLogoImageBytes(logoUrl);
 
         container.Column(col =>
         {
@@ -335,9 +427,12 @@ public static class PdfSharedComponents
         string phone,
         string email,
         string? customerReference,
-        string quotationNumber,
+        string documentNumber,
         string? serviceAddress,
-        DateTime? validUntil)
+        DateTime? validUntilOrDueDate,
+        bool isInvoice = false,
+        string? trnNumber = null,
+        string? paymentTerms = null)
     {
         container.PaddingVertical(5).Row(row =>
         {
@@ -350,11 +445,11 @@ public static class PdfSharedComponents
                 .Padding(8)
                 .Column(column =>
                 {
-                    column.Item().Text("TO / CUSTOMER / COMPANY DETAILS").FontSize(6.5f).Bold().FontColor(MicroLabelColor);
+                    column.Item().Text("TO / CLIENT / COMPANY DETAILS").FontSize(6.5f).Bold().FontColor(MicroLabelColor);
 
                     var mainClientHeading = !string.IsNullOrWhiteSpace(companyName)
                         ? companyName
-                        : (!string.IsNullOrWhiteSpace(customerName) ? customerName : "Valued Client");
+                        : (!string.IsNullOrWhiteSpace(customerName) ? customerName : "Valued Commercial Client");
                     column.Item().Text(mainClientHeading).FontSize(8.5f).Bold().FontColor(NavyColor);
 
                     if (!string.IsNullOrWhiteSpace(companyName) && !string.IsNullOrWhiteSpace(customerName) && !companyName.Equals(customerName, StringComparison.OrdinalIgnoreCase))
@@ -372,6 +467,11 @@ public static class PdfSharedComponents
                     {
                         column.Item().Text($"Address / Site: {serviceAddress}").FontSize(7f).FontColor(DarkGray);
                     }
+
+                    if (!string.IsNullOrWhiteSpace(trnNumber))
+                    {
+                        column.Item().Text($"Client TRN: {trnNumber}").FontSize(7f).SemiBold().FontColor(DarkGray);
+                    }
                 });
 
             row.ConstantItem(8); // Spacer
@@ -385,17 +485,26 @@ public static class PdfSharedComponents
                 .Padding(8)
                 .Column(column =>
                 {
-                    column.Item().Text("COMMERCIAL DOCUMENT DETAILS").FontSize(6.5f).Bold().FontColor(MicroLabelColor);
-                    column.Item().Text($"Quotation No: {quotationNumber}").FontSize(8f).Bold().FontColor(NavyColor);
+                    var docLabel = isInvoice ? "COMMERCIAL TAX INVOICE DETAILS" : "COMMERCIAL DOCUMENT DETAILS";
+                    var numLabel = isInvoice ? "Invoice No" : "Quotation No";
+                    var dateLabel = isInvoice ? "Payment Due Date" : "Valid Until";
+
+                    column.Item().Text(docLabel).FontSize(6.5f).Bold().FontColor(MicroLabelColor);
+                    column.Item().Text($"{numLabel}: {documentNumber}").FontSize(8f).Bold().FontColor(NavyColor);
 
                     if (!string.IsNullOrWhiteSpace(customerReference))
                     {
                         column.Item().Text($"Customer Reference: {customerReference}").FontSize(7f).SemiBold().FontColor(DarkGray);
                     }
 
-                    if (validUntil.HasValue)
+                    if (!string.IsNullOrWhiteSpace(paymentTerms))
                     {
-                        column.Item().Text($"Valid Until: {validUntil.Value:dd MMM yyyy}").FontSize(7f).FontColor(DarkGray);
+                        column.Item().Text($"Payment Terms: {paymentTerms}").FontSize(7f).SemiBold().FontColor(DarkGray);
+                    }
+
+                    if (validUntilOrDueDate.HasValue)
+                    {
+                        column.Item().Text($"{dateLabel}: {validUntilOrDueDate.Value:dd MMM yyyy}").FontSize(7f).FontColor(DarkGray);
                     }
 
                     column.Item().Text("Currency: AED (United Arab Emirates Dirham)").FontSize(7f).FontColor(DarkGray);
@@ -646,7 +755,15 @@ public static class PdfSharedComponents
             });
     }
 
-    public static void ComposePaymentRemittance(IContainer container, string bankName, string accountName, string iban, string swiftCode)
+    public static void ComposePaymentRemittance(
+        IContainer container,
+        string bankName,
+        string accountName,
+        string accountNumber,
+        string iban,
+        string currency,
+        string branch,
+        string swiftCode = "")
     {
         if (string.IsNullOrWhiteSpace(iban)) return;
 
@@ -660,7 +777,7 @@ public static class PdfSharedComponents
             {
                 c.Item().Row(r =>
                 {
-                    r.RelativeItem().Text("BANK PAYMENT REMITTANCE DETAILS (UAE)").FontSize(6.5f).Bold().FontColor(BrandOrange);
+                    r.RelativeItem().Text("BANK DETAILS").FontSize(6.5f).Bold().FontColor(BrandOrange);
                     r.RelativeItem().AlignRight().Text("Official Corporate Settlement Account").FontSize(6f).FontColor("#94A3B8");
                 });
 
@@ -670,30 +787,50 @@ public static class PdfSharedComponents
                 {
                     row.RelativeItem().Column(col =>
                     {
-                        if (!string.IsNullOrWhiteSpace(accountName))
-                        {
-                            col.Item().Text("Beneficiary Account Name:").FontSize(6f).FontColor("#94A3B8");
-                            col.Item().Text(accountName).FontSize(7f).Bold().FontColor(Colors.White);
-                        }
                         if (!string.IsNullOrWhiteSpace(bankName))
                         {
-                            col.Item().PaddingTop(1).Text("Bank Institution:").FontSize(6f).FontColor("#94A3B8");
-                            col.Item().Text(bankName).FontSize(7f).FontColor("#E2E8F0");
+                            col.Item().Text("Bank Name:").FontSize(6f).FontColor("#94A3B8");
+                            col.Item().Text(bankName).FontSize(7f).Bold().FontColor(Colors.White);
+                        }
+                        if (!string.IsNullOrWhiteSpace(accountName))
+                        {
+                            col.Item().PaddingTop(1.5f).Text("Account Name:").FontSize(6f).FontColor("#94A3B8");
+                            col.Item().Text(accountName).FontSize(7f).FontColor("#E2E8F0");
+                        }
+                        if (!string.IsNullOrWhiteSpace(branch))
+                        {
+                            col.Item().PaddingTop(1.5f).Text("Branch:").FontSize(6f).FontColor("#94A3B8");
+                            col.Item().Text(branch).FontSize(7f).FontColor("#E2E8F0");
                         }
                     });
 
                     row.RelativeItem().Column(col =>
                     {
-                        col.Item().Text("IBAN (AED):").FontSize(6f).FontColor("#94A3B8");
-                        col.Item().Text(iban).FontSize(7.5f).Bold().FontColor(BrandOrange);
-                        if (!string.IsNullOrWhiteSpace(swiftCode))
+                        if (!string.IsNullOrWhiteSpace(accountNumber))
                         {
-                            col.Item().PaddingTop(1).Text("SWIFT / BIC Code:").FontSize(6f).FontColor("#94A3B8");
+                            col.Item().Text("Account Number:").FontSize(6f).FontColor("#94A3B8");
+                            col.Item().Text(accountNumber).FontSize(7f).Bold().FontColor(Colors.White);
+                        }
+                        col.Item().PaddingTop(1.5f).Text("IBAN:").FontSize(6f).FontColor("#94A3B8");
+                        col.Item().Text(iban).FontSize(7.5f).Bold().FontColor(BrandOrange);
+                        if (!string.IsNullOrWhiteSpace(currency))
+                        {
+                            col.Item().PaddingTop(1.5f).Text("Currency:").FontSize(6f).FontColor("#94A3B8");
+                            col.Item().Text(currency).FontSize(7f).FontColor("#E2E8F0");
+                        }
+                        else if (!string.IsNullOrWhiteSpace(swiftCode))
+                        {
+                            col.Item().PaddingTop(1.5f).Text("SWIFT / BIC:").FontSize(6f).FontColor("#94A3B8");
                             col.Item().Text(swiftCode).FontSize(7f).FontColor("#E2E8F0");
                         }
                     });
                 });
             });
+    }
+
+    public static void ComposePaymentRemittance(IContainer container, string bankName, string accountName, string iban, string swiftCode)
+    {
+        ComposePaymentRemittance(container, bankName, accountName, string.Empty, iban, "AED", string.Empty, swiftCode);
     }
 
     public static void ComposePaidReceiptBanner(IContainer container, string? paymentMethod, DateTime? paymentDate, string? paymentRef, decimal amountPaid, bool isFullyPaid = true)
@@ -750,7 +887,9 @@ public static class PdfSharedComponents
         string? approvedRole = null,
         bool isInvoice = false)
     {
-        container.PaddingTop(8).Row(row =>
+        var sealSvg = GetDigitalSealSvgContent();
+
+        container.PaddingTop(6).Row(row =>
         {
             // Left Box: CREATED BY
             row.RelativeItem(1)
@@ -773,13 +912,13 @@ public static class PdfSharedComponents
                         c.Item().Text(preparedRole).FontSize(6.5f).FontColor(MutedGray);
                     }
 
-                    c.Item().PaddingTop(14).LineHorizontal(0.5f).LineColor(BorderColor);
+                    c.Item().PaddingTop(12).LineHorizontal(0.5f).LineColor(BorderColor);
                     c.Item().PaddingTop(2).Text("Authorized Signature").FontSize(6f).FontColor(MicroLabelColor);
                 });
 
             row.ConstantItem(10); // Spacer
 
-            // Right Box: APPROVED BY
+            // Right Box: APPROVED BY with Official Digital Seal
             row.RelativeItem(1)
                 .CornerRadius(8)
                 .Border(1)
@@ -788,29 +927,56 @@ public static class PdfSharedComponents
                 .Padding(8)
                 .Column(c =>
                 {
-                    c.Item().Text("APPROVED BY").FontSize(6.5f).Bold().FontColor(MicroLabelColor);
-                    c.Item().PaddingTop(2).Text("Admin").FontSize(8f).Bold().FontColor(NavyColor);
-                    c.Item().PaddingTop(14).LineHorizontal(0.5f).LineColor(BorderColor);
-                    c.Item().PaddingTop(2).Text("Signature & Company Stamp").FontSize(6f).FontColor(MicroLabelColor);
+                    c.Item().Row(appRow =>
+                    {
+                        appRow.RelativeItem().Column(appCol =>
+                        {
+                            appCol.Item().Text("APPROVED BY").FontSize(6.5f).Bold().FontColor(MicroLabelColor);
+                            appCol.Item().PaddingTop(2).Text(string.IsNullOrWhiteSpace(approvedName) ? "Admin" : approvedName).FontSize(8f).Bold().FontColor(NavyColor);
+                            appCol.Item().Text(string.IsNullOrWhiteSpace(approvedRole) ? "Operations & Technical Authority" : approvedRole).FontSize(6.5f).FontColor(MutedGray);
+                        });
+
+                        if (!string.IsNullOrWhiteSpace(sealSvg))
+                        {
+                            appRow.AutoItem().PaddingLeft(6).Width(38).Height(38).Svg(sealSvg);
+                        }
+                    });
+
+                    c.Item().PaddingTop(3).LineHorizontal(0.5f).LineColor(BorderColor);
+                    c.Item().PaddingTop(2).Row(sealSub =>
+                    {
+                        sealSub.RelativeItem().Text("Official Digital Seal & Company Approval").FontSize(6f).FontColor(MicroLabelColor);
+                        if (!string.IsNullOrWhiteSpace(sealSvg))
+                        {
+                            sealSub.AutoItem().Text("VERIFIED").FontSize(5.5f).ExtraBold().FontColor("#059669");
+                        }
+                    });
                 });
         });
     }
 
     public static void ComposeFooter(IContainer container, string companyName, string companyAddress)
     {
-        container.AlignMiddle().Row(row =>
+        container.Column(col =>
         {
-            var addr = !string.IsNullOrWhiteSpace(companyAddress) ? companyAddress : "Musaffah 32, Abu Dhabi, United Arab Emirates";
-            var footerText = $"{companyName}  |  {addr}  |  +971 55 962 0032  |  admin@magnavoltuae.com";
-            row.RelativeItem().Text(footerText)
-                .FontSize(6.5f).FontColor(MutedGray);
+            col.Item().PaddingBottom(2.5f).AlignCenter()
+                .Text("This document has been digitally generated and is valid without a handwritten signature.")
+                .FontSize(6.5f).Italic().FontColor(MutedGray);
 
-            row.RelativeItem().AlignRight().Text(x =>
+            col.Item().AlignMiddle().Row(row =>
             {
-                x.Span("Page ").FontSize(6.5f).FontColor(MutedGray);
-                x.CurrentPageNumber().FontSize(6.5f).FontColor(MutedGray);
-                x.Span(" of ").FontSize(6.5f).FontColor(MutedGray);
-                x.TotalPages().FontSize(6.5f).FontColor(MutedGray);
+                var addr = !string.IsNullOrWhiteSpace(companyAddress) ? companyAddress : "Musaffah 32, Abu Dhabi, United Arab Emirates";
+                var footerText = $"{companyName}  |  {addr}  |  +971 55 962 0032  |  admin@magnavoltuae.com";
+                row.RelativeItem().Text(footerText)
+                    .FontSize(6.5f).FontColor(MutedGray);
+
+                row.RelativeItem().AlignRight().Text(x =>
+                {
+                    x.Span("Page ").FontSize(6.5f).FontColor(MutedGray);
+                    x.CurrentPageNumber().FontSize(6.5f).FontColor(MutedGray);
+                    x.Span(" of ").FontSize(6.5f).FontColor(MutedGray);
+                    x.TotalPages().FontSize(6.5f).FontColor(MutedGray);
+                });
             });
         });
     }

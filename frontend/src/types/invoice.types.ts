@@ -1,5 +1,50 @@
 export type InvoiceStatus = 'Draft' | 'Issued' | 'PartiallyPaid' | 'Paid' | 'Overdue' | 'Cancelled' | number;
-export type InvoiceType = 'Standard' | 'QuickFix' | number;
+export type InvoiceType = 'Standard' | 'QuickFix' | 'Commercial' | number;
+
+export interface CommercialInvoiceItemInputDto {
+  partId?: number | null;
+  itemName?: string | null;
+  itemDescription: string;
+  brand?: string | null;
+  model?: string | null;
+  unit?: string;
+  quantity: number;
+  unitPriceAed: number;
+  discountAmountAed?: number;
+  itemType?: string;
+  sortOrder?: number;
+}
+
+export interface CreateCommercialInvoiceDto {
+  customerId?: number | null;
+  customerName?: string | null;
+  companyName?: string | null;
+  customerPhone?: string | null;
+  customerEmail?: string | null;
+  customerTrn?: string | null;
+  serviceAddress?: string | null;
+  projectName?: string | null;
+  customerReference?: string | null;
+  attentionTo?: string | null;
+  paymentTerms?: string | null;
+  dueDate?: string | null;
+  invoiceDate?: string | null;
+  discountAmountAed?: number;
+  additionalChargesAed?: number;
+  additionalChargesDescription?: string | null;
+  isVatApplied?: boolean;
+  vatRate?: number | null;
+  notes?: string | null;
+  preparedByStaffId?: number | null;
+  reviewedByStaffId?: number | null;
+  approvedByStaffId?: number | null;
+  hasBankOverride?: boolean | null;
+  overrideBankName?: string | null;
+  overrideBankAccountName?: string | null;
+  overrideIban?: string | null;
+  overrideSwiftCode?: string | null;
+  items?: CommercialInvoiceItemInputDto[];
+}
 
 export interface InvoiceItemDto {
   id: number;

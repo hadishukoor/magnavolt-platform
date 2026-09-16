@@ -71,5 +71,8 @@ public record InvoiceDto(
     string? TradeLicenseNumber = null,
     string? CompanyAddress = null,
     string? CompanyPhone = null,
-    bool HasBankConfigured = false
+    bool HasBankConfigured = false,
+    string? BankAccountNumber = null,
+    string? BankBranch = null,
+    string? Currency = "AED"
 );

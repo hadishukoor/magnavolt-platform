@@ -19,6 +19,7 @@ import { AdminQuotationEditor } from '../pages/admin/AdminQuotationEditor';
 import { AdminCommercialQuotationBuilder } from '../pages/admin/AdminCommercialQuotationBuilder';
 import { InvoicesList } from '../pages/admin/InvoicesList';
 import { InvoiceDetail } from '../pages/admin/InvoiceDetail';
+import { AdminCommercialInvoiceBuilder } from '../pages/admin/AdminCommercialInvoiceBuilder';
 import { FinancialDashboard } from '../pages/admin/FinancialDashboard';
 import { FinancialAccountsList } from '../pages/admin/FinancialAccountsList';
 import { CustomerFinancialDetail } from '../pages/admin/CustomerFinancialDetail';
@@ -137,6 +138,7 @@ export const router = createBrowserRouter([
 
       // Financial Invoices
       { path: 'invoices', element: <InvoicesList /> },
+      { path: 'invoices/new-commercial', element: <AdminCommercialInvoiceBuilder /> },
       { path: 'invoices/:id', element: <InvoiceDetail /> },
 
       // Financial Management & Statements of Account (SOA)

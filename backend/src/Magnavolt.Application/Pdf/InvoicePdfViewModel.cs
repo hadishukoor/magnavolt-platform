@@ -6,7 +6,12 @@ public record InvoicePdfItemViewModel(
     int? Quantity,
     decimal? UnitPriceAed,
     decimal TotalPriceAed,
-    bool IsLabor = false
+    bool IsLabor = false,
+    string? ItemName = null,
+    string? Brand = null,
+    string? Model = null,
+    string Unit = "PCS",
+    decimal DiscountAmountAed = 0.00m
 );
 
 public class InvoicePdfViewModel
@@ -20,10 +25,12 @@ public class InvoicePdfViewModel
     public string CompanyWebsite { get; set; } = string.Empty;
     public string TradeLicenseNumber { get; set; } = string.Empty;
     public string CompanyTrn { get; set; } = string.Empty;
+    public string LogoUrl { get; set; } = string.Empty;
 
     // Invoice Identification & Workflow Classification
     public string InvoiceNumber { get; set; } = string.Empty;
     public string InvoiceType { get; set; } = "Standard";
+    public bool IsCommercialInvoice { get; set; } = false;
     public string InvoiceStatusText { get; set; } = "Issued";
     public bool IsPaid { get; set; } = false;
     public DateTime IssuedAt { get; set; } = DateTime.UtcNow;
@@ -42,6 +49,9 @@ public class InvoicePdfViewModel
     // Workflow Traceability & Metadata
     public string ServiceTicketRef { get; set; } = string.Empty;
     public string? LinkedQuotationRef { get; set; }
+    public string ProjectName { get; set; } = string.Empty;
+    public string CustomerReference { get; set; } = string.Empty;
+    public string AttentionTo { get; set; } = string.Empty;
     public string PaymentTerms { get; set; } = string.Empty;
     public string CurrencyCode { get; set; } = "AED";
 
@@ -55,7 +65,10 @@ public class InvoicePdfViewModel
     public bool HasBankConfigured { get; set; } = false;
     public string BankName { get; set; } = string.Empty;
     public string BankAccountName { get; set; } = string.Empty;
+    public string BankAccountNumber { get; set; } = string.Empty;
     public string Iban { get; set; } = string.Empty;
+    public string Currency { get; set; } = "AED";
+    public string BankBranch { get; set; } = string.Empty;
     public string SwiftCode { get; set; } = string.Empty;
 
     // Server-Authoritative Commercial Totals (AED)

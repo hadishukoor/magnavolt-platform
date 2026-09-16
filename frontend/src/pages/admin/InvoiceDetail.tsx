@@ -452,6 +452,12 @@ export function InvoiceDetail() {
           {(invoice.invoiceType === 'QuickFix' || invoice.invoiceType === 2 || invoice.invoiceType === 1) && (
             <QuickFixBadge size="sm" />
           )}
+          {(invoice.invoiceType === 'Commercial' || invoice.invoiceType === 3) && (
+            <Badge variant="outline" className="bg-blue-50 text-blue-700 border-blue-200 font-bold">
+              Commercial Invoice
+            </Badge>
+          )}
+
           {isDraft ? (
             <Badge variant="warning" className="flex items-center bg-amber-100 text-amber-900 border-amber-300">
               <FileEdit className="h-3 w-3 mr-1" /> Draft Mode — Modifiable

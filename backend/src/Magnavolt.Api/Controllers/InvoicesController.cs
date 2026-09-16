@@ -49,6 +49,23 @@ public class InvoicesController : ControllerBase
         return CreatedAtAction(nameof(GetById), new { id = result.Value.Id }, result.Value);
     }
 
+    [HttpPost("commercial")]
+    [Authorize(Roles = "Admin")]
+    public async Task<IActionResult> CreateCommercial([FromBody] CreateCommercialInvoiceDto request, CancellationToken cancellationToken)
+    {
+        var result = await _invoiceService.CreateCommercialInvoiceAsync(request, cancellationToken);
+        if (result.IsFailure)
+        {
+            if (result.Error.Code == "Auth.Forbidden" || result.Error.Code == "Access.Forbidden")
+            {
+                return StatusCode(StatusCodes.Status403Forbidden, new { error = result.Error.Code, message = result.Error.Message });
+            }
+            return BadRequest(new { error = result.Error.Code, message = result.Error.Message });
+        }
+
+        return CreatedAtAction(nameof(GetById), new { id = result.Value.Id }, result.Value);
+    }
+
     [HttpGet("{id:long}")]
     public async Task<IActionResult> GetById(long id, CancellationToken cancellationToken)
     {

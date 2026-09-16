@@ -6,6 +6,7 @@ namespace Magnavolt.Application.Common.Interfaces;
 public interface IInvoiceService
 {
     Task<Result<InvoiceDto>> CreateFromQuotationAsync(CreateInvoiceDto request, CancellationToken cancellationToken = default);
+    Task<Result<InvoiceDto>> CreateCommercialInvoiceAsync(CreateCommercialInvoiceDto request, CancellationToken cancellationToken = default);
     Task<Result<InvoiceDto>> GetByIdAsync(long id, CancellationToken cancellationToken = default);
     Task<Result<IReadOnlyList<InvoiceDto>>> GetAllAsync(CancellationToken cancellationToken = default);
     Task<Result<InvoiceDto>> UpdateStatusAsync(long id, UpdateInvoiceStatusDto request, CancellationToken cancellationToken = default);

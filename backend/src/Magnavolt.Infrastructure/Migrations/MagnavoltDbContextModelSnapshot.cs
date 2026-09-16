@@ -82,6 +82,12 @@ namespace Magnavolt.Infrastructure.Migrations
                         .IsRequired()
                         .HasColumnType("longtext");
 
+                    b.Property<string>("BankAccountNumber")
+                        .HasColumnType("longtext");
+
+                    b.Property<string>("BankBranch")
+                        .HasColumnType("longtext");
+
                     b.Property<string>("BankName")
                         .IsRequired()
                         .HasColumnType("longtext");
@@ -220,36 +226,238 @@ namespace Magnavolt.Infrastructure.Migrations
                         new
                         {
                             Id = 1L,
-                            Address = "P.O. Box 94821, Dubai & Abu Dhabi, UAE",
-                            BankAccountName = "MAGNAVOLT TECHNICAL SERVICES L.L.C - S.P.C",
-                            BankName = "Commercial Bank of Dubai (CBD) / First Abu Dhabi Bank (FAB)",
-                            City = "Dubai",
+                            Address = "Musaffah 32, Abu Dhabi, United Arab Emirates",
+                            BankAccountName = "Magnavolt Technical Services LLC - S.P.C",
+                            BankAccountNumber = "0393735724001",
+                            BankBranch = "Mussaffah, Abu Dhabi",
+                            BankName = "RAK Bank",
+                            City = "Abu Dhabi",
                             CompanyName = "MAGNAVOLT TECHNICAL SERVICES L.L.C - S.P.C",
-                            ContactEmail = "info@magnavolt.ae",
-                            ContactPhone = "+971 4 888 9900",
+                            ContactEmail = "admin@magnavoltuae.com",
+                            ContactPhone = "+971 55 962 0032",
                             CreatedAt = new DateTime(2026, 2, 10, 10, 0, 0, 0, DateTimeKind.Utc),
                             DefaultCurrency = "AED",
-                            DefaultFooterText = "MAGNAVOLT Technical Services L.L.C - S.P.C  |  Official Commercial Document  |  P.O. Box 94821, Dubai, UAE",
-                            DefaultPaymentTerms = "Net 30 Days",
+                            DefaultFooterText = "MAGNAVOLT Technical Services L.L.C - S.P.C  |  Musaffah 32, Abu Dhabi, UAE  |  +971 55 962 0032  |  admin@magnavoltuae.com",
+                            DefaultPaymentTerms = "",
                             DefaultVatRate = 5.00m,
-                            DefaultWarrantyDescription = "Commercial warranty on OEM spare parts & workmanship",
-                            DefaultWarrantyDuration = 90,
-                            DefaultWarrantyUnit = "Days",
+                            DefaultWarrantyDescription = "",
+                            DefaultWarrantyDuration = 0,
+                            DefaultWarrantyUnit = "",
                             DocumentSignatory = "Owner",
-                            Iban = "AE48 0260 0000 1234 5678 901",
-                            InvoiceFooterText = "MAGNAVOLT Technical Services L.L.C - S.P.C  |  Official Commercial Tax Invoice  |  P.O. Box 94821, Dubai, UAE",
+                            Iban = "AE100400000039375724001",
+                            InvoiceFooterText = "MAGNAVOLT Technical Services L.L.C - S.P.C  |  Musaffah 32, Abu Dhabi, UAE  |  +971 55 962 0032  |  admin@magnavoltuae.com",
                             IsArchived = false,
                             IsVatEnabledDefault = true,
-                            LogoUrl = "assets/logo/primary/primary.png",
+                            LogoUrl = "assets/branding/logos/horizontal/magnavolt-logo-horizontal-dark.png",
                             ManagerDesignation = "Operations Director / General Manager",
                             OwnerDesignation = "Managing Director / Owner",
-                            QuotationFooterText = "MAGNAVOLT Technical Services L.L.C - S.P.C  |  Official Commercial Quotation  |  P.O. Box 94821, Dubai, UAE",
-                            SwiftCode = "CBDUAE2X",
-                            TradeLicenseNumber = "CN-1092834",
-                            TrnNumber = "100492817200003",
+                            QuotationFooterText = "MAGNAVOLT Technical Services L.L.C - S.P.C  |  Musaffah 32, Abu Dhabi, UAE  |  +971 55 962 0032  |  admin@magnavoltuae.com",
+                            SwiftCode = "",
+                            TradeLicenseNumber = "CN-6650361",
                             UpdatedAt = new DateTime(2026, 2, 10, 10, 0, 0, 0, DateTimeKind.Utc),
-                            Website = "www.magnavolt.ae"
+                            Website = "magnavoltuae.com"
                         });
+                });
+
+            modelBuilder.Entity("Magnavolt.Core.Entities.CreditNote", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<decimal>("AllocatedAmount")
+                        .ValueGeneratedOnAdd()
+                        .HasPrecision(12, 2)
+                        .HasColumnType("decimal(12,2)")
+                        .HasDefaultValue(0.00m)
+                        .HasColumnName("allocated_amount");
+
+                    b.Property<DateTime?>("ApprovedAt")
+                        .HasColumnType("datetime")
+                        .HasColumnName("approved_at");
+
+                    b.Property<string>("ApprovedByName")
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)")
+                        .HasColumnName("approved_by_name");
+
+                    b.Property<long?>("ApprovedByUserId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("approved_by_user_id");
+
+                    b.Property<long?>("CompanyId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("company_id");
+
+                    b.Property<string>("CompanyNameSnapshot")
+                        .HasMaxLength(200)
+                        .HasColumnType("varchar(200)")
+                        .HasColumnName("company_name_snapshot");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+                    b.Property<string>("CreatedByName")
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)")
+                        .HasColumnName("created_by_name");
+
+                    b.Property<long?>("CreatedByUserId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("created_by_user_id");
+
+                    b.Property<DateTime>("CreditNoteDate")
+                        .HasColumnType("datetime")
+                        .HasColumnName("credit_note_date");
+
+                    b.Property<string>("CreditNoteNumber")
+                        .IsRequired()
+                        .HasMaxLength(25)
+                        .HasColumnType("varchar(25)")
+                        .HasColumnName("credit_note_number");
+
+                    b.Property<string>("CurrencyCode")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(3)
+                        .HasColumnType("varchar(3)")
+                        .HasDefaultValue("AED")
+                        .HasColumnName("currency_code");
+
+                    b.Property<long?>("CustomerId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("customer_id");
+
+                    b.Property<string>("CustomerNameSnapshot")
+                        .HasMaxLength(200)
+                        .HasColumnType("varchar(200)")
+                        .HasColumnName("customer_name_snapshot");
+
+                    b.Property<string>("CustomerTrnSnapshot")
+                        .HasMaxLength(50)
+                        .HasColumnType("varchar(50)")
+                        .HasColumnName("customer_trn_snapshot");
+
+                    b.Property<long?>("InvoiceId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("invoice_id");
+
+                    b.Property<bool>("IsVatApplied")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("tinyint(1)")
+                        .HasDefaultValue(false)
+                        .HasColumnName("is_vat_applied");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(1000)
+                        .HasColumnType("varchar(1000)")
+                        .HasColumnName("notes");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("varchar(500)")
+                        .HasColumnName("reason");
+
+                    b.Property<decimal>("RemainingBalance")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("decimal(12,2)")
+                        .HasColumnName("remaining_balance");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("varchar(20)")
+                        .HasColumnName("status");
+
+                    b.Property<decimal>("Subtotal")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("decimal(12,2)")
+                        .HasColumnName("subtotal");
+
+                    b.Property<decimal>("TotalAmount")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("decimal(12,2)")
+                        .HasColumnName("total_amount");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime")
+                        .HasColumnName("updated_at")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+                    b.Property<decimal>("VatAmount")
+                        .ValueGeneratedOnAdd()
+                        .HasPrecision(12, 2)
+                        .HasColumnType("decimal(12,2)")
+                        .HasDefaultValue(0.00m)
+                        .HasColumnName("vat_amount");
+
+                    b.Property<decimal>("VatRate")
+                        .ValueGeneratedOnAdd()
+                        .HasPrecision(5, 2)
+                        .HasColumnType("decimal(5,2)")
+                        .HasDefaultValue(5.00m)
+                        .HasColumnName("vat_rate");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CompanyId");
+
+                    b.HasIndex("CreditNoteNumber")
+                        .IsUnique();
+
+                    b.HasIndex("CustomerId");
+
+                    b.HasIndex("InvoiceId");
+
+                    b.ToTable("credit_notes", (string)null);
+                });
+
+            modelBuilder.Entity("Magnavolt.Core.Entities.CreditNoteItem", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<long>("CreditNoteId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("credit_note_id");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("varchar(500)")
+                        .HasColumnName("description");
+
+                    b.Property<int>("Quantity")
+                        .HasColumnType("int")
+                        .HasColumnName("quantity");
+
+                    b.Property<decimal>("TotalPrice")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("decimal(12,2)")
+                        .HasColumnName("total_price");
+
+                    b.Property<decimal>("UnitPrice")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("decimal(12,2)")
+                        .HasColumnName("unit_price");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreditNoteId");
+
+                    b.ToTable("credit_note_items", (string)null);
                 });
 
             modelBuilder.Entity("Magnavolt.Core.Entities.Customer", b =>
@@ -312,6 +520,101 @@ namespace Magnavolt.Infrastructure.Migrations
                     b.HasIndex("CompanyId");
 
                     b.ToTable("customers", (string)null);
+                });
+
+            modelBuilder.Entity("Magnavolt.Core.Entities.CustomerAdvancePayment", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<decimal>("AllocatedAmount")
+                        .ValueGeneratedOnAdd()
+                        .HasPrecision(12, 2)
+                        .HasColumnType("decimal(12,2)")
+                        .HasDefaultValue(0.00m)
+                        .HasColumnName("allocated_amount");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("decimal(12,2)")
+                        .HasColumnName("amount");
+
+                    b.Property<long?>("CompanyId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("company_id");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+                    b.Property<string>("CreatedByName")
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)")
+                        .HasColumnName("created_by_name");
+
+                    b.Property<long?>("CreatedByUserId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("created_by_user_id");
+
+                    b.Property<long?>("CustomerId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("customer_id");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(1000)
+                        .HasColumnType("varchar(1000)")
+                        .HasColumnName("notes");
+
+                    b.Property<DateTime>("PaymentDate")
+                        .HasColumnType("datetime")
+                        .HasColumnName("payment_date");
+
+                    b.Property<string>("PaymentMethod")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(50)
+                        .HasColumnType("varchar(50)")
+                        .HasDefaultValue("Bank Transfer")
+                        .HasColumnName("payment_method");
+
+                    b.Property<string>("PaymentReference")
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)")
+                        .HasColumnName("payment_reference");
+
+                    b.Property<string>("ReceiptNumber")
+                        .IsRequired()
+                        .HasMaxLength(25)
+                        .HasColumnType("varchar(25)")
+                        .HasColumnName("receipt_number");
+
+                    b.Property<decimal>("UnallocatedBalance")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("decimal(12,2)")
+                        .HasColumnName("unallocated_balance");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime")
+                        .HasColumnName("updated_at")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CompanyId");
+
+                    b.HasIndex("CustomerId");
+
+                    b.HasIndex("ReceiptNumber")
+                        .IsUnique();
+
+                    b.ToTable("customer_advance_payments", (string)null);
                 });
 
             modelBuilder.Entity("Magnavolt.Core.Entities.CustomerLocation", b =>
@@ -411,6 +714,198 @@ namespace Magnavolt.Infrastructure.Migrations
                     b.HasIndex("LocationName");
 
                     b.ToTable("customer_locations", (string)null);
+                });
+
+            modelBuilder.Entity("Magnavolt.Core.Entities.DebitNote", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<decimal>("AmountPaid")
+                        .ValueGeneratedOnAdd()
+                        .HasPrecision(12, 2)
+                        .HasColumnType("decimal(12,2)")
+                        .HasDefaultValue(0.00m)
+                        .HasColumnName("amount_paid");
+
+                    b.Property<decimal>("BalanceDue")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("decimal(12,2)")
+                        .HasColumnName("balance_due");
+
+                    b.Property<long?>("CompanyId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("company_id");
+
+                    b.Property<string>("CompanyNameSnapshot")
+                        .HasMaxLength(200)
+                        .HasColumnType("varchar(200)")
+                        .HasColumnName("company_name_snapshot");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+                    b.Property<string>("CreatedByName")
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)")
+                        .HasColumnName("created_by_name");
+
+                    b.Property<long?>("CreatedByUserId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("created_by_user_id");
+
+                    b.Property<string>("CurrencyCode")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(3)
+                        .HasColumnType("varchar(3)")
+                        .HasDefaultValue("AED")
+                        .HasColumnName("currency_code");
+
+                    b.Property<long?>("CustomerId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("customer_id");
+
+                    b.Property<string>("CustomerNameSnapshot")
+                        .HasMaxLength(200)
+                        .HasColumnType("varchar(200)")
+                        .HasColumnName("customer_name_snapshot");
+
+                    b.Property<string>("CustomerTrnSnapshot")
+                        .HasMaxLength(50)
+                        .HasColumnType("varchar(50)")
+                        .HasColumnName("customer_trn_snapshot");
+
+                    b.Property<DateTime>("DebitNoteDate")
+                        .HasColumnType("datetime")
+                        .HasColumnName("debit_note_date");
+
+                    b.Property<string>("DebitNoteNumber")
+                        .IsRequired()
+                        .HasMaxLength(25)
+                        .HasColumnType("varchar(25)")
+                        .HasColumnName("debit_note_number");
+
+                    b.Property<DateTime>("DueDate")
+                        .HasColumnType("datetime")
+                        .HasColumnName("due_date");
+
+                    b.Property<long?>("InvoiceId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("invoice_id");
+
+                    b.Property<bool>("IsVatApplied")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("tinyint(1)")
+                        .HasDefaultValue(false)
+                        .HasColumnName("is_vat_applied");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(1000)
+                        .HasColumnType("varchar(1000)")
+                        .HasColumnName("notes");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("varchar(500)")
+                        .HasColumnName("reason");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("varchar(20)")
+                        .HasColumnName("status");
+
+                    b.Property<decimal>("Subtotal")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("decimal(12,2)")
+                        .HasColumnName("subtotal");
+
+                    b.Property<decimal>("TotalAmount")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("decimal(12,2)")
+                        .HasColumnName("total_amount");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime")
+                        .HasColumnName("updated_at")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+                    b.Property<decimal>("VatAmount")
+                        .ValueGeneratedOnAdd()
+                        .HasPrecision(12, 2)
+                        .HasColumnType("decimal(12,2)")
+                        .HasDefaultValue(0.00m)
+                        .HasColumnName("vat_amount");
+
+                    b.Property<decimal>("VatRate")
+                        .ValueGeneratedOnAdd()
+                        .HasPrecision(5, 2)
+                        .HasColumnType("decimal(5,2)")
+                        .HasDefaultValue(5.00m)
+                        .HasColumnName("vat_rate");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CompanyId");
+
+                    b.HasIndex("CustomerId");
+
+                    b.HasIndex("DebitNoteNumber")
+                        .IsUnique();
+
+                    b.HasIndex("InvoiceId");
+
+                    b.ToTable("debit_notes", (string)null);
+                });
+
+            modelBuilder.Entity("Magnavolt.Core.Entities.DebitNoteItem", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<long>("DebitNoteId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("debit_note_id");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("varchar(500)")
+                        .HasColumnName("description");
+
+                    b.Property<int>("Quantity")
+                        .HasColumnType("int")
+                        .HasColumnName("quantity");
+
+                    b.Property<decimal>("TotalPrice")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("decimal(12,2)")
+                        .HasColumnName("total_price");
+
+                    b.Property<decimal>("UnitPrice")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("decimal(12,2)")
+                        .HasColumnName("unit_price");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DebitNoteId");
+
+                    b.ToTable("debit_note_items", (string)null);
                 });
 
             modelBuilder.Entity("Magnavolt.Core.Entities.Equipment", b =>
@@ -523,6 +1018,247 @@ namespace Magnavolt.Infrastructure.Migrations
                     b.ToTable("equipment_service_history", (string)null);
                 });
 
+            modelBuilder.Entity("Magnavolt.Core.Entities.FinancialAdjustment", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("AdjustmentType")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("varchar(20)")
+                        .HasColumnName("adjustment_type");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("decimal(12,2)")
+                        .HasColumnName("amount");
+
+                    b.Property<long?>("CompanyId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("company_id");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+                    b.Property<string>("CreatedByName")
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)")
+                        .HasColumnName("created_by_name");
+
+                    b.Property<long?>("CreatedByUserId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("created_by_user_id");
+
+                    b.Property<long?>("CustomerId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("customer_id");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("varchar(500)")
+                        .HasColumnName("description");
+
+                    b.Property<DateTime>("EffectiveDate")
+                        .HasColumnType("datetime")
+                        .HasColumnName("effective_date");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("varchar(500)")
+                        .HasColumnName("reason");
+
+                    b.Property<string>("ReferenceNumber")
+                        .IsRequired()
+                        .HasMaxLength(25)
+                        .HasColumnType("varchar(25)")
+                        .HasColumnName("reference_number");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CompanyId");
+
+                    b.HasIndex("CustomerId");
+
+                    b.HasIndex("ReferenceNumber")
+                        .IsUnique();
+
+                    b.ToTable("financial_adjustments", (string)null);
+                });
+
+            modelBuilder.Entity("Magnavolt.Core.Entities.FinancialOpeningBalance", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("decimal(12,2)")
+                        .HasColumnName("amount");
+
+                    b.Property<string>("BalanceType")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("varchar(20)")
+                        .HasColumnName("balance_type");
+
+                    b.Property<long?>("CompanyId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("company_id");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+                    b.Property<string>("CreatedByName")
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)")
+                        .HasColumnName("created_by_name");
+
+                    b.Property<long?>("CreatedByUserId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("created_by_user_id");
+
+                    b.Property<string>("CurrencyCode")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(3)
+                        .HasColumnType("varchar(3)")
+                        .HasDefaultValue("AED")
+                        .HasColumnName("currency_code");
+
+                    b.Property<long?>("CustomerId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("customer_id");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(250)
+                        .HasColumnType("varchar(250)")
+                        .HasColumnName("description");
+
+                    b.Property<DateTime>("EffectiveDate")
+                        .HasColumnType("datetime")
+                        .HasColumnName("effective_date");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(1000)
+                        .HasColumnType("varchar(1000)")
+                        .HasColumnName("notes");
+
+                    b.Property<string>("Reference")
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)")
+                        .HasColumnName("reference");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime")
+                        .HasColumnName("updated_at")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CompanyId");
+
+                    b.HasIndex("CreatedByUserId");
+
+                    b.HasIndex("CustomerId");
+
+                    b.ToTable("financial_opening_balances", (string)null);
+                });
+
+            modelBuilder.Entity("Magnavolt.Core.Entities.FinancialWriteOff", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("decimal(12,2)")
+                        .HasColumnName("amount");
+
+                    b.Property<string>("AuthorizedByName")
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)")
+                        .HasColumnName("authorized_by_name");
+
+                    b.Property<long>("AuthorizedByUserId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("authorized_by_user_id");
+
+                    b.Property<long?>("CompanyId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("company_id");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+                    b.Property<long?>("CustomerId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("customer_id");
+
+                    b.Property<long>("InvoiceId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("invoice_id");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(1000)
+                        .HasColumnType("varchar(1000)")
+                        .HasColumnName("notes");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("varchar(500)")
+                        .HasColumnName("reason");
+
+                    b.Property<string>("ReferenceNumber")
+                        .IsRequired()
+                        .HasMaxLength(25)
+                        .HasColumnType("varchar(25)")
+                        .HasColumnName("reference_number");
+
+                    b.Property<DateTime>("WrittenOffAt")
+                        .HasColumnType("datetime")
+                        .HasColumnName("written_off_at");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CompanyId");
+
+                    b.HasIndex("CustomerId");
+
+                    b.HasIndex("InvoiceId");
+
+                    b.HasIndex("ReferenceNumber")
+                        .IsUnique();
+
+                    b.ToTable("financial_write_offs", (string)null);
+                });
+
             modelBuilder.Entity("Magnavolt.Core.Entities.Invoice", b =>
                 {
                     b.Property<long>("Id")
@@ -558,6 +1294,10 @@ namespace Magnavolt.Infrastructure.Migrations
                         .HasDefaultValue(0.00m)
                         .HasColumnName("balance_due");
 
+                    b.Property<long?>("CompanyId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("company_id");
+
                     b.Property<string>("CompanyNameSnapshot")
                         .HasColumnType("longtext");
 
@@ -580,6 +1320,10 @@ namespace Magnavolt.Infrastructure.Migrations
                         .HasColumnType("varchar(3)")
                         .HasDefaultValue("AED")
                         .HasColumnName("currency_code");
+
+                    b.Property<long?>("CustomerId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("customer_id");
 
                     b.Property<string>("CustomerNameSnapshot")
                         .HasColumnType("longtext");
@@ -680,6 +1424,7 @@ namespace Magnavolt.Infrastructure.Migrations
                         .HasColumnType("bigint");
 
                     b.Property<string>("ScopeSummary")
+                        .IsRequired()
                         .HasColumnType("longtext");
 
                     b.Property<string>("ServiceAddressSnapshot")
@@ -748,6 +1493,10 @@ namespace Magnavolt.Infrastructure.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("ApprovedByStaffId");
+
+                    b.HasIndex("CompanyId");
+
+                    b.HasIndex("CustomerId");
 
                     b.HasIndex("InvoiceNumber")
                         .IsUnique();
@@ -1068,6 +1817,75 @@ namespace Magnavolt.Infrastructure.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Magnavolt.Core.Entities.PaymentAllocation", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<decimal>("AllocatedAmount")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("decimal(12,2)")
+                        .HasColumnName("allocated_amount");
+
+                    b.Property<DateTime>("AllocatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime")
+                        .HasColumnName("allocated_at")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+                    b.Property<string>("AllocatedByName")
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)")
+                        .HasColumnName("allocated_by_name");
+
+                    b.Property<long?>("AllocatedByUserId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("allocated_by_user_id");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+                    b.Property<long?>("CreditNoteId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("credit_note_id");
+
+                    b.Property<long?>("CustomerAdvancePaymentId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("customer_advance_payment_id");
+
+                    b.Property<long>("InvoiceId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("invoice_id");
+
+                    b.Property<long?>("InvoicePaymentId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("invoice_payment_id");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(500)
+                        .HasColumnType("varchar(500)")
+                        .HasColumnName("notes");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreditNoteId");
+
+                    b.HasIndex("CustomerAdvancePaymentId");
+
+                    b.HasIndex("InvoiceId");
+
+                    b.HasIndex("InvoicePaymentId");
+
+                    b.ToTable("payment_allocations", (string)null);
+                });
+
             modelBuilder.Entity("Magnavolt.Core.Entities.PushSubscriptionEntity", b =>
                 {
                     b.Property<long>("Id")
@@ -1128,6 +1946,18 @@ namespace Magnavolt.Infrastructure.Migrations
 
                     MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<long>("Id"));
 
+                    b.Property<decimal>("AdditionalCharges")
+                        .ValueGeneratedOnAdd()
+                        .HasPrecision(12, 2)
+                        .HasColumnType("decimal(12,2)")
+                        .HasDefaultValue(0.00m)
+                        .HasColumnName("additional_charges");
+
+                    b.Property<string>("AdditionalChargesDescription")
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)")
+                        .HasColumnName("additional_charges_description");
+
                     b.Property<DateTime?>("ApprovedAt")
                         .HasColumnType("datetime(6)");
 
@@ -1139,6 +1969,11 @@ namespace Magnavolt.Infrastructure.Migrations
 
                     b.Property<long?>("ApprovedByUserId")
                         .HasColumnType("bigint");
+
+                    b.Property<string>("AttentionTo")
+                        .HasMaxLength(150)
+                        .HasColumnType("varchar(150)")
+                        .HasColumnName("attention_to");
 
                     b.Property<string>("CompanyNameSnapshot")
                         .HasColumnType("longtext");
@@ -1163,8 +1998,33 @@ namespace Magnavolt.Infrastructure.Migrations
                         .HasDefaultValue("AED")
                         .HasColumnName("currency_code");
 
+                    b.Property<string>("CustomerEmailSnapshot")
+                        .HasColumnType("longtext");
+
+                    b.Property<long?>("CustomerId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("customer_id");
+
                     b.Property<string>("CustomerNameSnapshot")
                         .HasColumnType("longtext");
+
+                    b.Property<string>("CustomerReference")
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)")
+                        .HasColumnName("customer_reference");
+
+                    b.Property<string>("CustomerTrnSnapshot")
+                        .HasColumnType("longtext");
+
+                    b.Property<string>("DeliveryTerms")
+                        .HasMaxLength(200)
+                        .HasColumnType("varchar(200)")
+                        .HasColumnName("delivery_terms");
+
+                    b.Property<string>("DeliveryTimeline")
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)")
+                        .HasColumnName("delivery_timeline");
 
                     b.Property<string>("DiagnosticFindingsSnapshot")
                         .HasColumnType("longtext");
@@ -1179,12 +2039,24 @@ namespace Magnavolt.Infrastructure.Migrations
                     b.Property<string>("EquipmentSummarySnapshot")
                         .HasColumnType("longtext");
 
+                    b.Property<string>("Exclusions")
+                        .HasColumnType("text")
+                        .HasColumnName("exclusions");
+
+                    b.Property<string>("GeneralTerms")
+                        .HasColumnType("text")
+                        .HasColumnName("general_terms");
+
                     b.Property<decimal>("GrandTotal")
                         .ValueGeneratedOnAdd()
                         .HasPrecision(12, 2)
                         .HasColumnType("decimal(12,2)")
                         .HasDefaultValue(0.00m)
                         .HasColumnName("grand_total");
+
+                    b.Property<string>("InstallationScope")
+                        .HasColumnType("text")
+                        .HasColumnName("installation_scope");
 
                     b.Property<bool>("IsVatApplied")
                         .ValueGeneratedOnAdd()
@@ -1209,11 +2081,24 @@ namespace Magnavolt.Infrastructure.Migrations
                     b.Property<long?>("PreparedByStaffId")
                         .HasColumnType("bigint");
 
+                    b.Property<string>("ProjectName")
+                        .HasMaxLength(200)
+                        .HasColumnType("varchar(200)")
+                        .HasColumnName("project_name");
+
                     b.Property<string>("QuotationNumber")
                         .IsRequired()
                         .HasMaxLength(20)
                         .HasColumnType("varchar(20)")
                         .HasColumnName("quotation_number");
+
+                    b.Property<string>("QuotationType")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("varchar(20)")
+                        .HasDefaultValue("Service")
+                        .HasColumnName("quotation_type");
 
                     b.Property<string>("RecommendedScopeSnapshot")
                         .HasColumnType("longtext");
@@ -1222,12 +2107,13 @@ namespace Magnavolt.Infrastructure.Migrations
                         .HasColumnType("bigint");
 
                     b.Property<string>("ScopeSummary")
+                        .IsRequired()
                         .HasColumnType("longtext");
 
                     b.Property<string>("ServiceAddressSnapshot")
                         .HasColumnType("longtext");
 
-                    b.Property<long>("ServiceRequestId")
+                    b.Property<long?>("ServiceRequestId")
                         .HasColumnType("bigint")
                         .HasColumnName("service_request_id");
 
@@ -1300,12 +2186,16 @@ namespace Magnavolt.Infrastructure.Migrations
 
                     b.HasIndex("ApprovedByStaffId");
 
+                    b.HasIndex("CustomerId");
+
                     b.HasIndex("ParentQuotationId");
 
                     b.HasIndex("PreparedByStaffId");
 
                     b.HasIndex("QuotationNumber")
                         .IsUnique();
+
+                    b.HasIndex("QuotationType");
 
                     b.HasIndex("ReviewedByStaffId");
 
@@ -1325,11 +2215,33 @@ namespace Magnavolt.Infrastructure.Migrations
 
                     MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<long>("Id"));
 
+                    b.Property<string>("Brand")
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)")
+                        .HasColumnName("brand");
+
+                    b.Property<decimal>("DiscountAmount")
+                        .ValueGeneratedOnAdd()
+                        .HasPrecision(12, 2)
+                        .HasColumnType("decimal(12,2)")
+                        .HasDefaultValue(0.00m)
+                        .HasColumnName("discount_amount");
+
                     b.Property<string>("ItemDescription")
                         .IsRequired()
-                        .HasMaxLength(255)
-                        .HasColumnType("varchar(255)")
+                        .HasMaxLength(500)
+                        .HasColumnType("varchar(500)")
                         .HasColumnName("item_description");
+
+                    b.Property<string>("ItemName")
+                        .HasMaxLength(200)
+                        .HasColumnType("varchar(200)")
+                        .HasColumnName("item_name");
+
+                    b.Property<string>("Model")
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)")
+                        .HasColumnName("model");
 
                     b.Property<long?>("PartId")
                         .HasColumnType("bigint")
@@ -1345,12 +2257,26 @@ namespace Magnavolt.Infrastructure.Migrations
                         .HasColumnType("bigint")
                         .HasColumnName("quotation_id");
 
+                    b.Property<int>("SortOrder")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(0)
+                        .HasColumnName("sort_order");
+
                     b.Property<decimal>("TotalPrice")
                         .ValueGeneratedOnAdd()
                         .HasPrecision(12, 2)
                         .HasColumnType("decimal(12,2)")
                         .HasDefaultValue(0.00m)
                         .HasColumnName("total_price");
+
+                    b.Property<string>("Unit")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("varchar(20)")
+                        .HasDefaultValue("PCS")
+                        .HasColumnName("unit");
 
                     b.Property<decimal>("UnitPrice")
                         .ValueGeneratedOnAdd()
@@ -2268,7 +3194,7 @@ namespace Magnavolt.Infrastructure.Migrations
                         {
                             Id = 1L,
                             CreatedAt = new DateTime(2026, 2, 10, 10, 0, 0, 0, DateTimeKind.Utc),
-                            Email = "admin@magnavolt.ae",
+                            Email = "admin@magnavoltuae.com",
                             IsActive = true,
                             PasswordHash = "$2a$11$cgKP7K7iU0KlzzHjMcJbSePIwFTJD1b03rLdTPX6PMdtye1ETqM8m",
                             Role = "Admin",
@@ -2279,7 +3205,7 @@ namespace Magnavolt.Infrastructure.Migrations
                         {
                             Id = 2L,
                             CreatedAt = new DateTime(2026, 2, 10, 10, 0, 0, 0, DateTimeKind.Utc),
-                            Email = "ahmed.rahman@magnavolt.ae",
+                            Email = "ahmed.rahman@magnavoltuae.com",
                             IsActive = true,
                             PasswordHash = "$2a$11$cgKP7K7iU0KlzzHjMcJbSePIwFTJD1b03rLdTPX6PMdtye1ETqM8m",
                             Role = "Technician",
@@ -2291,7 +3217,7 @@ namespace Magnavolt.Infrastructure.Migrations
                         {
                             Id = 3L,
                             CreatedAt = new DateTime(2026, 2, 10, 10, 0, 0, 0, DateTimeKind.Utc),
-                            Email = "mohammed.saif@magnavolt.ae",
+                            Email = "mohammed.saif@magnavoltuae.com",
                             IsActive = true,
                             PasswordHash = "$2a$11$cgKP7K7iU0KlzzHjMcJbSePIwFTJD1b03rLdTPX6PMdtye1ETqM8m",
                             Role = "Technician",
@@ -2303,7 +3229,7 @@ namespace Magnavolt.Infrastructure.Migrations
                         {
                             Id = 4L,
                             CreatedAt = new DateTime(2026, 2, 10, 10, 0, 0, 0, DateTimeKind.Utc),
-                            Email = "faisal.khan@magnavolt.ae",
+                            Email = "faisal.khan@magnavoltuae.com",
                             IsActive = true,
                             PasswordHash = "$2a$11$cgKP7K7iU0KlzzHjMcJbSePIwFTJD1b03rLdTPX6PMdtye1ETqM8m",
                             Role = "Technician",
@@ -2324,6 +3250,41 @@ namespace Magnavolt.Infrastructure.Migrations
                     b.Navigation("PerformedByUser");
                 });
 
+            modelBuilder.Entity("Magnavolt.Core.Entities.CreditNote", b =>
+                {
+                    b.HasOne("Magnavolt.Core.Entities.Company", "Company")
+                        .WithMany("CreditNotes")
+                        .HasForeignKey("CompanyId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("Magnavolt.Core.Entities.Customer", "Customer")
+                        .WithMany("CreditNotes")
+                        .HasForeignKey("CustomerId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("Magnavolt.Core.Entities.Invoice", "Invoice")
+                        .WithMany("CreditNotes")
+                        .HasForeignKey("InvoiceId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("Company");
+
+                    b.Navigation("Customer");
+
+                    b.Navigation("Invoice");
+                });
+
+            modelBuilder.Entity("Magnavolt.Core.Entities.CreditNoteItem", b =>
+                {
+                    b.HasOne("Magnavolt.Core.Entities.CreditNote", "CreditNote")
+                        .WithMany("Items")
+                        .HasForeignKey("CreditNoteId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("CreditNote");
+                });
+
             modelBuilder.Entity("Magnavolt.Core.Entities.Customer", b =>
                 {
                     b.HasOne("Magnavolt.Core.Entities.Company", "Company")
@@ -2332,6 +3293,23 @@ namespace Magnavolt.Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("Company");
+                });
+
+            modelBuilder.Entity("Magnavolt.Core.Entities.CustomerAdvancePayment", b =>
+                {
+                    b.HasOne("Magnavolt.Core.Entities.Company", "Company")
+                        .WithMany("AdvancePayments")
+                        .HasForeignKey("CompanyId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("Magnavolt.Core.Entities.Customer", "Customer")
+                        .WithMany("AdvancePayments")
+                        .HasForeignKey("CustomerId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("Company");
+
+                    b.Navigation("Customer");
                 });
 
             modelBuilder.Entity("Magnavolt.Core.Entities.CustomerLocation", b =>
@@ -2343,6 +3321,41 @@ namespace Magnavolt.Infrastructure.Migrations
                         .IsRequired();
 
                     b.Navigation("Customer");
+                });
+
+            modelBuilder.Entity("Magnavolt.Core.Entities.DebitNote", b =>
+                {
+                    b.HasOne("Magnavolt.Core.Entities.Company", "Company")
+                        .WithMany("DebitNotes")
+                        .HasForeignKey("CompanyId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("Magnavolt.Core.Entities.Customer", "Customer")
+                        .WithMany("DebitNotes")
+                        .HasForeignKey("CustomerId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("Magnavolt.Core.Entities.Invoice", "Invoice")
+                        .WithMany("DebitNotes")
+                        .HasForeignKey("InvoiceId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("Company");
+
+                    b.Navigation("Customer");
+
+                    b.Navigation("Invoice");
+                });
+
+            modelBuilder.Entity("Magnavolt.Core.Entities.DebitNoteItem", b =>
+                {
+                    b.HasOne("Magnavolt.Core.Entities.DebitNote", "DebitNote")
+                        .WithMany("Items")
+                        .HasForeignKey("DebitNoteId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("DebitNote");
                 });
 
             modelBuilder.Entity("Magnavolt.Core.Entities.Equipment", b =>
@@ -2383,11 +3396,86 @@ namespace Magnavolt.Infrastructure.Migrations
                     b.Navigation("ServiceRequest");
                 });
 
+            modelBuilder.Entity("Magnavolt.Core.Entities.FinancialAdjustment", b =>
+                {
+                    b.HasOne("Magnavolt.Core.Entities.Company", "Company")
+                        .WithMany("Adjustments")
+                        .HasForeignKey("CompanyId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("Magnavolt.Core.Entities.Customer", "Customer")
+                        .WithMany("Adjustments")
+                        .HasForeignKey("CustomerId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("Company");
+
+                    b.Navigation("Customer");
+                });
+
+            modelBuilder.Entity("Magnavolt.Core.Entities.FinancialOpeningBalance", b =>
+                {
+                    b.HasOne("Magnavolt.Core.Entities.Company", "Company")
+                        .WithMany("OpeningBalances")
+                        .HasForeignKey("CompanyId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("Magnavolt.Core.Entities.User", "CreatedByUser")
+                        .WithMany()
+                        .HasForeignKey("CreatedByUserId");
+
+                    b.HasOne("Magnavolt.Core.Entities.Customer", "Customer")
+                        .WithMany("OpeningBalances")
+                        .HasForeignKey("CustomerId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("Company");
+
+                    b.Navigation("CreatedByUser");
+
+                    b.Navigation("Customer");
+                });
+
+            modelBuilder.Entity("Magnavolt.Core.Entities.FinancialWriteOff", b =>
+                {
+                    b.HasOne("Magnavolt.Core.Entities.Company", "Company")
+                        .WithMany("WriteOffs")
+                        .HasForeignKey("CompanyId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("Magnavolt.Core.Entities.Customer", "Customer")
+                        .WithMany("WriteOffs")
+                        .HasForeignKey("CustomerId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("Magnavolt.Core.Entities.Invoice", "Invoice")
+                        .WithMany("WriteOffs")
+                        .HasForeignKey("InvoiceId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Company");
+
+                    b.Navigation("Customer");
+
+                    b.Navigation("Invoice");
+                });
+
             modelBuilder.Entity("Magnavolt.Core.Entities.Invoice", b =>
                 {
                     b.HasOne("Magnavolt.Core.Entities.StaffMember", "ApprovedByStaff")
                         .WithMany()
                         .HasForeignKey("ApprovedByStaffId");
+
+                    b.HasOne("Magnavolt.Core.Entities.Company", "Company")
+                        .WithMany("Invoices")
+                        .HasForeignKey("CompanyId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("Magnavolt.Core.Entities.Customer", "Customer")
+                        .WithMany("Invoices")
+                        .HasForeignKey("CustomerId")
+                        .OnDelete(DeleteBehavior.SetNull);
 
                     b.HasOne("Magnavolt.Core.Entities.StaffMember", "PreparedByStaff")
                         .WithMany()
@@ -2408,6 +3496,10 @@ namespace Magnavolt.Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("ApprovedByStaff");
+
+                    b.Navigation("Company");
+
+                    b.Navigation("Customer");
 
                     b.Navigation("PreparedByStaff");
 
@@ -2458,6 +3550,37 @@ namespace Magnavolt.Infrastructure.Migrations
                     b.Navigation("RecipientUser");
                 });
 
+            modelBuilder.Entity("Magnavolt.Core.Entities.PaymentAllocation", b =>
+                {
+                    b.HasOne("Magnavolt.Core.Entities.CreditNote", "CreditNote")
+                        .WithMany("Allocations")
+                        .HasForeignKey("CreditNoteId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("Magnavolt.Core.Entities.CustomerAdvancePayment", "CustomerAdvancePayment")
+                        .WithMany("Allocations")
+                        .HasForeignKey("CustomerAdvancePaymentId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("Magnavolt.Core.Entities.Invoice", "Invoice")
+                        .WithMany("Allocations")
+                        .HasForeignKey("InvoiceId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Magnavolt.Core.Entities.InvoicePayment", "InvoicePayment")
+                        .WithMany()
+                        .HasForeignKey("InvoicePaymentId");
+
+                    b.Navigation("CreditNote");
+
+                    b.Navigation("CustomerAdvancePayment");
+
+                    b.Navigation("Invoice");
+
+                    b.Navigation("InvoicePayment");
+                });
+
             modelBuilder.Entity("Magnavolt.Core.Entities.PushSubscriptionEntity", b =>
                 {
                     b.HasOne("Magnavolt.Core.Entities.User", "User")
@@ -2475,6 +3598,11 @@ namespace Magnavolt.Infrastructure.Migrations
                         .WithMany()
                         .HasForeignKey("ApprovedByStaffId");
 
+                    b.HasOne("Magnavolt.Core.Entities.Customer", "Customer")
+                        .WithMany()
+                        .HasForeignKey("CustomerId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("Magnavolt.Core.Entities.Quotation", "ParentQuotation")
                         .WithMany("ChildRevisions")
                         .HasForeignKey("ParentQuotationId")
@@ -2491,10 +3619,11 @@ namespace Magnavolt.Infrastructure.Migrations
                     b.HasOne("Magnavolt.Core.Entities.ServiceRequest", "ServiceRequest")
                         .WithMany("Quotations")
                         .HasForeignKey("ServiceRequestId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("ApprovedByStaff");
+
+                    b.Navigation("Customer");
 
                     b.Navigation("ParentQuotation");
 
@@ -2674,16 +3803,61 @@ namespace Magnavolt.Infrastructure.Migrations
 
             modelBuilder.Entity("Magnavolt.Core.Entities.Company", b =>
                 {
+                    b.Navigation("Adjustments");
+
+                    b.Navigation("AdvancePayments");
+
+                    b.Navigation("CreditNotes");
+
                     b.Navigation("Customers");
 
+                    b.Navigation("DebitNotes");
+
                     b.Navigation("Equipment");
+
+                    b.Navigation("Invoices");
+
+                    b.Navigation("OpeningBalances");
+
+                    b.Navigation("WriteOffs");
+                });
+
+            modelBuilder.Entity("Magnavolt.Core.Entities.CreditNote", b =>
+                {
+                    b.Navigation("Allocations");
+
+                    b.Navigation("Items");
                 });
 
             modelBuilder.Entity("Magnavolt.Core.Entities.Customer", b =>
                 {
+                    b.Navigation("Adjustments");
+
+                    b.Navigation("AdvancePayments");
+
+                    b.Navigation("CreditNotes");
+
+                    b.Navigation("DebitNotes");
+
+                    b.Navigation("Invoices");
+
                     b.Navigation("Locations");
 
+                    b.Navigation("OpeningBalances");
+
                     b.Navigation("ServiceRequests");
+
+                    b.Navigation("WriteOffs");
+                });
+
+            modelBuilder.Entity("Magnavolt.Core.Entities.CustomerAdvancePayment", b =>
+                {
+                    b.Navigation("Allocations");
+                });
+
+            modelBuilder.Entity("Magnavolt.Core.Entities.DebitNote", b =>
+                {
+                    b.Navigation("Items");
                 });
 
             modelBuilder.Entity("Magnavolt.Core.Entities.Equipment", b =>
@@ -2695,9 +3869,17 @@ namespace Magnavolt.Infrastructure.Migrations
 
             modelBuilder.Entity("Magnavolt.Core.Entities.Invoice", b =>
                 {
+                    b.Navigation("Allocations");
+
+                    b.Navigation("CreditNotes");
+
+                    b.Navigation("DebitNotes");
+
                     b.Navigation("Items");
 
                     b.Navigation("Payments");
+
+                    b.Navigation("WriteOffs");
                 });
 
             modelBuilder.Entity("Magnavolt.Core.Entities.Part", b =>

@@ -1,6 +1,7 @@
 import { apiClient } from './apiClient';
 import {
   InvoiceDto,
+  CreateCommercialInvoiceDto,
   UpdateInvoiceStatusDto,
   UpdateInvoiceCommercialDto,
   UpdateInvoiceItemsDto,
@@ -23,6 +24,11 @@ export const invoiceService = {
       quotationId,
       paymentTerms,
     });
+    return response.data;
+  },
+
+  createCommercial: async (data: CreateCommercialInvoiceDto): Promise<InvoiceDto> => {
+    const response = await apiClient.post<InvoiceDto>('/api/invoices/commercial', data);
     return response.data;
   },
 

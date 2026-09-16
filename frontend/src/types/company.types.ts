@@ -13,7 +13,9 @@ export interface CompanySettings {
   // Master Bank Remittance Details
   bankName: string;
   bankAccountName: string;
+  bankAccountNumber?: string;
   iban: string;
+  bankBranch?: string;
   swiftCode: string;
 
   // Master Commercial Defaults

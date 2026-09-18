@@ -14,15 +14,18 @@ public class QuotationService : IQuotationService
     private readonly MagnavoltDbContext _dbContext;
     private readonly ICurrentUserService _currentUserService;
     private readonly INotificationService _notificationService;
+    private readonly IDocumentSequenceService _documentSequenceService;
 
     public QuotationService(
         MagnavoltDbContext dbContext,
         ICurrentUserService currentUserService,
-        INotificationService notificationService)
+        INotificationService notificationService,
+        IDocumentSequenceService documentSequenceService)
     {
         _dbContext = dbContext;
         _currentUserService = currentUserService;
         _notificationService = notificationService;
+        _documentSequenceService = documentSequenceService;
     }
 
     public async Task<Result<QuotationDto>> CreateAsync(CreateQuotationDto request, CancellationToken cancellationToken = default)
@@ -101,10 +104,7 @@ public class QuotationService : IQuotationService
         var grandTotal = taxableSubtotal + vatAmount;
 
         var currentYear = DateTime.UtcNow.Year;
-        var countThisYear = await _dbContext.Quotations
-            .CountAsync(q => q.CreatedAt.Year == currentYear && q.ParentQuotationId == null, cancellationToken);
-
-        var quotationNumber = $"QT-{currentYear}-{(countThisYear + 1):D4}";
+        var quotationNumber = await _documentSequenceService.GetNextQuotationNumberAsync(currentYear, cancellationToken);
         var validityDays = request.ValidityDays > 0 ? request.ValidityDays : 30;
 
         var scopeSummary = !string.IsNullOrWhiteSpace(request.ScopeSummary)
@@ -367,10 +367,7 @@ public class QuotationService : IQuotationService
 
         // 5. Distinct Numbering: CQ-YYYY-XXXX
         var currentYear = DateTime.UtcNow.Year;
-        var countThisYear = await _dbContext.Quotations
-            .CountAsync(q => q.CreatedAt.Year == currentYear && q.QuotationType == QuotationType.Commercial && q.ParentQuotationId == null, cancellationToken);
-
-        var quotationNumber = $"CQ-{currentYear}-{(countThisYear + 1):D4}";
+        var quotationNumber = await _documentSequenceService.GetNextCommercialQuotationNumberAsync(currentYear, cancellationToken);
         var validityDays = request.ValidityDays > 0 ? request.ValidityDays : 30;
 
         var creatorUserId = _currentUserService.UserId ?? 1;

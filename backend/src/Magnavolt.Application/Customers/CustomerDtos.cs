@@ -61,3 +61,11 @@ public record QuickCreateCustomerDto(
     double? Latitude = null,
     double? Longitude = null
 );
+
+public record UpdateCustomerDto(
+    string FirstName,
+    string LastName,
+    string? Email,
+    string Phone,
+    long? CompanyId = null
+);

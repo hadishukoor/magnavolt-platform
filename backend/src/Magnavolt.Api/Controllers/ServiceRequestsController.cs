@@ -255,12 +255,44 @@ public class ServiceRequestsController : ControllerBase
         return File(memory, attachment.ContentType, attachment.OriginalFileName);
     }
 
+    private static readonly HashSet<string> AllowedAttachmentExtensions = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ".pdf", ".jpg", ".jpeg", ".png", ".webp", ".docx"
+    };
+
+    private static readonly HashSet<string> AllowedAttachmentMimeTypes = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "application/pdf",
+        "image/jpeg",
+        "image/png",
+        "image/webp",
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        "application/msword",
+        "application/octet-stream"
+    };
+
     [HttpPost("{id:long}/attachments")]
     public async Task<IActionResult> UploadAttachment(long id, [FromForm] IFormFile file, [FromServices] Magnavolt.Infrastructure.Data.MagnavoltDbContext dbContext, CancellationToken cancellationToken)
     {
         if (file == null || file.Length == 0)
         {
             return BadRequest(new { message = "No file provided." });
+        }
+
+        if (file.Length > 10 * 1024 * 1024)
+        {
+            return BadRequest(new { message = "File size exceeds the maximum allowed limit of 10 MB." });
+        }
+
+        var extension = Path.GetExtension(file.FileName).ToLowerInvariant();
+        if (string.IsNullOrEmpty(extension) || !AllowedAttachmentExtensions.Contains(extension))
+        {
+            return BadRequest(new { message = "Invalid file type. Allowed formats: PDF, JPG, JPEG, PNG, WEBP, DOCX." });
+        }
+
+        if (!string.IsNullOrEmpty(file.ContentType) && !AllowedAttachmentMimeTypes.Contains(file.ContentType))
+        {
+            return BadRequest(new { message = "Invalid file MIME content type." });
         }
 
         var sr = await dbContext.ServiceRequests.FindAsync(new object[] { id }, cancellationToken);
@@ -272,7 +304,6 @@ public class ServiceRequestsController : ControllerBase
         var uploadsFolder = Path.Combine(Directory.GetCurrentDirectory(), "Uploads", "ServiceRequests");
         Directory.CreateDirectory(uploadsFolder);
 
-        var extension = Path.GetExtension(file.FileName);
         var storageKey = $"{Guid.NewGuid()}{extension}";
         var filePath = Path.Combine(uploadsFolder, storageKey);
 

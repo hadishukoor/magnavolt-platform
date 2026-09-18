@@ -58,7 +58,7 @@ public class CustomerSoaPdfDocument : IDocument
         {
             page.Size(PageSizes.A4);
             page.Margin(28);
-            page.DefaultTextStyle(x => x.FontFamily("Arial").FontSize(8f));
+            page.DefaultTextStyle(x => x.FontFamily("Noto Sans").Fallback(f => f.FontFamily("Noto Sans Arabic")).FontSize(8f));
 
             // Header
             page.Header().Element(c =>

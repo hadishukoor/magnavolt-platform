@@ -19,11 +19,13 @@ import {
 } from 'lucide-react';
 
 export function AuditLogsList() {
-  const { data: activityLogs, isLoading, isError, refetch } = useQuery({
+  const { data: auditData, isLoading, isError, refetch } = useQuery({
     queryKey: ['auditlogs'],
-    queryFn: () => dashboardService.getRecentActivity(50),
+    queryFn: () => dashboardService.getAuditLogs({ pageSize: 100 }),
     staleTime: 15000,
   });
+
+  const activityLogs = auditData?.items || [];
 
   const [searchTerm, setSearchTerm] = useState('');
 

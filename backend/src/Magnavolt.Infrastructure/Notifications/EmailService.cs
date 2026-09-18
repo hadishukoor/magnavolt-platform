@@ -17,17 +17,20 @@ public class EmailService : IEmailService
     private readonly MagnavoltDbContext _dbContext;
     private readonly IPdfService _pdfService;
     private readonly IConfiguration _configuration;
+    private readonly ICurrentUserService _currentUserService;
     private readonly ILogger<EmailService> _logger;
 
     public EmailService(
         MagnavoltDbContext dbContext,
         IPdfService pdfService,
         IConfiguration configuration,
+        ICurrentUserService currentUserService,
         ILogger<EmailService> logger)
     {
         _dbContext = dbContext;
         _pdfService = pdfService;
         _configuration = configuration;
+        _currentUserService = currentUserService;
         _logger = logger;
     }
 
@@ -35,6 +38,7 @@ public class EmailService : IEmailService
     {
         var quotation = await _dbContext.Quotations
             .AsNoTracking()
+            .Include(q => q.Customer)
             .Include(q => q.ServiceRequest)
                 .ThenInclude(sr => sr.Customer)
             .FirstOrDefaultAsync(q => q.Id == quotationId, cancellationToken);
@@ -49,7 +53,7 @@ public class EmailService : IEmailService
         // Auto-resolve recipient email: Use customer email unless override provided
         var recipientEmail = !string.IsNullOrWhiteSpace(request.OverrideRecipientEmail)
             ? request.OverrideRecipientEmail.Trim()
-            : quotation.ServiceRequest.Customer.Email;
+            : quotation.ServiceRequest?.Customer?.Email ?? quotation.Customer?.Email;
 
         if (string.IsNullOrWhiteSpace(recipientEmail))
         {
@@ -81,7 +85,7 @@ public class EmailService : IEmailService
             EntityName = "Quotation",
             EntityId = quotation.Id,
             Action = auditAction,
-            PerformedByUserId = 1,
+            PerformedByUserId = _currentUserService.UserId ?? 1,
             CreatedAt = DateTime.UtcNow
         });
         await _dbContext.SaveChangesAsync(cancellationToken);
@@ -102,9 +106,14 @@ public class EmailService : IEmailService
     {
         var invoice = await _dbContext.Invoices
             .AsNoTracking()
+            .Include(i => i.Customer)
+            .Include(i => i.ServiceRequest)
+                .ThenInclude(sr => sr.Customer)
             .Include(i => i.Quotation)
                 .ThenInclude(q => q.ServiceRequest)
                     .ThenInclude(sr => sr.Customer)
+            .Include(i => i.Quotation)
+                .ThenInclude(q => q.Customer)
             .FirstOrDefaultAsync(i => i.Id == invoiceId, cancellationToken);
 
         if (invoice == null)
@@ -117,7 +126,10 @@ public class EmailService : IEmailService
         // Auto-resolve recipient email: Use customer email unless override provided
         var recipientEmail = !string.IsNullOrWhiteSpace(request.OverrideRecipientEmail)
             ? request.OverrideRecipientEmail.Trim()
-            : invoice.Quotation.ServiceRequest.Customer.Email;
+            : invoice.Quotation?.ServiceRequest?.Customer?.Email
+              ?? invoice.Customer?.Email
+              ?? invoice.ServiceRequest?.Customer?.Email
+              ?? invoice.Quotation?.Customer?.Email;
 
         if (string.IsNullOrWhiteSpace(recipientEmail))
         {
@@ -149,7 +161,7 @@ public class EmailService : IEmailService
             EntityName = "Invoice",
             EntityId = invoice.Id,
             Action = auditAction,
-            PerformedByUserId = 1,
+            PerformedByUserId = _currentUserService.UserId ?? 1,
             CreatedAt = DateTime.UtcNow
         });
         await _dbContext.SaveChangesAsync(cancellationToken);

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
@@ -52,52 +52,62 @@ namespace Magnavolt.Infrastructure.Migrations
             migrationBuilder.DeleteData(
                 table: "SparePartsOrderItems",
                 keyColumn: "Id",
-                keyValue: 1L);
+                keyValue: 1L,
+                keyColumnType: "bigint");
 
             migrationBuilder.DeleteData(
                 table: "SparePartsOrderItems",
                 keyColumn: "Id",
-                keyValue: 2L);
+                keyValue: 2L,
+                keyColumnType: "bigint");
 
             migrationBuilder.DeleteData(
                 table: "SparePartsOrderItems",
                 keyColumn: "Id",
-                keyValue: 3L);
+                keyValue: 3L,
+                keyColumnType: "bigint");
 
             migrationBuilder.DeleteData(
                 table: "SparePartsOrderItems",
                 keyColumn: "Id",
-                keyValue: 4L);
+                keyValue: 4L,
+                keyColumnType: "bigint");
 
             migrationBuilder.DeleteData(
                 table: "SparePartsOrderItems",
                 keyColumn: "Id",
-                keyValue: 5L);
+                keyValue: 5L,
+                keyColumnType: "bigint");
 
             migrationBuilder.DeleteData(
                 table: "SparePartsOrderItems",
                 keyColumn: "Id",
-                keyValue: 6L);
+                keyValue: 6L,
+                keyColumnType: "bigint");
 
             migrationBuilder.DeleteData(
                 table: "SparePartsOrderPayments",
                 keyColumn: "Id",
-                keyValue: 1L);
+                keyValue: 1L,
+                keyColumnType: "bigint");
 
             migrationBuilder.DeleteData(
                 table: "SparePartsOrderPayments",
                 keyColumn: "Id",
-                keyValue: 2L);
+                keyValue: 2L,
+                keyColumnType: "bigint");
 
             migrationBuilder.DeleteData(
                 table: "SparePartsOrderPayments",
                 keyColumn: "Id",
-                keyValue: 3L);
+                keyValue: 3L,
+                keyColumnType: "bigint");
 
             migrationBuilder.DeleteData(
                 table: "SparePartsOrderPayments",
                 keyColumn: "Id",
-                keyValue: 4L);
+                keyValue: 4L,
+                keyColumnType: "bigint");
 
             migrationBuilder.DeleteData(
                 table: "audit_logs",
@@ -292,32 +302,38 @@ namespace Magnavolt.Infrastructure.Migrations
             migrationBuilder.DeleteData(
                 table: "SparePartsOrders",
                 keyColumn: "Id",
-                keyValue: 1L);
+                keyValue: 1L,
+                keyColumnType: "bigint");
 
             migrationBuilder.DeleteData(
                 table: "SparePartsOrders",
                 keyColumn: "Id",
-                keyValue: 2L);
+                keyValue: 2L,
+                keyColumnType: "bigint");
 
             migrationBuilder.DeleteData(
                 table: "SparePartsOrders",
                 keyColumn: "Id",
-                keyValue: 3L);
+                keyValue: 3L,
+                keyColumnType: "bigint");
 
             migrationBuilder.DeleteData(
                 table: "SparePartsOrders",
                 keyColumn: "Id",
-                keyValue: 4L);
+                keyValue: 4L,
+                keyColumnType: "bigint");
 
             migrationBuilder.DeleteData(
                 table: "SparePartsOrders",
                 keyColumn: "Id",
-                keyValue: 5L);
+                keyValue: 5L,
+                keyColumnType: "bigint");
 
             migrationBuilder.DeleteData(
                 table: "SparePartsOrders",
                 keyColumn: "Id",
-                keyValue: 6L);
+                keyValue: 6L,
+                keyColumnType: "bigint");
 
             migrationBuilder.DeleteData(
                 table: "equipment",

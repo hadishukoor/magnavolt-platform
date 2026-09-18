@@ -12,13 +12,16 @@ public class PublicWebsiteService : IPublicWebsiteService
 {
     private readonly MagnavoltDbContext _dbContext;
     private readonly INotificationService _notificationService;
+    private readonly IDocumentSequenceService _documentSequenceService;
 
     public PublicWebsiteService(
         MagnavoltDbContext dbContext,
-        INotificationService notificationService)
+        INotificationService notificationService,
+        IDocumentSequenceService documentSequenceService)
     {
         _dbContext = dbContext;
         _notificationService = notificationService;
+        _documentSequenceService = documentSequenceService;
     }
 
     public async Task<Result<IReadOnlyList<PartPublicDto>>> GetPublicPartsCatalogAsync(string? category, string? searchTerm, CancellationToken cancellationToken = default)
@@ -188,10 +191,7 @@ public class PublicWebsiteService : IPublicWebsiteService
 
         // 3. Generate Service Request Reference Code
         var currentYear = DateTime.UtcNow.Year;
-        var countThisYear = await _dbContext.ServiceRequests
-            .CountAsync(sr => sr.CreatedAt.Year == currentYear, cancellationToken);
-
-        var referenceCode = $"SR-{currentYear}-{(countThisYear + 1):D4}";
+        var referenceCode = await _documentSequenceService.GetNextServiceRequestNumberAsync(currentYear, cancellationToken);
 
         // 4. Determine Priority from Urgency (1 = Routine/Normal, 2 = High, 3 = Emergency)
         var priority = request.Urgency switch

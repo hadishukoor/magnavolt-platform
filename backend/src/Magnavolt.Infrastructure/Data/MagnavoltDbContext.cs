@@ -43,6 +43,7 @@ public class MagnavoltDbContext : DbContext
     public DbSet<CustomerAdvancePayment> CustomerAdvancePayments => Set<CustomerAdvancePayment>();
     public DbSet<PaymentAllocation> PaymentAllocations => Set<PaymentAllocation>();
     public DbSet<FinancialAdjustment> FinancialAdjustments => Set<FinancialAdjustment>();
+    public DbSet<DocumentSequence> DocumentSequences => Set<DocumentSequence>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

@@ -1,0 +1,57 @@
+version: '3.8'
+
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: magnavolt-prod-mysql
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-MagnavoltRootSecure2026!}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-magnavolt_db}
+      MYSQL_USER: ${MYSQL_USER:-magnavolt_user}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-MagnavoltAppSecure2026!}
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci --default-authentication-plugin=mysql_native_password
+    ports:
+      - "127.0.0.1:3306:3306"
+    volumes:
+      - mysql_prod_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p${MYSQL_ROOT_PASSWORD:-MagnavoltRootSecure2026!}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: magnavolt-prod-backend
+    restart: always
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Production
+      - ConnectionStrings__DefaultConnection=Server=mysql;Port=3306;Database=${MYSQL_DATABASE:-magnavolt_db};User=${MYSQL_USER:-magnavolt_user};Password=${MYSQL_PASSWORD:-MagnavoltAppSecure2026!};TreatTinyAsBoolean=true;
+      - JwtSettings__Secret=${JWT_SECRET:-magnavolt_production_super_secure_entropy_key_minimum_64_characters_long_2026_gcc_uae}
+      - JwtSettings__Issuer=MagnavoltApi
+      - JwtSettings__Audience=MagnavoltApp
+      - Cors__AllowedOrigins__0=https://magnavolt.ae
+      - Cors__AllowedOrigins__1=https://app.magnavolt.ae
+    ports:
+      - "127.0.0.1:5042:5042"
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: magnavolt-prod-frontend
+    restart: always
+    depends_on:
+      - backend
+    ports:
+      - "80:80"
+
+volumes:
+  mysql_prod_data:
+    driver: local

@@ -4,8 +4,20 @@ import { useToastStore } from '../store/useToastStore';
 import { authService } from './authService';
 import { ROUTES } from '../app/routes';
 
+const getBaseUrl = (): string => {
+  const configured = import.meta.env.VITE_API_BASE_URL;
+  if (configured && configured.trim() !== '') {
+    return configured.trim();
+  }
+  // In production without an explicit API URL, use same-origin relative root (e.g. reverse proxy)
+  if (import.meta.env.PROD) {
+    return '';
+  }
+  return 'http://localhost:5042';
+};
+
 export const apiClient = axios.create({
-  baseURL: import.meta.env.VITE_API_BASE_URL || 'http://localhost:5042',
+  baseURL: getBaseUrl(),
   headers: {
     'Content-Type': 'application/json',
   },

@@ -16,4 +16,9 @@ export const dashboardService = {
     const response = await apiClient.get<DashboardActivityDto[]>(`/api/dashboard/recent-activity?limit=${limit}`);
     return response.data;
   },
+
+  getAuditLogs: async (params?: { pageNumber?: number; pageSize?: number; search?: string; entityName?: string }): Promise<{ items: DashboardActivityDto[]; totalCount: number; pageIndex: number; pageSize: number; totalPages: number }> => {
+    const response = await apiClient.get('/api/audit-logs', { params });
+    return response.data;
+  },
 };

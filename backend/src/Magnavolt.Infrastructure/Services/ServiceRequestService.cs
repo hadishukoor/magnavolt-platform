@@ -15,15 +15,18 @@ public class ServiceRequestService : IServiceRequestService
     private readonly MagnavoltDbContext _dbContext;
     private readonly ICurrentUserService _currentUserService;
     private readonly INotificationService _notificationService;
+    private readonly IDocumentSequenceService _documentSequenceService;
 
     public ServiceRequestService(
         MagnavoltDbContext dbContext,
         ICurrentUserService currentUserService,
-        INotificationService notificationService)
+        INotificationService notificationService,
+        IDocumentSequenceService documentSequenceService)
     {
         _dbContext = dbContext;
         _currentUserService = currentUserService;
         _notificationService = notificationService;
+        _documentSequenceService = documentSequenceService;
     }
 
     public async Task<Result<ServiceRequestDto>> CreateAsync(CreateServiceRequestDto request, CancellationToken cancellationToken = default)
@@ -62,16 +65,7 @@ public class ServiceRequestService : IServiceRequestService
 
         // Generate Reference Code: SR-YYYY-NNNN
         var currentYear = DateTime.UtcNow.Year;
-        var countThisYear = await _dbContext.ServiceRequests
-            .CountAsync(s => s.CreatedAt.Year == currentYear, cancellationToken);
-        var referenceCode = $"SR-{currentYear}-{(countThisYear + 1):D4}";
-
-        // If reference code exists, keep incrementing
-        while (await _dbContext.ServiceRequests.AnyAsync(s => s.ReferenceCode == referenceCode, cancellationToken))
-        {
-            countThisYear++;
-            referenceCode = $"SR-{currentYear}-{(countThisYear + 1):D4}";
-        }
+        var referenceCode = await _documentSequenceService.GetNextServiceRequestNumberAsync(currentYear, cancellationToken);
 
         var contactPerson = !string.IsNullOrWhiteSpace(request.ContactPerson) 
             ? request.ContactPerson.Trim() 
@@ -924,8 +918,7 @@ public class ServiceRequestService : IServiceRequestService
             var grandTotal = taxableSubtotal + vatAmount;
 
             var currentYear = DateTime.UtcNow.Year;
-            var countThisYear = await _dbContext.Invoices.CountAsync(i => i.CreatedAt.Year == currentYear, cancellationToken);
-            var invoiceNumber = $"INV-{currentYear}-{(countThisYear + 1):D4}";
+            var invoiceNumber = await _documentSequenceService.GetNextInvoiceNumberAsync(currentYear, cancellationToken);
 
             var issuedAt = DateTime.UtcNow;
             var dueDate = issuedAt.AddDays(30);

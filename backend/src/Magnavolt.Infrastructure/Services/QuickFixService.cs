@@ -14,13 +14,16 @@ public class QuickFixService : IQuickFixService
 {
     private readonly MagnavoltDbContext _dbContext;
     private readonly ICurrentUserService _currentUserService;
+    private readonly IDocumentSequenceService _documentSequenceService;
 
     public QuickFixService(
         MagnavoltDbContext dbContext,
-        ICurrentUserService currentUserService)
+        ICurrentUserService currentUserService,
+        IDocumentSequenceService documentSequenceService)
     {
         _dbContext = dbContext;
         _currentUserService = currentUserService;
+        _documentSequenceService = documentSequenceService;
     }
 
     public async Task<Result<QuickFixResultDto>> CreateQuickFixAsync(QuickFixRequestDto request, CancellationToken cancellationToken = default)
@@ -270,13 +273,7 @@ public class QuickFixService : IQuickFixService
             var currentYear = DateTime.UtcNow.Year;
 
             // 7. Create ServiceRequest (ServiceType = QuickFix)
-            var srCountThisYear = await _dbContext.ServiceRequests.CountAsync(sr => sr.CreatedAt.Year == currentYear, cancellationToken);
-            var srRefCode = $"SR-{currentYear}-{(srCountThisYear + 1):D4}";
-            while (await _dbContext.ServiceRequests.AnyAsync(s => s.ReferenceCode == srRefCode, cancellationToken))
-            {
-                srCountThisYear++;
-                srRefCode = $"SR-{currentYear}-{(srCountThisYear + 1):D4}";
-            }
+            var srRefCode = await _documentSequenceService.GetNextServiceRequestNumberAsync(currentYear, cancellationToken);
 
             var locationArea = !string.IsNullOrWhiteSpace(request.LocationArea)
                 ? request.LocationArea.Trim()
@@ -329,13 +326,7 @@ public class QuickFixService : IQuickFixService
             }
 
             // 8. Create Direct Invoice (InvoiceType = QuickFix, QuotationId = null)
-            var invCountThisYear = await _dbContext.Invoices.CountAsync(i => i.CreatedAt.Year == currentYear, cancellationToken);
-            var invoiceNumber = $"INV-{currentYear}-{(invCountThisYear + 1):D4}";
-            while (await _dbContext.Invoices.AnyAsync(i => i.InvoiceNumber == invoiceNumber, cancellationToken))
-            {
-                invCountThisYear++;
-                invoiceNumber = $"INV-{currentYear}-{(invCountThisYear + 1):D4}";
-            }
+            var invoiceNumber = await _documentSequenceService.GetNextInvoiceNumberAsync(currentYear, cancellationToken);
             var issuedAt = DateTime.UtcNow;
 
             var invoice = new Invoice

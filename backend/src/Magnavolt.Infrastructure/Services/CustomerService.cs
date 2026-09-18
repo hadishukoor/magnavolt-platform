@@ -365,4 +365,57 @@ public class CustomerService : ICustomerService
             newLoc.IsPrimary
         ));
     }
+
+    public async Task<Result<CustomerDetailDto>> UpdateAsync(long id, UpdateCustomerDto dto, CancellationToken cancellationToken = default)
+    {
+        var customer = await _dbContext.Customers
+            .Include(c => c.Company)
+            .Include(c => c.Locations.Where(l => !l.IsArchived))
+            .FirstOrDefaultAsync(c => c.Id == id && !c.IsArchived, cancellationToken);
+
+        if (customer == null)
+        {
+            return Result.Failure<CustomerDetailDto>(new Error("Customer.NotFound", $"Customer with ID {id} was not found."));
+        }
+
+        customer.FirstName = dto.FirstName.Trim();
+        customer.LastName = dto.LastName?.Trim() ?? string.Empty;
+        customer.Email = dto.Email?.Trim() ?? string.Empty;
+        customer.Phone = dto.Phone.Trim();
+        customer.CompanyId = dto.CompanyId;
+        customer.UpdatedAt = DateTime.UtcNow;
+
+        await _dbContext.SaveChangesAsync(cancellationToken);
+
+        return await GetByIdAsync(id, cancellationToken);
+    }
+
+    public async Task<Result<bool>> DeleteAsync(long id, CancellationToken cancellationToken = default)
+    {
+        var customer = await _dbContext.Customers
+            .FirstOrDefaultAsync(c => c.Id == id && !c.IsArchived, cancellationToken);
+
+        if (customer == null)
+        {
+            return Result.Failure<bool>(new Error("Customer.NotFound", $"Customer with ID {id} was not found."));
+        }
+
+        customer.IsArchived = true;
+        customer.UpdatedAt = DateTime.UtcNow;
+
+        // Archive customer's locations as well
+        var locations = await _dbContext.CustomerLocations
+            .Where(l => l.CustomerId == id && !l.IsArchived)
+            .ToListAsync(cancellationToken);
+
+        foreach (var loc in locations)
+        {
+            loc.IsArchived = true;
+            loc.UpdatedAt = DateTime.UtcNow;
+        }
+
+        await _dbContext.SaveChangesAsync(cancellationToken);
+
+        return Result.Success(true);
+    }
 }

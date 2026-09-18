@@ -912,13 +912,13 @@ public static class PdfSharedComponents
                         c.Item().Text(preparedRole).FontSize(6.5f).FontColor(MutedGray);
                     }
 
-                    c.Item().PaddingTop(12).LineHorizontal(0.5f).LineColor(BorderColor);
+                    c.Item().PaddingTop(16).LineHorizontal(0.5f).LineColor(BorderColor);
                     c.Item().PaddingTop(2).Text("Authorized Signature").FontSize(6f).FontColor(MicroLabelColor);
                 });
 
             row.ConstantItem(10); // Spacer
 
-            // Right Box: APPROVED BY with Official Digital Seal
+            // Right Box: APPROVED BY with Official Digital Seal (direct, no border box, prominent)
             row.RelativeItem(1)
                 .CornerRadius(8)
                 .Border(1)
@@ -938,11 +938,16 @@ public static class PdfSharedComponents
 
                         if (!string.IsNullOrWhiteSpace(sealSvg))
                         {
-                            appRow.AutoItem().PaddingLeft(6).Width(38).Height(38).Svg(sealSvg);
+                            appRow.AutoItem()
+                                .PaddingLeft(6)
+                                .AlignMiddle()
+                                .Width(56)
+                                .Height(50)
+                                .Svg(sealSvg);
                         }
                     });
 
-                    c.Item().PaddingTop(3).LineHorizontal(0.5f).LineColor(BorderColor);
+                    c.Item().PaddingTop(4).LineHorizontal(0.5f).LineColor(BorderColor);
                     c.Item().PaddingTop(2).Row(sealSub =>
                     {
                         sealSub.RelativeItem().Text("Official Digital Seal & Company Approval").FontSize(6f).FontColor(MicroLabelColor);

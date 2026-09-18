@@ -133,22 +133,58 @@ public class FinancialService : IFinancialService
 
         var companies = await companyQuery.ToListAsync(cancellationToken);
 
-        // Fetch Invoices & Payments per company
-        var allInvoices = await _dbContext.Invoices.AsNoTracking()
+        // 2. Query Direct Standalone Customers (CompanyId == null)
+        var standaloneCustomerQuery = _dbContext.Customers
+            .AsNoTracking()
+            .Include(cu => cu.Locations)
+            .Where(cu => cu.CompanyId == null && !cu.IsArchived);
+
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            var term = search.Trim().ToLower();
+            standaloneCustomerQuery = standaloneCustomerQuery.Where(cu =>
+                (cu.FirstName + " " + cu.LastName).ToLower().Contains(term) ||
+                cu.Phone.ToLower().Contains(term) ||
+                cu.Email.ToLower().Contains(term)
+            );
+        }
+
+        var standaloneCustomers = await standaloneCustomerQuery.ToListAsync(cancellationToken);
+
+        // Fetch Invoices & Payments filtered strictly to the retrieved companies and customers (avoid unbounded table scan)
+        var compIds = companies.Select(c => c.Id).ToList();
+        var allCompCustIds = companies.SelectMany(c => c.Customers.Select(cu => cu.Id)).ToList();
+        var standaloneCustIds = standaloneCustomers.Select(cu => cu.Id).ToList();
+        var allRelevantCustIds = allCompCustIds.Concat(standaloneCustIds).Distinct().ToList();
+
+        var relevantInvoices = await _dbContext.Invoices.AsNoTracking()
             .Include(i => i.ServiceRequest)
                 .ThenInclude(sr => sr.Customer)
             .Include(i => i.Payments)
             .Where(i => i.Status != InvoiceStatus.Draft && i.Status != InvoiceStatus.Cancelled)
+            .Where(i => (i.CompanyId.HasValue && compIds.Contains(i.CompanyId.Value)) ||
+                        (i.CustomerId.HasValue && allRelevantCustIds.Contains(i.CustomerId.Value)) ||
+                        (i.ServiceRequest != null && i.ServiceRequest.CustomerId.HasValue && allRelevantCustIds.Contains(i.ServiceRequest.CustomerId.Value)))
             .ToListAsync(cancellationToken);
 
-        var allServiceRequests = await _dbContext.ServiceRequests.AsNoTracking().ToListAsync(cancellationToken);
+        var relevantServiceRequests = await _dbContext.ServiceRequests.AsNoTracking()
+            .Where(s => (s.CustomerId.HasValue && allRelevantCustIds.Contains(s.CustomerId.Value)) ||
+                        (s.Customer != null && s.Customer.CompanyId.HasValue && compIds.Contains(s.Customer.CompanyId.Value)))
+            .Select(s => new {
+                s.Id,
+                s.CustomerId,
+                CompanyId = s.Customer != null ? s.Customer.CompanyId : null,
+                s.ReferenceCode,
+                s.CreatedAt
+            })
+            .ToListAsync(cancellationToken);
 
         foreach (var comp in companies)
         {
             var compCustIds = comp.Customers.Select(c => c.Id).ToHashSet();
 
             // Match invoices belonging to this company
-            var compInvoices = allInvoices.Where(i => 
+            var compInvoices = relevantInvoices.Where(i => 
                 i.CompanyId == comp.Id || 
                 (i.CustomerId.HasValue && compCustIds.Contains(i.CustomerId.Value)) ||
                 (i.ServiceRequest?.Customer?.CompanyId == comp.Id) ||
@@ -170,7 +206,7 @@ public class FinancialService : IFinancialService
 
             var lastInv = compInvoices.OrderByDescending(i => i.IssuedAt).FirstOrDefault();
             var lastPmt = compInvoices.SelectMany(i => i.Payments).OrderByDescending(p => p.PaymentDate).FirstOrDefault();
-            var lastSr = allServiceRequests.Where(s => (s.Customer != null && s.Customer.CompanyId == comp.Id) || (s.CustomerId.HasValue && compCustIds.Contains(s.CustomerId.Value))).OrderByDescending(s => s.CreatedAt).FirstOrDefault();
+            var lastSr = relevantServiceRequests.Where(s => (s.CompanyId.HasValue && s.CompanyId.Value == comp.Id) || (s.CustomerId.HasValue && compCustIds.Contains(s.CustomerId.Value))).OrderByDescending(s => s.CreatedAt).FirstOrDefault();
 
             var compTerms = !string.IsNullOrWhiteSpace(comp.DefaultPaymentTerms)
                 ? comp.DefaultPaymentTerms.Trim()
@@ -202,27 +238,10 @@ public class FinancialService : IFinancialService
             ));
         }
 
-        // 2. Query Direct Standalone Customers (CompanyId == null)
-        var standaloneCustomerQuery = _dbContext.Customers
-            .AsNoTracking()
-            .Include(cu => cu.Locations)
-            .Where(cu => cu.CompanyId == null && !cu.IsArchived);
-
-        if (!string.IsNullOrWhiteSpace(search))
-        {
-            var term = search.Trim().ToLower();
-            standaloneCustomerQuery = standaloneCustomerQuery.Where(cu =>
-                (cu.FirstName + " " + cu.LastName).ToLower().Contains(term) ||
-                cu.Phone.ToLower().Contains(term) ||
-                cu.Email.ToLower().Contains(term)
-            );
-        }
-
-        var standaloneCustomers = await standaloneCustomerQuery.ToListAsync(cancellationToken);
-
+        // Process Standalone Customers
         foreach (var cust in standaloneCustomers)
         {
-            var custInvoices = allInvoices.Where(i => 
+            var custInvoices = relevantInvoices.Where(i => 
                 i.CustomerId == cust.Id || 
                 (i.ServiceRequest?.CustomerId == cust.Id)
             ).ToList();
@@ -240,7 +259,7 @@ public class FinancialService : IFinancialService
             var primaryLoc = cust.Locations.FirstOrDefault(l => !l.IsArchived && l.IsPrimary) ?? cust.Locations.FirstOrDefault(l => !l.IsArchived);
             var lastInv = custInvoices.OrderByDescending(i => i.IssuedAt).FirstOrDefault();
             var lastPmt = custInvoices.SelectMany(i => i.Payments).OrderByDescending(p => p.PaymentDate).FirstOrDefault();
-            var lastSr = allServiceRequests.Where(s => s.CustomerId == cust.Id).OrderByDescending(s => s.CreatedAt).FirstOrDefault();
+            var lastSr = relevantServiceRequests.Where(s => s.CustomerId == cust.Id).OrderByDescending(s => s.CreatedAt).FirstOrDefault();
             var custTerms = !string.IsNullOrWhiteSpace(lastInv?.PaymentTerms) ? lastInv.PaymentTerms : "Immediate Payment";
 
             resultList.Add(new CustomerFinancialAccountDto(

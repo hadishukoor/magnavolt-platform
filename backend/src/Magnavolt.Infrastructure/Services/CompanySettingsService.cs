@@ -10,10 +10,14 @@ namespace Magnavolt.Infrastructure.Services;
 public class CompanySettingsService : ICompanySettingsService
 {
     private readonly MagnavoltDbContext _dbContext;
+    private readonly ICurrentUserService _currentUserService;
 
-    public CompanySettingsService(MagnavoltDbContext dbContext)
+    public CompanySettingsService(
+        MagnavoltDbContext dbContext,
+        ICurrentUserService currentUserService)
     {
         _dbContext = dbContext;
+        _currentUserService = currentUserService;
     }
 
     public async Task<Result<CompanySettingsDto>> GetSettingsAsync(CancellationToken cancellationToken = default)
@@ -23,7 +27,21 @@ public class CompanySettingsService : ICompanySettingsService
 
         if (company == null)
         {
-            company = new Company { Id = 1 };
+            company = new Company
+            {
+                Id = 1,
+                CompanyName = "MAGNAVOLT Technical Services L.L.C - S.P.C",
+                TradeLicenseNumber = "CN-6650361",
+                TrnNumber = "100492837100003",
+                Address = "Musaffah 32, Abu Dhabi, United Arab Emirates",
+                City = "Abu Dhabi",
+                ContactPhone = "+971 55 962 0032",
+                ContactEmail = "admin@magnavoltuae.com",
+                Website = "https://magnavoltuae.com",
+                DefaultCurrency = "AED",
+                CreatedAt = DateTime.UtcNow,
+                UpdatedAt = DateTime.UtcNow
+            };
             _dbContext.Companies.Add(company);
             await _dbContext.SaveChangesAsync(cancellationToken);
         }
@@ -84,7 +102,7 @@ public class CompanySettingsService : ICompanySettingsService
             EntityName = "CompanySettings",
             EntityId = company.Id,
             Action = $"Master Company Settings, Management Identity & Banking details updated by Administrator ({request.CompanyName}).",
-            PerformedByUserId = 1,
+            PerformedByUserId = _currentUserService.UserId ?? 1,
             CreatedAt = DateTime.UtcNow
         });
 

@@ -82,4 +82,28 @@ public class CustomersController : ControllerBase
         }
         return Ok(result.Value);
     }
+
+    [HttpPut("{id:long}")]
+    [Authorize(Policy = "RequireAdmin")]
+    public async Task<IActionResult> Update(long id, [FromBody] UpdateCustomerDto dto, CancellationToken cancellationToken)
+    {
+        var result = await _customerService.UpdateAsync(id, dto, cancellationToken);
+        if (result.IsFailure)
+        {
+            return BadRequest(new { message = result.Error.Message });
+        }
+        return Ok(result.Value);
+    }
+
+    [HttpDelete("{id:long}")]
+    [Authorize(Policy = "RequireAdmin")]
+    public async Task<IActionResult> Delete(long id, CancellationToken cancellationToken)
+    {
+        var result = await _customerService.DeleteAsync(id, cancellationToken);
+        if (result.IsFailure)
+        {
+            return BadRequest(new { message = result.Error.Message });
+        }
+        return NoContent();
+    }
 }

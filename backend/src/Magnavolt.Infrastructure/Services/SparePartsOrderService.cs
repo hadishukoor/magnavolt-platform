@@ -14,15 +14,18 @@ public class SparePartsOrderService : ISparePartsOrderService
     private readonly MagnavoltDbContext _dbContext;
     private readonly INotificationService _notificationService;
     private readonly ICurrentUserService _currentUserService;
+    private readonly IDocumentSequenceService _documentSequenceService;
 
     public SparePartsOrderService(
         MagnavoltDbContext dbContext,
         INotificationService notificationService,
-        ICurrentUserService currentUserService)
+        ICurrentUserService currentUserService,
+        IDocumentSequenceService documentSequenceService)
     {
         _dbContext = dbContext;
         _notificationService = notificationService;
         _currentUserService = currentUserService;
+        _documentSequenceService = documentSequenceService;
     }
 
     public async Task<Result<PublicPartsOrderResultDto>> CreatePublicSparePartsOrderAsync(
@@ -125,14 +128,7 @@ public class SparePartsOrderService : ISparePartsOrderService
 
             // 4. Generate Reference Code (e.g. PO-2026-0001)
             var currentYear = DateTime.UtcNow.Year;
-            var existingCount = await _dbContext.SparePartsOrders
-                .CountAsync(o => o.CreatedAt.Year == currentYear, cancellationToken);
-            var referenceCode = $"PO-{currentYear}-{(existingCount + 1):D4}";
-            while (await _dbContext.SparePartsOrders.AnyAsync(o => o.OrderReference == referenceCode, cancellationToken))
-            {
-                existingCount++;
-                referenceCode = $"PO-{currentYear}-{(existingCount + 1):D4}";
-            }
+            var referenceCode = await _documentSequenceService.GetNextSparePartsOrderNumberAsync(currentYear, cancellationToken);
 
             // 5. Commercial Price Snapshot & Calculations
             decimal unitPrice = part.DefaultSellingPrice;

@@ -13,15 +13,18 @@ public class InvoiceService : IInvoiceService
     private readonly MagnavoltDbContext _dbContext;
     private readonly ICurrentUserService _currentUserService;
     private readonly INotificationService _notificationService;
+    private readonly IDocumentSequenceService _documentSequenceService;
 
     public InvoiceService(
         MagnavoltDbContext dbContext,
         ICurrentUserService currentUserService,
-        INotificationService notificationService)
+        INotificationService notificationService,
+        IDocumentSequenceService documentSequenceService)
     {
         _dbContext = dbContext;
         _currentUserService = currentUserService;
         _notificationService = notificationService;
+        _documentSequenceService = documentSequenceService;
     }
 
     public async Task<Result<InvoiceDto>> CreateFromQuotationAsync(CreateInvoiceDto request, CancellationToken cancellationToken = default)
@@ -100,10 +103,7 @@ public class InvoiceService : IInvoiceService
         }
 
         var currentYear = DateTime.UtcNow.Year;
-        var countThisYear = await _dbContext.Invoices
-            .CountAsync(i => i.CreatedAt.Year == currentYear, cancellationToken);
-        var sequenceNumber = countThisYear + 1;
-        var invoiceNumber = $"INV-{currentYear}-{sequenceNumber:D4}";
+        var invoiceNumber = await _documentSequenceService.GetNextInvoiceNumberAsync(currentYear, cancellationToken);
 
         var issuedAt = DateTime.UtcNow;
         var dueDate = request.DueDate ?? issuedAt.AddDays(30);
@@ -352,10 +352,7 @@ public class InvoiceService : IInvoiceService
 
         // 5. Sequence Numbering: Unified FTA continuous sequence INV-YYYY-XXXX
         var currentYear = DateTime.UtcNow.Year;
-        var countThisYear = await _dbContext.Invoices
-            .CountAsync(i => i.CreatedAt.Year == currentYear, cancellationToken);
-        var sequenceNumber = countThisYear + 1;
-        var invoiceNumber = $"INV-{currentYear}-{sequenceNumber:D4}";
+        var invoiceNumber = await _documentSequenceService.GetNextInvoiceNumberAsync(currentYear, cancellationToken);
 
         var issuedAt = request.InvoiceDate ?? DateTime.UtcNow;
         var dueDate = request.DueDate ?? issuedAt.AddDays(30);
@@ -418,6 +415,34 @@ public class InvoiceService : IInvoiceService
         };
 
         _dbContext.Invoices.Add(invoice);
+
+        // Reconcile inventory stock deduction for commercial invoice line items (P2-5)
+        foreach (var item in invoiceItems.Where(i => i.PartId.HasValue))
+        {
+            var part = await _dbContext.Parts.FirstOrDefaultAsync(p => p.Id == item.PartId!.Value, cancellationToken);
+            if (part != null)
+            {
+                var oldStock = part.StockQuantity;
+                part.StockQuantity = Math.Max(0, part.StockQuantity - item.Quantity);
+                part.StockStatus = part.StockQuantity > 0 ? PartStockStatus.InStock : PartStockStatus.OutOfStock;
+                part.UpdatedAt = DateTime.UtcNow;
+
+                _dbContext.StockMovements.Add(new StockMovement
+                {
+                    PartId = part.Id,
+                    MovementType = "CommercialInvoiceDeduction",
+                    QuantityBefore = oldStock,
+                    QuantityDelta = -item.Quantity,
+                    QuantityAfter = part.StockQuantity,
+                    ReferenceType = "Invoice",
+                    ReferenceCode = invoice.InvoiceNumber,
+                    Reason = $"Commercial Invoice deduction for {invoice.InvoiceNumber}",
+                    PerformedByUserId = creatorUserId,
+                    PerformedByUserName = creatorName,
+                    CreatedAt = DateTime.UtcNow
+                });
+            }
+        }
 
         var auditLog = new AuditLog
         {
@@ -992,7 +1017,19 @@ public class InvoiceService : IInvoiceService
 
         var itemDtos = invoice.Items?.Select(i =>
         {
-            var isLabor = i.PartId == null;
+            var desc = i.ItemDescription ?? string.Empty;
+            var isLabor = i.PartId == null && (
+                i.Quantity <= 1 && (
+                    desc.Contains("Labor", StringComparison.OrdinalIgnoreCase) ||
+                    desc.Contains("Service", StringComparison.OrdinalIgnoreCase) ||
+                    desc.Contains("Repair", StringComparison.OrdinalIgnoreCase) ||
+                    desc.Contains("Overhaul", StringComparison.OrdinalIgnoreCase) ||
+                    desc.Contains("Calibration", StringComparison.OrdinalIgnoreCase) ||
+                    desc.Contains("Inspection", StringComparison.OrdinalIgnoreCase) ||
+                    desc.Contains("Installation", StringComparison.OrdinalIgnoreCase) ||
+                    desc.Contains("Fitting", StringComparison.OrdinalIgnoreCase)
+                )
+            );
 
             if (isLabor)
             {

@@ -9,13 +9,25 @@ var builder = WebApplication.CreateBuilder(args);
 // Register Layered Dependency Injection Modules, CORS & Controllers
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
+var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? Array.Empty<string>();
 builder.Services.AddCors(options =>
 {
-    options.AddPolicy("AllowAll", policy =>
+    options.AddPolicy("ProductionCors", policy =>
     {
-        policy.AllowAnyOrigin()
-              .AllowAnyHeader()
-              .AllowAnyMethod();
+        if (allowedOrigins.Length > 0)
+        {
+            policy.WithOrigins(allowedOrigins)
+                  .AllowAnyHeader()
+                  .AllowAnyMethod()
+                  .AllowCredentials();
+        }
+        else if (builder.Environment.IsDevelopment())
+        {
+            policy.SetIsOriginAllowed(_ => true)
+                  .AllowAnyHeader()
+                  .AllowAnyMethod()
+                  .AllowCredentials();
+        }
     });
 });
 builder.Services.AddAuthorization(options =>
@@ -32,6 +44,20 @@ builder.Services.AddControllers()
     });
 builder.Services.AddSignalR();
 
+// Validate JWT Secret entropy in non-development environments
+var jwtSecret = builder.Configuration["JwtSettings:Secret"];
+if (!builder.Environment.IsDevelopment())
+{
+    if (string.IsNullOrWhiteSpace(jwtSecret) ||
+        jwtSecret.Length < 64 ||
+        jwtSecret.Contains("Development", StringComparison.OrdinalIgnoreCase) ||
+        jwtSecret.Contains("Super_Secret_Key", StringComparison.OrdinalIgnoreCase))
+    {
+        throw new InvalidOperationException(
+            "FATAL SECURITY CONFIGURATION: In non-development environments, JwtSettings:Secret must be configured with a cryptographically secure key of at least 64 characters (256+ bits of entropy) and must not use development fallback credentials.");
+    }
+}
+
 var app = builder.Build();
 
 // Initialize database schema safely
@@ -41,44 +67,6 @@ using (var scope = app.Services.CreateScope())
     if (app.Environment.IsDevelopment() && builder.Configuration.GetValue<bool>("ResetDatabaseOnStartup", false))
     {
         dbContext.Database.EnsureDeleted();
-    }
-
-    // Ensure standard EF Core __EFMigrationsHistory table exists
-    dbContext.Database.ExecuteSqlRaw(@"
-        CREATE TABLE IF NOT EXISTS `__EFMigrationsHistory` (
-            `MigrationId` varchar(150) CHARACTER SET utf8mb4 NOT NULL,
-            `ProductVersion` varchar(32) CHARACTER SET utf8mb4 NOT NULL,
-            PRIMARY KEY (`MigrationId`)
-        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-    ");
-
-    var pastMigrations = new[]
-    {
-        "20260806183807_InitialCreate",
-        "20260806185307_SeedInitialData",
-        "20260807152043_UpdateAdminPasswordHash",
-        "20260807155521_RemoveVatFields",
-        "20260807161835_Stage2FSparePartsRefactor",
-        "20260807163118_AddStaffAssignmentAndRemarks",
-        "20260808201528_AddDynamicDocumentFieldsV2",
-        "20260811073412_AddServiceRequestDiagnosisAndInvoicePaymentFields",
-        "20260811090356_AddInvoicePaymentEntityAndInvoiceStatusPartiallyPaid",
-        "20260815142753_AddPhase2CommercialWorkflowAndSecuritySchema",
-        "20260817142018_AddPhoneServiceRequestIntakeSnapshotFields",
-        "20260823190032_AddServiceRequestLocationAndAuditFields",
-        "20260823230518_AddCustomerLocationsTable"
-    };
-
-    foreach (var mig in pastMigrations)
-    {
-        try
-        {
-            dbContext.Database.ExecuteSqlRaw(@"
-                INSERT IGNORE INTO `__EFMigrationsHistory` (`MigrationId`, `ProductVersion`)
-                VALUES ({0}, '10.0.10');
-            ", mig);
-        }
-        catch { }
     }
 
     // Apply pending Entity Framework Core migrations automatically
@@ -324,9 +312,22 @@ using (var scope = app.Services.CreateScope())
     ");
 }
 
+// Security Headers Middleware
+app.Use(async (context, next) =>
+{
+    context.Response.Headers.Append("X-Content-Type-Options", "nosniff");
+    context.Response.Headers.Append("X-Frame-Options", "DENY");
+    context.Response.Headers.Append("Referrer-Policy", "strict-origin-when-cross-origin");
+    if (!app.Environment.IsDevelopment())
+    {
+        context.Response.Headers.Append("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
+    }
+    await next();
+});
+
 // Configure Middleware Pipeline
 app.UseMiddleware<GlobalExceptionMiddleware>();
-app.UseCors("AllowAll");
+app.UseCors("ProductionCors");
 
 app.UseAuthentication();
 app.UseAuthorization();
@@ -334,5 +335,25 @@ app.UseAuthorization();
 app.MapControllers();
 app.MapHub<Magnavolt.Api.Hubs.NotificationHub>("/hubs/notifications");
 app.MapGet("/", () => "MAGNAVOLT API Host Running");
+
+// Observability & Health Probes (Kubernetes / Docker container readiness & liveness)
+app.MapGet("/healthz", () => Results.Ok(new { status = "Healthy", timestamp = DateTime.UtcNow }));
+
+app.MapGet("/readyz", async (Magnavolt.Infrastructure.Data.MagnavoltDbContext dbContext) =>
+{
+    try
+    {
+        var canConnect = await dbContext.Database.CanConnectAsync();
+        if (canConnect)
+        {
+            return Results.Ok(new { status = "Ready", database = "Connected", timestamp = DateTime.UtcNow });
+        }
+        return Results.Json(new { status = "NotReady", database = "Disconnected", timestamp = DateTime.UtcNow }, statusCode: 503);
+    }
+    catch (Exception ex)
+    {
+        return Results.Json(new { status = "NotReady", error = ex.Message, timestamp = DateTime.UtcNow }, statusCode: 503);
+    }
+});
 
 app.Run();

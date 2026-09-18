@@ -83,8 +83,10 @@ public class AuthenticationService : IAuthenticationService
             }
         }
 
-        // Persistent Session Architecture: No arbitrary 7/14/30-day expiry. Indefinite validity until explicit logout or admin revocation.
-        var refreshTokenExpiresAt = DateTime.UtcNow.AddYears(100);
+        // Hardened Session Architecture: 14-day expiry with token rotation
+        var expiryDays = _configuration.GetValue<int>("JwtSettings:RefreshTokenExpiryDays", 14);
+        if (expiryDays <= 0) expiryDays = 14;
+        var refreshTokenExpiresAt = DateTime.UtcNow.AddDays(expiryDays);
         var refreshTokenString = GenerateSecureTokenString();
         var sessionId = !string.IsNullOrWhiteSpace(request.SessionId) 
             ? request.SessionId.Trim() 
@@ -168,6 +170,11 @@ public class AuthenticationService : IAuthenticationService
             return Result.Failure<AuthResponse>(new Error("Auth.TokenRevoked", "Your authentication session has been revoked. Please sign in again."));
         }
 
+        if (storedToken.IsExpired)
+        {
+            return Result.Failure<AuthResponse>(new Error("Auth.TokenExpired", "Your authentication session has expired. Please sign in again."));
+        }
+
         var user = storedToken.User;
         if (user == null || !user.IsActive)
         {
@@ -189,8 +196,10 @@ public class AuthenticationService : IAuthenticationService
             }
         }
 
-        // Rotate Refresh Token while maintaining indefinite persistent session
-        var newRefreshTokenExpiresAt = DateTime.UtcNow.AddYears(100);
+        // Rotate Refresh Token with configured expiry (14 days)
+        var expiryDays = _configuration.GetValue<int>("JwtSettings:RefreshTokenExpiryDays", 14);
+        if (expiryDays <= 0) expiryDays = 14;
+        var newRefreshTokenExpiresAt = DateTime.UtcNow.AddDays(expiryDays);
         var newRefreshTokenString = GenerateSecureTokenString();
         var sessionId = storedToken.SessionId ?? (!string.IsNullOrWhiteSpace(request.SessionId) ? request.SessionId.Trim() : $"session-{user.Username}-{Guid.NewGuid():N}");
 

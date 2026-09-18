@@ -236,16 +236,25 @@ async function runBrowserVerification() {
   });
 
   await techPage.goto('http://localhost:3000/login', { waitUntil: 'networkidle2' });
-  await techPage.evaluate(() => {
+  await techPage.waitForSelector('button[type="submit"]', { timeout: 5000 });
+  await techPage.evaluate((u, p) => {
     const userInp = document.querySelector('input[type="text"]');
     const passInp = document.querySelector('input[type="password"]');
-    if (userInp) userInp.value = '';
-    if (passInp) passInp.value = '';
-  });
-  await techPage.type('input[type="text"]', 'tech.ahmed');
-  await techPage.type('input[type="password"]', 'admin123');
+    const nativeSetter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set;
+    if (userInp) {
+      nativeSetter.call(userInp, u);
+      userInp.dispatchEvent(new Event('input', { bubbles: true }));
+      userInp.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+    if (passInp) {
+      nativeSetter.call(passInp, p);
+      passInp.dispatchEvent(new Event('input', { bubbles: true }));
+      passInp.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+  }, 'tech.ahmed', 'admin123');
+  await sleep(250);
   await techPage.click('button[type="submit"]');
-  await sleep(1200);
+  await sleep(1500);
 
   await techPage.goto(`http://localhost:3000/tech/jobs/${techJobId}`, { waitUntil: 'networkidle2' });
   await configureViewport(techPage, 1440, 900, 100);

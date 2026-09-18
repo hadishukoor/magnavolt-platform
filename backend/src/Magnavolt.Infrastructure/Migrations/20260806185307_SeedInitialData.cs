@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
@@ -16,7 +16,11 @@ namespace Magnavolt.Infrastructure.Migrations
             migrationBuilder.InsertData(
                 table: "companies",
                 columns: new[] { "id", "address", "city", "company_name", "created_at", "trade_license_number", "trn_number", "updated_at" },
-                values: new object[] { 1L, "Riyadh Street, Oud Metha, Dubai, UAE", "Dubai", "Grand Hyatt Dubai Laundry Operations", new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc), "TL-DXB-987654", "100234567800003", new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc) });
+                values: new object[,]
+                {
+                    { 1L, "Riyadh Street, Oud Metha, Dubai, UAE", "Dubai", "Grand Hyatt Dubai Laundry Operations", new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc), "TL-DXB-987654", "100234567800003", new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc) },
+                    { 2L, "Jebel Ali Industrial Area 1, Dubai, UAE", "Dubai", "ABC Industrial Laundry LLC", new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc), "CN-9823741", "100384756200003", new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc) }
+                });
 
             migrationBuilder.InsertData(
                 table: "parts",
@@ -58,12 +62,20 @@ namespace Magnavolt.Infrastructure.Migrations
             migrationBuilder.InsertData(
                 table: "customers",
                 columns: new[] { "id", "company_id", "created_at", "email", "first_name", "last_name", "phone", "updated_at" },
-                values: new object[] { 1L, 1L, new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc), "r.almaktoum@hyatt-dubai.ae", "Rashid", "Al-Maktoum", "+971 4 317 1234", new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc) });
+                values: new object[,]
+                {
+                    { 1L, 1L, new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc), "r.almaktoum@hyatt-dubai.ae", "Rashid", "Al-Maktoum", "+971 4 317 1234", new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc) },
+                    { 2L, 2L, new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc), "j.smith@abc-laundry.ae", "Johnathan", "Smith", "+971509876543", new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc) }
+                });
 
             migrationBuilder.InsertData(
                 table: "equipment",
                 columns: new[] { "id", "brand", "company_id", "created_at", "equipment_type", "location_notes", "model", "serial_number", "updated_at" },
-                values: new object[] { 1L, "Electrolux Professional", 1L, new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc), "Commercial Washer Extractor", "Main Hotel Laundry Room - Bay 2", "WX180", "ELX-2024-99881", new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc) });
+                values: new object[,]
+                {
+                    { 1L, "Electrolux Professional", 1L, new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc), "Commercial Washer Extractor", "Main Hotel Laundry Room - Bay 2", "WX180", "ELX-2024-99881", new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc) },
+                    { 2L, "Boch", 2L, new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc), "Industrial Laundry Boiler", "Boiler Room North", "BLR-500", "BCH-2023-44102", new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc) }
+                });
         }
 
         /// <inheritdoc />
@@ -75,9 +87,19 @@ namespace Magnavolt.Infrastructure.Migrations
                 keyValue: 1L);
 
             migrationBuilder.DeleteData(
+                table: "customers",
+                keyColumn: "id",
+                keyValue: 2L);
+
+            migrationBuilder.DeleteData(
                 table: "equipment",
                 keyColumn: "id",
                 keyValue: 1L);
+
+            migrationBuilder.DeleteData(
+                table: "equipment",
+                keyColumn: "id",
+                keyValue: 2L);
 
             migrationBuilder.DeleteData(
                 table: "parts",
@@ -178,6 +200,11 @@ namespace Magnavolt.Infrastructure.Migrations
                 table: "companies",
                 keyColumn: "id",
                 keyValue: 1L);
+
+            migrationBuilder.DeleteData(
+                table: "companies",
+                keyColumn: "id",
+                keyValue: 2L);
         }
     }
 }

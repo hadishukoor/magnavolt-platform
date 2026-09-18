@@ -632,7 +632,7 @@ public class PdfService : IPdfService
             primaryCompany?.CompanyName ?? "MAGNAVOLT TECHNICAL SERVICES L.L.C - S.P.C",
             primaryCompany?.Address ?? "Musaffah 32, Abu Dhabi, United Arab Emirates",
             primaryCompany?.TradeLicenseNumber ?? "CN-6650361",
-            primaryCompany?.TrnNumber ?? "100293847500003"
+            primaryCompany?.TrnNumber ?? string.Empty
         );
 
         var bytes = doc.GeneratePdf();
@@ -655,7 +655,7 @@ public class PdfService : IPdfService
             primaryCompany?.CompanyName ?? "MAGNAVOLT TECHNICAL SERVICES L.L.C - S.P.C",
             primaryCompany?.Address ?? "Musaffah 32, Abu Dhabi, United Arab Emirates",
             primaryCompany?.TradeLicenseNumber ?? "CN-6650361",
-            primaryCompany?.TrnNumber ?? "100293847500003"
+            primaryCompany?.TrnNumber ?? string.Empty
         );
 
         var bytes = doc.GeneratePdf();

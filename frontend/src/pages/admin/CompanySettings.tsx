@@ -233,10 +233,14 @@ export const CompanySettingsPage: React.FC = () => {
                   </label>
                   <input
                     type="text"
-                    value={settings.trnNumber}
+                    value={settings.trnNumber || ''}
+                    placeholder="Not registered (Pending FTA issuance)"
                     onChange={(e) => setSettings({ ...settings, trnNumber: e.target.value })}
                     className="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-amber-500 focus:border-transparent text-sm font-medium"
                   />
+                  <p className="mt-1 text-[11px] text-slate-400">
+                    MAGNAVOLT does not currently have a TRN. TRN will be populated once officially issued by FTA.
+                  </p>
                 </div>
 
                 <div>

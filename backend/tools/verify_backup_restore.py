@@ -69,9 +69,9 @@ def main():
     company_row = run_cmd(f'docker exec magnavolt-mysql mysql -u root -e "SELECT id, company_name, trade_license_number, trn_number, address, Iban FROM {RESTORE_DB}.companies WHERE id=1;"')
     print(company_row)
     assert "CN-6650361" in company_row, "License CN-6650361 not found in restored DB!"
-    assert "100492837100003" in company_row, "TRN 100492837100003 not found in restored DB!"
+    assert "100492837100003" not in company_row, "Old TRN found in restored DB!"
     assert "Musaffah 32" in company_row, "Address Musaffah 32 not found in restored DB!"
-    print("✓ Corporate coordinates intact and valid.")
+    print("✓ Corporate coordinates intact and valid (License: CN-6650361, TRN: NULL).")
 
     # Verify document sequences table in restored database
     print("\n--- Verifying Document Sequences in Restored DB ---")

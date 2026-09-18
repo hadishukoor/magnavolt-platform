@@ -5,9 +5,9 @@ export function AdminFooter() {
         © 2026 MAGNAVOLT TECHNICAL SERVICES L.L.C – S.P.C (UAE). All rights reserved.
       </span>
       <div className="flex items-center space-x-3 text-slate-400 text-[11px]">
-        <span>TRN: 100293847500003</span>
+        <span>Commercial License: CN-6650361</span>
         <span>•</span>
-        <span>Dubai, United Arab Emirates</span>
+        <span>Musaffah 32, Abu Dhabi, United Arab Emirates</span>
       </div>
     </footer>
   );

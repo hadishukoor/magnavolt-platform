@@ -32,7 +32,7 @@ public class CompanySettingsService : ICompanySettingsService
                 Id = 1,
                 CompanyName = "MAGNAVOLT Technical Services L.L.C - S.P.C",
                 TradeLicenseNumber = "CN-6650361",
-                TrnNumber = "100492837100003",
+                TrnNumber = null,
                 Address = "Musaffah 32, Abu Dhabi, United Arab Emirates",
                 City = "Abu Dhabi",
                 ContactPhone = "+971 55 962 0032",

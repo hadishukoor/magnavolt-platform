@@ -23,7 +23,7 @@ public class WorkHistoryPdfDocument : IDocument
         string companyName = "MAGNAVOLT TECHNICAL SERVICES L.L.C - S.P.C",
         string companyAddress = "Musaffah 32, Abu Dhabi, United Arab Emirates",
         string tradeLicenseNumber = "CN-6650361",
-        string trnNumber = "100293847500003")
+        string trnNumber = "")
     {
         _account = account;
         _workHistory = workHistory;

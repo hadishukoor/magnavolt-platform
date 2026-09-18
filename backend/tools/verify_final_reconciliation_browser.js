@@ -1,8 +1,12 @@
 const path = require('path');
+const fs = require('fs');
 const puppeteer = require(path.join(__dirname, '../../frontend/node_modules/puppeteer-core'));
 const http = require('http');
 
-const ARTIFACT_DIR = '/Users/hadishukoor/.gemini/antigravity-ide/brain/1f7c784d-b059-4626-9c7b-cfa0b6e127d0';
+const ARTIFACT_DIR = '/Users/hadishukoor/.gemini/antigravity/brain/87006582-f2a0-4b65-95c4-248d98403bd6';
+if (!fs.existsSync(ARTIFACT_DIR)) {
+  fs.mkdirSync(ARTIFACT_DIR, { recursive: true });
+}
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 function apiLogin(username, password) {
@@ -131,8 +135,13 @@ async function runBrowserVerification() {
   // 1. Authenticate Admin via UI Login
   console.log('\n--- 1. Authenticate Admin via UI Login ---');
   await page.goto('http://localhost:3000/login', { waitUntil: 'networkidle2' });
+  const adminUserInput = await page.waitForSelector('input[name="username"]', { timeout: 5000 });
+  await adminUserInput.type('admin');
+  const adminPassInput = await page.$('input[name="password"]');
+  await adminPassInput.type('admin123');
   await page.click('button[type="submit"]');
-  await sleep(1200);
+  await page.waitForNavigation({ waitUntil: 'networkidle2', timeout: 8000 }).catch(() => {});
+  await sleep(1000);
   console.log('[✓] Logged in to Admin Portal, URL:', page.url());
 
   // 2. Financial Dashboard Multi-Zoom Verification
@@ -236,25 +245,13 @@ async function runBrowserVerification() {
   });
 
   await techPage.goto('http://localhost:3000/login', { waitUntil: 'networkidle2' });
-  await techPage.waitForSelector('button[type="submit"]', { timeout: 5000 });
-  await techPage.evaluate((u, p) => {
-    const userInp = document.querySelector('input[type="text"]');
-    const passInp = document.querySelector('input[type="password"]');
-    const nativeSetter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set;
-    if (userInp) {
-      nativeSetter.call(userInp, u);
-      userInp.dispatchEvent(new Event('input', { bubbles: true }));
-      userInp.dispatchEvent(new Event('change', { bubbles: true }));
-    }
-    if (passInp) {
-      nativeSetter.call(passInp, p);
-      passInp.dispatchEvent(new Event('input', { bubbles: true }));
-      passInp.dispatchEvent(new Event('change', { bubbles: true }));
-    }
-  }, 'tech.ahmed', 'admin123');
-  await sleep(250);
+  const techUserInput = await techPage.waitForSelector('input[name="username"]', { timeout: 5000 });
+  await techUserInput.type('tech.ahmed');
+  const techPassInput = await techPage.$('input[name="password"]');
+  await techPassInput.type('admin123');
   await techPage.click('button[type="submit"]');
-  await sleep(1500);
+  await techPage.waitForNavigation({ waitUntil: 'networkidle2', timeout: 8000 }).catch(() => {});
+  await sleep(1000);
 
   await techPage.goto(`http://localhost:3000/tech/jobs/${techJobId}`, { waitUntil: 'networkidle2' });
   await configureViewport(techPage, 1440, 900, 100);

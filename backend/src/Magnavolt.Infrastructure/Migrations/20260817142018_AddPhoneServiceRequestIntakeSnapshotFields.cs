@@ -1176,7 +1176,7 @@ namespace Magnavolt.Infrastructure.Migrations
                 keyColumn: "id",
                 keyValue: 1L,
                 columns: new[] { "address", "company_name", "trn_number" },
-                values: new object[] { "P.O. Box 94821, Dubai & Abu Dhabi, UAE", "MAGNAVOLT TECHNICAL SERVICES L.L.C - S.P.C", "100492817200003" });
+                values: new object[] { "Musaffah 32, Abu Dhabi, United Arab Emirates", "MAGNAVOLT TECHNICAL SERVICES L.L.C - S.P.C", null });
 
             migrationBuilder.CreateIndex(
                 name: "IX_spare_parts_orders_order_reference",

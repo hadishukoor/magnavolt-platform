@@ -1,29 +1,29 @@
 # MAGNAVOLT Technical Services Platform
 
-> **Project Status**: Production-Ready Enterprise Platform. ASP.NET Core 10 Web API backend (`http://localhost:5042`) and React 19 Vite Enterprise B2B Frontend (`http://localhost:3000`) fully integrated with dynamic QuestPDF quotation and invoice engines.
+> **System Overview**: Production-Ready Enterprise Platform for MAGNAVOLT Technical Services L.L.C - S.P.C. Built with ASP.NET Core 10 Web API (`http://localhost:5042`) and React 19 Vite Enterprise B2B Frontend (`http://localhost:3000`), integrated with QuestPDF document engines and MySQL 8.0 storage.
 
-**Company:** MAGNAVOLT TECHNICAL SERVICES L.L.C - S.P.C (Dubai, UAE)  
+**Company:** MAGNAVOLT TECHNICAL SERVICES L.L.C - S.P.C  
+**Commercial License:** `CN-6650361`  
+**Headquarters:** Musaffah 32, Abu Dhabi, United Arab Emirates  
+**Tax Registration (TRN):** Not Registered (Pending FTA Issuance)  
 **Project:** Enterprise Business Platform & Digital Service Management Solution  
-**Status:** 🟢 **Production Milestone v4.0**
 
 ---
 
 ## 🏛️ System Overview
 
-The **MAGNAVOLT Platform** is an enterprise-grade B2B engineering service management system built specifically for commercial industrial machinery, laundry equipment, steam boilers, and electrical control systems servicing major corporate clients across the United Arab Emirates.
+The **MAGNAVOLT Platform** is an enterprise-grade B2B engineering service management system built specifically for commercial industrial machinery, laundry equipment, steam boilers, and electrical control systems servicing corporate clients across the United Arab Emirates.
 
 ### Core Modules:
-- **Public B2B Portal & Service Dispatch**: Service request logging, emergency dispatch tracking, equipment fleet management.
-- **Service Ticket & Fleet Engine**: Complete lifecycle tracking of industrial job tickets (`PendingReview`, `InspectionRequired`, `InProgress`, `Quoted`, `Completed`).
-- **In-Place Quick Fix & Standalone Engine**: Direct rapid service resolution, single-ticket identity preservation, and automatic quotation superseding.
-- **Commercial Quotation Engine**: Dynamic quotation generation with OEM spare part catalog lookups, validity terms, structured warranty, and signatory resolution.
-- **Financial Billing Snapshot Engine**: Immutable invoice generation capturing permanent commercial, banking, and signatory snapshots (`PreparedBy`, `ReviewedBy`, `ApprovedBy`).
-- **Flexible Payment & Settlement**: Immediate full, partial advance, and commercial payment terms with real-time balance reconciliation.
-- **Active User Sessions & Security Access Control**: Multi-session tracking, JWT session claims, tab deduplication, and remote administrative revocation.
-- **QuestPDF Document Pipeline**: 1:1 pixel-perfect PDF downloads with official dark navy corporate letterhead, gold/white logo branding, and payment remittance details.
-- **Company Settings**: Single source of truth for Company Profile, Banking Details, and Commercial Defaults.
-- **Spare Parts & Inventory Management**: OEM part stock tracking, category breakdowns, and low-stock alerts.
-- **Audit & Governance Logs**: Real-time compliance event tracking for administrative and financial actions.
+- **Service Request & Field Dispatch**: Complete lifecycle tracking of job tickets (`Draft`, `Assigned`, `InProgress`, `Diagnosed`, `Completed`, `Cancelled`).
+- **Field Technician Workspace**: Mobile-first technician job cards, diagnostic logging, and spare parts consumption.
+- **In-Place Quick Fix & Standalone Engine**: Direct counter intake, instant labor + parts consumption, and immediate full invoice settlement.
+- **Commercial Quotation Engine**: Line-item quotations distinguishing Labor services (lump sum) from Spare Parts, 5% VAT calculation, and validity tracking.
+- **Invoicing & Billing**: Sequential tax invoices (`INV-YYYY-XXXX`), direct quotation-to-invoice conversion, and multiple payment allocations.
+- **Customer Financial Hub**: Customer Statement of Account (SOA), accounts receivable aging (0-30, 31-60, 61-90, 90+ days), and adjustment logging.
+- **QuestPDF Document Pipeline**: Bilingual English/Arabic PDF generation with embedded Google Noto fonts and official corporate letterhead.
+- **Security & RBAC**: Stateless JWT auth, role policies (`Admin`, `Technician`), CORS whitelisting, defensive file upload validation.
+- **Observability & Health Probes**: Container health endpoints (`/healthz`, `/readyz`), dynamic user audit logs (`AuditLogsController`).
 
 ---
 
@@ -34,37 +34,32 @@ MAGNAVOLT LLC-SPC UAE/
 ├── .agents/                  # Developer & AI Agent Governance Guidelines (AGENTS.md)
 ├── assets/                   # Master Brand Assets & Logos (Primary, Reverse, Icon, Badges)
 ├── backend/                  # ASP.NET Core 10 Web API Layered Solution (Magnavolt.sln)
+│   ├── Dockerfile            # Multi-stage .NET 10 build with fontconfig & ICU
 │   ├── src/
-│   │   ├── Magnavolt.Api           # API Controllers, JWT Auth, Global Exception Middleware
-│   │   ├── Magnavolt.Application   # Application DTOs, Service Interfaces, PDF ViewModels
-│   │   ├── Magnavolt.Core          # Domain Entities, Enums, Value Objects
-│   │   └── Magnavolt.Infrastructure# EF Core MySql DbContext, QuestPDF Engines, Services
-│   └── tools/
-│       └── DbReset                 # Safe Database Reset & Baseline Restoration Tool
-├── docs/                     # Documentation Baseline
-│   ├── branding/             # Brand Guidelines, Color Tokens (#1D293B, #DE9843), Typography
-│   ├── srs/                  # Software Requirements Specification (01 to 16)
-│   ├── API_REFERENCE.md      # API Endpoint Specifications
-│   ├── Business_Workflow.md  # Single Source of Truth Business Workflow & Lifecycle
-│   ├── DESIGN_REFERENCE_INDEX.md # Figma & QuestPDF Design Mapping
-│   ├── FRONTEND_ARCHITECTURE.md # Frontend Architecture, Design Tokens, & UI Standards
-│   ├── FRONTEND_ROADMAP.md      # Completed Frontend Milestones & Quality Gates
-│   ├── WORKFLOW_CONTRACT.md     # Critical Workflow Contracts & State Machines
-│   └── README.md             # Documentation Hub Index
+│   │   ├── Magnavolt.Api           # API Controllers, Middleware, Health Probes
+│   │   ├── Magnavolt.Application   # DTOs, Service Interfaces, Document Sequences
+│   │   ├── Magnavolt.Core          # Pure Domain Entities & Enums
+│   │   └── Magnavolt.Infrastructure# EF Core MySql, QuestPDF Engines, Auth, Fonts
+│   └── tools/                # Master Reconciliation & Verification Test Suites
+├── company-profile/          # Preserved Master Corporate Profile (index.html)
+├── docs/                     # Canonical Documentation Hub
+│   ├── README.md             # Master Documentation Index
+│   ├── MASTER_PRODUCTION_REMEDIATION_PLAN.md # Master Remediation Roadmap
+│   ├── architecture/         # System topology, frontend, finance hub, workflows
+│   ├── database/             # Schema, migrations, sequences, TRN decisions
+│   ├── security/             # JWT entropy, RBAC, CORS, file guards
+│   ├── deployment/           # Multi-stage Docker, Compose, and production guide
+│   ├── operations/           # Backup scripts, restore tests, health probes, DR
+│   ├── development/          # Setup guide, test accounts, demo data, checklists
+│   ├── testing/              # Test strategy, 20-scenario reconciliation, Puppeteer
+│   └── reference/            # Corporate identity, API reference, traceability, SRS
 ├── frontend/                 # React 19 + Vite + TypeScript + Tailwind CSS B2B SPA
-│   └── src/
-│       ├── app/              # Router & Core App Shell
-│       ├── components/       # Shared Corporate UI Components & MagnavoltLogo
-│       ├── pages/admin/      # Enterprise Admin Module Views
-│       ├── pages/technician/ # Field Technician Module Views
-│       ├── services/         # Axios API Client & Authentication Storage
-│       ├── styles/           # Tailwind CSS Base & Token Layer (index.css)
-│       └── types/            # TypeScript DTO Interfaces & Domain Types
-├── database/                 # Database Scripts & Keep Marker
-├── PROJECT_CONTEXT.md        # Core Project Context & Technical Architecture
-├── PROJECT_STATUS.md         # Master System Status & Quality Gate Report
-├── README.md                 # System Overview & Execution Guide (THIS FILE)
-└── LICENSE                   # Proprietary Software License
+│   ├── Dockerfile            # Multi-stage Node 22 build + NGINX Alpine runtime
+│   ├── nginx.conf            # Reverse proxy & WebSocket upgrades
+│   └── src/                  # App shell, components, admin & technician views
+├── docker-compose.prod.yml   # Production container orchestration
+├── scripts/                  # Automated backup scripts (backup-db.sh)
+└── README.md                 # System Overview (THIS FILE)
 ```
 
 ---
@@ -72,8 +67,8 @@ MAGNAVOLT LLC-SPC UAE/
 ## ⚡ Quick Start & Execution Guide
 
 ### 1. Prerequisites
-- **.NET 10 SDK**
-- **Node.js v20+ & npm**
+- **.NET 10 SDK** (version 10.0.302+)
+- **Node.js** (v22.x LTS) and `npm`
 - **MySQL 8.0+** (Database: `magnavolt_db`)
 
 ### 2. Backend API Setup
@@ -82,22 +77,14 @@ MAGNAVOLT LLC-SPC UAE/
 dotnet build backend/Magnavolt.sln
 
 # Launch ASP.NET Core Web API host
-dotnet run --project backend/src/Magnavolt.Api
+dotnet run --project backend/src/Magnavolt.Api/Magnavolt.Api.csproj
 # API Server runs on http://localhost:5042
 ```
 
 ### 3. Frontend Web Client Setup
 ```bash
-# Navigate to frontend directory
 cd frontend
-
-# Install dependencies
-npm install
-
-# Type-check TypeScript
-npx tsc --noEmit
-
-# Launch Vite Dev Server
+npm ci
 npm run dev
 # Web Application runs on http://localhost:3000
 ```
@@ -109,14 +96,16 @@ dotnet build backend/Magnavolt.sln
 
 # Run frontend quality gates
 cd frontend
-npx oxlint && npm run build
+npx tsc -b
+npm run build
+npm run lint
 ```
 
 ---
 
-## 💼 Business Workflow Reference
+## 📚 Documentation Reference
 
-For a complete explanation of the MAGNAVOLT operational lifecycle from customer intake to payment settlement, see [`docs/Business_Workflow.md`](docs/Business_Workflow.md) and [`docs/WORKFLOW_CONTRACT.md`](docs/WORKFLOW_CONTRACT.md).
+For comprehensive technical documentation, architecture specifications, deployment guides, and test runbooks, see [`docs/README.md`](docs/README.md).
 
 ---
 

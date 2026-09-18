@@ -1954,7 +1954,7 @@ namespace Magnavolt.Infrastructure.Migrations
                 keyColumn: "id",
                 keyValue: 1L,
                 columns: new[] { "address", "company_name", "trn_number" },
-                values: new object[] { "Riyadh Street, Oud Metha, Dubai, UAE", "Grand Hyatt Dubai Laundry Operations", "100293847500003" });
+                values: new object[] { "Musaffah 32, Abu Dhabi, United Arab Emirates", "MAGNAVOLT TECHNICAL SERVICES L.L.C - S.P.C", null });
 
             migrationBuilder.InsertData(
                 table: "companies",

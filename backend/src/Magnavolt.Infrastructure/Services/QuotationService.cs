@@ -1560,24 +1560,25 @@ public class QuotationService : IQuotationService
 
         var itemDtos = q.Items?.OrderBy(i => i.SortOrder).Select(i =>
         {
+            var desc = i.ItemDescription ?? string.Empty;
             var isLabor = i.PartId == null && (
                 string.Equals(i.Unit, "SRV", StringComparison.OrdinalIgnoreCase) ||
                 string.Equals(i.Unit, "SVC", StringComparison.OrdinalIgnoreCase) ||
                 string.Equals(i.Unit, "LABOR", StringComparison.OrdinalIgnoreCase) ||
                 string.Equals(i.ItemName, "Labor Charge", StringComparison.OrdinalIgnoreCase) ||
                 string.Equals(i.ItemName, "Labor / Service", StringComparison.OrdinalIgnoreCase) ||
-                (!string.IsNullOrWhiteSpace(q.ServiceRequest?.RecommendedScope) && string.Equals(i.ItemDescription?.Trim(), q.ServiceRequest.RecommendedScope.Trim(), StringComparison.OrdinalIgnoreCase)) ||
-                i.ItemDescription.Contains("Labor", StringComparison.OrdinalIgnoreCase) ||
-                i.ItemDescription.Contains("Service", StringComparison.OrdinalIgnoreCase) ||
-                i.ItemDescription.Contains("Repair", StringComparison.OrdinalIgnoreCase) ||
-                i.ItemDescription.Contains("Overhaul", StringComparison.OrdinalIgnoreCase) ||
-                i.ItemDescription.Contains("Diagnostic", StringComparison.OrdinalIgnoreCase) ||
-                i.ItemDescription.Contains("Calibration", StringComparison.OrdinalIgnoreCase) ||
-                i.ItemDescription.Contains("Inspection", StringComparison.OrdinalIgnoreCase) ||
-                i.ItemDescription.Contains("Replacement &", StringComparison.OrdinalIgnoreCase) ||
-                i.ItemDescription.Contains("Installation", StringComparison.OrdinalIgnoreCase) ||
-                i.ItemDescription.Contains("Scope", StringComparison.OrdinalIgnoreCase) ||
-                i.ItemDescription.Contains("Work", StringComparison.OrdinalIgnoreCase)
+                (!string.IsNullOrWhiteSpace(q.ServiceRequest?.RecommendedScope) && string.Equals(desc.Trim(), q.ServiceRequest.RecommendedScope.Trim(), StringComparison.OrdinalIgnoreCase)) ||
+                desc.Contains("Labor", StringComparison.OrdinalIgnoreCase) ||
+                desc.Contains("Service", StringComparison.OrdinalIgnoreCase) ||
+                desc.Contains("Repair", StringComparison.OrdinalIgnoreCase) ||
+                desc.Contains("Overhaul", StringComparison.OrdinalIgnoreCase) ||
+                desc.Contains("Diagnostic", StringComparison.OrdinalIgnoreCase) ||
+                desc.Contains("Calibration", StringComparison.OrdinalIgnoreCase) ||
+                desc.Contains("Inspection", StringComparison.OrdinalIgnoreCase) ||
+                desc.Contains("Replacement &", StringComparison.OrdinalIgnoreCase) ||
+                desc.Contains("Installation", StringComparison.OrdinalIgnoreCase) ||
+                desc.Contains("Scope", StringComparison.OrdinalIgnoreCase) ||
+                desc.Contains("Work", StringComparison.OrdinalIgnoreCase)
             );
 
             var itemType = isLabor ? "Labor" : (!string.IsNullOrWhiteSpace(i.ItemName) && !string.Equals(i.ItemName, "Labor Charge", StringComparison.OrdinalIgnoreCase) || i.Brand != null || i.Model != null ? "Product" : "Part");
@@ -1585,7 +1586,7 @@ public class QuotationService : IQuotationService
             return new QuotationItemDto(
                 i.Id,
                 i.PartId,
-                i.ItemDescription,
+                desc,
                 i.Quantity > 0 ? i.Quantity : 1,
                 i.UnitPrice > 0 ? i.UnitPrice : i.TotalPrice,
                 i.TotalPrice,

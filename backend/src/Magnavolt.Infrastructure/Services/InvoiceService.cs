@@ -1035,7 +1035,7 @@ public class InvoiceService : IInvoiceService
             {
                 return new InvoiceItemDto(
                     i.Id,
-                    i.ItemDescription,
+                    desc,
                     null,
                     null,
                     i.TotalPrice,
@@ -1047,7 +1047,7 @@ public class InvoiceService : IInvoiceService
 
             return new InvoiceItemDto(
                 i.Id,
-                i.ItemDescription,
+                desc,
                 i.Quantity,
                 i.UnitPrice,
                 i.TotalPrice,

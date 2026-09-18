@@ -12,8 +12,12 @@ The platform uses an automated, non-locking, compressed database backup script:
 - **Script Location:** `scripts/backup-db.sh`
 - **Output Directory:** `backups/`
 - **File Naming:** `magnavolt_db_backup_YYYYMMDD_HHMMSSZ.sql.gz`
-- **Compression:** Standard gzip (`gzip -9`)
+- **Compression:** Standard gzip (`gzip -9`) with automated `gzip -t` integrity validation.
+- **Integrity Validation:** SHA-256 cryptographic checksums generated per backup (`.sql.gz.sha256`).
 - **Retention Policy:** Automatic local pruning of backups older than 30 days.
+
+> [!NOTE]
+> **Production Off-Site Storage:** Backups are currently generated and stored on the local volume (`backups/`). Off-site cloud replication (e.g., automated sync to AWS S3, Cloudflare R2, or Azure Blob) is pending client infrastructure provisioning during final production deployment.
 
 ### Execution Mechanism
 The backup script automatically detects whether local `mysqldump` is available on the host, and falls back gracefully to `docker exec magnavolt-mysql mysqldump`:

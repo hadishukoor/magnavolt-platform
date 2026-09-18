@@ -891,7 +891,7 @@ public class ServiceRequestService : IServiceRequestService
                     invoiceItems.Add(new InvoiceItem
                     {
                         PartId = srp.PartId,
-                        ItemDescription = !string.IsNullOrWhiteSpace(srp.PartName) ? $"{srp.PartName} ({srp.PartNumber})" : srp.Description,
+                        ItemDescription = !string.IsNullOrWhiteSpace(srp.PartName) ? $"{srp.PartName} ({srp.PartNumber})" : (!string.IsNullOrWhiteSpace(srp.Description) ? srp.Description : "Spare Part"),
                         Quantity = srp.Quantity,
                         UnitPrice = srp.UnitPrice,
                         TotalPrice = srp.TotalPrice
@@ -1062,7 +1062,7 @@ public class ServiceRequestService : IServiceRequestService
                         ServiceRequestId = sr.Id,
                         PerformedByUserId = _currentUserService.UserId ?? 1,
                         VisitDate = DateTime.UtcNow,
-                        WorkSummary = request.CompletionNotes
+                        WorkSummary = !string.IsNullOrWhiteSpace(request.CompletionNotes) ? request.CompletionNotes : "Service completed."
                     };
                     _dbContext.EquipmentServiceHistories.Add(serviceHistory);
                 }
@@ -1745,7 +1745,7 @@ public class ServiceRequestService : IServiceRequestService
                     CompanyName = compName,
                     Address = sr.ServiceAddress ?? "UAE Commercial Location",
                     City = sr.LocationArea ?? "Dubai",
-                    ContactPhone = sr.CustomerPhone,
+                    ContactPhone = sr.CustomerPhone ?? string.Empty,
                     CreatedAt = DateTime.UtcNow,
                     UpdatedAt = DateTime.UtcNow
                 };
@@ -1958,7 +1958,8 @@ public class ServiceRequestService : IServiceRequestService
             }
             else
             {
-                var part = await _dbContext.Parts.AsNoTracking().FirstOrDefaultAsync(p => p.Id == request.PartId.Value && p.IsActive, cancellationToken);
+                var catalogPartId = request.PartId!.Value;
+                var part = await _dbContext.Parts.AsNoTracking().FirstOrDefaultAsync(p => p.Id == catalogPartId && p.IsActive, cancellationToken);
                 if (part == null)
                 {
                     return Result.Failure<ServiceRequestPartDto>(new Error("Part.NotFound", "The selected spare part does not exist or is inactive."));
@@ -1988,7 +1989,7 @@ public class ServiceRequestService : IServiceRequestService
                     ? request.UnitPriceOverride.Value 
                     : (request.UnitPrice.HasValue && request.UnitPrice.Value >= 0 ? request.UnitPrice.Value : part.DefaultSellingPrice);
 
-                var existingPart = sr.RequiredParts.FirstOrDefault(p => p.PartId == request.PartId.Value);
+                var existingPart = sr.RequiredParts.FirstOrDefault(p => p.PartId == catalogPartId);
 
                 if (existingPart != null)
                 {
@@ -2676,7 +2677,7 @@ public class ServiceRequestService : IServiceRequestService
                         var partNum = qItem.Part?.PartNumber ?? qItem.Model ?? (qItem.PartId.HasValue ? $"PART-{qItem.PartId}" : "CUSTOM");
                         var partName = !string.IsNullOrWhiteSpace(qItem.ItemName) && !string.Equals(qItem.ItemName, "Labor Charge", StringComparison.OrdinalIgnoreCase)
                             ? qItem.ItemName
-                            : (!string.IsNullOrWhiteSpace(qItem.Part?.PartName) ? qItem.Part.PartName : qItem.ItemDescription);
+                            : (!string.IsNullOrWhiteSpace(qItem.Part?.PartName) ? qItem.Part.PartName : (qItem.ItemDescription ?? "Spare Part"));
 
                         aggregatedParts.Add(new ServiceRequestPartDto(
                             Id: qItem.Id,

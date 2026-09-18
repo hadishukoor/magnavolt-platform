@@ -320,7 +320,7 @@ public class PdfService : IPdfService
 
             QuotationNumber = customerFacingQuoteNum,
             IsCommercialQuotation = isCommercial,
-            RevisionText = null, // Customer-facing PDF hides internal revision metadata
+            RevisionText = string.Empty, // Customer-facing PDF hides internal revision metadata
             StatusText = q.Status.ToString(),
             IssueDate = q.CreatedAt,
             ValidUntil = q.ValidUntil,
@@ -338,9 +338,9 @@ public class PdfService : IPdfService
             CustomerReference = q.CustomerReference ?? string.Empty,
             AttentionTo = q.AttentionTo ?? string.Empty,
 
-            PaymentTerms = q.PaymentTerms,
-            DeliveryTerms = q.DeliveryTerms,
-            DeliveryTimeline = q.DeliveryTimeline,
+            PaymentTerms = q.PaymentTerms ?? string.Empty,
+            DeliveryTerms = q.DeliveryTerms ?? string.Empty,
+            DeliveryTimeline = q.DeliveryTimeline ?? string.Empty,
             InstallationScope = q.InstallationScope ?? string.Empty,
             Exclusions = q.Exclusions ?? string.Empty,
             GeneralTerms = q.GeneralTerms ?? string.Empty,
@@ -367,9 +367,9 @@ public class PdfService : IPdfService
 
             // Authorization & Signatories
             PreparedByName = preparedName,
-            PreparedByRole = preparedRole,
+            PreparedByRole = preparedRole ?? string.Empty,
             ReviewedByName = reviewedName,
-            ReviewedByRole = reviewedRole,
+            ReviewedByRole = reviewedRole ?? string.Empty,
             ApprovedByName = approvedName,
             ApprovedByRole = approvedRole,
 
@@ -547,9 +547,9 @@ public class PdfService : IPdfService
 
             // Authorization & Signatories
             PreparedByName = preparedName,
-            PreparedByRole = preparedRole,
+            PreparedByRole = preparedRole ?? string.Empty,
             ReviewedByName = reviewedName,
-            ReviewedByRole = reviewedRole,
+            ReviewedByRole = reviewedRole ?? string.Empty,
             ApprovedByName = approvedName,
             ApprovedByRole = approvedRole,
 

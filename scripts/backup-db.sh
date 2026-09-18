@@ -67,12 +67,27 @@ if [ ! -s "${BACKUP_FILE}" ]; then
   exit 1
 fi
 
+# Verify gzip archive integrity
+gzip -t "${BACKUP_FILE}"
+echo "✓ Gzip compression integrity verified."
+
+# Generate SHA-256 Checksum
+if command -v shasum &> /dev/null; then
+  shasum -a 256 "${BACKUP_FILE}" > "${BACKUP_FILE}.sha256"
+elif command -v sha256sum &> /dev/null; then
+  sha256sum "${BACKUP_FILE}" > "${BACKUP_FILE}.sha256"
+fi
+
 FILE_SIZE=$(ls -lh "${BACKUP_FILE}" | awk '{print $5}')
 echo "✓ Backup successfully created: ${BACKUP_FILE} (${FILE_SIZE})"
+if [ -f "${BACKUP_FILE}.sha256" ]; then
+  echo "✓ SHA-256 checksum: $(cat "${BACKUP_FILE}.sha256")"
+fi
 
 # Prune old backups older than RETENTION_DAYS
 echo "Pruning backups older than ${RETENTION_DAYS} days..."
 find "${BACKUP_DIR}" -name "magnavolt_db_backup_*.sql.gz" -mtime +"${RETENTION_DAYS}" -exec rm -f {} \;
+find "${BACKUP_DIR}" -name "magnavolt_db_backup_*.sha256" -mtime +"${RETENTION_DAYS}" -exec rm -f {} \;
 
 echo "✓ Backup and retention maintenance complete."
 echo "=========================================================="

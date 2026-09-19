@@ -36,6 +36,10 @@ services:
       - JwtSettings__Audience=MagnavoltApp
       - Cors__AllowedOrigins__0=https://magnavolt.ae
       - Cors__AllowedOrigins__1=https://app.magnavolt.ae
+      - "VAPID_PUBLIC_KEY=${VAPID_PUBLIC_KEY:?VAPID_PUBLIC_KEY must be set in production environment}"
+      - "VAPID_PRIVATE_KEY=${VAPID_PRIVATE_KEY:?VAPID_PRIVATE_KEY must be set in production environment}"
+      - "VapidSettings__PublicKey=${VAPID_PUBLIC_KEY:?VAPID_PUBLIC_KEY must be set in production environment}"
+      - "VapidSettings__PrivateKey=${VAPID_PRIVATE_KEY:?VAPID_PRIVATE_KEY must be set in production environment}"
     ports:
       - "127.0.0.1:5042:5042"
 

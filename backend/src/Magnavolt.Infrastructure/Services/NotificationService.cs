@@ -29,7 +29,8 @@ public class NotificationService : INotificationService
 
     public string GetVapidPublicKey()
     {
-        return _configuration["VapidSettings:PublicKey"] 
+        return _configuration["VAPID_PUBLIC_KEY"]
+            ?? _configuration["VapidSettings:PublicKey"]
             ?? "BEl62iUYgUivxIkv69yViEuiBIa-Ib9-Skv69yViEuiBIa-Ib9-Skv69yViEuiBIa-Ib9-Skv69yViEuiBIa-Ib9-S";
     }
 
@@ -346,7 +347,14 @@ public class NotificationService : INotificationService
         {
             var subject = _configuration["VapidSettings:Subject"] ?? "mailto:admin@magnavoltuae.com";
             var publicKey = GetVapidPublicKey();
-            var privateKey = _configuration["VapidSettings:PrivateKey"] ?? "k3_Skv69yViEuiBIa-Ib9-Skv69yViEuiBIa-Ib9-S";
+            var privateKey = _configuration["VAPID_PRIVATE_KEY"]
+                ?? _configuration["VapidSettings:PrivateKey"];
+
+            if (string.IsNullOrWhiteSpace(privateKey) || string.IsNullOrWhiteSpace(publicKey))
+            {
+                // Push notifications cannot be dispatched without valid VAPID credentials
+                return;
+            }
 
             var subscriptions = await _dbContext.PushSubscriptions
                 .Where(p => userIds.Contains(p.UserId))

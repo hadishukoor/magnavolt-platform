@@ -6,6 +6,16 @@ using Magnavolt.Infrastructure.Data;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// Map standalone VAPID environment variables to VapidSettings configuration
+if (!string.IsNullOrWhiteSpace(builder.Configuration["VAPID_PUBLIC_KEY"]))
+{
+    builder.Configuration["VapidSettings:PublicKey"] = builder.Configuration["VAPID_PUBLIC_KEY"];
+}
+if (!string.IsNullOrWhiteSpace(builder.Configuration["VAPID_PRIVATE_KEY"]))
+{
+    builder.Configuration["VapidSettings:PrivateKey"] = builder.Configuration["VAPID_PRIVATE_KEY"];
+}
+
 // Register Layered Dependency Injection Modules, CORS & Controllers
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);

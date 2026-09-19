@@ -49,7 +49,8 @@ public class AuditLogsController : ControllerBase
             query = query.Where(a =>
                 a.Action.ToLower().Contains(term) ||
                 a.EntityName.ToLower().Contains(term) ||
-                (a.PerformedByUser != null && a.PerformedByUser.Username.ToLower().Contains(term))
+                (a.PerformedByUser != null && a.PerformedByUser.Username.ToLower().Contains(term)) ||
+                (a.PerformedByUserId == null && term.Contains("system"))
             );
         }
 

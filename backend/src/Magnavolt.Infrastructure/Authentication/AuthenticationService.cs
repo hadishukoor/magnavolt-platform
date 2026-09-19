@@ -327,7 +327,7 @@ public class AuthenticationService : IAuthenticationService
         }
 
         var adminUser = _currentUserService.Username ?? "Administrator";
-        var adminUserId = _currentUserService.UserId ?? 1;
+        var adminUserId = _currentUserService.UserId;
 
         foreach (var t in activeTokens)
         {
@@ -364,7 +364,7 @@ public class AuthenticationService : IAuthenticationService
             .ToListAsync(cancellationToken);
 
         var adminUser = _currentUserService.Username ?? "Administrator";
-        var adminUserId = _currentUserService.UserId ?? 1;
+        var adminUserId = _currentUserService.UserId;
 
         foreach (var t in activeTokens)
         {

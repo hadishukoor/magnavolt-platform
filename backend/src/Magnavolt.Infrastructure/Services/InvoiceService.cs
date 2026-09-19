@@ -130,7 +130,7 @@ public class InvoiceService : IInvoiceService
 
         var isTechnician = _currentUserService.IsAuthenticated && _currentUserService.IsTechnician;
         string createdByName;
-        long? createdByUserId = _currentUserService.UserId ?? 1;
+        long? createdByUserId = _currentUserService.UserId;
         long? preparedByStaffId = request.PreparedByStaffId;
 
         if (isTechnician)
@@ -141,7 +141,9 @@ public class InvoiceService : IInvoiceService
         }
         else
         {
-            var adminUser = await _dbContext.Users.Include(u => u.StaffMember).AsNoTracking().FirstOrDefaultAsync(u => u.Id == createdByUserId, cancellationToken);
+            var adminUser = createdByUserId.HasValue
+                ? await _dbContext.Users.Include(u => u.StaffMember).AsNoTracking().FirstOrDefaultAsync(u => u.Id == createdByUserId.Value, cancellationToken)
+                : null;
             createdByName = adminUser?.StaffMember?.StaffName ?? _currentUserService.Username ?? "Administrator";
         }
 
@@ -250,7 +252,7 @@ public class InvoiceService : IInvoiceService
             EntityName = "Invoice",
             EntityId = invoice.Id,
             Action = $"Invoice {invoiceNumber} created from Quotation {quotation.QuotationNumber} for Service Request {quotation.ServiceRequest?.ReferenceCode} with total AED {quotation.GrandTotal:F2} by {_currentUserService.Username ?? "Administrator"}.",
-            PerformedByUserId = _currentUserService.UserId ?? 1,
+            PerformedByUserId = _currentUserService.UserId,
             CreatedAt = DateTime.UtcNow
         };
         _dbContext.AuditLogs.Add(auditLog);
@@ -358,8 +360,10 @@ public class InvoiceService : IInvoiceService
         var dueDate = request.DueDate ?? issuedAt.AddDays(30);
         var paymentTerms = !string.IsNullOrWhiteSpace(request.PaymentTerms) ? request.PaymentTerms : "Net 30 Days";
 
-        var creatorUserId = _currentUserService.UserId ?? 1;
-        var creatorUser = await _dbContext.Users.Include(u => u.StaffMember).AsNoTracking().FirstOrDefaultAsync(u => u.Id == creatorUserId, cancellationToken);
+        var creatorUserId = _currentUserService.UserId;
+        var creatorUser = creatorUserId.HasValue
+            ? await _dbContext.Users.Include(u => u.StaffMember).AsNoTracking().FirstOrDefaultAsync(u => u.Id == creatorUserId.Value, cancellationToken)
+            : null;
         var creatorName = creatorUser?.StaffMember?.StaffName ?? _currentUserService.Username ?? "Administrator";
 
         var invoice = new Invoice
@@ -698,7 +702,7 @@ public class InvoiceService : IInvoiceService
 
         if (!invoice.ApprovedByUserId.HasValue)
         {
-            invoice.ApprovedByUserId = _currentUserService.UserId ?? 1;
+            invoice.ApprovedByUserId = _currentUserService.UserId;
             invoice.ApprovedByName = _currentUserService.Username ?? "Administrator";
             invoice.ApprovedAt = DateTime.UtcNow;
         }
@@ -786,7 +790,7 @@ public class InvoiceService : IInvoiceService
             EntityName = "Invoice",
             EntityId = invoice.Id,
             Action = $"Recorded payment of AED {request.Amount:N2} via {payment.PaymentMethod} for Invoice {invoice.InvoiceNumber}. New balance due: AED {newBalanceDue:N2}.",
-            PerformedByUserId = _currentUserService.UserId ?? 1,
+            PerformedByUserId = _currentUserService.UserId,
             CreatedAt = DateTime.UtcNow
         };
         _dbContext.AuditLogs.Add(auditLog);
@@ -863,7 +867,7 @@ public class InvoiceService : IInvoiceService
             EntityName = "Invoice",
             EntityId = invoice.Id,
             Action = $"Invoice details updated for {invoice.InvoiceNumber} by Administrator (Bank Override: {invoice.HasBankOverride}).",
-            PerformedByUserId = _currentUserService.UserId ?? 1,
+            PerformedByUserId = _currentUserService.UserId,
             CreatedAt = DateTime.UtcNow
         });
 

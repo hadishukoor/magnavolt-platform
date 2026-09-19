@@ -313,7 +313,7 @@ public class PublicWebsiteService : IPublicWebsiteService
             EntityName = "ServiceRequest",
             EntityId = serviceRequest.Id,
             Action = $"Public inquiry submitted by {customer.FirstName} {customer.LastName} ({referenceCode}) with Priority '{priority}'.",
-            PerformedByUserId = 1,
+            PerformedByUserId = null,
             CreatedAt = DateTime.UtcNow
         };
         _dbContext.AuditLogs.Add(auditLog);

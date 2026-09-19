@@ -128,7 +128,7 @@ public class QuotationService : IQuotationService
 
         var isTechnician = _currentUserService.IsAuthenticated && _currentUserService.IsTechnician;
         string createdByName;
-        long? createdByUserId = _currentUserService.UserId ?? 1;
+        long? createdByUserId = _currentUserService.UserId;
 
         if (isTechnician)
         {
@@ -138,7 +138,9 @@ public class QuotationService : IQuotationService
         }
         else
         {
-            var adminUser = await _dbContext.Users.Include(u => u.StaffMember).AsNoTracking().FirstOrDefaultAsync(u => u.Id == createdByUserId, cancellationToken);
+            var adminUser = createdByUserId.HasValue
+                ? await _dbContext.Users.Include(u => u.StaffMember).AsNoTracking().FirstOrDefaultAsync(u => u.Id == createdByUserId.Value, cancellationToken)
+                : null;
             createdByName = adminUser?.StaffMember?.StaffName ?? _currentUserService.Username ?? "Administrator";
         }
 
@@ -206,7 +208,7 @@ public class QuotationService : IQuotationService
             EntityName = "Quotation",
             EntityId = quotation.Id,
             Action = auditAction,
-            PerformedByUserId = createdByUserId ?? 1,
+            PerformedByUserId = createdByUserId,
             CreatedAt = DateTime.UtcNow
         };
         _dbContext.AuditLogs.Add(auditLog);
@@ -370,8 +372,10 @@ public class QuotationService : IQuotationService
         var quotationNumber = await _documentSequenceService.GetNextCommercialQuotationNumberAsync(currentYear, cancellationToken);
         var validityDays = request.ValidityDays > 0 ? request.ValidityDays : 30;
 
-        var creatorUserId = _currentUserService.UserId ?? 1;
-        var creatorUser = await _dbContext.Users.Include(u => u.StaffMember).AsNoTracking().FirstOrDefaultAsync(u => u.Id == creatorUserId, cancellationToken);
+        var creatorUserId = _currentUserService.UserId;
+        var creatorUser = creatorUserId.HasValue
+            ? await _dbContext.Users.Include(u => u.StaffMember).AsNoTracking().FirstOrDefaultAsync(u => u.Id == creatorUserId.Value, cancellationToken)
+            : null;
         var creatorName = creatorUser?.StaffMember?.StaffName ?? _currentUserService.Username ?? "Administrator";
 
         // 6. Create Entity
@@ -439,7 +443,7 @@ public class QuotationService : IQuotationService
             EntityName = "CommercialQuotation",
             EntityId = 0,
             Action = $"Created Custom Commercial Quotation {quotationNumber} for {quotation.CompanyNameSnapshot ?? quotation.CustomerNameSnapshot} (AED {grandTotal:N2})",
-            PerformedByUserId = _currentUserService.UserId ?? 1,
+            PerformedByUserId = _currentUserService.UserId,
             CreatedAt = DateTime.UtcNow
         });
 
@@ -624,7 +628,7 @@ public class QuotationService : IQuotationService
             EntityName = "CommercialQuotation",
             EntityId = quotation.Id,
             Action = $"Updated Commercial Quotation {quotation.QuotationNumber} for {quotation.CompanyNameSnapshot ?? quotation.CustomerNameSnapshot} (AED {grandTotal:N2})",
-            PerformedByUserId = _currentUserService.UserId ?? 1,
+            PerformedByUserId = _currentUserService.UserId,
             CreatedAt = DateTime.UtcNow
         });
 
@@ -864,7 +868,7 @@ public class QuotationService : IQuotationService
         }
 
         var performerName = _currentUserService.Username ?? "Administrator";
-        var performerId = _currentUserService.UserId ?? 1;
+        var performerId = _currentUserService.UserId;
         var diffSummary = $"Total: AED {oldGrandTotal:N2} → AED {grandTotal:N2}, Line Items: {processedItems.Count}";
 
         _dbContext.AuditLogs.Add(new AuditLog
@@ -940,7 +944,7 @@ public class QuotationService : IQuotationService
 
         if (request.Status == QuotationStatus.Approved)
         {
-            quotation.ApprovedByUserId = _currentUserService.UserId ?? 1;
+            quotation.ApprovedByUserId = _currentUserService.UserId;
             quotation.ApprovedByName = _currentUserService.Username ?? "Administrator";
             quotation.ApprovedAt = DateTime.UtcNow;
 
@@ -955,7 +959,7 @@ public class QuotationService : IQuotationService
                     EntityName = "ServiceRequest",
                     EntityId = quotation.ServiceRequest.Id,
                     Action = $"Quotation {quotation.QuotationNumber} was approved. Parent Service Request {quotation.ServiceRequest.ReferenceCode} status transitioned to InProgress.",
-                    PerformedByUserId = _currentUserService.UserId ?? 1,
+                    PerformedByUserId = _currentUserService.UserId,
                     CreatedAt = DateTime.UtcNow
                 };
                 _dbContext.AuditLogs.Add(auditLogSr);
@@ -980,7 +984,7 @@ public class QuotationService : IQuotationService
             EntityName = "Quotation",
             EntityId = quotation.Id,
             Action = $"Quotation {quotation.QuotationNumber} status changed from {oldStatus} to {request.Status} by {_currentUserService.Username ?? "Administrator"}.",
-            PerformedByUserId = _currentUserService.UserId ?? 1,
+            PerformedByUserId = _currentUserService.UserId,
             CreatedAt = DateTime.UtcNow
         };
         _dbContext.AuditLogs.Add(auditLog);
@@ -1102,7 +1106,7 @@ public class QuotationService : IQuotationService
             Notes = request.Notes ?? originalQuotation.Notes,
             ValidUntil = DateTime.UtcNow.AddDays(validityDays),
             
-            CreatedByUserId = _currentUserService.UserId ?? 1,
+            CreatedByUserId = _currentUserService.UserId,
             CreatedByName = _currentUserService.Username ?? "Administrator",
             SignatoryName = originalQuotation.SignatoryName,
             SignatoryDesignation = originalQuotation.SignatoryDesignation,

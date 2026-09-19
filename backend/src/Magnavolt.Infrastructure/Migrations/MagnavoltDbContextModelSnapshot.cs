@@ -53,7 +53,7 @@ namespace Magnavolt.Infrastructure.Migrations
                         .HasColumnType("varchar(50)")
                         .HasColumnName("entity_name");
 
-                    b.Property<long>("PerformedByUserId")
+                    b.Property<long?>("PerformedByUserId")
                         .HasColumnType("bigint")
                         .HasColumnName("performed_by_user_id");
 
@@ -3281,8 +3281,7 @@ namespace Magnavolt.Infrastructure.Migrations
                     b.HasOne("Magnavolt.Core.Entities.User", "PerformedByUser")
                         .WithMany("AuditLogs")
                         .HasForeignKey("PerformedByUserId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("PerformedByUser");
                 });

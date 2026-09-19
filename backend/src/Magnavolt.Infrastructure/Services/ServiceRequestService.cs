@@ -186,7 +186,7 @@ public class ServiceRequestService : IServiceRequestService
             EntityName = "ServiceRequest",
             EntityId = serviceRequest.Id,
             Action = auditAction,
-            PerformedByUserId = _currentUserService.UserId ?? 1,
+            PerformedByUserId = _currentUserService.UserId,
             CreatedAt = DateTime.UtcNow
         };
         _dbContext.AuditLogs.Add(auditLog);
@@ -387,7 +387,7 @@ public class ServiceRequestService : IServiceRequestService
                 EntityName = "ServiceRequest",
                 EntityId = sr.Id,
                 Action = $"Status updated to {request.Status} on {sr.ReferenceCode} by {performerName}.",
-                PerformedByUserId = _currentUserService.UserId ?? 1,
+                PerformedByUserId = _currentUserService.UserId,
                 CreatedAt = DateTime.UtcNow
             };
             _dbContext.AuditLogs.Add(auditLog);
@@ -480,7 +480,7 @@ public class ServiceRequestService : IServiceRequestService
             EntityName = "ServiceRequest",
             EntityId = sr.Id,
             Action = $"Assigned technician {staff.StaffName} to {sr.ReferenceCode}.",
-            PerformedByUserId = _currentUserService.UserId ?? 1,
+            PerformedByUserId = _currentUserService.UserId,
             CreatedAt = DateTime.UtcNow
         };
         _dbContext.AuditLogs.Add(auditLog);
@@ -560,7 +560,7 @@ public class ServiceRequestService : IServiceRequestService
                 EntityName = "ServiceRequest",
                 EntityId = sr.Id,
                 Action = $"ADMIN OVERRIDE by {adminName}: Field work started on {sr.ReferenceCode}. Status updated to InProgress.",
-                PerformedByUserId = _currentUserService.UserId ?? 1,
+                PerformedByUserId = _currentUserService.UserId,
                 CreatedAt = DateTime.UtcNow
             };
             _dbContext.AuditLogs.Add(auditLog);
@@ -588,7 +588,7 @@ public class ServiceRequestService : IServiceRequestService
                 EntityName = "ServiceRequest",
                 EntityId = sr.Id,
                 Action = $"Field work started on {sr.ReferenceCode} by {techName}. Status updated to InProgress.",
-                PerformedByUserId = _currentUserService.UserId ?? 1,
+                PerformedByUserId = _currentUserService.UserId,
                 CreatedAt = DateTime.UtcNow
             };
             _dbContext.AuditLogs.Add(auditLog);
@@ -690,7 +690,7 @@ public class ServiceRequestService : IServiceRequestService
             EntityName = "ServiceRequest",
             EntityId = sr.Id,
             Action = auditMessage,
-            PerformedByUserId = _currentUserService.UserId ?? 1,
+            PerformedByUserId = _currentUserService.UserId,
             CreatedAt = DateTime.UtcNow
         };
         _dbContext.AuditLogs.Add(auditLog);
@@ -933,7 +933,7 @@ public class ServiceRequestService : IServiceRequestService
             var techSnap = quotation?.TechnicianNameSnapshot ?? sr.AssignedStaffMember?.StaffName;
 
             string createdByName;
-            long? createdByUserId = _currentUserService.UserId ?? 1;
+            long? createdByUserId = _currentUserService.UserId;
             long? preparedByStaffId = null;
 
             if (isTechnician)
@@ -944,7 +944,9 @@ public class ServiceRequestService : IServiceRequestService
             }
             else
             {
-                var adminUser = await _dbContext.Users.Include(u => u.StaffMember).AsNoTracking().FirstOrDefaultAsync(u => u.Id == createdByUserId, cancellationToken);
+                var adminUser = createdByUserId.HasValue
+                    ? await _dbContext.Users.Include(u => u.StaffMember).AsNoTracking().FirstOrDefaultAsync(u => u.Id == createdByUserId.Value, cancellationToken)
+                    : null;
                 createdByName = adminUser?.StaffMember?.StaffName ?? _currentUserService.Username ?? "Administrator";
                 preparedByStaffId = sr.AssignedStaffMemberId ?? quotation?.PreparedByStaffId;
             }
@@ -1079,7 +1081,7 @@ public class ServiceRequestService : IServiceRequestService
                 EntityName = "Invoice",
                 EntityId = invoice.Id,
                 Action = $"Final Invoice {invoiceNumber} created and linked to completed Service Request {sr.ReferenceCode} with total AED {grandTotal:F2} by {createdByName}.",
-                PerformedByUserId = _currentUserService.UserId ?? 1,
+                PerformedByUserId = _currentUserService.UserId,
                 CreatedAt = DateTime.UtcNow
             };
             _dbContext.AuditLogs.Add(invoiceAuditLog);
@@ -1089,7 +1091,7 @@ public class ServiceRequestService : IServiceRequestService
                 EntityName = "ServiceRequest",
                 EntityId = sr.Id,
                 Action = $"Service Request {sr.ReferenceCode} completed with final invoice {invoiceNumber} by {createdByName}.",
-                PerformedByUserId = _currentUserService.UserId ?? 1,
+                PerformedByUserId = _currentUserService.UserId,
                 CreatedAt = DateTime.UtcNow
             };
             _dbContext.AuditLogs.Add(srAuditLog);
@@ -1449,7 +1451,7 @@ public class ServiceRequestService : IServiceRequestService
                 EntityName = "ServiceRequest",
                 EntityId = sr.Id,
                 Action = $"Converted Service Request {sr.ReferenceCode} from Standard Service to Quick Fix and completed with invoice {invoice.InvoiceNumber} for AED {grandTotal:N2}. Paid: AED {invoice.AmountPaid:N2} via {(invoice.Payments.FirstOrDefault()?.PaymentMethod ?? "Deferred Terms")}.",
-                PerformedByUserId = _currentUserService.UserId ?? 1,
+                PerformedByUserId = _currentUserService.UserId,
                 CreatedAt = DateTime.UtcNow
             });
 
@@ -1660,7 +1662,7 @@ public class ServiceRequestService : IServiceRequestService
             EntityName = "ServiceRequest",
             EntityId = sr.Id,
             Action = $"ADMIN OVERRIDE by {adminName}: {actionDesc} on {sr.ReferenceCode} (Previous: {oldStatus} -> New: {sr.Status}). Reason: {reason}",
-            PerformedByUserId = _currentUserService.UserId ?? 1,
+            PerformedByUserId = _currentUserService.UserId,
             CreatedAt = DateTime.UtcNow
         };
         _dbContext.AuditLogs.Add(auditLog);
@@ -1951,7 +1953,7 @@ public class ServiceRequestService : IServiceRequestService
                     EntityName = "ServiceRequest",
                     EntityId = sr.Id,
                     Action = $"{actorName} added external spare part: {partName}, Qty: {request.Quantity}, Unit Price: {unitPrice:N2} AED.",
-                    PerformedByUserId = _currentUserService.UserId ?? 1,
+                    PerformedByUserId = _currentUserService.UserId,
                     CreatedAt = DateTime.UtcNow
                 };
                 _dbContext.AuditLogs.Add(auditLog);
@@ -2045,7 +2047,7 @@ public class ServiceRequestService : IServiceRequestService
                     EntityName = "ServiceRequest",
                     EntityId = sr.Id,
                     Action = $"{actorName} added spare part: {part.PartName}, Qty: {request.Quantity}, Unit Price: {unitPrice:N2} AED.",
-                    PerformedByUserId = _currentUserService.UserId ?? 1,
+                    PerformedByUserId = _currentUserService.UserId,
                     CreatedAt = DateTime.UtcNow
                 };
                 _dbContext.AuditLogs.Add(auditLog);
@@ -2229,7 +2231,7 @@ public class ServiceRequestService : IServiceRequestService
                 EntityName = "ServiceRequest",
                 EntityId = sr.Id,
                 Action = $"Spare part '{srp.PartName}' quantity updated from {oldQty} to {srp.Quantity} on {sr.ReferenceCode} by {actorName}.",
-                PerformedByUserId = _currentUserService.UserId ?? 1,
+                PerformedByUserId = _currentUserService.UserId,
                 CreatedAt = DateTime.UtcNow
             };
             _dbContext.AuditLogs.Add(auditLogUpdate);
@@ -2335,7 +2337,7 @@ public class ServiceRequestService : IServiceRequestService
                 EntityName = "ServiceRequest",
                 EntityId = sr.Id,
                 Action = $"Spare part '{srp.PartName}' (Qty: {srp.Quantity}) removed from {sr.ReferenceCode} by {actorName}.",
-                PerformedByUserId = _currentUserService.UserId ?? 1,
+                PerformedByUserId = _currentUserService.UserId,
                 CreatedAt = DateTime.UtcNow
             };
             _dbContext.AuditLogs.Add(auditLog);
@@ -2439,7 +2441,7 @@ public class ServiceRequestService : IServiceRequestService
             EntityName = "ServiceRequest",
             EntityId = sr.Id,
             Action = $"Service Card {sr.ReferenceCode} core details updated by Admin {actorName}.",
-            PerformedByUserId = _currentUserService.UserId ?? 1,
+            PerformedByUserId = _currentUserService.UserId,
             CreatedAt = DateTime.UtcNow
         };
         _dbContext.AuditLogs.Add(auditLog);
@@ -2530,7 +2532,7 @@ public class ServiceRequestService : IServiceRequestService
                 EntityName = "ServiceRequest",
                 EntityId = id,
                 Action = $"Service Card {referenceCode} ({customerName}) was permanently deleted by Admin {actorName}.",
-                PerformedByUserId = _currentUserService.UserId ?? 1,
+                PerformedByUserId = _currentUserService.UserId,
                 CreatedAt = DateTime.UtcNow
             };
             _dbContext.AuditLogs.Add(auditLog);
@@ -2583,7 +2585,7 @@ public class ServiceRequestService : IServiceRequestService
             EntityName = "ServiceRequest",
             EntityId = sr.Id,
             Action = $"Service Request {sr.ReferenceCode} location & map navigation details updated by {actorName}.",
-            PerformedByUserId = _currentUserService.UserId ?? 1,
+            PerformedByUserId = _currentUserService.UserId,
             CreatedAt = DateTime.UtcNow
         };
         _dbContext.AuditLogs.Add(auditLog);

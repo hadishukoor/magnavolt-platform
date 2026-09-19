@@ -233,7 +233,7 @@ public class PartService : IPartService
                     EntityName = "Part",
                     EntityId = part.Id,
                     Action = $"Stock adjusted for {part.PartNumber} ({part.PartName}) from {oldStock} to {request.StockQuantity} (Delta: {(delta > 0 ? "+" : "")}{delta}). Reason: {request.Reason.Trim()}",
-                    PerformedByUserId = _currentUserService.UserId ?? 1,
+                    PerformedByUserId = _currentUserService.UserId,
                     CreatedAt = DateTime.UtcNow
                 });
             }

@@ -412,7 +412,7 @@ public class QuickFixService : IQuickFixService
                 EntityName = "QuickFix",
                 EntityId = invoice.Id,
                 Action = $"Completed Quick Fix {invoice.InvoiceNumber} for AED {grandTotal:N2}. Paid: AED {invoice.AmountPaid:N2} via {(invoice.Payments.FirstOrDefault()?.PaymentMethod ?? "Deferred Terms")}.",
-                PerformedByUserId = _currentUserService.UserId ?? 1,
+                PerformedByUserId = _currentUserService.UserId,
                 CreatedAt = DateTime.UtcNow
             });
 

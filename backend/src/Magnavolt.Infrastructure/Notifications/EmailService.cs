@@ -85,7 +85,7 @@ public class EmailService : IEmailService
             EntityName = "Quotation",
             EntityId = quotation.Id,
             Action = auditAction,
-            PerformedByUserId = _currentUserService.UserId ?? 1,
+            PerformedByUserId = _currentUserService.UserId,
             CreatedAt = DateTime.UtcNow
         });
         await _dbContext.SaveChangesAsync(cancellationToken);
@@ -161,7 +161,7 @@ public class EmailService : IEmailService
             EntityName = "Invoice",
             EntityId = invoice.Id,
             Action = auditAction,
-            PerformedByUserId = _currentUserService.UserId ?? 1,
+            PerformedByUserId = _currentUserService.UserId,
             CreatedAt = DateTime.UtcNow
         });
         await _dbContext.SaveChangesAsync(cancellationToken);

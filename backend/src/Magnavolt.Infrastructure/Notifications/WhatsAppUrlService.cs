@@ -53,7 +53,7 @@ public class WhatsAppUrlService : IWhatsAppUrlService
         var url = $"https://wa.me/{cleanPhone}?text={encodedMessage}";
 
         // Record AuditLog history
-        var performerId = _currentUserService.UserId ?? 1;
+        var performerId = _currentUserService.UserId;
         var auditLog = new AuditLog
         {
             EntityName = "Quotation",
@@ -111,7 +111,7 @@ public class WhatsAppUrlService : IWhatsAppUrlService
         var url = $"https://wa.me/{cleanPhone}?text={encodedMessage}";
 
         // Record AuditLog history
-        var performerId = _currentUserService.UserId ?? 1;
+        var performerId = _currentUserService.UserId;
         var auditLog = new AuditLog
         {
             EntityName = "Invoice",

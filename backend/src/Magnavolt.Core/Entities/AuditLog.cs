@@ -6,9 +6,9 @@ public class AuditLog
     public string EntityName { get; set; } = string.Empty;
     public long EntityId { get; set; }
     public string Action { get; set; } = string.Empty;
-    public long PerformedByUserId { get; set; }
+    public long? PerformedByUserId { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
     // Navigation Properties
-    public User PerformedByUser { get; set; } = null!;
+    public User? PerformedByUser { get; set; }
 }

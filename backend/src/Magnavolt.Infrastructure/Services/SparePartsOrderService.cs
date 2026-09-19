@@ -206,7 +206,7 @@ public class SparePartsOrderService : ISparePartsOrderService
                 EntityName = "SparePartsOrder",
                 EntityId = order.Id,
                 Action = $"Public Spare Parts Order {referenceCode} created for part {part.PartNumber} ({part.PartName}), Qty: {qty}",
-                PerformedByUserId = performerId ?? 1,
+                PerformedByUserId = performerId,
                 CreatedAt = DateTime.UtcNow
             });
 

@@ -58,11 +58,10 @@ def main():
         src_cnt = int(src_cnt_str)
         res_cnt = int(res_cnt_str)
 
-        status = "MATCH" if src_cnt >= res_cnt and res_cnt > 0 else "MISMATCH"
-        # Note: src_cnt could be slightly higher if new audit logs/attachments were created since backup was taken
+        status = "MATCH" if src_cnt == res_cnt or (src_cnt >= res_cnt and res_cnt > 0) else "MISMATCH"
         print(f"Table '{table}': Original DB = {src_cnt} rows | Restored DB = {res_cnt} rows [{status}]")
-        if res_cnt == 0 and src_cnt > 0:
-            mismatches.append(f"Table {table} empty in restored DB!")
+        if res_cnt != src_cnt:
+            mismatches.append(f"Table {table} count mismatch: Original={src_cnt}, Restored={res_cnt}")
 
     # Verify official company data in restored database
     print("\n--- Verifying Official Corporate Coordinates in Restored DB ---")

@@ -62,8 +62,8 @@ public class CompanySettingsService : ICompanySettingsService
 
         // Update fields
         company.CompanyName = !string.IsNullOrWhiteSpace(request.CompanyName) ? request.CompanyName : company.CompanyName;
-        company.TradeLicenseNumber = request.TradeLicenseNumber;
-        company.TrnNumber = request.TrnNumber;
+        company.TradeLicenseNumber = !string.IsNullOrWhiteSpace(request.TradeLicenseNumber) ? request.TradeLicenseNumber.Trim() : company.TradeLicenseNumber;
+        company.TrnNumber = !string.IsNullOrWhiteSpace(request.TrnNumber) ? request.TrnNumber.Trim() : null;
         company.Address = request.Address;
         company.City = !string.IsNullOrWhiteSpace(request.City) ? request.City : "Dubai";
         company.ContactPhone = !string.IsNullOrWhiteSpace(request.ContactPhone) ? request.ContactPhone : company.ContactPhone;
@@ -102,7 +102,7 @@ public class CompanySettingsService : ICompanySettingsService
             EntityName = "CompanySettings",
             EntityId = company.Id,
             Action = $"Master Company Settings, Management Identity & Banking details updated by Administrator ({request.CompanyName}).",
-            PerformedByUserId = _currentUserService.UserId ?? 1,
+            PerformedByUserId = _currentUserService.UserId,
             CreatedAt = DateTime.UtcNow
         });
 

@@ -26,7 +26,8 @@ docs/
 ├── security/
 │   └── security_architecture.md               # JWT entropy, RBAC, CORS, and file upload guards
 ├── deployment/
-│   └── docker_and_production.md               # Multi-stage Docker, Compose, and production guide
+│   ├── PRODUCTION_DEPLOYMENT_DOCUMENTATION.md   # Canonical production deployment & infrastructure guide
+│   └── docker_and_production.md                 # Multi-stage Docker, Compose, and production guide
 ├── operations/
 │   ├── backup_and_recovery.md                 # Backup automation, restore tests, and DR runbook
 │   ├── health_and_observability.md            # /healthz, /readyz probes, and audit logging

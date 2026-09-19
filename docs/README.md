@@ -19,10 +19,11 @@ Welcome to the canonical engineering documentation for the MAGNAVOLT platform. T
 - **[Operations Guide](file:///Users/hadishukoor/Developer/client-projects/MAGNAVOLT%20LLC-SPC%20UAE/docs/operations/OPERATIONS_GUIDE.md):** Day-to-day operations, service monitoring, log inspection, and health probes.
 - **[Security Model](file:///Users/hadishukoor/Developer/client-projects/MAGNAVOLT%20LLC-SPC%20UAE/docs/security/SECURITY.md):** Authentication, RBAC policies, CORS, defensive headers, 12 security prohibitions.
 - **[Testing Strategy](file:///Users/hadishukoor/Developer/client-projects/MAGNAVOLT%20LLC-SPC%20UAE/docs/development/TESTING_GUIDE.md):** Quality gates, 20-scenario reconciliation suite, browser QA.
+- **[Post-Production Operations](file:///Users/hadishukoor/Developer/client-projects/MAGNAVOLT%20LLC-SPC%20UAE/docs/operations/POST_PRODUCTION_OPERATIONS.md):** Post-launch operational maintenance, server health, SEO, and business monitoring.
 
 ---
 
-## 2. Canonical Documentation Map (19 Master Documents)
+## 2. Canonical Documentation Map (20 Master Documents)
 
 ```
 docs/
@@ -48,7 +49,8 @@ docs/
 ├── operations/
 │   ├── OPERATIONS_GUIDE.md                    # Service monitoring, log inspection, health probes
 │   ├── BACKUP_AND_RECOVERY.md                 # Automated backup script, checksums, disaster recovery
-│   └── TROUBLESHOOTING.md                     # Production troubleshooting matrix (symptoms & recovery)
+│   ├── TROUBLESHOOTING.md                     # Production troubleshooting matrix (symptoms & recovery)
+│   └── POST_PRODUCTION_OPERATIONS.md          # Operations runbook, business KPIs, monitoring roadmap
 │
 ├── security/
 │   └── SECURITY.md                            # JWT entropy, RBAC, CORS, defensive headers, 12 DO NOT rules
@@ -98,3 +100,8 @@ docs/
 1. Consult **[Operations Guide](file:///Users/hadishukoor/Developer/client-projects/MAGNAVOLT%20LLC-SPC%20UAE/docs/operations/OPERATIONS_GUIDE.md)** for health checks and log inspection.
 2. Execute backups and disaster recovery using **[Backup and Recovery](file:///Users/hadishukoor/Developer/client-projects/MAGNAVOLT%20LLC-SPC%20UAE/docs/operations/BACKUP_AND_RECOVERY.md)**.
 3. Resolve incidents using the **[Troubleshooting Matrix](file:///Users/hadishukoor/Developer/client-projects/MAGNAVOLT%20LLC-SPC%20UAE/docs/operations/TROUBLESHOOTING.md)**.
+4. Follow **[Post-Production Operations](file:///Users/hadishukoor/Developer/client-projects/MAGNAVOLT%20LLC-SPC%20UAE/docs/operations/POST_PRODUCTION_OPERATIONS.md)** for routine server maintenance, security patching, and monitoring priorities.
+
+### For Business Owners & Management
+1. Read **[Post-Production Operations & Business Monitoring](file:///Users/hadishukoor/Developer/client-projects/MAGNAVOLT%20LLC-SPC%20UAE/docs/operations/POST_PRODUCTION_OPERATIONS.md)** for monthly performance review scorecards, Google Business Profile standards, review workflows, and access responsibilities.
+2. Reference **[Business Requirements](file:///Users/hadishukoor/Developer/client-projects/MAGNAVOLT%20LLC-SPC%20UAE/docs/requirements/BUSINESS_REQUIREMENTS.md)** for commercial scope and corporate licensing.

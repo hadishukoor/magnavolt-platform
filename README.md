@@ -49,13 +49,13 @@ MAGNAVOLT LLC-SPC UAE/
 │   ├── src/                  # Clean Architecture: Api, Application, Core, Infrastructure
 │   └── tools/                # Reconciliation & verification test suites
 ├── company-profile/          # Authoritative HTML master company profile
-├── docs/                     # Canonical Documentation Hub (19 master documents)
+├── docs/                     # Canonical Documentation Hub (20 master documents)
 │   ├── README.md             # Master documentation index & role navigation
 │   ├── architecture/         # System topology, repository structure, data flows
 │   ├── requirements/         # Business & system requirements
 │   ├── development/          # Developer onboarding & comprehensive testing guides
 │   ├── deployment/           # Production deployment & operations runbooks
-│   ├── operations/           # Operations guide, backups, troubleshooting
+│   ├── operations/           # Operations guide, backups, troubleshooting, post-prod monitoring
 │   ├── security/             # Canonical security model & governance rules
 │   ├── database/             # Database schema, entities, and migration guide
 │   ├── branding/             # Brand guidelines, colors, typography, corporate identity

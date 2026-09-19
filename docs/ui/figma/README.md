@@ -1,8 +1,8 @@
 # Figma Design Reference
 
-**Document Code:** UI-FIGMA-01  
-**Project Name:** MAGNAVOLT TECHNICAL SERVICES L.L.C - S.P.C  
-**Status:** 🟢 Active Design Reference (Planning Phase Complete)  
+**Document Code:** UI-FIGMA-01
+**Project Name:** MAGNAVOLT TECHNICAL SERVICES L.L.C - S.P.C
+**Status:** 🟢 Active Design Reference (Planning Phase Complete)
 
 ---
 

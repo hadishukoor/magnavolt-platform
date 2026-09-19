@@ -1,8 +1,8 @@
 # MAGNAVOLT Technical Services Platform — Design Reference Index
 
-**Company:** MAGNAVOLT TECHNICAL SERVICES L.L.C - S.P.C (UAE)  
-**Governance Policy:** Mandatory Design Source of Truth  
-**Last Updated:** 2026-08-07 / 2026-08-08  
+**Company:** MAGNAVOLT TECHNICAL SERVICES L.L.C - S.P.C (UAE)
+**Governance Policy:** Mandatory Design Source of Truth
+**Last Updated:** 2026-08-07 / 2026-08-08
 
 ---
 
@@ -49,9 +49,7 @@ Every page implementation in Phase 3 must strictly study, align with, and mirror
 | Asset Category | File Path | Description |
 | :--- | :--- | :--- |
 | **Logo Showcase** | [logo-showcase.png](file:///Users/hadishukoor/Developer/client-projects/MAGNAVOLT%20LLC-SPC%20UAE/docs/branding/logo-showcase.png) | High-resolution logo variants (Primary, Reverse, Horizontal, Icon) |
-| **Brand Guidelines** | [brand_guidelines.md](file:///Users/hadishukoor/Developer/client-projects/MAGNAVOLT%20LLC-SPC%20UAE/docs/branding/brand_guidelines.md) | UAE B2B technical service identity & visual voice |
-| **Color Palette** | [color_palette.md](file:///Users/hadishukoor/Developer/client-projects/MAGNAVOLT%20LLC-SPC%20UAE/docs/branding/color_palette.md) | Navy `#1D293B`, Gold/Orange `#E09C47`, Dark Slate `#334155`, Light Surface `#F8FAFC` |
-| **Typography Specification** | [typography.md](file:///Users/hadishukoor/Developer/client-projects/MAGNAVOLT%20LLC-SPC%20UAE/docs/branding/typography.md) | `Inter`, `Manrope`, `Roboto` typography hierarchy |
+| **Brand Guidelines** | [BRAND_GUIDELINES.md](file:///Users/hadishukoor/Developer/client-projects/MAGNAVOLT%20LLC-SPC%20UAE/docs/branding/BRAND_GUIDELINES.md) | Official UAE B2B technical service identity, color palette, and typography hierarchy |
 
 ---
 

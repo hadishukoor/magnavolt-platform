@@ -1,83 +1,100 @@
 # MAGNAVOLT Platform Documentation Index
 
-**System:** MAGNAVOLT Technical Services L.L.C - S.P.C  
-**Document ID:** `MAGNAVOLT-DOC-INDEX-2026-V1.0`  
-**Status:** `CURRENT / AUTHORITATIVE`  
-**Jurisdiction:** Abu Dhabi / Dubai, United Arab Emirates  
+**System:** MAGNAVOLT Technical Services L.L.C - S.P.C
+**Document ID:** `MAGNAVOLT-DOC-INDEX-2026-V2.0`
+**Status:** `CURRENT / AUTHORITATIVE`
+**Jurisdiction:** Abu Dhabi / Dubai, United Arab Emirates
+**Commercial License:** `CN-6650361`
 
 ---
 
-## 1. Documentation Structure & Map
+## 1. Start Here
 
-The MAGNAVOLT engineering documentation is organized into logical functional directories:
+Welcome to the canonical engineering documentation for the MAGNAVOLT platform. The documentation is organized into clear domain categories:
+
+- **[Business Requirements](file:///Users/hadishukoor/Developer/client-projects/MAGNAVOLT%20LLC-SPC%20UAE/docs/requirements/BUSINESS_REQUIREMENTS.md):** Commercial context, problems solved, user roles, corporate coordinates.
+- **[System Architecture](file:///Users/hadishukoor/Developer/client-projects/MAGNAVOLT%20LLC-SPC%20UAE/docs/architecture/ARCHITECTURE.md):** Clean Architecture, high-level topology, component communications.
+- **[Developer Onboarding](file:///Users/hadishukoor/Developer/client-projects/MAGNAVOLT%20LLC-SPC%20UAE/docs/development/DEVELOPMENT_GUIDE.md):** Local environment setup, test accounts, safe development checklist.
+- **[Production Deployment](file:///Users/hadishukoor/Developer/client-projects/MAGNAVOLT%20LLC-SPC%20UAE/docs/deployment/PRODUCTION_DEPLOYMENT.md):** Authoritative 32-section infrastructure specification and host topology.
+- **[Operations Guide](file:///Users/hadishukoor/Developer/client-projects/MAGNAVOLT%20LLC-SPC%20UAE/docs/operations/OPERATIONS_GUIDE.md):** Day-to-day operations, service monitoring, log inspection, and health probes.
+- **[Security Model](file:///Users/hadishukoor/Developer/client-projects/MAGNAVOLT%20LLC-SPC%20UAE/docs/security/SECURITY.md):** Authentication, RBAC policies, CORS, defensive headers, 12 security prohibitions.
+- **[Testing Strategy](file:///Users/hadishukoor/Developer/client-projects/MAGNAVOLT%20LLC-SPC%20UAE/docs/development/TESTING_GUIDE.md):** Quality gates, 20-scenario reconciliation suite, browser QA.
+
+---
+
+## 2. Canonical Documentation Map (19 Master Documents)
 
 ```
 docs/
-├── README.md                                  # Canonical documentation index
-├── MASTER_PRODUCTION_REMEDIATION_PLAN.md      # Master remediation plan & engineering history
+├── README.md                                  # Master Documentation Index (THIS FILE)
+│
 ├── architecture/
-│   ├── system_overview.md                     # Clean Architecture, .NET 10 & React 19 topology
-│   ├── FRONTEND_ARCHITECTURE.md               # Frontend SPA structure & state management
-│   ├── FINANCIAL_HUB_ARCHITECTURE.md          # Accounts receivable aging, SOA & finance hub
-│   ├── Business_Workflow.md                   # Core intake, diagnosis, and service workflows
-│   └── WORKFLOW_CONTRACT.md                   # Invariants & lifecycle state machine rules
-├── database/
-│   └── schema_and_migrations.md               # Tables, sequences, migrations, and TRN decisions
-├── security/
-│   └── security_architecture.md               # JWT entropy, RBAC, CORS, and file upload guards
-├── deployment/
-│   ├── PRODUCTION_DEPLOYMENT_DOCUMENTATION.md   # Canonical production deployment & infrastructure guide
-│   └── docker_and_production.md                 # Multi-stage Docker, Compose, and production guide
-├── operations/
-│   ├── backup_and_recovery.md                 # Backup automation, restore tests, and DR runbook
-│   ├── health_and_observability.md            # /healthz, /readyz probes, and audit logging
-│   └── troubleshooting.md                     # Operational error resolution and runbooks
+│   ├── ARCHITECTURE.md                        # Clean Architecture, .NET 10 & React 19 topology
+│   ├── APPLICATION_STRUCTURE.md               # Repository map, layers, directory roles
+│   └── DATA_FLOW.md                           # Business workflows, state machine, financial lifecycle
+│
+├── requirements/
+│   ├── BUSINESS_REQUIREMENTS.md               # Commercial requirements, user roles, corporate identity
+│   └── SYSTEM_REQUIREMENTS.md                 # Functional modules, entities, constraints
+│
 ├── development/
-│   ├── setup_guide.md                         # Developer environment setup & test accounts
-│   ├── CLIENT_DEMO_DATASET_GUIDE.md           # Client demo seed scripts & verification data
-│   ├── FEATURE_CHANGE_CHECKLIST.md            # Safe feature implementation checklist
-│   └── FRONTEND_ROADMAP.md                    # Frontend implementation progress & history
-├── testing/
-│   ├── test_strategy_and_verification.md      # E2E reconciliation, security, and restore tests
-│   ├── REGRESSION_TEST_REGISTRY.md            # Regression test suite catalog
-│   └── MANUAL_TESTING_WORKFLOW.md             # Manual QA and browser inspection protocols
+│   ├── DEVELOPMENT_GUIDE.md                   # Local setup, test accounts, feature checklist
+│   └── TESTING_GUIDE.md                       # Verification strategy, 20-scenario suite, browser QA
+│
+├── deployment/
+│   ├── PRODUCTION_DEPLOYMENT.md               # Canonical 32-section production infrastructure guide
+│   └── DEPLOYMENT_OPERATIONS.md               # Actionable deployment runbook, restarts, rollbacks
+│
+├── operations/
+│   ├── OPERATIONS_GUIDE.md                    # Service monitoring, log inspection, health probes
+│   ├── BACKUP_AND_RECOVERY.md                 # Automated backup script, checksums, disaster recovery
+│   └── TROUBLESHOOTING.md                     # Production troubleshooting matrix (symptoms & recovery)
+│
+├── security/
+│   └── SECURITY.md                            # JWT entropy, RBAC, CORS, defensive headers, 12 DO NOT rules
+│
+├── database/
+│   └── DATABASE_GUIDE.md                      # Schema, entities, advisory locks, sequence numbering
+│
+├── branding/
+│   └── BRAND_GUIDELINES.md                    # Corporate identity, license CN-6650361, colors, typography
+│
+├── ui/
+│   └── UI_DESIGN_SYSTEM.md                    # Component design system, tokens, responsive layout rules
+│
 └── reference/
-    ├── corporate_identity.md                  # Authoritative company data & Trade License
-    ├── api_reference.md                       # REST API endpoints and payload specifications
-    ├── ERP_Workflow_Requirement_Traceability.md # ERP requirements matrix
-    ├── Public_Website_Requirement_Traceability.md# Public website requirements matrix
-    ├── DESIGN_REFERENCE_INDEX.md              # Figma and UI design asset mapping
-    ├── srs/                                   # Original Software Requirements Specification
-    └── historical_reports/                    # Preserved historical phase & audit reports
+    ├── API_REFERENCE.md                       # REST endpoints, payload specs, WebSocket hubs
+    ├── DESIGN_REFERENCE_INDEX.md              # Figma design assets mapping
+    └── PROJECT_HISTORY.md                     # Consolidated historical milestones, remediation chronology
 ```
 
 ---
 
-## 2. Current Implementation Status Matrix
+## 3. Reading Guides by Role
 
-| System Domain | Feature / Component | Status | Measurable Verification |
-| :--- | :--- | :--- | :--- |
-| **Authentication** | Dynamic JWT & Refresh Tokens | **VERIFIED** | Passwords hashed, refresh rotation working, fail-fast on weak production secrets verified. |
-| **Authorization** | Role-Based Access Control (RBAC) | **VERIFIED** | Enforces `RequireAdmin` & `RequireTechnician`. HTTP 401 and 403 response guards verified. |
-| **Network Security** | CORS Whitelisting | **VERIFIED** | Allowed origins receive header; disallowed origins receive `None`. |
-| **HTTP Security** | Defensive Response Headers | **VERIFIED** | `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`. |
-| **File Uploads** | Defensive Upload Validation | **VERIFIED** | 10MB limit enforced, extension whitelist enforced (`.pdf`, `.png`, etc.), `.exe` blocked. |
-| **Sequential Numbers** | Atomic Document Sequences | **VERIFIED** | `document_sequences` table with year-aware concurrency-safe locks (`QT`, `INV`, `SR`). |
-| **Corporate Coordinates** | Official License & Location | **VERIFIED** | Commercial License `CN-6650361`, `Musaffah 32, Abu Dhabi`, Phone `+971 55 962 0032`. |
-| **Tax Registration (TRN)**| Statutory TRN Status | **VERIFIED ABSENT** | Company has not received TRN. Zero fake TRNs displayed or populated. |
-| **PDF Generation** | QuestPDF Document Engine | **VERIFIED** | Valid `%PDF-1.4\n%` binary documents generated on host and Linux Docker container with Noto fonts. |
-| **Container Topology** | Multi-Stage Docker Builds | **VERIFIED** | `magnavolt-backend:staging` and `magnavolt-frontend:staging` built, health probes pass. |
-| **Database Operations** | Automated Backup & Restore | **VERIFIED** | Automated backup script created; live restore verified with 100% row match across 9 tables. |
-| **Client Workflows** | 20-Scenario Reconciliation | **VERIFIED** | Intake, diagnosis, custom parts, quotes, direct invoices, partial payments, SOA verified. |
-| **Browser Interface** | Headless Chrome Puppeteer QA | **VERIFIED** | 0 console errors, 0 runtime exceptions across desktop, tablet, and mobile off-canvas drawer. |
-| **Banking Coordinates** | Official Bank Account & IBAN | **CLIENT VERIFICATION REQUIRED** | RAK Bank, IBAN `AE100400000039375724001` configured in database; pending client sign-off. |
-| **Infrastructure** | Production Cloud Host Setup | **DEPLOYMENT REQUIRED** | Production host provisioning, SSL certificate installation, and DNS records configuration. |
-| **WhatsApp Automation** | Meta Cloud API Webhook Integration | **FUTURE / DEFERRED** | Intentionally isolated for subsequent phase. Current manual WhatsApp links remain fully operational. |
+### For New Developers
+1. Read **[Business Requirements](file:///Users/hadishukoor/Developer/client-projects/MAGNAVOLT%20LLC-SPC%20UAE/docs/requirements/BUSINESS_REQUIREMENTS.md)** to understand the problem domain.
+2. Read **[Application Structure](file:///Users/hadishukoor/Developer/client-projects/MAGNAVOLT%20LLC-SPC%20UAE/docs/architecture/APPLICATION_STRUCTURE.md)** to navigate the codebase.
+3. Follow **[Development Guide](file:///Users/hadishukoor/Developer/client-projects/MAGNAVOLT%20LLC-SPC%20UAE/docs/development/DEVELOPMENT_GUIDE.md)** to launch the app locally.
+4. Read **[Testing Guide](file:///Users/hadishukoor/Developer/client-projects/MAGNAVOLT%20LLC-SPC%20UAE/docs/development/TESTING_GUIDE.md)** to run verification checks.
 
----
+### For Backend Engineers
+1. Study **[Architecture](file:///Users/hadishukoor/Developer/client-projects/MAGNAVOLT%20LLC-SPC%20UAE/docs/architecture/ARCHITECTURE.md)** and **[Data Flow](file:///Users/hadishukoor/Developer/client-projects/MAGNAVOLT%20LLC-SPC%20UAE/docs/architecture/DATA_FLOW.md)**.
+2. Study **[Database Guide](file:///Users/hadishukoor/Developer/client-projects/MAGNAVOLT%20LLC-SPC%20UAE/docs/database/DATABASE_GUIDE.md)** for advisory locks and sequence allocations.
+3. Reference **[API Reference](file:///Users/hadishukoor/Developer/client-projects/MAGNAVOLT%20LLC-SPC%20UAE/docs/reference/API_REFERENCE.md)** for endpoint contracts.
+4. Adhere strictly to **[Security Model](file:///Users/hadishukoor/Developer/client-projects/MAGNAVOLT%20LLC-SPC%20UAE/docs/security/SECURITY.md)**.
 
-## 3. Preserved External Master Document
+### For Frontend Engineers
+1. Review **[UI Design System](file:///Users/hadishukoor/Developer/client-projects/MAGNAVOLT%20LLC-SPC%20UAE/docs/ui/UI_DESIGN_SYSTEM.md)** and **[Brand Guidelines](file:///Users/hadishukoor/Developer/client-projects/MAGNAVOLT%20LLC-SPC%20UAE/docs/branding/BRAND_GUIDELINES.md)**.
+2. Reference Figma mockups via **[Design Reference Index](file:///Users/hadishukoor/Developer/client-projects/MAGNAVOLT%20LLC-SPC%20UAE/docs/reference/DESIGN_REFERENCE_INDEX.md)**.
+3. Ensure DomainGuard and role-based views follow **[Application Structure](file:///Users/hadishukoor/Developer/client-projects/MAGNAVOLT%20LLC-SPC%20UAE/docs/architecture/APPLICATION_STRUCTURE.md)**.
 
-- **File:** `company-profile/index.html`
-- **Role:** The external HTML company profile is the authoritative corporate source for company legal name, Commercial License (`CN-6650361`), workshop address, and phone numbers.
-- **Rule:** This file must **never** be deleted, moved, or modified during cleanup.
+### For DevOps & Deployment Engineers
+1. Study **[Production Deployment](file:///Users/hadishukoor/Developer/client-projects/MAGNAVOLT%20LLC-SPC%20UAE/docs/deployment/PRODUCTION_DEPLOYMENT.md)** for complete host specifications.
+2. Use **[Deployment Operations](file:///Users/hadishukoor/Developer/client-projects/MAGNAVOLT%20LLC-SPC%20UAE/docs/deployment/DEPLOYMENT_OPERATIONS.md)** for routine releases and rollbacks.
+3. Verify network security and firewall rules via **[Security Model](file:///Users/hadishukoor/Developer/client-projects/MAGNAVOLT%20LLC-SPC%20UAE/docs/security/SECURITY.md)**.
+
+### For Systems Operations & SREs
+1. Consult **[Operations Guide](file:///Users/hadishukoor/Developer/client-projects/MAGNAVOLT%20LLC-SPC%20UAE/docs/operations/OPERATIONS_GUIDE.md)** for health checks and log inspection.
+2. Execute backups and disaster recovery using **[Backup and Recovery](file:///Users/hadishukoor/Developer/client-projects/MAGNAVOLT%20LLC-SPC%20UAE/docs/operations/BACKUP_AND_RECOVERY.md)**.
+3. Resolve incidents using the **[Troubleshooting Matrix](file:///Users/hadishukoor/Developer/client-projects/MAGNAVOLT%20LLC-SPC%20UAE/docs/operations/TROUBLESHOOTING.md)**.

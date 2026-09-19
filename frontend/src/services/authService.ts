@@ -3,7 +3,17 @@ import { apiClient } from './apiClient';
 import { LoginResponse, ActiveSessionDto } from '../types/auth.types';
 import { LoginFormData } from '../features/auth/schemas/loginSchema';
 
-const BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5042';
+const getAuthBaseUrl = (): string => {
+  const configured = import.meta.env.VITE_API_BASE_URL;
+  if (configured && configured.trim() !== '') {
+    return configured.trim();
+  }
+  // In production without an explicit API URL, use same-origin relative root (e.g. reverse proxy)
+  if (import.meta.env.PROD) {
+    return '';
+  }
+  return 'http://localhost:5042';
+};
 
 export const authService = {
   login: async (credentials: LoginFormData & { requiredRole?: string }, sessionId?: string): Promise<LoginResponse> => {
@@ -20,9 +30,11 @@ export const authService = {
     refreshToken: string,
     sessionId?: string | null
   ): Promise<LoginResponse> => {
+    const baseUrl = getAuthBaseUrl();
+    const endpoint = baseUrl ? `${baseUrl}/api/auth/refresh` : '/api/auth/refresh';
     // Use raw axios instance to prevent recursive 401 interception on refresh failure
     const response = await axios.post<LoginResponse>(
-      `${BASE_URL}/api/auth/refresh`,
+      endpoint,
       { token, refreshToken, sessionId },
       { headers: { 'Content-Type': 'application/json' }, timeout: 10000 }
     );
@@ -32,8 +44,10 @@ export const authService = {
   logout: async (refreshToken?: string | null): Promise<void> => {
     try {
       if (refreshToken) {
+        const baseUrl = getAuthBaseUrl();
+        const endpoint = baseUrl ? `${baseUrl}/api/auth/logout` : '/api/auth/logout';
         await axios.post(
-          `${BASE_URL}/api/auth/logout`,
+          endpoint,
           { refreshToken },
           { headers: { 'Content-Type': 'application/json' }, timeout: 5000 }
         );

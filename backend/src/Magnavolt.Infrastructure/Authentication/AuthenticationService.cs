@@ -83,9 +83,9 @@ public class AuthenticationService : IAuthenticationService
             }
         }
 
-        // Hardened Session Architecture: 14-day expiry with token rotation
-        var expiryDays = _configuration.GetValue<int>("JwtSettings:RefreshTokenExpiryDays", 14);
-        if (expiryDays <= 0) expiryDays = 14;
+        // Hardened Session Architecture: 7-day expiry with token rotation
+        var expiryDays = _configuration.GetValue<int>("JwtSettings:RefreshTokenExpiryDays", 7);
+        if (expiryDays <= 0) expiryDays = 7;
         var refreshTokenExpiresAt = DateTime.UtcNow.AddDays(expiryDays);
         var refreshTokenString = GenerateSecureTokenString();
         var sessionId = !string.IsNullOrWhiteSpace(request.SessionId) 
@@ -196,9 +196,9 @@ public class AuthenticationService : IAuthenticationService
             }
         }
 
-        // Rotate Refresh Token with configured expiry (14 days)
-        var expiryDays = _configuration.GetValue<int>("JwtSettings:RefreshTokenExpiryDays", 14);
-        if (expiryDays <= 0) expiryDays = 14;
+        // Rotate Refresh Token with configured expiry (7 days)
+        var expiryDays = _configuration.GetValue<int>("JwtSettings:RefreshTokenExpiryDays", 7);
+        if (expiryDays <= 0) expiryDays = 7;
         var newRefreshTokenExpiresAt = DateTime.UtcNow.AddDays(expiryDays);
         var newRefreshTokenString = GenerateSecureTokenString();
         var sessionId = storedToken.SessionId ?? (!string.IsNullOrWhiteSpace(request.SessionId) ? request.SessionId.Trim() : $"session-{user.Username}-{Guid.NewGuid():N}");

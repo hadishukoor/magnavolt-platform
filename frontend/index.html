@@ -2,7 +2,27 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/assets/branding/logos/icons/magnavolt-icon-light.svg" />
+    <link rel="icon" type="image/svg+xml" href="/assets/branding/logos/icons/magnavolt-icon-dark.svg" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/icons/pwa-public-192x192.png" />
+    <link id="apple-touch-icon" rel="apple-touch-icon" href="/icons/pwa-public-192x192.png" />
+    <link id="app-manifest" rel="manifest" href="/manifest-public.webmanifest" />
+    <meta name="theme-color" content="#0B1528" />
+    <meta id="apple-mobile-web-app-title" name="apple-mobile-web-app-title" content="MAGNAVOLT" />
+    <script>
+      (function() {
+        try {
+          var isApp = window.location.hostname === 'app.magnavoltuae.com';
+          if (isApp) {
+            var m = document.getElementById('app-manifest');
+            if (m) m.setAttribute('href', '/manifest-operations.webmanifest');
+            var a = document.getElementById('apple-touch-icon');
+            if (a) a.setAttribute('href', '/icons/pwa-operations-192x192.png');
+            var t = document.getElementById('apple-mobile-web-app-title');
+            if (t) t.setAttribute('content', 'MAGNAVOLT Operations');
+          }
+        } catch (e) {}
+      })();
+    </script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <!-- Primary SEO Metadata -->
     <title>MAGNAVOLT Technical Services L.L.C - S.P.C | Industrial Equipment Technical Services UAE</title>

@@ -8,43 +8,43 @@ export const PublicHome: React.FC = () => {
   return (
     <div className="space-y-20 pb-20">
       {/* 1. HERO BANNER SECTION */}
-      <section className="bg-[#0B1528] text-white relative overflow-hidden border-b border-slate-800">
+      <section className="bg-[#0B1528] text-white relative overflow-hidden border-b border-slate-800 lg:min-h-[calc(100vh-6rem)] xl:min-h-[calc(100vh-100px)] lg:flex lg:flex-col lg:justify-center">
         <div 
-          className="absolute inset-0 z-0 opacity-25 bg-cover bg-center" 
+          className="absolute inset-0 z-0 opacity-25 bg-cover bg-center lg:bg-[center_right_10%] xl:bg-[center_right_5%]"
           style={{ backgroundImage: "url('/images/website/home/magnavolt-home-hero.png')" }}
         >
           <div className="absolute inset-0 bg-gradient-to-r from-[#0B1528] via-[#0B1528]/95 to-transparent" />
         </div>
 
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-24 sm:py-28 relative z-10 space-y-8">
+        <div className="max-w-7xl xl:max-w-[1400px] 2xl:max-w-[1536px] w-full mx-auto px-4 sm:px-6 lg:px-8 xl:px-10 pt-32 pb-36 sm:py-28 lg:py-28 xl:py-32 relative z-10 space-y-8 lg:space-y-9 xl:space-y-10">
           {/* Eyebrow / Category Section Label (Non-Interactive Editorial Label) */}
-          <div className="inline-flex items-center space-x-2.5 text-xs font-mono font-bold uppercase tracking-widest text-[#E09C47] border-l-2 border-[#E09C47] pl-3 py-0.5">
+          <div className="inline-flex items-center space-x-2.5 text-xs lg:text-[13px] xl:text-sm font-mono font-bold uppercase tracking-widest text-[#E09C47] border-l-2 xl:border-l-[3px] border-[#E09C47] pl-3 xl:pl-4 py-0.5 lg:py-1">
             <span>TECHNICAL SERVICES & MAINTENANCE</span>
           </div>
 
-          <div className="max-w-4xl space-y-4">
-            <h1 className="text-3xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight uppercase leading-tight font-display text-white">
+          <div className="max-w-4xl xl:max-w-[960px] 2xl:max-w-[1100px] space-y-4 lg:space-y-6">
+            <h1 className="text-3xl sm:text-5xl lg:text-[3.75rem] xl:text-[4.75rem] 2xl:text-[5.25rem] font-extrabold tracking-tight uppercase leading-[1.08] lg:leading-[1.08] xl:leading-[1.05] font-display text-white">
               COMMERCIAL LAUNDRY & INDUSTRIAL EQUIPMENT TECHNICAL SUPPORT
             </h1>
 
-            <p className="text-base sm:text-lg text-slate-300 max-w-2xl font-normal leading-relaxed">
+            <p className="text-base sm:text-lg lg:text-xl xl:text-[21px] text-slate-300 max-w-2xl lg:max-w-[700px] xl:max-w-[760px] font-normal leading-relaxed lg:leading-relaxed">
               MAGNAVOLT TECHNICAL SERVICES L.L.C - S.P.C delivers certified field technician repairs, scheduled preventive maintenance contracts, and spare parts support across the UAE.
             </p>
           </div>
 
           {/* Primary & Secondary Hero CTAs */}
-          <div className="flex flex-wrap items-center gap-4 pt-4">
+          <div className="flex flex-wrap items-center gap-4 lg:gap-5 xl:gap-6 pt-4 lg:pt-6 xl:pt-8">
             <Link
               to="/request-service"
-              className="inline-flex items-center justify-center bg-[#E09C47] hover:bg-[#CD832A] active:scale-[0.98] text-white px-7 py-3.5 rounded-md font-extrabold text-xs uppercase tracking-widest shadow-md transition-all focus:outline-none focus:ring-2 focus:ring-[#E09C47] focus:ring-offset-2 focus:ring-offset-[#0B1528]"
+              className="inline-flex items-center justify-center bg-[#E09C47] hover:bg-[#CD832A] active:scale-[0.98] text-white max-[360px]:px-4 max-[360px]:py-2.5 max-[360px]:text-[10.5px] max-[360px]:tracking-wider px-7 py-3.5 lg:px-8 lg:py-4 xl:px-9 xl:py-4.5 rounded-md font-extrabold text-xs lg:text-[13px] xl:text-sm uppercase tracking-widest shadow-md transition-all focus:outline-none focus:ring-2 focus:ring-[#E09C47] focus:ring-offset-2 focus:ring-offset-[#0B1528]"
             >
               <span>REQUEST SERVICE INSPECTION</span>
-              <ArrowRight className="w-4 h-4 ml-2 text-white" />
+              <ArrowRight className="w-4 h-4 lg:w-4.5 lg:h-4.5 xl:w-5 xl:h-5 ml-2 lg:ml-2.5 text-white" />
             </Link>
 
             <Link
               to="/services"
-              className="inline-flex items-center justify-center bg-slate-900/60 hover:bg-slate-800 active:scale-[0.98] text-slate-200 hover:text-white border border-slate-700 hover:border-slate-500 px-7 py-3.5 rounded-md font-extrabold text-xs uppercase tracking-widest transition-all focus:outline-none focus:ring-2 focus:ring-slate-500 focus:ring-offset-2 focus:ring-offset-[#0B1528]"
+              className="inline-flex items-center justify-center bg-slate-900/60 hover:bg-slate-800 active:scale-[0.98] text-slate-200 hover:text-white border border-slate-700 hover:border-slate-500 max-[360px]:px-4 max-[360px]:py-2.5 max-[360px]:text-[10.5px] max-[360px]:tracking-wider px-7 py-3.5 lg:px-8 lg:py-4 xl:px-9 xl:py-4.5 rounded-md font-extrabold text-xs lg:text-[13px] xl:text-sm uppercase tracking-widest transition-all focus:outline-none focus:ring-2 focus:ring-slate-500 focus:ring-offset-2 focus:ring-offset-[#0B1528]"
             >
               OUR CAPABILITIES
             </Link>
@@ -56,12 +56,16 @@ export const PublicHome: React.FC = () => {
       <IndustrialMarquee />
 
       {/* 2. REFINED TRUST & BRAND STRIP */}
-      <section className="bg-white border-y border-slate-200 py-6">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row items-center justify-between gap-6">
-          <span className="text-[11px] font-mono font-bold text-slate-400 uppercase tracking-widest shrink-0">
-            TECHNICAL EQUIPMENT SUPPORTED
-          </span>
-          <div className="flex flex-wrap items-center justify-center md:justify-end gap-x-8 gap-y-2 text-xs font-bold text-slate-600 uppercase tracking-wider font-mono">
+      <section className="bg-white border-y border-slate-200 py-6 lg:py-7">
+        <div className="max-w-7xl xl:max-w-[1400px] 2xl:max-w-[1536px] mx-auto px-4 sm:px-6 lg:px-8 xl:px-10 flex flex-col md:flex-row items-center justify-between gap-6">
+          <div className="flex items-center justify-center w-full md:w-auto">
+            <div className="flex-1 border-t border-slate-200 md:hidden" />
+            <span className="px-4 md:px-0 text-[11px] lg:text-xs font-mono font-bold text-slate-400 uppercase tracking-widest shrink-0">
+              TECHNICAL EQUIPMENT SUPPORTED
+            </span>
+            <div className="flex-1 border-t border-slate-200 md:hidden" />
+          </div>
+          <div className="flex flex-wrap items-center justify-center md:justify-end gap-x-8 lg:gap-x-10 gap-y-2 text-xs lg:text-[13px] font-bold text-slate-600 uppercase tracking-wider font-mono">
             <span>ELECTROLUX</span>
             <span className="text-slate-300">•</span>
             <span>GIRBAU</span>

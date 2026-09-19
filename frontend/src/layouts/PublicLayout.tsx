@@ -38,26 +38,26 @@ function PublicLayoutContent() {
       <ScrollToTop />
       {/* Corporate Public Header */}
       <header className="bg-[#0B1528] text-white sticky top-0 z-40 border-b border-slate-800/80 shadow-md">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
+        <div className="max-w-7xl xl:max-w-[1400px] 2xl:max-w-[1536px] mx-auto px-4 sm:px-6 lg:px-8 xl:px-10 h-20 lg:h-[84px] xl:h-[96px] flex items-center justify-between">
           <Link to="/" className="flex items-center space-x-3 focus:outline-none focus:ring-2 focus:ring-[#E09C47] focus:ring-offset-2 focus:ring-offset-[#0B1528] rounded">
-            <MagnavoltLogo variant="reverse" height={36} />
+            <MagnavoltLogo variant="reverse" height={36} className="!h-9 lg:!h-10 xl:!h-[48px] 2xl:!h-[52px] w-auto shrink-0" />
           </Link>
           
           {/* Desktop Navigation Links */}
-          <nav className="hidden lg:flex items-center space-x-6">
+          <nav className="hidden lg:flex items-center space-x-4 lg:space-x-5 xl:space-x-7 2xl:space-x-8">
             {publicNavs.map((nav) => {
               const isActive = location.pathname === nav.path;
               return (
                 <Link
                   key={nav.path}
                   to={nav.path}
-                  className={`text-xs font-bold tracking-wider uppercase transition-colors relative py-2 outline-none focus:outline-none focus-visible:outline-none ${
+                  className={`text-xs lg:text-[12px] xl:text-[13.5px] 2xl:text-sm font-bold tracking-wider uppercase transition-colors relative py-2 outline-none focus:outline-none focus-visible:outline-none whitespace-nowrap ${
                     isActive ? 'text-[#E09C47]' : 'text-slate-300 hover:text-white'
                   }`}
                 >
                   {nav.label}
                   {isActive && (
-                    <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-[#E09C47] rounded-full" />
+                    <span className="absolute bottom-0 left-0 right-0 h-0.5 xl:h-[3px] bg-[#E09C47] rounded-full" />
                   )}
                 </Link>
               );
@@ -65,21 +65,21 @@ function PublicLayoutContent() {
           </nav>
 
           {/* Right Desktop CTAs: [CALL NOW] & [REQUEST SERVICE] */}
-          <div className="hidden lg:flex items-center space-x-3">
+          <div className="hidden lg:flex items-center space-x-2.5 xl:space-x-3.5 shrink-0">
             {telPhone && displayPhone && (
               <a
                 href={`tel:${telPhone}`}
                 aria-label={`Call MAGNAVOLT Technical Services directly at ${displayPhone}`}
-                className="inline-flex items-center justify-center border border-slate-700 hover:border-[#E09C47] bg-slate-900/80 hover:bg-slate-800 text-slate-200 hover:text-white px-3.5 py-2 rounded-md text-xs font-extrabold uppercase tracking-wider transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-amber-400 focus:ring-offset-2 focus:ring-offset-[#0B1528]"
+                className="inline-flex items-center justify-center border border-slate-700 hover:border-[#E09C47] bg-slate-900/80 hover:bg-slate-800 text-slate-200 hover:text-white px-3 py-2 xl:px-4 xl:py-2.5 2xl:px-5 2xl:py-3 rounded-md text-xs xl:text-[13px] font-extrabold uppercase tracking-wider transition-all duration-200 whitespace-nowrap focus:outline-none focus:ring-2 focus:ring-amber-400 focus:ring-offset-2 focus:ring-offset-[#0B1528]"
               >
-                <Phone className="w-3.5 h-3.5 mr-1.5 text-[#E09C47]" />
+                <Phone className="w-3.5 h-3.5 xl:w-4 xl:h-4 mr-1.5 xl:mr-2 text-[#E09C47]" />
                 <span>CALL NOW</span>
               </a>
             )}
 
             <Link
               to="/request-service"
-              className="inline-flex items-center justify-center bg-[#E09C47] hover:bg-[#CD832A] active:scale-[0.98] text-white px-4 py-2 rounded-md text-xs font-extrabold uppercase tracking-widest shadow-sm transition-all focus:outline-none focus:ring-2 focus:ring-[#E09C47] focus:ring-offset-2 focus:ring-offset-[#0B1528]"
+              className="inline-flex items-center justify-center bg-[#E09C47] hover:bg-[#CD832A] active:scale-[0.98] text-white px-3.5 py-2 xl:px-5 xl:py-2.5 2xl:px-6 2xl:py-3 rounded-md text-xs xl:text-[13px] font-extrabold uppercase tracking-widest shadow-sm transition-all whitespace-nowrap focus:outline-none focus:ring-2 focus:ring-[#E09C47] focus:ring-offset-2 focus:ring-offset-[#0B1528]"
             >
               REQUEST SERVICE
             </Link>
@@ -243,7 +243,7 @@ function PublicLayoutContent() {
 
       {/* Corporate Footer */}
       <footer className="bg-[#0A1424] text-slate-400 py-14 border-t border-slate-800/80 relative">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 md:grid-cols-4 gap-10">
+        <div className="max-w-7xl xl:max-w-[1400px] 2xl:max-w-[1536px] mx-auto px-4 sm:px-6 lg:px-8 xl:px-10 grid grid-cols-1 md:grid-cols-4 gap-10">
           {/* Column 1: Brand Wordmark */}
           <div className="space-y-4">
             <MagnavoltLogo variant="reverse" height={32} />
@@ -328,7 +328,7 @@ function PublicLayoutContent() {
         </div>
 
         {/* Bottom Bar */}
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-12 pt-6 border-t border-slate-800/80 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-500 gap-4">
+        <div className="max-w-7xl xl:max-w-[1400px] 2xl:max-w-[1536px] mx-auto px-4 sm:px-6 lg:px-8 xl:px-10 mt-12 pt-6 border-t border-slate-800/80 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-500 gap-4">
           <div>
             © 2026 MAGNAVOLT Technical Services L.L.C - S.P.C. All Rights Reserved.
           </div>
@@ -341,7 +341,7 @@ function PublicLayoutContent() {
 
         {/* Persistent Floating Contact Actions (Bottom-Right: WHATSAPP + CALL NOW) - Hidden when mobile drawer is open */}
         {!mobileMenuOpen && (
-          <div className="fixed bottom-6 right-6 z-30 flex flex-col space-y-3 items-end">
+          <div className="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-30 flex flex-col space-y-2.5 sm:space-y-3 items-end">
             {whatsAppUrl && (
               <a
                 href={whatsAppUrl}

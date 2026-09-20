@@ -6,11 +6,32 @@ import { ScrollToTop } from '../components/common/ScrollToTop';
 import { PageTransition } from '../components/common/PageTransition';
 import { CompanyProvider } from '../context/CompanyContext';
 import { useCompany } from '../hooks/useCompany';
+import {
+  initGoogleAnalytics,
+  enableGoogleAnalytics,
+  disableGoogleAnalytics,
+  getPublicPageTitle,
+} from '../lib/analytics';
 
 function PublicLayoutContent() {
   const location = useLocation();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const { displayPhone, telPhone, whatsAppUrl, companyInfo } = useCompany();
+
+  // Synchronize Google Analytics 4 tracking and public page titles
+  useEffect(() => {
+    initGoogleAnalytics();
+    enableGoogleAnalytics();
+
+    const title = getPublicPageTitle(location.pathname);
+    if (title) {
+      document.title = title;
+    }
+
+    return () => {
+      disableGoogleAnalytics();
+    };
+  }, [location.pathname]);
 
   const publicNavs = [
     { label: 'Home', path: '/' },

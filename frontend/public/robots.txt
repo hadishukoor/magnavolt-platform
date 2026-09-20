@@ -1,0 +1,23 @@
+# MAGNAVOLT Technical Services L.L.C - S.P.C
+# Production Robots Exclusion Directives
+
+User-agent: *
+Allow: /
+Allow: /services
+Allow: /parts
+Allow: /refurbished-machines
+Allow: /request-service
+Allow: /about
+Allow: /contact
+
+# Disallow internal administrative ERP, technician portal, authentication, and API endpoints
+Disallow: /admin
+Disallow: /admin/
+Disallow: /tech
+Disallow: /tech/
+Disallow: /login
+Disallow: /api/
+Disallow: /hubs/
+
+# Sitemap index
+Sitemap: https://magnavoltuae.com/sitemap.xml

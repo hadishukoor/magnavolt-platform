@@ -18,19 +18,22 @@ function PublicLayoutContent() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const { displayPhone, telPhone, whatsAppUrl, companyInfo } = useCompany();
 
-  // Synchronize Google Analytics 4 tracking and public page titles
+  // One-time GA4 lifecycle: initialize on mount, disable only on unmount
   useEffect(() => {
     initGoogleAnalytics();
     enableGoogleAnalytics();
 
+    return () => {
+      disableGoogleAnalytics();
+    };
+  }, []);
+
+  // Page-title synchronization across public route transitions
+  useEffect(() => {
     const title = getPublicPageTitle(location.pathname);
     if (title) {
       document.title = title;
     }
-
-    return () => {
-      disableGoogleAnalytics();
-    };
   }, [location.pathname]);
 
   const publicNavs = [

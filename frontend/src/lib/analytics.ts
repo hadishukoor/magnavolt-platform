@@ -115,8 +115,8 @@ export function initGoogleAnalytics(): void {
   // Initialize dataLayer and gtag stub if not present
   window.dataLayer = window.dataLayer || [];
   if (!window.gtag) {
-    window.gtag = function (...args: unknown[]) {
-      window.dataLayer?.push(args);
+    window.gtag = function () {
+      window.dataLayer?.push(arguments);
     };
   }
 

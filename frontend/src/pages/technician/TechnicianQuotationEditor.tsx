@@ -17,12 +17,14 @@ import { ServiceRequestCompletionResultDto } from '../../types/serviceRequest.ty
 import {
   isServiceRequestPendingReview,
   isServiceRequestCancelled,
+  isServiceRequestInProgress,
 } from '../../utils/serviceRequestStatusUtils';
 import { resolveDocumentBackNavigation } from '../../utils/navigationUtils';
 import {
   ChevronLeft,
   Download,
   CheckCircle2,
+  AlertCircle,
 } from 'lucide-react';
 
 export function TechnicianQuotationEditor() {
@@ -123,8 +125,10 @@ export function TechnicianQuotationEditor() {
 
   const hasDiagnosis = Boolean(srDetail?.diagnosticFindings && srDetail.diagnosticFindings.trim().length > 0);
   const hasScope = Boolean(srDetail?.recommendedScope && srDetail.recommendedScope.trim().length > 0);
+  const isJobStarted = Boolean(srDetail && isServiceRequestInProgress(srDetail.status));
   const isStarted = Boolean(srDetail && !isServiceRequestPendingReview(srDetail.status) && !isServiceRequestCancelled(srDetail.status));
   const isJobReadyForInvoice = isStarted && hasDiagnosis && hasScope;
+  const isQuotationPermitted = !isNew || !selectedSrId || (isJobStarted && hasDiagnosis);
 
   return (
     <div className="space-y-4 sm:space-y-5 max-w-5xl mx-auto font-sans pb-12">
@@ -237,6 +241,36 @@ export function TechnicianQuotationEditor() {
       {viewMode === 'preview' && existingQuotation ? (
         <div className="bg-slate-100/60 p-2 sm:p-6 rounded-2xl border border-slate-200 shadow-inner flex justify-center">
           <QuotationDocument quotation={existingQuotation} rolePrefix="tech" />
+        </div>
+      ) : !isQuotationPermitted && srDetail ? (
+        <div className="bg-amber-50 border border-amber-200 rounded-2xl p-6 sm:p-8 text-center space-y-4 shadow-sm my-6">
+          <div className="w-12 h-12 rounded-full bg-amber-100 text-amber-700 flex items-center justify-center mx-auto">
+            <AlertCircle className="w-6 h-6" />
+          </div>
+          <div className="max-w-md mx-auto space-y-1.5">
+            <h2 className="text-base font-bold text-slate-900">
+              Quotation Unavailable for Ticket #{srDetail.referenceCode}
+            </h2>
+            <p className="text-xs text-slate-600 leading-relaxed">
+              {!isJobStarted
+                ? 'Field work must be formally started ("START WORK") before a commercial proposal can be prepared.'
+                : 'Diagnostic findings must be recorded before generating a service quotation.'}
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+            <Link
+              to={`/tech/jobs/${selectedSrId}`}
+              className="px-4 py-2 bg-brand-orange hover:opacity-90 text-white font-bold text-xs rounded-lg shadow-xs transition-opacity"
+            >
+              Open Job & Record Diagnosis
+            </Link>
+            <Link
+              to="/tech/quotations"
+              className="px-4 py-2 bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 font-bold text-xs rounded-lg shadow-2xs transition-colors"
+            >
+              Back to Quotations Ledger
+            </Link>
+          </div>
         </div>
       ) : (
         <CommercialQuotationEditor

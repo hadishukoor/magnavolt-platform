@@ -89,3 +89,49 @@ export interface CreateCustomerLocationPayload {
   contactPhone?: string;
   isPrimary?: boolean;
 }
+
+export interface BulkCustomerImportRow {
+  customerName?: string;
+  companyName?: string;
+  phone?: string;
+  email?: string;
+  facilityLocationName?: string;
+  address?: string;
+  city?: string;
+  emirate?: string;
+  notes?: string;
+}
+
+export interface BulkCustomerImportPreviewRow {
+  rowNumber: number;
+  customerName: string;
+  companyName: string;
+  phone: string;
+  email: string;
+  locationName: string;
+  status: 'READY' | 'EXISTS' | 'ERROR' | string;
+  message: string;
+  canImport: boolean;
+  originalData?: BulkCustomerImportRow;
+}
+
+export interface BulkCustomerImportPreviewResult {
+  totalRows: number;
+  readyCount: number;
+  existingCount: number;
+  errorCount: number;
+  rows: BulkCustomerImportPreviewRow[];
+}
+
+export interface BulkCustomerImportExecuteRequest {
+  rows: BulkCustomerImportRow[];
+}
+
+export interface BulkCustomerImportExecuteResult {
+  totalImported: number;
+  totalSkipped: number;
+  errorsCount: number;
+  importedCustomerIds: number[];
+  messages: string[];
+}
+

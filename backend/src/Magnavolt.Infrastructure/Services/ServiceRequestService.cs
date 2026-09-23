@@ -154,7 +154,7 @@ public class ServiceRequestService : IServiceRequestService
             Status = ServiceRequestStatus.PendingReview,
             PreferredVisitDate = request.PreferredVisitDate,
             ProblemDescription = request.ProblemDescription.Trim(),
-            ServiceType = ServiceRequestType.Standard,
+            ServiceType = request.ServiceType,
             BusinessName = businessName,
             ContactPerson = contactPerson,
             CustomerPhone = phone,
@@ -1436,21 +1436,26 @@ public class ServiceRequestService : IServiceRequestService
             }
 
             // 6. Update the existing Service Request in-place
+            var wasAlreadyQuickFix = sr.ServiceType == ServiceRequestType.QuickFix;
             sr.ServiceType = ServiceRequestType.QuickFix;
             sr.Status = ServiceRequestStatus.Completed;
             sr.ClosedAt = DateTime.UtcNow;
             sr.RecommendedScope = request.ScopeOfWork;
             sr.DiagnosticFindings = !string.IsNullOrWhiteSpace(sr.DiagnosticFindings) 
                 ? sr.DiagnosticFindings 
-                : "Converted to Quick Fix on-site execution";
+                : (wasAlreadyQuickFix ? "Quick Fix on-site execution" : "Converted to Quick Fix on-site execution");
             sr.UpdatedAt = DateTime.UtcNow;
 
             // 7. Audit Log
+            var auditAction = wasAlreadyQuickFix
+                ? $"Completed Quick Fix Service Request {sr.ReferenceCode} with invoice {invoice.InvoiceNumber} for AED {grandTotal:N2}. Paid: AED {invoice.AmountPaid:N2} via {(invoice.Payments.FirstOrDefault()?.PaymentMethod ?? "Deferred Terms")}."
+                : $"Converted Service Request {sr.ReferenceCode} from Standard Service to Quick Fix and completed with invoice {invoice.InvoiceNumber} for AED {grandTotal:N2}. Paid: AED {invoice.AmountPaid:N2} via {(invoice.Payments.FirstOrDefault()?.PaymentMethod ?? "Deferred Terms")}.";
+
             _dbContext.AuditLogs.Add(new AuditLog
             {
                 EntityName = "ServiceRequest",
                 EntityId = sr.Id,
-                Action = $"Converted Service Request {sr.ReferenceCode} from Standard Service to Quick Fix and completed with invoice {invoice.InvoiceNumber} for AED {grandTotal:N2}. Paid: AED {invoice.AmountPaid:N2} via {(invoice.Payments.FirstOrDefault()?.PaymentMethod ?? "Deferred Terms")}.",
+                Action = auditAction,
                 PerformedByUserId = _currentUserService.UserId,
                 CreatedAt = DateTime.UtcNow
             });
@@ -1461,10 +1466,15 @@ public class ServiceRequestService : IServiceRequestService
             // 8. Notifications
             if (isTechnician)
             {
+                var notifTitle = wasAlreadyQuickFix ? "Quick Fix Completed & Invoiced" : "Job Converted & Invoiced as Quick Fix";
+                var notifMsg = wasAlreadyQuickFix
+                    ? $"{actorName} completed Quick Fix {sr.ReferenceCode} and created invoice {invoiceNumber} (AED {grandTotal:F2})."
+                    : $"{actorName} converted {sr.ReferenceCode} to Quick Fix and created invoice {invoiceNumber} (AED {grandTotal:F2}).";
+
                 await _notificationService.CreateNotificationForAdminsAsync(
                     "ServiceJobCompletedAndInvoiced",
-                    "Job Converted & Invoiced as Quick Fix",
-                    $"{actorName} converted {sr.ReferenceCode} to Quick Fix and created invoice {invoiceNumber} (AED {grandTotal:F2}).",
+                    notifTitle,
+                    notifMsg,
                     "ServiceRequest",
                     sr.Id,
                     cancellationToken);

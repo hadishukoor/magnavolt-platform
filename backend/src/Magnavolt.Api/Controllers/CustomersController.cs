@@ -106,4 +106,38 @@ public class CustomersController : ControllerBase
         }
         return NoContent();
     }
+
+    [HttpGet("bulk-import/template")]
+    [Authorize(Policy = "RequireAdmin")]
+    public IActionResult DownloadTemplate()
+    {
+        var csv = "Customer Name,Company Name,Phone,Email,Facility / Location Name,Address,City,Emirate,Notes\n" +
+                  "Ahmed Al-Mansoori,Apex Facilities Management,+971 50 123 4567,ahmed@apexfacilities.ae,Apex HQ,Level 12 Apex Tower Business Bay,Dubai,Dubai,Key contact for laundry equipment\n";
+        var bytes = System.Text.Encoding.UTF8.GetBytes(csv);
+        return File(bytes, "text/csv", "magnavolt_customer_import_template.csv");
+    }
+
+    [HttpPost("bulk-import/preview")]
+    [Authorize(Policy = "RequireAdmin")]
+    public async Task<IActionResult> BulkImportPreview([FromBody] BulkCustomerImportExecuteRequestDto request, CancellationToken cancellationToken)
+    {
+        var result = await _customerService.PreviewBulkImportAsync(request, cancellationToken);
+        if (result.IsFailure)
+        {
+            return BadRequest(new { message = result.Error.Message });
+        }
+        return Ok(result.Value);
+    }
+
+    [HttpPost("bulk-import/execute")]
+    [Authorize(Policy = "RequireAdmin")]
+    public async Task<IActionResult> BulkImportExecute([FromBody] BulkCustomerImportExecuteRequestDto request, CancellationToken cancellationToken)
+    {
+        var result = await _customerService.ExecuteBulkImportAsync(request, cancellationToken);
+        if (result.IsFailure)
+        {
+            return BadRequest(new { message = result.Error.Message });
+        }
+        return Ok(result.Value);
+    }
 }

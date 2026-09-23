@@ -31,12 +31,14 @@ export function JobSparePartsSection({ job, isReadOnly = false }: JobSparePartsS
   const [catalogModalOpen, setCatalogModalOpen] = useState(false);
   const [editPartItem, setEditPartItem] = useState<ServiceRequestPartDto | null>(null);
   const [editQty, setEditQty] = useState<number>(1);
+  const [editUnitPrice, setEditUnitPrice] = useState<number>(0);
   const [deletePartItem, setDeletePartItem] = useState<ServiceRequestPartDto | null>(null);
 
   // Search in Add Modal (Catalog Tab)
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedPart, setSelectedPart] = useState<PartDto | null>(null);
   const [quantity, setQuantity] = useState<number>(1);
+  const [unitPrice, setUnitPrice] = useState<number>(0);
   const [notes, setNotes] = useState('');
 
   // Custom / External Part Form State
@@ -89,6 +91,7 @@ export function JobSparePartsSection({ job, isReadOnly = false }: JobSparePartsS
   const resetAddForm = () => {
     setSelectedPart(null);
     setQuantity(1);
+    setUnitPrice(0);
     setNotes('');
     setSearchQuery('');
     setCustomPartName('');
@@ -129,8 +132,11 @@ export function JobSparePartsSection({ job, isReadOnly = false }: JobSparePartsS
 
   // Update Part Mutation
   const updateMutation = useMutation({
-    mutationFn: (data: { partItemId: number; quantity: number }) =>
-      serviceRequestService.updatePart(job.id, data.partItemId, { quantity: data.quantity }),
+    mutationFn: (data: { partItemId: number; quantity: number; unitPriceOverride?: number }) =>
+      serviceRequestService.updatePart(job.id, data.partItemId, {
+        quantity: data.quantity,
+        unitPriceOverride: data.unitPriceOverride,
+      }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['serviceRequest', job.id] });
       queryClient.invalidateQueries({ queryKey: ['serviceRequests'] });
@@ -180,6 +186,7 @@ export function JobSparePartsSection({ job, isReadOnly = false }: JobSparePartsS
   const handleOpenAddWithPart = (part: PartDto) => {
     setSelectedPart(part);
     setQuantity(1);
+    setUnitPrice(Number(part.defaultSellingPriceAed || 0));
     setActiveTab('catalog');
     setAddModalOpen(true);
   };
@@ -188,11 +195,13 @@ export function JobSparePartsSection({ job, isReadOnly = false }: JobSparePartsS
     e.preventDefault();
     if (!selectedPart) return;
     if (quantity <= 0 || quantity > selectedPart.stockQuantity) return;
+    if (unitPrice < 0) return;
 
     addMutation.mutate({
       partId: selectedPart.id,
       partSource: 'Catalog',
       quantity,
+      unitPriceOverride: unitPrice,
       notes: notes.trim() || undefined,
     });
   };
@@ -210,6 +219,7 @@ export function JobSparePartsSection({ job, isReadOnly = false }: JobSparePartsS
       partNumber: customPartNumber.trim() || 'CUSTOM',
       quantity: customQuantity,
       unitPrice: customUnitPrice,
+      unitPriceOverride: customUnitPrice,
       notes: customNotes.trim() || undefined,
       saveToMasterCatalog,
     });
@@ -217,8 +227,12 @@ export function JobSparePartsSection({ job, isReadOnly = false }: JobSparePartsS
 
   const handleUpdateSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!editPartItem || editQty <= 0) return;
-    updateMutation.mutate({ partItemId: editPartItem.id, quantity: editQty });
+    if (!editPartItem || editQty <= 0 || editUnitPrice < 0) return;
+    updateMutation.mutate({
+      partItemId: editPartItem.id,
+      quantity: editQty,
+      unitPriceOverride: editUnitPrice,
+    });
   };
 
   const isCompleted = isServiceRequestCompleted(job.status);
@@ -371,6 +385,7 @@ export function JobSparePartsSection({ job, isReadOnly = false }: JobSparePartsS
                                 onClick={() => {
                                   setEditPartItem(p);
                                   setEditQty(p.quantity);
+                                  setEditUnitPrice(Number(p.unitPriceAed || 0));
                                 }}
                                 className="p-1 text-slate-500 hover:text-slate-900 hover:bg-slate-100 rounded transition-colors cursor-pointer"
                                 title="Edit Quantity"
@@ -442,9 +457,10 @@ export function JobSparePartsSection({ job, isReadOnly = false }: JobSparePartsS
                               onClick={() => {
                                 setEditPartItem(p);
                                 setEditQty(p.quantity);
+                                setEditUnitPrice(Number(p.unitPriceAed || 0));
                               }}
                               className="p-1 text-slate-500 hover:text-slate-900 rounded"
-                              title="Edit Quantity"
+                              title="Edit Part Details"
                             >
                               <Edit2 className="h-3.5 w-3.5" />
                             </button>
@@ -586,7 +602,10 @@ export function JobSparePartsSection({ job, isReadOnly = false }: JobSparePartsS
                         filteredParts.map((p) => (
                           <div
                             key={p.id}
-                            onClick={() => setSelectedPart(p)}
+                            onClick={() => {
+                              setSelectedPart(p);
+                              setUnitPrice(Number(p.defaultSellingPriceAed || 0));
+                            }}
                             className="p-2.5 hover:bg-slate-50 cursor-pointer flex items-center justify-between transition-colors"
                           >
                             <div>
@@ -679,7 +698,7 @@ export function JobSparePartsSection({ job, isReadOnly = false }: JobSparePartsS
                           +
                         </button>
                         <div className="text-[11px] text-slate-500">
-                          Line Total: <strong className="font-mono text-slate-900">{(quantity * selectedPart.defaultSellingPriceAed).toFixed(2)} AED</strong>
+                          Line Total: <strong className="font-mono text-slate-900">{(quantity * unitPrice).toFixed(2)} AED</strong>
                         </div>
                       </div>
                       {quantity > selectedPart.stockQuantity && (
@@ -687,6 +706,26 @@ export function JobSparePartsSection({ job, isReadOnly = false }: JobSparePartsS
                           Cannot exceed available stock of {selectedPart.stockQuantity}.
                         </p>
                       )}
+                    </div>
+
+                    <div>
+                      <div className="flex items-center justify-between mb-1">
+                        <label className="block font-bold text-slate-700 uppercase tracking-wider text-[10px]">
+                          Document Unit Price (AED) *
+                        </label>
+                        <span className="text-[10px] text-slate-400 font-mono">
+                          Catalog Default: {Number(selectedPart.defaultSellingPriceAed || 0).toFixed(2)} AED
+                        </span>
+                      </div>
+                      <input
+                        type="number"
+                        step="0.01"
+                        min="0"
+                        value={unitPrice}
+                        onChange={(e) => setUnitPrice(Math.max(0, parseFloat(e.target.value) || 0))}
+                        className="w-full px-3 py-2 border border-slate-200 rounded-lg text-slate-900 font-bold font-mono focus:outline-hidden focus:ring-2 focus:ring-[#E09C47]"
+                        required
+                      />
                     </div>
 
                     <div>
@@ -965,7 +1004,7 @@ export function JobSparePartsSection({ job, isReadOnly = false }: JobSparePartsS
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
           <div className="bg-white border border-slate-200 rounded-2xl max-w-sm w-full p-5 space-y-4 shadow-2xl font-sans">
             <div className="flex items-center justify-between border-b border-slate-100 pb-2">
-              <h3 className="text-xs font-bold text-slate-900">Update Spare Part Quantity</h3>
+              <h3 className="text-xs font-bold text-slate-900">Update Spare Part Details</h3>
               <button type="button" onClick={() => setEditPartItem(null)} className="text-slate-400 hover:text-slate-600">
                 <X className="h-4 w-4" />
               </button>
@@ -977,7 +1016,7 @@ export function JobSparePartsSection({ job, isReadOnly = false }: JobSparePartsS
 
               <div>
                 <label className="block font-bold text-slate-700 mb-1 uppercase tracking-wider text-[10px]">
-                  Quantity
+                  Quantity *
                 </label>
                 <input
                   type="number"
@@ -990,6 +1029,29 @@ export function JobSparePartsSection({ job, isReadOnly = false }: JobSparePartsS
                 />
               </div>
 
+              <div>
+                <div className="flex items-center justify-between mb-1">
+                  <label className="block font-bold text-slate-700 uppercase tracking-wider text-[10px]">
+                    Document Unit Price (AED) *
+                  </label>
+                  <span className="text-[10px] text-slate-400 font-mono">
+                    Editable Document Price
+                  </span>
+                </div>
+                <input
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  value={editUnitPrice}
+                  onChange={(e) => setEditUnitPrice(Math.max(0, parseFloat(e.target.value) || 0))}
+                  className="w-full px-3 py-2 border border-slate-200 rounded-lg text-slate-900 font-bold font-mono text-center text-sm"
+                  required
+                />
+                <div className="text-[10px] text-slate-500 mt-1 font-mono text-right">
+                  Line Total: {(editQty * editUnitPrice).toFixed(2)} AED
+                </div>
+              </div>
+
               <div className="flex justify-end space-x-2 pt-2 border-t border-slate-100">
                 <button
                   type="button"
@@ -1000,10 +1062,10 @@ export function JobSparePartsSection({ job, isReadOnly = false }: JobSparePartsS
                 </button>
                 <button
                   type="submit"
-                  disabled={editQty <= 0 || updateMutation.isPending}
+                  disabled={editQty <= 0 || editUnitPrice < 0 || updateMutation.isPending}
                   className="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-bold disabled:opacity-50"
                 >
-                  {updateMutation.isPending ? 'Updating...' : 'Save Quantity'}
+                  {updateMutation.isPending ? 'Updating...' : 'Save Changes'}
                 </button>
               </div>
             </form>

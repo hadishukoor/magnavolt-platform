@@ -1,6 +1,6 @@
 import { useState, useMemo } from 'react';
-import { Link } from 'react-router-dom';
-import { useQuotations } from '../../features/quotations/hooks/useQuotations';
+import { Link, useNavigate } from 'react-router-dom';
+import { useQuotations, useEligibleServiceRequestsForQuotation } from '../../features/quotations/hooks/useQuotations';
 import { quotationService } from '../../services/quotationService';
 import { useToastStore } from '../../store/useToastStore';
 import { Breadcrumbs } from '../../components/common/Breadcrumbs';
@@ -12,14 +12,19 @@ import {
   ChevronRight,
   CheckCircle2,
   Calendar,
+  AlertCircle,
+  X,
 } from 'lucide-react';
 import { formatPersistedTimestamp } from '../../utils/dateUtils';
 import { getQuotationStatusBadgeConfig } from '../../utils/quotationStatusUtils';
 
 export function TechnicianQuotationsList() {
+  const navigate = useNavigate();
   const { data: quotations, isLoading, isError, refetch } = useQuotations();
+  const { data: eligibleRequests } = useEligibleServiceRequestsForQuotation();
   const { addToast } = useToastStore();
   const [searchTerm, setSearchTerm] = useState('');
+  const [showEligibleModal, setShowEligibleModal] = useState(false);
 
   const consolidatedQuotations = useMemo(() => {
     if (!quotations) return [];
@@ -104,13 +109,24 @@ export function TechnicianQuotationsList() {
           </p>
         </div>
 
-        <Link
-          to="/tech/quotations/new"
+        <button
+          type="button"
+          onClick={() => {
+            if (!eligibleRequests || eligibleRequests.length === 0) {
+              setShowEligibleModal(true);
+              return;
+            }
+            if (eligibleRequests.length === 1) {
+              navigate(`/tech/quotations/new?serviceRequestId=${eligibleRequests[0].id}&returnTo=quotations`);
+              return;
+            }
+            setShowEligibleModal(true);
+          }}
           className="inline-flex items-center justify-center space-x-2 px-4 py-2.5 rounded-lg bg-[#E09C47] hover:bg-[#CD832A] text-white font-bold text-xs transition-all shadow-sm hover:shadow-md active:scale-95 cursor-pointer"
         >
           <Plus className="h-4 w-4 text-white" />
           <span>New Quotation</span>
-        </Link>
+        </button>
       </div>
 
       {/* Search Bar */}
@@ -224,6 +240,86 @@ export function TechnicianQuotationsList() {
               </div>
             </div>
           ))}
+        </div>
+      )}
+      {/* Eligible Service Requests Selection / Explanatory Modal */}
+      {showEligibleModal && (
+        <div className="fixed inset-0 bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4 z-50 animate-in fade-in duration-150">
+          <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-4 border border-slate-200">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+              <div className="flex items-center space-x-2">
+                <FileText className="h-5 w-5 text-brand-orange" />
+                <h2 className="text-base font-bold text-slate-900">
+                  Select Job for Commercial Quotation
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowEligibleModal(false)}
+                className="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 cursor-pointer"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            {!eligibleRequests || eligibleRequests.length === 0 ? (
+              <div className="py-6 text-center space-y-3">
+                <div className="w-12 h-12 rounded-full bg-amber-100 text-amber-700 flex items-center justify-center mx-auto">
+                  <AlertCircle className="w-6 h-6" />
+                </div>
+                <div className="max-w-sm mx-auto space-y-1">
+                  <h3 className="text-sm font-bold text-slate-900">No Jobs Eligible for Quotation</h3>
+                  <p className="text-xs text-slate-500 leading-relaxed">
+                    Commercial quotations can only be prepared after you start field work (&quot;Start Work&quot;) and submit diagnostic findings on an assigned ticket.
+                  </p>
+                </div>
+                <div className="pt-2">
+                  <Link
+                    to="/tech/jobs"
+                    className="inline-flex items-center px-4 py-2 bg-brand-orange hover:opacity-90 text-white font-bold text-xs rounded-lg shadow-xs transition-opacity cursor-pointer"
+                  >
+                    View Active Field Jobs
+                  </Link>
+                </div>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                <p className="text-xs text-slate-500">
+                  Select an active, diagnosed job from your assigned queue to generate a proposal:
+                </p>
+                <div className="max-h-64 overflow-y-auto space-y-2 divide-y divide-slate-100">
+                  {eligibleRequests.map((sr) => (
+                    <div
+                      key={sr.id}
+                      onClick={() => {
+                        setShowEligibleModal(false);
+                        navigate(`/tech/quotations/new?serviceRequestId=${sr.id}&returnTo=quotations`);
+                      }}
+                      className="p-3 hover:bg-amber-50/70 rounded-xl border border-slate-200 hover:border-amber-300 transition-all cursor-pointer flex items-center justify-between group"
+                    >
+                      <div className="min-w-0 pr-3">
+                        <div className="flex items-center space-x-2">
+                          <span className="font-mono font-bold text-xs text-brand-orange">
+                            {sr.referenceCode}
+                          </span>
+                          <span className="text-[10px] font-bold text-slate-400">
+                            • {sr.equipmentType || 'Machinery'}
+                          </span>
+                        </div>
+                        <p className="text-xs font-bold text-slate-900 truncate mt-0.5">
+                          {sr.companyName || sr.customerName}
+                        </p>
+                        <p className="text-[11px] text-slate-500 truncate font-sans">
+                          {sr.diagnosticFindings || sr.problemDescription}
+                        </p>
+                      </div>
+                      <ChevronRight className="h-5 w-5 text-slate-400 group-hover:text-amber-600 shrink-0 transition-colors" />
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
         </div>
       )}
     </div>

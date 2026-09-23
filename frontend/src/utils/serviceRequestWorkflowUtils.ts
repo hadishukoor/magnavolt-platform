@@ -127,16 +127,30 @@ export function getServiceRequestOperationalInfo(
       actionType: 'view-history',
     };
   } else if (isQuickFix) {
-    stageKey = 'QuickFixDirect';
-    stageName = 'Quick Fix Direct Service';
-    badgeText = 'QUICK FIX DIRECT';
-    badgeClass = 'bg-amber-500/15 text-amber-900 border-amber-400';
-    badgeDotClass = 'bg-amber-500';
-    badgeBorderClass = 'border-amber-400';
-    nextActionDescription = 'Direct field service executed with immediate invoicing and settlement.';
-    primaryAction = latestInvoice
-      ? { label: `View Invoice #${latestInvoice.invoiceNumber}`, actionType: 'view-invoice', path: `/admin/invoices/${latestInvoice.id}` }
-      : { label: 'Complete Service', actionType: 'finish-work' };
+    if (!isAssigned) {
+      stageKey = 'AwaitingTechnician';
+      stageName = 'Quick Fix Emergency — Awaiting Assignment';
+      badgeText = 'QUICK FIX UNASSIGNED';
+      badgeClass = 'bg-amber-500/15 text-amber-900 border-amber-400';
+      badgeDotClass = 'bg-amber-500';
+      badgeBorderClass = 'border-amber-400';
+      nextActionDescription = 'Direct Emergency Dispatch ticket. Assign a certified field technician for on-site execution.';
+      primaryAction = {
+        label: 'Assign Technician',
+        actionType: 'assign',
+      };
+    } else {
+      stageKey = 'QuickFixDirect';
+      stageName = 'Quick Fix Direct Service';
+      badgeText = 'QUICK FIX DIRECT';
+      badgeClass = 'bg-amber-500/15 text-amber-900 border-amber-400';
+      badgeDotClass = 'bg-amber-500';
+      badgeBorderClass = 'border-amber-400';
+      nextActionDescription = 'Direct emergency service assigned. Technician executes on-site diagnosis and immediate invoicing.';
+      primaryAction = latestInvoice
+        ? { label: `View Invoice #${latestInvoice.invoiceNumber}`, actionType: 'view-invoice', path: `/admin/invoices/${latestInvoice.id}` }
+        : { label: 'Complete Service', actionType: 'finish-work' };
+    }
   } else if (isQuoteApproved) {
     stageKey = 'QuotationApproved';
     stageName = 'Quotation Approved — In Repair';

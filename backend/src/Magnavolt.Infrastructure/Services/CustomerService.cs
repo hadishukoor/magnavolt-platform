@@ -418,4 +418,389 @@ public class CustomerService : ICustomerService
 
         return Result.Success(true);
     }
+
+    public async Task<Result<BulkCustomerImportPreviewResultDto>> PreviewBulkImportAsync(BulkCustomerImportExecuteRequestDto request, CancellationToken cancellationToken = default)
+    {
+        if (request?.Rows == null || request.Rows.Count == 0)
+        {
+            return Result.Failure<BulkCustomerImportPreviewResultDto>(new Error("BulkImport.Empty", "No customer rows provided for import preview."));
+        }
+
+        var previewRows = new List<BulkCustomerImportPreviewRowDto>();
+        var seenPhonesInBatch = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var seenEmailsInBatch = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        // Pre-fetch active customer phone and emails to minimize query latency
+        var existingPhones = await _dbContext.Customers
+            .AsNoTracking()
+            .Where(c => !c.IsArchived && !string.IsNullOrWhiteSpace(c.Phone))
+            .Select(c => c.Phone)
+            .ToListAsync(cancellationToken);
+        var existingPhoneSet = new HashSet<string>(existingPhones.Select(CleanPhoneNumber), StringComparer.OrdinalIgnoreCase);
+
+        var existingEmails = await _dbContext.Customers
+            .AsNoTracking()
+            .Where(c => !c.IsArchived && !string.IsNullOrWhiteSpace(c.Email))
+            .Select(c => c.Email.Trim().ToLower())
+            .ToListAsync(cancellationToken);
+        var existingEmailSet = new HashSet<string>(existingEmails, StringComparer.OrdinalIgnoreCase);
+
+        var existingCompanies = await _dbContext.Companies
+            .AsNoTracking()
+            .Where(c => !c.IsArchived)
+            .Select(c => new { c.Id, c.CompanyName, c.TrnNumber })
+            .ToListAsync(cancellationToken);
+        var existingCompanyNames = new HashSet<string>(existingCompanies.Select(c => c.CompanyName.Trim().ToLower()), StringComparer.OrdinalIgnoreCase);
+        var existingCompanyTrns = new HashSet<string>(existingCompanies.Where(c => !string.IsNullOrWhiteSpace(c.TrnNumber)).Select(c => c.TrnNumber!.Trim().ToLower()), StringComparer.OrdinalIgnoreCase);
+
+        int readyCount = 0;
+        int existingCount = 0;
+        int errorCount = 0;
+
+        foreach (var row in request.Rows)
+        {
+            var rawCustomerName = (row.CustomerName ?? string.Empty).Trim();
+            var rawPhone = (row.Phone ?? string.Empty).Trim();
+            var rawEmail = (row.Email ?? string.Empty).Trim().ToLower();
+            var rawCompany = (row.CompanyName ?? string.Empty).Trim();
+            var rawCity = !string.IsNullOrWhiteSpace(row.City) ? row.City.Trim() : (!string.IsNullOrWhiteSpace(row.Emirate) ? row.Emirate.Trim() : "Dubai");
+
+            var cleanPhone = CleanPhoneNumber(rawPhone);
+
+            // Validation Checks
+            if (string.IsNullOrWhiteSpace(rawCustomerName) || rawCustomerName.Length < 2)
+            {
+                errorCount++;
+                previewRows.Add(new BulkCustomerImportPreviewRowDto(
+                    row.RowNumber,
+                    rawCustomerName,
+                    rawCompany,
+                    rawPhone,
+                    rawEmail,
+                    rawCity,
+                    "ERROR",
+                    "Customer Name is required and must be at least 2 characters.",
+                    false,
+                    false
+                ));
+                continue;
+            }
+
+            if (string.IsNullOrWhiteSpace(cleanPhone) || cleanPhone.Length < 7)
+            {
+                errorCount++;
+                previewRows.Add(new BulkCustomerImportPreviewRowDto(
+                    row.RowNumber,
+                    rawCustomerName,
+                    rawCompany,
+                    rawPhone,
+                    rawEmail,
+                    rawCity,
+                    "ERROR",
+                    "A valid contact phone number with at least 7 digits is required.",
+                    false,
+                    false
+                ));
+                continue;
+            }
+
+            if (!string.IsNullOrWhiteSpace(rawEmail) && (!rawEmail.Contains('@') || !rawEmail.Contains('.')))
+            {
+                errorCount++;
+                previewRows.Add(new BulkCustomerImportPreviewRowDto(
+                    row.RowNumber,
+                    rawCustomerName,
+                    rawCompany,
+                    rawPhone,
+                    rawEmail,
+                    rawCity,
+                    "ERROR",
+                    $"Invalid email format: '{rawEmail}'.",
+                    false,
+                    false
+                ));
+                continue;
+            }
+
+            // Check Duplicate within uploaded batch
+            if (seenPhonesInBatch.Contains(cleanPhone))
+            {
+                existingCount++;
+                previewRows.Add(new BulkCustomerImportPreviewRowDto(
+                    row.RowNumber,
+                    rawCustomerName,
+                    rawCompany,
+                    rawPhone,
+                    rawEmail,
+                    rawCity,
+                    "EXISTS",
+                    $"Duplicate phone '{rawPhone}' detected in the uploaded batch.",
+                    !string.IsNullOrWhiteSpace(rawCompany) && existingCompanyNames.Contains(rawCompany.ToLower()),
+                    true
+                ));
+                continue;
+            }
+            seenPhonesInBatch.Add(cleanPhone);
+
+            if (!string.IsNullOrWhiteSpace(rawEmail))
+            {
+                if (seenEmailsInBatch.Contains(rawEmail))
+                {
+                    existingCount++;
+                    previewRows.Add(new BulkCustomerImportPreviewRowDto(
+                        row.RowNumber,
+                        rawCustomerName,
+                        rawCompany,
+                        rawPhone,
+                        rawEmail,
+                        rawCity,
+                        "EXISTS",
+                        $"Duplicate email '{rawEmail}' detected in the uploaded batch.",
+                        !string.IsNullOrWhiteSpace(rawCompany) && existingCompanyNames.Contains(rawCompany.ToLower()),
+                        true
+                    ));
+                    continue;
+                }
+                seenEmailsInBatch.Add(rawEmail);
+            }
+
+            // Check Database Existing
+            var isCustExisting = existingPhoneSet.Contains(cleanPhone) || (!string.IsNullOrWhiteSpace(rawEmail) && existingEmailSet.Contains(rawEmail));
+            var isCompExisting = !string.IsNullOrWhiteSpace(rawCompany) && (existingCompanyNames.Contains(rawCompany.ToLower()) || (!string.IsNullOrWhiteSpace(row.TrnNumber) && existingCompanyTrns.Contains(row.TrnNumber.Trim().ToLower())));
+
+            if (isCustExisting)
+            {
+                existingCount++;
+                previewRows.Add(new BulkCustomerImportPreviewRowDto(
+                    row.RowNumber,
+                    rawCustomerName,
+                    rawCompany,
+                    rawPhone,
+                    rawEmail,
+                    rawCity,
+                    "EXISTS",
+                    $"Customer with phone {rawPhone} or email already exists in system directory.",
+                    isCompExisting,
+                    true
+                ));
+            }
+            else
+            {
+                readyCount++;
+                var msg = isCompExisting 
+                    ? $"Ready for import (will link to existing company '{rawCompany}')."
+                    : "Ready for import (new customer & company will be created).";
+                previewRows.Add(new BulkCustomerImportPreviewRowDto(
+                    row.RowNumber,
+                    rawCustomerName,
+                    rawCompany,
+                    rawPhone,
+                    rawEmail,
+                    rawCity,
+                    "READY",
+                    msg,
+                    isCompExisting,
+                    false
+                ));
+            }
+        }
+
+        return Result.Success(new BulkCustomerImportPreviewResultDto(
+            request.Rows.Count,
+            readyCount,
+            existingCount,
+            errorCount,
+            previewRows
+        ));
+    }
+
+    public async Task<Result<BulkCustomerImportExecuteResultDto>> ExecuteBulkImportAsync(BulkCustomerImportExecuteRequestDto request, CancellationToken cancellationToken = default)
+    {
+        if (request?.Rows == null || request.Rows.Count == 0)
+        {
+            return Result.Failure<BulkCustomerImportExecuteResultDto>(new Error("BulkImport.Empty", "No customer rows provided for execution."));
+        }
+
+        var importedIds = new List<long>();
+        var messages = new List<string>();
+        var seenPhonesInBatch = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        int skippedCount = 0;
+        int errorCount = 0;
+
+        using var transaction = await _dbContext.Database.BeginTransactionAsync(cancellationToken);
+        try
+        {
+            foreach (var row in request.Rows)
+            {
+                var rawCustomerName = (row.CustomerName ?? string.Empty).Trim();
+                var rawPhone = (row.Phone ?? string.Empty).Trim();
+                var rawEmail = (row.Email ?? string.Empty).Trim().ToLower();
+                var rawCompany = (row.CompanyName ?? string.Empty).Trim();
+                var rawAddress = (row.Address ?? string.Empty).Trim();
+                var rawCity = !string.IsNullOrWhiteSpace(row.City) ? row.City.Trim() : (!string.IsNullOrWhiteSpace(row.Emirate) ? row.Emirate.Trim() : "Dubai");
+                var rawFacility = !string.IsNullOrWhiteSpace(row.FacilityLocationName) ? row.FacilityLocationName.Trim() : (!string.IsNullOrWhiteSpace(rawCompany) ? $"{rawCompany} Facility" : "Primary Service Location");
+                var cleanPhone = CleanPhoneNumber(rawPhone);
+
+                if (string.IsNullOrWhiteSpace(rawCustomerName) && !string.IsNullOrWhiteSpace(rawCompany))
+                {
+                    rawCustomerName = rawCompany;
+                }
+
+                if (string.IsNullOrWhiteSpace(rawCustomerName) || rawCustomerName.Length < 2)
+                {
+                    errorCount++;
+                    messages.Add($"Row {row.RowNumber}: Customer Name is required and must be at least 2 characters.");
+                    continue;
+                }
+
+                if (string.IsNullOrWhiteSpace(cleanPhone) || cleanPhone.Length < 7)
+                {
+                    errorCount++;
+                    messages.Add($"Row {row.RowNumber}: A valid contact phone number with at least 7 digits is required.");
+                    continue;
+                }
+
+                if (!string.IsNullOrWhiteSpace(rawEmail) && (!rawEmail.Contains("@") || !rawEmail.Contains(".")))
+                {
+                    errorCount++;
+                    messages.Add($"Row {row.RowNumber}: Invalid email format: '{rawEmail}'.");
+                    continue;
+                }
+
+                // Check duplicate within uploaded batch
+                if (seenPhonesInBatch.Contains(cleanPhone))
+                {
+                    skippedCount++;
+                    messages.Add($"Row {row.RowNumber}: Duplicate phone '{rawPhone}' detected in the uploaded batch.");
+                    continue;
+                }
+                seenPhonesInBatch.Add(cleanPhone);
+
+                // Check existing customer in database
+                var existingCustomer = await _dbContext.Customers
+                    .Include(c => c.Company)
+                    .Include(c => c.Locations)
+                    .FirstOrDefaultAsync(c => !c.IsArchived && (c.Phone == rawPhone || c.Phone == cleanPhone || (!string.IsNullOrWhiteSpace(rawEmail) && c.Email.ToLower() == rawEmail)), cancellationToken);
+
+                if (existingCustomer != null)
+                {
+                    skippedCount++;
+                    messages.Add($"Row {row.RowNumber}: Customer '{existingCustomer.FirstName} {existingCustomer.LastName}' already exists (ID {existingCustomer.Id}).");
+                    continue;
+                }
+
+                // Resolve or Create Company
+                Company? company = null;
+                if (!string.IsNullOrWhiteSpace(rawCompany))
+                {
+                    company = await _dbContext.Companies
+                        .FirstOrDefaultAsync(c => !c.IsArchived && (c.CompanyName.ToLower() == rawCompany.ToLower() || (!string.IsNullOrWhiteSpace(row.TrnNumber) && c.TrnNumber == row.TrnNumber.Trim())), cancellationToken);
+
+                    if (company == null)
+                    {
+                        company = new Company
+                        {
+                            CompanyName = rawCompany,
+                            TrnNumber = !string.IsNullOrWhiteSpace(row.TrnNumber) ? row.TrnNumber.Trim() : null,
+                            Address = !string.IsNullOrWhiteSpace(rawAddress) ? rawAddress : $"{rawCity}, UAE",
+                            City = rawCity,
+                            ContactPhone = rawPhone,
+                            ContactEmail = rawEmail,
+                            CreatedAt = DateTime.UtcNow,
+                            UpdatedAt = DateTime.UtcNow
+                        };
+                        _dbContext.Companies.Add(company);
+                        await _dbContext.SaveChangesAsync(cancellationToken);
+                    }
+                    else if (!string.IsNullOrWhiteSpace(row.TrnNumber) && string.IsNullOrWhiteSpace(company.TrnNumber))
+                    {
+                        company.TrnNumber = row.TrnNumber.Trim();
+                        company.UpdatedAt = DateTime.UtcNow;
+                        await _dbContext.SaveChangesAsync(cancellationToken);
+                    }
+                }
+
+                // Split Customer Name
+                var nameParts = rawCustomerName.Split(' ', 2, StringSplitOptions.RemoveEmptyEntries);
+                var firstName = nameParts.Length > 0 ? nameParts[0] : rawCustomerName;
+                var lastName = nameParts.Length > 1 ? nameParts[1] : string.Empty;
+
+                var email = !string.IsNullOrWhiteSpace(rawEmail)
+                    ? rawEmail
+                    : $"{firstName.ToLower().Replace(" ", "")}.{cleanPhone.Substring(Math.Max(0, cleanPhone.Length - 4))}@magnavolt-client.ae";
+
+                var newCustomer = new Customer
+                {
+                    FirstName = firstName,
+                    LastName = lastName,
+                    Email = email,
+                    Phone = rawPhone,
+                    CompanyId = company?.Id,
+                    CreatedAt = DateTime.UtcNow,
+                    UpdatedAt = DateTime.UtcNow
+                };
+
+                _dbContext.Customers.Add(newCustomer);
+                await _dbContext.SaveChangesAsync(cancellationToken);
+
+                // Create primary CustomerLocation
+                var locationAddress = !string.IsNullOrWhiteSpace(rawAddress)
+                    ? rawAddress
+                    : (company?.Address ?? $"{rawCity}, United Arab Emirates");
+
+                var newLocation = new CustomerLocation
+                {
+                    CustomerId = newCustomer.Id,
+                    LocationName = rawFacility,
+                    Address = locationAddress,
+                    Area = !string.IsNullOrWhiteSpace(row.Emirate) ? row.Emirate.Trim() : rawCity,
+                    City = rawCity,
+                    LandmarkNotes = !string.IsNullOrWhiteSpace(row.Notes) ? row.Notes.Trim() : "Bulk imported customer facility",
+                    ContactPerson = $"{firstName} {lastName}".Trim(),
+                    ContactPhone = rawPhone,
+                    IsPrimary = true,
+                    IsArchived = false,
+                    CreatedAt = DateTime.UtcNow,
+                    UpdatedAt = DateTime.UtcNow
+                };
+
+                _dbContext.CustomerLocations.Add(newLocation);
+                await _dbContext.SaveChangesAsync(cancellationToken);
+
+                _dbContext.AuditLogs.Add(new AuditLog
+                {
+                    EntityName = "Customer",
+                    EntityId = newCustomer.Id,
+                    Action = $"Bulk imported customer {newCustomer.FirstName} {newCustomer.LastName} ({company?.CompanyName ?? "Individual"}) with location {newLocation.LocationName}.",
+                    CreatedAt = DateTime.UtcNow
+                });
+
+                importedIds.Add(newCustomer.Id);
+                messages.Add($"Row {row.RowNumber}: Successfully imported {newCustomer.FirstName} {newCustomer.LastName} (ID {newCustomer.Id}).");
+            }
+
+            await _dbContext.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+
+            return Result.Success(new BulkCustomerImportExecuteResultDto(
+                importedIds.Count,
+                skippedCount,
+                errorCount,
+                importedIds,
+                messages
+            ));
+        }
+        catch (Exception ex)
+        {
+            await transaction.RollbackAsync(cancellationToken);
+            return Result.Failure<BulkCustomerImportExecuteResultDto>(new Error("BulkImport.ExecutionFailed", $"Bulk customer import failed: {ex.Message}"));
+        }
+    }
+
+    private static string CleanPhoneNumber(string phone)
+    {
+        if (string.IsNullOrWhiteSpace(phone)) return string.Empty;
+        var digits = new string(phone.Where(char.IsDigit).ToArray());
+        return digits;
+    }
 }

@@ -127,6 +127,8 @@ export function TechnicianJobDetail() {
   const canComplete = isQuickFix
     ? (isInProgress && hasDiagnosis && hasScope)
     : (isInProgress && hasDiagnosis && hasScope && hasActiveQuotation);
+  const isJobStarted = isServiceRequestInProgress(job?.status);
+  const isQuotationEligible = isJobStarted && hasDiagnosis && !isQuickFix;
 
   // Navigation URL using centralized strict 4-tier resolver
   const navUrl = useMemo(() => {
@@ -342,13 +344,23 @@ export function TechnicianJobDetail() {
               </button>
 
               {canComplete && (
-                <button
-                  onClick={() => setCompleteInvoiceOpen(true)}
-                  className="px-4 py-2 rounded-lg font-black text-xs inline-flex items-center space-x-1.5 transition-all shadow-xs shrink-0 whitespace-nowrap bg-emerald-600 hover:bg-emerald-700 text-white shadow-emerald-700/20 active:scale-98 cursor-pointer"
-                >
-                  <Receipt className="h-3.5 w-3.5 text-white shrink-0" />
-                  <span>GENERATE FINAL INVOICE & COMPLETE JOB</span>
-                </button>
+                isQuickFix ? (
+                  <Link
+                    to={`/tech/quick-fix?sourceServiceRequestId=${job.id}`}
+                    className="px-4 py-2 rounded-lg font-black text-xs inline-flex items-center space-x-1.5 transition-all shadow-xs shrink-0 whitespace-nowrap bg-emerald-600 hover:bg-emerald-700 text-white shadow-emerald-700/20 active:scale-98"
+                  >
+                    <Receipt className="h-3.5 w-3.5 text-white shrink-0" />
+                    <span>PROCEED TO QUICK FIX SETTLEMENT ➔</span>
+                  </Link>
+                ) : (
+                  <button
+                    onClick={() => setCompleteInvoiceOpen(true)}
+                    className="px-4 py-2 rounded-lg font-black text-xs inline-flex items-center space-x-1.5 transition-all shadow-xs shrink-0 whitespace-nowrap bg-emerald-600 hover:bg-emerald-700 text-white shadow-emerald-700/20 active:scale-98 cursor-pointer"
+                  >
+                    <Receipt className="h-3.5 w-3.5 text-white shrink-0" />
+                    <span>GENERATE FINAL INVOICE & COMPLETE JOB</span>
+                  </button>
+                )
               )}
             </>
           )}
@@ -696,7 +708,7 @@ export function TechnicianJobDetail() {
                     {supersededRevisions.length > 0 ? ` [v${supersededRevisions.length + 1}]` : ''}
                   </span>
                 </Link>
-              ) : (
+              ) : isQuotationEligible ? (
                 <Link
                   to={`/tech/quotations/new?serviceRequestId=${job.id}&returnTo=job`}
                   className="hidden md:flex w-full py-2 px-3 rounded-lg bg-slate-100 hover:bg-slate-200 hover:border-slate-300 text-slate-800 border border-slate-200 font-bold text-xs items-center justify-center space-x-1.5 transition-all duration-200"
@@ -704,15 +716,25 @@ export function TechnicianJobDetail() {
                   <Plus className="h-4 w-4 text-brand-orange" />
                   <span>Create Service Quotation</span>
                 </Link>
+              ) : (
+                <div
+                  className="hidden md:flex w-full py-2 px-3 rounded-lg bg-slate-50 border border-dashed border-slate-200 text-slate-400 font-medium text-[11px] items-center justify-center space-x-1.5 cursor-not-allowed select-none"
+                  title="Quotation available after Start Work & Diagnosis"
+                >
+                  <AlertCircle className="h-3.5 w-3.5 text-slate-400 shrink-0" />
+                  <span>Quotation available after Start Work & Diagnosis</span>
+                </div>
               )}
 
-              <Link
-                to={`/tech/quick-fix?sourceServiceRequestId=${job.id}`}
-                className="w-full py-2 px-3 rounded-lg bg-slate-50 hover:bg-slate-100 hover:border-slate-300 text-slate-700 border border-slate-200 font-bold text-xs flex items-center justify-center space-x-1.5 transition-all duration-200"
-              >
-                <Zap className="h-4 w-4 fill-current text-brand-orange" />
-                <span>Convert to Quick Fix Job</span>
-              </Link>
+              {!isQuickFix && (
+                <Link
+                  to={`/tech/quick-fix?sourceServiceRequestId=${job.id}`}
+                  className="w-full py-2 px-3 rounded-lg bg-slate-50 hover:bg-slate-100 hover:border-slate-300 text-slate-700 border border-slate-200 font-bold text-xs flex items-center justify-center space-x-1.5 transition-all duration-200"
+                >
+                  <Zap className="h-4 w-4 fill-current text-brand-orange" />
+                  <span>Convert to Quick Fix Job</span>
+                </Link>
+              )}
             </div>
           )}
 
@@ -905,7 +927,15 @@ export function TechnicianJobDetail() {
             );
           }
           if (canComplete) {
-            return (
+            return isQuickFix ? (
+              <Link
+                to={`/tech/quick-fix?sourceServiceRequestId=${job.id}`}
+                className="w-full py-3 px-4 rounded-lg font-bold text-xs uppercase tracking-wider flex items-center justify-center space-x-1.5 shadow-md active:scale-98 transition-all bg-emerald-600 hover:bg-emerald-700 text-white text-center"
+              >
+                <Receipt className="h-4 w-4 shrink-0" />
+                <span>PROCEED TO QUICK FIX SETTLEMENT ➔</span>
+              </Link>
+            ) : (
               <button
                 onClick={() => setCompleteInvoiceOpen(true)}
                 className="w-full py-3 px-4 rounded-lg font-bold text-xs uppercase tracking-wider flex items-center justify-center space-x-1.5 shadow-md active:scale-98 transition-all bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer"

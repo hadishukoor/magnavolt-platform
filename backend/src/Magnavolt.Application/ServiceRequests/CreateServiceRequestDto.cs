@@ -22,5 +22,6 @@ public record CreateServiceRequestDto(
     ServicePriority Priority = ServicePriority.Normal,
     DateTime? PreferredVisitDate = null,
     string ProblemDescription = "",
-    string? AdditionalNotes = null
+    string? AdditionalNotes = null,
+    ServiceRequestType ServiceType = ServiceRequestType.Standard
 );

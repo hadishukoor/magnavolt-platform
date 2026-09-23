@@ -5,9 +5,25 @@ import {
   CustomerLocationDto,
   QuickCreateCustomerPayload,
   CreateCustomerLocationPayload,
+  BulkCustomerImportRow,
+  BulkCustomerImportPreviewRow,
+  BulkCustomerImportPreviewResult,
+  BulkCustomerImportExecuteRequest,
+  BulkCustomerImportExecuteResult,
 } from '../types/customer.types';
 
-export type { CustomerSearchDto, CustomerDetailDto, CustomerLocationDto, QuickCreateCustomerPayload, CreateCustomerLocationPayload };
+export type {
+  CustomerSearchDto,
+  CustomerDetailDto,
+  CustomerLocationDto,
+  QuickCreateCustomerPayload,
+  CreateCustomerLocationPayload,
+  BulkCustomerImportRow,
+  BulkCustomerImportPreviewRow,
+  BulkCustomerImportPreviewResult,
+  BulkCustomerImportExecuteRequest,
+  BulkCustomerImportExecuteResult,
+};
 
 // Backward compatibility alias
 export type CustomerLookupDto = CustomerSearchDto;
@@ -51,4 +67,32 @@ export const customerService = {
     );
     return response.data;
   },
+
+  previewBulkImport: async (
+    payload: BulkCustomerImportExecuteRequest
+  ): Promise<BulkCustomerImportPreviewResult> => {
+    const response = await apiClient.post<BulkCustomerImportPreviewResult>(
+      '/api/customers/bulk-import/preview',
+      payload
+    );
+    return response.data;
+  },
+
+  executeBulkImport: async (
+    payload: BulkCustomerImportExecuteRequest
+  ): Promise<BulkCustomerImportExecuteResult> => {
+    const response = await apiClient.post<BulkCustomerImportExecuteResult>(
+      '/api/customers/bulk-import/execute',
+      payload
+    );
+    return response.data;
+  },
+
+  downloadTemplateCsv: async (): Promise<Blob> => {
+    const response = await apiClient.get('/api/customers/bulk-import/template', {
+      responseType: 'blob',
+    });
+    return response.data;
+  },
 };
+

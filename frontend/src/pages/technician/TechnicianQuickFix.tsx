@@ -11,6 +11,7 @@ import { QuickFixRequestDto, QuickFixResultDto } from '../../types/quickfix.type
 import { ServiceRequestDto, CompleteAsQuickFixDto } from '../../types/serviceRequest.types';
 import { WhatsAppIcon } from '../../components/common/WhatsAppIcon';
 import { QuickFixBadge } from '../../components/common/QuickFixBadge';
+import { isQuickFixJob } from '../../utils/quickFixUtils';
 import { ClientSelector } from '../../components/common/ClientSelector';
 import { ClientSummaryCard } from '../../components/common/ClientSummaryCard';
 import { CustomerSearchDto, CustomerDetailDto } from '../../services/customerService';
@@ -32,6 +33,7 @@ import {
   CreditCard,
   AlertCircle,
   Cpu,
+  Plus,
 } from 'lucide-react';
 
 const SCOPE_PRESETS = [
@@ -53,6 +55,7 @@ export function TechnicianQuickFix() {
   // Source Job Conversion State
   const [sourceJob, setSourceJob] = useState<ServiceRequestDto | null>(null);
   const [isLoadingSourceJob, setIsLoadingSourceJob] = useState<boolean>(false);
+  const isSourceJobQuickFix = Boolean(sourceJob && isQuickFixJob(sourceJob));
 
   // Central Customer State
   const [selectedCustomer, setSelectedCustomer] = useState<CustomerSearchDto | CustomerDetailDto | null>(null);
@@ -279,6 +282,31 @@ export function TechnicianQuickFix() {
     setSelectedParts(selectedParts.filter((_, idx) => idx !== index));
   };
 
+  const handleAddCustomPart = () => {
+    setSelectedParts([
+      ...selectedParts,
+      {
+        partId: undefined,
+        itemDescription: 'Custom Spare Part / Hardware',
+        quantity: 1,
+        unitPrice: 0,
+      },
+    ]);
+  };
+
+  const handleUnitPriceChange = (index: number, price: number) => {
+    const safePrice = Math.max(0, isNaN(price) ? 0 : price);
+    setSelectedParts(
+      selectedParts.map((p, idx) => (idx === index ? { ...p, unitPrice: safePrice } : p))
+    );
+  };
+
+  const handleDescriptionChange = (index: number, description: string) => {
+    setSelectedParts(
+      selectedParts.map((p, idx) => (idx === index ? { ...p, itemDescription: description } : p))
+    );
+  };
+
   const handleQuantityChange = (index: number, qty: number) => {
     if (qty <= 0) {
       handleRemovePart(index);
@@ -392,7 +420,7 @@ export function TechnicianQuickFix() {
         setResultData(result);
         addToast({
           type: 'success',
-          title: 'Job Converted & Invoiced as Quick Fix!',
+          title: isSourceJobQuickFix ? 'Quick Fix Completed & Invoiced!' : 'Job Converted & Invoiced as Quick Fix!',
           description: `Service Ticket ${result.serviceRequest.referenceCode} and Invoice ${result.invoice.invoiceNumber} completed in-place.`,
         });
       } else {
@@ -506,7 +534,7 @@ export function TechnicianQuickFix() {
             ? [
                 { label: 'Technician Workspace', path: '/tech/jobs' },
                 { label: sourceJob.referenceCode, path: `/tech/jobs/${sourceJob.id}` },
-                { label: 'Quick Fix Conversion', icon: Zap },
+                { label: isSourceJobQuickFix ? 'Quick Fix Settlement' : 'Quick Fix Conversion', icon: Zap },
               ]
             : [
                 { label: 'Technician Workspace', path: '/tech/jobs' },
@@ -516,21 +544,23 @@ export function TechnicianQuickFix() {
         }
       />
 
-      {/* Conversion Banner (when source job is present) */}
+      {/* Conversion / Settlement Banner (when source job is present) */}
       {sourceJob && (
         <div className="bg-amber-500/10 border border-amber-500/30 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs animate-in fade-in duration-150">
           <div className="flex items-start sm:items-center space-x-3">
             <div className="p-2 bg-brand-orange text-white rounded-lg font-bold text-xs shrink-0 flex items-center space-x-1.5 shadow-xs">
               <Zap className="h-4 w-4 fill-current" />
-              <span>QUICK FIX CONVERSION</span>
+              <span>{isSourceJobQuickFix ? 'QUICK FIX SETTLEMENT' : 'QUICK FIX CONVERSION'}</span>
             </div>
             <div>
               <div className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
-                <span>Converting Service Ticket:</span>
+                <span>{isSourceJobQuickFix ? 'Settling Service Ticket:' : 'Converting Service Ticket:'}</span>
                 <span className="font-mono text-brand-orange underline font-black">{sourceJob.referenceCode}</span>
               </div>
               <div className="text-[11px] text-slate-600">
-                Customer and machinery details pre-filled from {sourceJob.referenceCode}. Submitting will complete and invoice this exact ticket in-place.
+                {isSourceJobQuickFix
+                  ? `Customer and equipment details pre-filled from ${sourceJob.referenceCode}. Submitting will finalize spare parts, collect payment, and generate the final tax invoice.`
+                  : `Customer and machinery details pre-filled from ${sourceJob.referenceCode}. Submitting will complete and invoice this exact ticket in-place.`}
               </div>
             </div>
           </div>
@@ -556,12 +586,18 @@ export function TechnicianQuickFix() {
           <div>
             <div className="flex flex-wrap items-center gap-2 mb-1">
               <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
-                {sourceJob ? 'Convert Job to Quick Fix' : 'Quick Fix Rapid Invoicing'}
+                {isSourceJobQuickFix
+                  ? 'Execute Quick Fix Settlement'
+                  : sourceJob
+                  ? 'Convert Job to Quick Fix'
+                  : 'Quick Fix Rapid Invoicing'}
               </h1>
               <QuickFixBadge size="md" />
             </div>
             <p className="text-xs text-slate-500">
-              {sourceJob
+              {isSourceJobQuickFix
+                ? `Finalize on-site settlement, spare parts, and tax invoice for ${sourceJob?.referenceCode || 'ticket'}.`
+                : sourceJob
                 ? `Rapidly convert ${sourceJob.referenceCode} to a finalized on-site Quick Fix service record and tax invoice.`
                 : 'Instantaneous on-site service record generation, diagnostic ticketing, and finalized commercial tax invoice settlement.'}
             </p>
@@ -799,21 +835,21 @@ export function TechnicianQuickFix() {
           </div>
         </div>
 
-        {/* Section 3: Catalog Spare Parts */}
+        {/* Section 3: Spare Parts & Replacement Hardware */}
         <div className="bg-white sm:border sm:border-slate-200/80 sm:rounded-xl sm:shadow-xs p-4 sm:p-6 rounded-none border-x-0 border-t-0 border-b border-slate-200/80 space-y-4">
           <div className="flex items-center justify-between border-b border-slate-100 pb-2.5 mb-4">
             <h2 className="text-xs font-bold text-slate-900 uppercase tracking-wider flex items-center space-x-2">
               <Package className="h-4 w-4 text-[#E09C47]" />
-              <span>3. Replacement Parts from Catalog</span>
+              <span>3. Spare Parts & Replacement Hardware</span>
             </h2>
             <span className="text-xs text-slate-700 font-bold font-mono">
               Parts Total: {partsSubtotal.toFixed(2)} AED
             </span>
           </div>
 
-          {/* Parts Search & Live Picker Dropdown */}
-          <div className="relative">
-            <div className="relative">
+          {/* Parts Search & Live Picker Dropdown + Add Custom Part */}
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+            <div className="relative flex-1">
               <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
               <input
                 type="text"
@@ -826,87 +862,144 @@ export function TechnicianQuickFix() {
                 placeholder="Search spare parts by name or part # (e.g. Valve, Belt, PRT-ELX)..."
                 className="w-full pl-10 pr-4 py-2 border border-slate-300 rounded-md text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900 focus:border-slate-900 transition-colors shadow-2xs"
               />
-            </div>
 
-            {partDropdownOpen && (
-              <div className="absolute z-20 top-full mt-1.5 left-0 right-0 bg-white border border-slate-200 rounded-xl shadow-xl max-h-60 overflow-y-auto divide-y divide-slate-100">
-                {filteredCatalog.length === 0 ? (
-                  <div className="p-4 text-center text-xs text-slate-400 font-medium">
-                    No matching spare parts found in warehouse inventory.
-                  </div>
-                ) : (
-                  filteredCatalog.map((part) => (
-                    <div
-                      key={part.id}
-                      onClick={() => handleAddPart(part)}
-                      className="p-3 hover:bg-amber-50/60 cursor-pointer flex items-center justify-between text-xs transition-colors"
-                    >
-                      <div>
-                        <span className="font-bold text-slate-900 block">{part.partName}</span>
-                        <span className="text-[10px] text-slate-400 font-mono">
-                          {part.partNumber} • Stock: {part.stockQuantity}
+              {partDropdownOpen && (
+                <div className="absolute z-20 top-full mt-1.5 left-0 right-0 bg-white border border-slate-200 rounded-xl shadow-xl max-h-60 overflow-y-auto divide-y divide-slate-100">
+                  {filteredCatalog.length === 0 ? (
+                    <div className="p-4 text-center text-xs text-slate-400 font-medium">
+                      No matching spare parts found in warehouse inventory.
+                    </div>
+                  ) : (
+                    filteredCatalog.map((part) => (
+                      <div
+                        key={part.id}
+                        onClick={() => handleAddPart(part)}
+                        className="p-3 hover:bg-amber-50/60 cursor-pointer flex items-center justify-between text-xs transition-colors"
+                      >
+                        <div>
+                          <span className="font-bold text-slate-900 block">{part.partName}</span>
+                          <span className="text-[10px] text-slate-400 font-mono">
+                            {part.partNumber} • Stock: {part.stockQuantity}
+                          </span>
+                        </div>
+                        <span className="font-bold text-slate-900 font-mono">
+                          {(part.defaultSellingPriceAed || 0).toFixed(2)} AED
                         </span>
                       </div>
-                      <span className="font-bold text-slate-900 font-mono">
-                        {(part.defaultSellingPriceAed || 0).toFixed(2)} AED
-                      </span>
-                    </div>
-                  ))
-                )}
-              </div>
-            )}
+                    ))
+                  )}
+                </div>
+              )}
+            </div>
+
+            <button
+              type="button"
+              onClick={handleAddCustomPart}
+              className="px-3.5 py-2 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 font-bold text-xs flex items-center justify-center space-x-1.5 transition-colors cursor-pointer shrink-0 shadow-2xs"
+            >
+              <Plus className="h-4 w-4 text-amber-600" />
+              <span>Add Custom Part</span>
+            </button>
           </div>
 
           {/* Selected Parts List */}
           {selectedParts.length > 0 && (
             <div className="border border-slate-200 rounded-xl divide-y divide-slate-100 overflow-hidden">
-              {selectedParts.map((item, idx) => (
-                <div
-                  key={idx}
-                  className="p-3.5 bg-slate-50/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
-                >
-                  <div className="min-w-0 flex-1">
-                    <span className="font-bold text-slate-900 block truncate">
-                      {item.itemDescription}
-                    </span>
-                    <span className="text-[11px] text-slate-500 font-mono">
-                      {item.unitPrice.toFixed(2)} AED / unit
-                    </span>
-                  </div>
-
-                  <div className="flex items-center space-x-2 self-end sm:self-center">
-                    <button
-                      type="button"
-                      onClick={() => handleQuantityChange(idx, item.quantity - 1)}
-                      className="h-7 w-7 rounded-md bg-white border border-slate-300 hover:bg-slate-100 text-slate-800 font-bold text-xs shadow-2xs cursor-pointer"
-                    >
-                      -
-                    </button>
-                    <span className="w-8 text-center font-mono font-bold text-slate-900">
-                      {item.quantity}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => handleQuantityChange(idx, item.quantity + 1)}
-                      className="h-7 w-7 rounded-md bg-white border border-slate-300 hover:bg-slate-100 text-slate-800 font-bold text-xs shadow-2xs cursor-pointer"
-                    >
-                      +
-                    </button>
-
-                    <div className="w-20 text-right font-black text-slate-900 font-mono">
-                      {(item.quantity * item.unitPrice).toFixed(2)} AED
+              {selectedParts.map((item, idx) => {
+                const isCustom = !item.partId;
+                return (
+                  <div
+                    key={idx}
+                    className="p-3.5 bg-slate-50/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
+                  >
+                    <div className="min-w-0 flex-1">
+                      {isCustom ? (
+                        <div className="space-y-1">
+                          <div className="flex items-center space-x-1.5">
+                            <span className="text-[10px] font-black uppercase tracking-wider bg-purple-100 text-purple-800 px-1.5 py-0.5 rounded border border-purple-200 font-mono">
+                              Custom Part
+                            </span>
+                            <span className="text-[10px] text-slate-400">Non-catalog item</span>
+                          </div>
+                          <input
+                            type="text"
+                            value={item.itemDescription}
+                            onChange={(e) => handleDescriptionChange(idx, e.target.value)}
+                            placeholder="Enter custom part description or item name..."
+                            className="w-full px-2.5 py-1.5 text-xs font-semibold text-slate-900 bg-white border border-slate-300 rounded focus:ring-1 focus:ring-slate-900 focus:outline-none"
+                          />
+                        </div>
+                      ) : (
+                        <div>
+                          <div className="flex items-center space-x-1.5">
+                            <span className="text-[10px] font-black uppercase tracking-wider bg-slate-200 text-slate-800 px-1.5 py-0.5 rounded font-mono">
+                              Catalog
+                            </span>
+                            <span className="font-bold text-slate-900 block truncate">
+                              {item.itemDescription}
+                            </span>
+                          </div>
+                        </div>
+                      )}
                     </div>
 
-                    <button
-                      type="button"
-                      onClick={() => handleRemovePart(idx)}
-                      className="p-1.5 text-slate-400 hover:text-rose-600 transition-colors cursor-pointer"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </button>
+                    <div className="flex flex-wrap items-center gap-3 self-end sm:self-center">
+                      {/* Editable Unit Price */}
+                      <div className="flex items-center space-x-1">
+                        <label className="text-[10px] font-bold text-slate-500 uppercase tracking-tight">
+                          Price:
+                        </label>
+                        <div className="relative">
+                          <input
+                            type="number"
+                            min="0"
+                            step="0.01"
+                            value={item.unitPrice}
+                            onChange={(e) => handleUnitPriceChange(idx, parseFloat(e.target.value))}
+                            className="w-20 pl-2 pr-1 py-1 text-xs font-mono font-bold text-slate-900 bg-white border border-slate-300 rounded focus:ring-1 focus:ring-slate-900 focus:outline-none text-right"
+                          />
+                        </div>
+                        <span className="text-[10px] font-bold text-slate-500 font-mono">AED</span>
+                      </div>
+
+                      {/* Quantity Controls */}
+                      <div className="flex items-center space-x-1.5">
+                        <button
+                          type="button"
+                          onClick={() => handleQuantityChange(idx, item.quantity - 1)}
+                          className="h-7 w-7 rounded-md bg-white border border-slate-300 hover:bg-slate-100 text-slate-800 font-bold text-xs shadow-2xs cursor-pointer"
+                        >
+                          -
+                        </button>
+                        <span className="w-7 text-center font-mono font-bold text-slate-900">
+                          {item.quantity}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => handleQuantityChange(idx, item.quantity + 1)}
+                          className="h-7 w-7 rounded-md bg-white border border-slate-300 hover:bg-slate-100 text-slate-800 font-bold text-xs shadow-2xs cursor-pointer"
+                        >
+                          +
+                        </button>
+                      </div>
+
+                      {/* Line Total */}
+                      <div className="w-20 text-right font-black text-slate-900 font-mono">
+                        {(item.quantity * item.unitPrice).toFixed(2)} AED
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => handleRemovePart(idx)}
+                        className="p-1.5 text-slate-400 hover:text-rose-600 transition-colors cursor-pointer"
+                        title="Remove part line"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </div>
@@ -1226,11 +1319,17 @@ export function TechnicianQuickFix() {
 
             <div>
               <h3 className="text-lg font-black text-slate-900">
-                {sourceJob ? 'Job Converted & Invoiced Successfully' : 'Quick Fix Completed Successfully'}
+                {isSourceJobQuickFix
+                  ? 'Quick Fix Completed & Invoiced Successfully'
+                  : sourceJob
+                  ? 'Job Converted & Invoiced Successfully'
+                  : 'Quick Fix Completed Successfully'}
               </h3>
               <p className="text-xs text-slate-500 mt-1">
                 {sourceJob
-                  ? `Service Request ${resultData.serviceRequest.referenceCode} has been converted to Quick Fix and finalized.`
+                  ? isSourceJobQuickFix
+                    ? `Service Request ${resultData.serviceRequest.referenceCode} has been finalized and tax invoice generated.`
+                    : `Service Request ${resultData.serviceRequest.referenceCode} has been converted to Quick Fix and finalized.`
                   : 'Direct service ticket and commercial tax invoice generated with zero delay.'}
               </p>
             </div>

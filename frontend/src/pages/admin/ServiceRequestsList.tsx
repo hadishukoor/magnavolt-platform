@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import React, { useState, useEffect } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
   useServiceRequests,
@@ -7,6 +7,7 @@ import {
   useAssignStaff,
 } from '../../features/servicerequests/hooks/useServiceRequests';
 import { staffService } from '../../services/staffService';
+import { customerService } from '../../services/customerService';
 import { ServiceRequestDto, ServicePriority } from '../../types/serviceRequest.types';
 import { PriorityBadge } from '../../components/common/PriorityBadge';
 import { QuickFixBadge } from '../../components/common/QuickFixBadge';
@@ -46,6 +47,8 @@ import {
 
 export function ServiceRequestsList() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const customerIdParam = searchParams.get('newForCustomer') || searchParams.get('customerId');
   const { data: requests, isLoading, isError, refetch } = useServiceRequests();
   const { data: staffList, refetch: refetchStaff } = useQuery({
     queryKey: ['staff'],
@@ -75,6 +78,7 @@ export function ServiceRequestsList() {
   // Form State for Phone / WhatsApp Intake
   const [createForm, setCreateForm] = useState({
     customerId: null as number | null,
+    serviceType: 'Standard' as 'Standard' | 'QuickFix',
     businessName: '',
     contactPerson: '',
     phone: '',
@@ -98,6 +102,7 @@ export function ServiceRequestsList() {
     setCreateAssignedStaffId(null);
     setCreateForm({
       customerId: null,
+      serviceType: 'Standard',
       businessName: '',
       contactPerson: '',
       phone: '',
@@ -144,6 +149,20 @@ export function ServiceRequestsList() {
       mapUrl: primaryLoc?.mapUrl || '',
     }));
   };
+
+  useEffect(() => {
+    if (customerIdParam) {
+      const cId = Number(customerIdParam);
+      if (!isNaN(cId) && cId > 0) {
+        customerService.getById(cId).then((cust) => {
+          if (cust) {
+            handleSelectCustomer(cust);
+            setIsCreateOpen(true);
+          }
+        }).catch(() => {});
+      }
+    }
+  }, [customerIdParam]);
 
   const handleSelectLocation = (loc: CustomerLocationDto | null) => {
     setSelectedLocation(loc);
@@ -255,6 +274,7 @@ export function ServiceRequestsList() {
       priority: Number(createForm.priority),
       preferredVisitDate: createForm.preferredVisitDate ? new Date(createForm.preferredVisitDate).toISOString() : undefined,
       additionalNotes: createForm.additionalNotes.trim() || undefined,
+      serviceType: createForm.serviceType,
     });
 
     setIsCreateOpen(false);
@@ -629,6 +649,58 @@ export function ServiceRequestsList() {
               />
             </div>
           )}
+
+          {/* Service Category Selector */}
+          <div className="border border-slate-200 rounded-lg p-3.5 space-y-2 bg-slate-50/50">
+            <label className="block text-xs font-bold text-slate-800 uppercase tracking-wider">
+              Service Request Classification *
+            </label>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <button
+                type="button"
+                onClick={() => setCreateForm({ ...createForm, serviceType: 'Standard' })}
+                className={`p-3 rounded-lg border text-left transition-all cursor-pointer ${
+                  createForm.serviceType === 'Standard'
+                    ? 'border-brand-orange bg-amber-50/50 ring-1 ring-brand-orange shadow-xs'
+                    : 'border-slate-200 bg-white hover:border-slate-300'
+                }`}
+              >
+                <div className="flex items-center justify-between mb-1">
+                  <span className="text-xs font-bold text-slate-900 flex items-center space-x-1.5">
+                    <Wrench className="h-3.5 w-3.5 text-slate-600" />
+                    <span>Standard Service</span>
+                  </span>
+                  {createForm.serviceType === 'Standard' && (
+                    <span className="w-2 h-2 rounded-full bg-brand-orange" />
+                  )}
+                </div>
+                <p className="text-[11px] text-slate-500">
+                  Inspection → Quotation → Repair → Invoice
+                </p>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setCreateForm({ ...createForm, serviceType: 'QuickFix' })}
+                className={`p-3 rounded-lg border text-left transition-all cursor-pointer ${
+                  createForm.serviceType === 'QuickFix'
+                    ? 'border-amber-500 bg-amber-50/80 ring-1 ring-amber-500 shadow-xs'
+                    : 'border-slate-200 bg-white hover:border-slate-300'
+                }`}
+              >
+                <div className="flex items-center justify-between mb-1">
+                  <span className="text-xs font-bold text-slate-900 flex items-center space-x-1.5">
+                    <Zap className="h-3.5 w-3.5 text-amber-500 fill-current" />
+                    <span>Quick Fix Emergency</span>
+                  </span>
+                  <QuickFixBadge size="xs" />
+                </div>
+                <p className="text-[11px] text-slate-500">
+                  Direct Dispatch / On-Site Settlement
+                </p>
+              </button>
+            </div>
+          </div>
 
           {/* Section 1: Customer & Business Contact */}
           <div className="border border-slate-200 rounded-lg p-3.5 space-y-3 bg-white">

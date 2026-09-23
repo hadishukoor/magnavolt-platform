@@ -176,6 +176,7 @@ export interface CreateServiceRequestDto {
   priority: number; // 1=Low, 2=Normal, 3=High, 4=Emergency
   preferredVisitDate?: string;
   additionalNotes?: string;
+  serviceType?: 'Standard' | 'QuickFix' | number;
 }
 
 export interface UpdateServiceRequestStatusDto {

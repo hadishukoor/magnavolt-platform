@@ -62,6 +62,16 @@ public class QuotationService : IQuotationService
             {
                 return Result.Failure<QuotationDto>(new Error("Auth.Forbidden", "You are not authorized to create a quotation for this service request."));
             }
+
+            if (serviceRequest.Status != ServiceRequestStatus.InProgress)
+            {
+                return Result.Failure<QuotationDto>(new Error("Quotation.JobNotStarted", "Field work must be started before generating a service quotation."));
+            }
+
+            if (string.IsNullOrWhiteSpace(serviceRequest.DiagnosticFindings))
+            {
+                return Result.Failure<QuotationDto>(new Error("Quotation.DiagnosisRequired", "Diagnostic findings must be recorded before generating a service quotation."));
+            }
         }
 
         if (serviceRequest.Status == ServiceRequestStatus.Completed)
@@ -1291,7 +1301,7 @@ public class QuotationService : IQuotationService
         // Eligible Service Requests:
         // 1. Not completed
         // 2. Does not already have an active/pending/approved quotation
-        var requests = await _dbContext.ServiceRequests
+        var query = _dbContext.ServiceRequests
             .AsNoTracking()
             .Include(s => s.Customer)
                 .ThenInclude(c => c.Company)
@@ -1302,7 +1312,18 @@ public class QuotationService : IQuotationService
             .Include(s => s.Quotations)
             .Include(s => s.Invoices)
             .Where(s => s.Status != ServiceRequestStatus.Completed
-                     && !_dbContext.Quotations.Any(q => q.ServiceRequestId == s.Id && q.Status != QuotationStatus.Rejected && q.ParentQuotationId == null))
+                     && !_dbContext.Quotations.Any(q => q.ServiceRequestId == s.Id && q.Status != QuotationStatus.Rejected && q.ParentQuotationId == null));
+
+        if (_currentUserService.IsAuthenticated && _currentUserService.IsTechnician)
+        {
+            var staffId = _currentUserService.StaffMemberId;
+            var userId = _currentUserService.UserId;
+            query = query.Where(s => (s.AssignedStaffMemberId == staffId || (s.AssignedStaffMember != null && s.AssignedStaffMember.UserId == userId))
+                                  && s.Status == ServiceRequestStatus.InProgress
+                                  && !string.IsNullOrWhiteSpace(s.DiagnosticFindings));
+        }
+
+        var requests = await query
             .OrderByDescending(s => s.CreatedAt)
             .ToListAsync(cancellationToken);
 

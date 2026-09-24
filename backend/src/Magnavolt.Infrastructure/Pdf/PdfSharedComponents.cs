@@ -43,9 +43,29 @@ public static class PdfSharedComponents
 
             try
             {
+                // 1. Primary Canonical Source: Embedded Assembly Resource
+                var assembly = typeof(PdfSharedComponents).Assembly;
+                var embeddedLogoNames = new[]
+                {
+                    "Magnavolt.Infrastructure.Assets.magnavolt-icon-light.png",
+                    "Magnavolt.Infrastructure.Assets.magnavolt-logo-horizontal-light.png"
+                };
+
+                foreach (var resourceName in embeddedLogoNames)
+                {
+                    using var stream = assembly.GetManifestResourceStream(resourceName);
+                    if (stream != null)
+                    {
+                        using var ms = new MemoryStream();
+                        stream.CopyTo(ms);
+                        _cachedLogoBytes = ms.ToArray();
+                        return _cachedLogoBytes;
+                    }
+                }
+
+                // 2. Safe local disk fallback (configured logo URL or relative workspace files)
                 var candidatePaths = new System.Collections.Generic.List<string>();
 
-                // 1. If configured logo URL is passed from Company Settings
                 if (!string.IsNullOrWhiteSpace(configuredLogoUrl))
                 {
                     if (Path.IsPathRooted(configuredLogoUrl))
@@ -62,17 +82,14 @@ public static class PdfSharedComponents
                     }
                 }
 
-                // 2. Standard official branding icon paths (light version for dark badge)
                 candidatePaths.Add(Path.Combine(Directory.GetCurrentDirectory(), "frontend", "public", "assets", "branding", "logos", "icons", "magnavolt-icon-light.png"));
                 candidatePaths.Add(Path.Combine(Directory.GetCurrentDirectory(), "assets", "branding", "logos", "icons", "magnavolt-icon-light.png"));
                 candidatePaths.Add(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "wwwroot", "assets", "branding", "logos", "icons", "magnavolt-icon-light.png"));
+                candidatePaths.Add(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "assets", "branding", "logos", "icons", "magnavolt-icon-light.png"));
                 candidatePaths.Add(Path.Combine(Directory.GetCurrentDirectory(), "..", "frontend", "public", "assets", "branding", "logos", "icons", "magnavolt-icon-light.png"));
-                candidatePaths.Add("/Users/hadishukoor/Developer/client-projects/MAGNAVOLT LLC-SPC UAE/frontend/public/assets/branding/logos/icons/magnavolt-icon-light.png");
-                candidatePaths.Add("/Users/hadishukoor/Developer/client-projects/MAGNAVOLT LLC-SPC UAE/assets/branding/logos/icons/magnavolt-icon-light.png");
 
-                // 3. Fallback to horizontal light logo if icon is missing
                 candidatePaths.Add(Path.Combine(Directory.GetCurrentDirectory(), "frontend", "public", "assets", "branding", "logos", "horizontal", "magnavolt-logo-horizontal-light.png"));
-                candidatePaths.Add("/Users/hadishukoor/Developer/client-projects/MAGNAVOLT LLC-SPC UAE/frontend/public/assets/branding/logos/horizontal/magnavolt-logo-horizontal-light.png");
+                candidatePaths.Add(Path.Combine(Directory.GetCurrentDirectory(), "assets", "branding", "logos", "horizontal", "magnavolt-logo-horizontal-light.png"));
 
                 foreach (var p in candidatePaths)
                 {
@@ -111,6 +128,24 @@ public static class PdfSharedComponents
 
             try
             {
+                // 1. Primary Canonical Source: Embedded Assembly Resource
+                var assembly = typeof(PdfSharedComponents).Assembly;
+                const string embeddedSealResource = "Magnavolt.Infrastructure.Assets.maganvoltSeal.svg";
+                using (var stream = assembly.GetManifestResourceStream(embeddedSealResource))
+                {
+                    if (stream != null)
+                    {
+                        using var reader = new StreamReader(stream, System.Text.Encoding.UTF8);
+                        var content = reader.ReadToEnd();
+                        if (!string.IsNullOrWhiteSpace(content))
+                        {
+                            _cachedSealSvg = content;
+                            return _cachedSealSvg;
+                        }
+                    }
+                }
+
+                // 2. Safe local disk fallback (relative paths only)
                 var candidatePaths = new List<string>
                 {
                     Path.Combine(Directory.GetCurrentDirectory(), "backend", "assets", "branding", "logos", "maganvoltSeal.svg"),
@@ -118,9 +153,7 @@ public static class PdfSharedComponents
                     Path.Combine(Directory.GetCurrentDirectory(), "frontend", "public", "assets", "branding", "logos", "maganvoltSeal.svg"),
                     Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "assets", "branding", "logos", "maganvoltSeal.svg"),
                     Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "wwwroot", "assets", "branding", "logos", "maganvoltSeal.svg"),
-                    Path.Combine(Directory.GetCurrentDirectory(), "..", "frontend", "public", "assets", "branding", "logos", "maganvoltSeal.svg"),
-                    "/Users/hadishukoor/Developer/client-projects/MAGNAVOLT LLC-SPC UAE/backend/assets/branding/logos/maganvoltSeal.svg",
-                    "/Users/hadishukoor/Developer/client-projects/MAGNAVOLT LLC-SPC UAE/frontend/public/assets/branding/logos/maganvoltSeal.svg"
+                    Path.Combine(Directory.GetCurrentDirectory(), "..", "frontend", "public", "assets", "branding", "logos", "maganvoltSeal.svg")
                 };
 
                 foreach (var path in candidatePaths)

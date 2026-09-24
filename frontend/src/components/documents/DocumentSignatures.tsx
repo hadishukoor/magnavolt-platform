@@ -59,12 +59,12 @@ export const DocumentSignatures: React.FC<DocumentSignaturesProps> = ({
               {effectiveApproverRole}
             </p>
           </div>
-          {/* Official Company Seal - displayed directly with NO border box, significantly larger */}
-          <div className="shrink-0 -my-1 flex items-center justify-center">
+          {/* Official Company Seal - displayed directly with NO border box */}
+          <div className="w-16 h-16 sm:w-20 sm:h-20 shrink-0 flex items-center justify-center">
             <img
               src="/assets/branding/logos/maganvoltSeal.svg"
               alt="Official Digital Seal"
-              className="w-18 h-18 sm:w-20 sm:h-20 object-contain select-none pointer-events-none"
+              className="w-16 h-16 sm:w-20 sm:h-20 object-contain max-w-full max-h-full select-none pointer-events-none"
             />
           </div>
         </div>

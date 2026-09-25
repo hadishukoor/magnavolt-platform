@@ -3,8 +3,14 @@ import {
   CustomerSearchDto,
   CustomerDetailDto,
   CustomerLocationDto,
+  UpdateCustomerPayload,
   QuickCreateCustomerPayload,
   CreateCustomerLocationPayload,
+  CustomerHistoryDto,
+  CustomerServiceRequestSummaryDto,
+  CustomerQuotationSummaryDto,
+  CustomerInvoiceSummaryDto,
+  CustomerEquipmentSummaryDto,
   BulkCustomerImportRow,
   BulkCustomerImportPreviewRow,
   BulkCustomerImportPreviewResult,
@@ -16,8 +22,14 @@ export type {
   CustomerSearchDto,
   CustomerDetailDto,
   CustomerLocationDto,
+  UpdateCustomerPayload,
   QuickCreateCustomerPayload,
   CreateCustomerLocationPayload,
+  CustomerHistoryDto,
+  CustomerServiceRequestSummaryDto,
+  CustomerQuotationSummaryDto,
+  CustomerInvoiceSummaryDto,
+  CustomerEquipmentSummaryDto,
   BulkCustomerImportRow,
   BulkCustomerImportPreviewRow,
   BulkCustomerImportPreviewResult,
@@ -29,16 +41,18 @@ export type {
 export type CustomerLookupDto = CustomerSearchDto;
 
 export const customerService = {
-  getAll: async (search?: string): Promise<CustomerSearchDto[]> => {
-    const params = search ? { search } : {};
+  getAll: async (search?: string, filter?: 'active' | 'archived' | 'all'): Promise<CustomerSearchDto[]> => {
+    const params: Record<string, string> = {};
+    if (search) params.search = search;
+    if (filter) params.filter = filter;
     const response = await apiClient.get<CustomerSearchDto[]>('/api/customers', { params });
     return response.data;
   },
 
-  search: async (q: string): Promise<CustomerSearchDto[]> => {
-    const response = await apiClient.get<CustomerSearchDto[]>('/api/customers/search', {
-      params: { q },
-    });
+  search: async (q: string, filter?: 'active' | 'archived' | 'all'): Promise<CustomerSearchDto[]> => {
+    const params: Record<string, string> = { q };
+    if (filter) params.filter = filter;
+    const response = await apiClient.get<CustomerSearchDto[]>('/api/customers/search', { params });
     return response.data;
   },
 
@@ -47,9 +61,31 @@ export const customerService = {
     return response.data;
   },
 
+  getHistory: async (id: number): Promise<CustomerHistoryDto> => {
+    const response = await apiClient.get<CustomerHistoryDto>(`/api/customers/${id}/history`);
+    return response.data;
+  },
+
   quickCreate: async (payload: QuickCreateCustomerPayload): Promise<CustomerDetailDto> => {
     const response = await apiClient.post<CustomerDetailDto>('/api/customers', payload);
     return response.data;
+  },
+
+  update: async (id: number, payload: UpdateCustomerPayload): Promise<CustomerDetailDto> => {
+    const response = await apiClient.put<CustomerDetailDto>(`/api/customers/${id}`, payload);
+    return response.data;
+  },
+
+  archive: async (id: number): Promise<void> => {
+    await apiClient.post(`/api/customers/${id}/archive`);
+  },
+
+  unarchive: async (id: number): Promise<void> => {
+    await apiClient.post(`/api/customers/${id}/unarchive`);
+  },
+
+  permanentDelete: async (id: number): Promise<void> => {
+    await apiClient.delete(`/api/customers/${id}/permanent`);
   },
 
   getLocations: async (customerId: number): Promise<CustomerLocationDto[]> => {

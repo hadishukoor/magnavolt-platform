@@ -18,9 +18,9 @@ public class CustomersController : ControllerBase
     }
 
     [HttpGet]
-    public async Task<IActionResult> GetAll([FromQuery] string? search, CancellationToken cancellationToken)
+    public async Task<IActionResult> GetAll([FromQuery] string? search, [FromQuery] string? filter, CancellationToken cancellationToken)
     {
-        var result = await _customerService.SearchClientsAsync(search, cancellationToken);
+        var result = await _customerService.SearchClientsAsync(search, filter, cancellationToken);
         if (result.IsFailure)
         {
             return BadRequest(new { message = result.Error.Message });
@@ -29,9 +29,9 @@ public class CustomersController : ControllerBase
     }
 
     [HttpGet("search")]
-    public async Task<IActionResult> Search([FromQuery] string? q, CancellationToken cancellationToken)
+    public async Task<IActionResult> Search([FromQuery] string? q, [FromQuery] string? filter, CancellationToken cancellationToken)
     {
-        var result = await _customerService.SearchClientsAsync(q, cancellationToken);
+        var result = await _customerService.SearchClientsAsync(q, filter, cancellationToken);
         if (result.IsFailure)
         {
             return BadRequest(new { message = result.Error.Message });
@@ -43,6 +43,17 @@ public class CustomersController : ControllerBase
     public async Task<IActionResult> GetById(long id, CancellationToken cancellationToken)
     {
         var result = await _customerService.GetByIdAsync(id, cancellationToken);
+        if (result.IsFailure)
+        {
+            return NotFound(new { message = result.Error.Message });
+        }
+        return Ok(result.Value);
+    }
+
+    [HttpGet("{id:long}/history")]
+    public async Task<IActionResult> GetCustomerHistory(long id, CancellationToken cancellationToken)
+    {
+        var result = await _customerService.GetCustomerHistoryAsync(id, cancellationToken);
         if (result.IsFailure)
         {
             return NotFound(new { message = result.Error.Message });
@@ -95,11 +106,50 @@ public class CustomersController : ControllerBase
         return Ok(result.Value);
     }
 
+    [HttpPost("{id:long}/archive")]
+    [Authorize(Policy = "RequireAdmin")]
+    public async Task<IActionResult> Archive(long id, CancellationToken cancellationToken)
+    {
+        var result = await _customerService.ArchiveAsync(id, cancellationToken);
+        if (result.IsFailure)
+        {
+            return BadRequest(new { message = result.Error.Message });
+        }
+        return NoContent();
+    }
+
+    [HttpPost("{id:long}/unarchive")]
+    [Authorize(Policy = "RequireAdmin")]
+    public async Task<IActionResult> Unarchive(long id, CancellationToken cancellationToken)
+    {
+        var result = await _customerService.UnarchiveAsync(id, cancellationToken);
+        if (result.IsFailure)
+        {
+            return BadRequest(new { message = result.Error.Message });
+        }
+        return NoContent();
+    }
+
     [HttpDelete("{id:long}")]
     [Authorize(Policy = "RequireAdmin")]
-    public async Task<IActionResult> Delete(long id, CancellationToken cancellationToken)
+    public async Task<IActionResult> Delete(long id, [FromQuery] bool permanent = false, CancellationToken cancellationToken = default)
     {
-        var result = await _customerService.DeleteAsync(id, cancellationToken);
+        var result = permanent
+            ? await _customerService.PermanentDeleteAsync(id, cancellationToken)
+            : await _customerService.ArchiveAsync(id, cancellationToken);
+
+        if (result.IsFailure)
+        {
+            return BadRequest(new { message = result.Error.Message });
+        }
+        return NoContent();
+    }
+
+    [HttpDelete("{id:long}/permanent")]
+    [Authorize(Policy = "RequireAdmin")]
+    public async Task<IActionResult> PermanentDelete(long id, CancellationToken cancellationToken)
+    {
+        var result = await _customerService.PermanentDeleteAsync(id, cancellationToken);
         if (result.IsFailure)
         {
             return BadRequest(new { message = result.Error.Message });

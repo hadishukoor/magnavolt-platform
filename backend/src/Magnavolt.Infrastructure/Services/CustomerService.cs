@@ -17,13 +17,28 @@ public class CustomerService : ICustomerService
         _dbContext = dbContext;
     }
 
-    public async Task<Result<List<CustomerSearchDto>>> SearchClientsAsync(string? query, CancellationToken cancellationToken = default)
+    public async Task<Result<List<CustomerSearchDto>>> SearchClientsAsync(string? query, string? filter = null, CancellationToken cancellationToken = default)
     {
         var dbQuery = _dbContext.Customers
             .AsNoTracking()
             .Include(c => c.Company)
-            .Include(c => c.Locations.Where(l => !l.IsArchived))
-            .Where(c => !c.IsArchived);
+            .Include(c => c.Locations)
+            .AsQueryable();
+
+        var normalizedFilter = filter?.Trim().ToLowerInvariant();
+        if (normalizedFilter == "archived")
+        {
+            dbQuery = dbQuery.Where(c => c.IsArchived);
+        }
+        else if (normalizedFilter == "all")
+        {
+            // Include both active and archived
+        }
+        else
+        {
+            // Default: active only
+            dbQuery = dbQuery.Where(c => !c.IsArchived);
+        }
 
         if (!string.IsNullOrWhiteSpace(query))
         {
@@ -66,8 +81,8 @@ public class CustomerService : ICustomerService
                     ?? (c.Company != null ? c.Company.City : "Dubai"),
                 c.Locations.Where(l => l.IsPrimary).Select(l => l.City).FirstOrDefault()
                     ?? (c.Company != null ? c.Company.City : "Dubai"),
-                c.Locations.Count,
-                c.Locations.Select(l => new CustomerLocationDto(
+                c.Locations.Count(l => !l.IsArchived),
+                c.Locations.Where(l => !l.IsArchived).Select(l => new CustomerLocationDto(
                     l.Id,
                     l.CustomerId,
                     l.LocationName,
@@ -83,6 +98,16 @@ public class CustomerService : ICustomerService
                     l.IsPrimary
                 )).ToList(),
                 c.ServiceRequests.Count,
+                _dbContext.Quotations.Count(q => q.CustomerId == c.Id),
+                c.Invoices.Count,
+                c.IsArchived,
+                !(c.ServiceRequests.Any() ||
+                  _dbContext.Quotations.Any(q => q.CustomerId == c.Id) ||
+                  c.Invoices.Any() ||
+                  c.AdvancePayments.Any() ||
+                  c.CreditNotes.Any() ||
+                  c.DebitNotes.Any() ||
+                  _dbContext.SparePartsOrders.Any(s => s.CustomerId == c.Id)),
                 c.ServiceRequests.Max(sr => (DateTime?)sr.CreatedAt) ?? c.UpdatedAt
             ))
             .ToListAsync(cancellationToken);
@@ -95,8 +120,8 @@ public class CustomerService : ICustomerService
         var customer = await _dbContext.Customers
             .AsNoTracking()
             .Include(c => c.Company)
-            .Include(c => c.Locations.Where(l => !l.IsArchived))
-            .FirstOrDefaultAsync(c => c.Id == id && !c.IsArchived, cancellationToken);
+            .Include(c => c.Locations)
+            .FirstOrDefaultAsync(c => c.Id == id, cancellationToken);
 
         if (customer is null)
         {
@@ -118,13 +143,16 @@ public class CustomerService : ICustomerService
             customer.Company?.City,
             customer.Company?.ContactPhone,
             customer.Company?.ContactEmail,
-            customer.Locations.Where(l => l.IsPrimary).Select(l => l.Address).FirstOrDefault()
+            customer.Locations.Where(l => l.IsPrimary && !l.IsArchived).Select(l => l.Address).FirstOrDefault()
+                ?? customer.Locations.Where(l => !l.IsArchived).Select(l => l.Address).FirstOrDefault()
                 ?? customer.Company?.Address,
-            customer.Locations.Where(l => l.IsPrimary).Select(l => l.Area).FirstOrDefault()
+            customer.Locations.Where(l => l.IsPrimary && !l.IsArchived).Select(l => l.Area).FirstOrDefault()
+                ?? customer.Locations.Where(l => !l.IsArchived).Select(l => l.Area).FirstOrDefault()
                 ?? customer.Company?.City ?? "Dubai",
-            customer.Locations.Where(l => l.IsPrimary).Select(l => l.City).FirstOrDefault()
+            customer.Locations.Where(l => l.IsPrimary && !l.IsArchived).Select(l => l.City).FirstOrDefault()
+                ?? customer.Locations.Where(l => !l.IsArchived).Select(l => l.City).FirstOrDefault()
                 ?? customer.Company?.City ?? "Dubai",
-            customer.Locations.Select(l => new CustomerLocationDto(
+            customer.Locations.Where(l => !l.IsArchived).Select(l => new CustomerLocationDto(
                 l.Id,
                 l.CustomerId,
                 l.LocationName,
@@ -139,11 +167,142 @@ public class CustomerService : ICustomerService
                 l.ContactPhone,
                 l.IsPrimary
             )).ToList(),
+            customer.IsArchived,
             customer.CreatedAt,
             customer.UpdatedAt
         );
 
         return Result.Success(dto);
+    }
+
+    public async Task<Result<CustomerHistoryDto>> GetCustomerHistoryAsync(long id, CancellationToken cancellationToken = default)
+    {
+        var customerResult = await GetByIdAsync(id, cancellationToken);
+        if (customerResult.IsFailure)
+        {
+            return Result.Failure<CustomerHistoryDto>(customerResult.Error);
+        }
+
+        var customer = customerResult.Value;
+
+        var serviceRequests = await _dbContext.ServiceRequests
+            .AsNoTracking()
+            .Where(sr => sr.CustomerId == id)
+            .OrderByDescending(sr => sr.CreatedAt)
+            .Take(25)
+            .Select(sr => new CustomerServiceRequestSummaryDto(
+                sr.Id,
+                sr.ReferenceCode,
+                sr.Priority.ToString(),
+                sr.Status.ToString(),
+                sr.ServiceType.ToString(),
+                sr.ProblemDescription,
+                !string.IsNullOrWhiteSpace(sr.EquipmentType)
+                    ? (sr.EquipmentType + " " + (sr.EquipmentModel ?? "")).Trim()
+                    : null,
+                sr.CreatedAt,
+                sr.PreferredVisitDate
+            ))
+            .ToListAsync(cancellationToken);
+
+        var quotations = await _dbContext.Quotations
+            .AsNoTracking()
+            .Where(q => q.CustomerId == id)
+            .OrderByDescending(q => q.CreatedAt)
+            .Take(25)
+            .Select(q => new CustomerQuotationSummaryDto(
+                q.Id,
+                q.QuotationNumber,
+                q.QuotationType.ToString(),
+                q.Status.ToString(),
+                q.GrandTotal,
+                q.CurrencyCode,
+                q.CreatedAt
+            ))
+            .ToListAsync(cancellationToken);
+
+        var invoices = await _dbContext.Invoices
+            .AsNoTracking()
+            .Where(i => i.CustomerId == id)
+            .OrderByDescending(i => i.IssuedAt)
+            .Take(25)
+            .Select(i => new CustomerInvoiceSummaryDto(
+                i.Id,
+                i.InvoiceNumber,
+                i.InvoiceType.ToString(),
+                i.Status.ToString(),
+                i.GrandTotal,
+                i.AmountPaid,
+                i.BalanceDue,
+                i.CurrencyCode,
+                i.IssuedAt
+            ))
+            .ToListAsync(cancellationToken);
+
+        var equipmentList = new List<CustomerEquipmentSummaryDto>();
+        if (customer.CompanyId.HasValue)
+        {
+            equipmentList = await _dbContext.Equipment
+                .AsNoTracking()
+                .Where(e => e.CompanyId == customer.CompanyId.Value && !e.IsArchived)
+                .OrderBy(e => e.EquipmentType)
+                .ThenBy(e => e.Brand)
+                .Select(e => new CustomerEquipmentSummaryDto(
+                    e.Id,
+                    e.EquipmentType,
+                    e.Brand,
+                    e.Model,
+                    e.SerialNumber,
+                    e.LocationNotes
+                ))
+                .ToListAsync(cancellationToken);
+        }
+
+        var totalJobs = await _dbContext.ServiceRequests.CountAsync(sr => sr.CustomerId == id, cancellationToken);
+        var totalQuotations = await _dbContext.Quotations.CountAsync(q => q.CustomerId == id, cancellationToken);
+        var totalInvoices = await _dbContext.Invoices.CountAsync(i => i.CustomerId == id, cancellationToken);
+        var totalInvoicedAmount = await _dbContext.Invoices
+            .Where(i => i.CustomerId == id)
+            .SumAsync(i => (decimal?)i.GrandTotal, cancellationToken) ?? 0m;
+        var totalOutstandingBalance = await _dbContext.Invoices
+            .Where(i => i.CustomerId == id)
+            .SumAsync(i => (decimal?)i.BalanceDue, cancellationToken) ?? 0m;
+
+        var hasAdvances = await _dbContext.CustomerAdvancePayments.AnyAsync(ap => ap.CustomerId == id, cancellationToken);
+        var hasCreditNotes = await _dbContext.CreditNotes.AnyAsync(cn => cn.CustomerId == id, cancellationToken);
+        var hasDebitNotes = await _dbContext.DebitNotes.AnyAsync(dn => dn.CustomerId == id, cancellationToken);
+        var hasPartsOrders = await _dbContext.SparePartsOrders.AnyAsync(so => so.CustomerId == id, cancellationToken);
+
+        var reasons = new List<string>();
+        if (totalJobs > 0) reasons.Add($"{totalJobs} Job Card(s)");
+        if (totalQuotations > 0) reasons.Add($"{totalQuotations} Quotation(s)");
+        if (totalInvoices > 0) reasons.Add($"{totalInvoices} Invoice(s)");
+        if (hasAdvances) reasons.Add("Customer Advance Payment(s)");
+        if (hasCreditNotes) reasons.Add("Credit Note(s)");
+        if (hasDebitNotes) reasons.Add("Debit Note(s)");
+        if (hasPartsOrders) reasons.Add("Spare Parts Order(s)");
+
+        var canPermanentlyDelete = reasons.Count == 0;
+        var blockedReason = canPermanentlyDelete
+            ? null
+            : $"Permanent deletion is blocked because customer has active/historical operational records: {string.Join(", ", reasons)}. Archive customer instead.";
+
+        var historyDto = new CustomerHistoryDto(
+            customer,
+            serviceRequests,
+            quotations,
+            invoices,
+            equipmentList,
+            totalJobs,
+            totalQuotations,
+            totalInvoices,
+            totalInvoicedAmount,
+            totalOutstandingBalance,
+            canPermanentlyDelete,
+            blockedReason
+        );
+
+        return Result.Success(historyDto);
     }
 
     public async Task<Result<CustomerDetailDto>> QuickCreateAsync(QuickCreateCustomerDto dto, CancellationToken cancellationToken = default)
@@ -370,8 +529,8 @@ public class CustomerService : ICustomerService
     {
         var customer = await _dbContext.Customers
             .Include(c => c.Company)
-            .Include(c => c.Locations.Where(l => !l.IsArchived))
-            .FirstOrDefaultAsync(c => c.Id == id && !c.IsArchived, cancellationToken);
+            .Include(c => c.Locations)
+            .FirstOrDefaultAsync(c => c.Id == id, cancellationToken);
 
         if (customer == null)
         {
@@ -382,28 +541,125 @@ public class CustomerService : ICustomerService
         customer.LastName = dto.LastName?.Trim() ?? string.Empty;
         customer.Email = dto.Email?.Trim() ?? string.Empty;
         customer.Phone = dto.Phone.Trim();
-        customer.CompanyId = dto.CompanyId;
         customer.UpdatedAt = DateTime.UtcNow;
+
+        // Company updates
+        if (dto.CompanyId.HasValue && dto.CompanyId != customer.CompanyId)
+        {
+            customer.CompanyId = dto.CompanyId;
+        }
+
+        if (customer.Company != null)
+        {
+            if (!string.IsNullOrWhiteSpace(dto.CompanyName))
+            {
+                customer.Company.CompanyName = dto.CompanyName.Trim();
+            }
+            if (dto.TrnNumber != null)
+            {
+                customer.Company.TrnNumber = string.IsNullOrWhiteSpace(dto.TrnNumber) ? null : dto.TrnNumber.Trim();
+            }
+            if (dto.TradeLicenseNumber != null)
+            {
+                customer.Company.TradeLicenseNumber = string.IsNullOrWhiteSpace(dto.TradeLicenseNumber) ? null : dto.TradeLicenseNumber.Trim();
+            }
+            customer.Company.UpdatedAt = DateTime.UtcNow;
+        }
+        else if (customer.CompanyId == null && !string.IsNullOrWhiteSpace(dto.CompanyName))
+        {
+            var compName = dto.CompanyName.Trim();
+            var existingCompany = await _dbContext.Companies
+                .FirstOrDefaultAsync(c => c.CompanyName.ToLower() == compName.ToLower() && !c.IsArchived, cancellationToken);
+
+            if (existingCompany != null)
+            {
+                customer.CompanyId = existingCompany.Id;
+            }
+            else
+            {
+                var newCompany = new Company
+                {
+                    CompanyName = compName,
+                    TrnNumber = dto.TrnNumber?.Trim(),
+                    TradeLicenseNumber = dto.TradeLicenseNumber?.Trim(),
+                    Address = dto.PrimaryAddress?.Trim() ?? "Dubai, UAE",
+                    City = dto.PrimaryCity?.Trim() ?? "Dubai",
+                    ContactPhone = dto.Phone.Trim(),
+                    ContactEmail = dto.Email?.Trim() ?? string.Empty,
+                    CreatedAt = DateTime.UtcNow,
+                    UpdatedAt = DateTime.UtcNow
+                };
+                _dbContext.Companies.Add(newCompany);
+                await _dbContext.SaveChangesAsync(cancellationToken);
+                customer.CompanyId = newCompany.Id;
+            }
+        }
+
+        // Primary location update or creation
+        var primaryLoc = customer.Locations.FirstOrDefault(l => l.IsPrimary && !l.IsArchived)
+            ?? customer.Locations.FirstOrDefault(l => !l.IsArchived);
+
+        if (primaryLoc != null)
+        {
+            if (!string.IsNullOrWhiteSpace(dto.PrimaryAddress)) primaryLoc.Address = dto.PrimaryAddress.Trim();
+            if (dto.PrimaryArea != null) primaryLoc.Area = dto.PrimaryArea.Trim();
+            if (!string.IsNullOrWhiteSpace(dto.PrimaryCity)) primaryLoc.City = dto.PrimaryCity.Trim();
+            if (dto.PrimaryLandmarkNotes != null) primaryLoc.LandmarkNotes = dto.PrimaryLandmarkNotes.Trim();
+            primaryLoc.ContactPerson = $"{customer.FirstName} {customer.LastName}".Trim();
+            primaryLoc.ContactPhone = customer.Phone;
+            primaryLoc.UpdatedAt = DateTime.UtcNow;
+        }
+        else if (!string.IsNullOrWhiteSpace(dto.PrimaryAddress))
+        {
+            var newLoc = new CustomerLocation
+            {
+                CustomerId = customer.Id,
+                LocationName = !string.IsNullOrWhiteSpace(dto.CompanyName) ? $"{dto.CompanyName.Trim()} Main Facility" : "Primary Facility",
+                Address = dto.PrimaryAddress.Trim(),
+                Area = dto.PrimaryArea?.Trim() ?? "Dubai",
+                City = dto.PrimaryCity?.Trim() ?? "Dubai",
+                LandmarkNotes = dto.PrimaryLandmarkNotes?.Trim(),
+                ContactPerson = $"{customer.FirstName} {customer.LastName}".Trim(),
+                ContactPhone = customer.Phone,
+                IsPrimary = true,
+                IsArchived = false,
+                CreatedAt = DateTime.UtcNow,
+                UpdatedAt = DateTime.UtcNow
+            };
+            _dbContext.CustomerLocations.Add(newLoc);
+        }
+
+        _dbContext.AuditLogs.Add(new AuditLog
+        {
+            EntityName = "Customer",
+            EntityId = customer.Id,
+            Action = $"Updated customer details for {customer.FirstName} {customer.LastName} (ID {customer.Id}).",
+            CreatedAt = DateTime.UtcNow
+        });
 
         await _dbContext.SaveChangesAsync(cancellationToken);
 
         return await GetByIdAsync(id, cancellationToken);
     }
 
-    public async Task<Result<bool>> DeleteAsync(long id, CancellationToken cancellationToken = default)
+    public async Task<Result<bool>> ArchiveAsync(long id, CancellationToken cancellationToken = default)
     {
         var customer = await _dbContext.Customers
-            .FirstOrDefaultAsync(c => c.Id == id && !c.IsArchived, cancellationToken);
+            .FirstOrDefaultAsync(c => c.Id == id, cancellationToken);
 
         if (customer == null)
         {
             return Result.Failure<bool>(new Error("Customer.NotFound", $"Customer with ID {id} was not found."));
         }
 
+        if (customer.IsArchived)
+        {
+            return Result.Success(true);
+        }
+
         customer.IsArchived = true;
         customer.UpdatedAt = DateTime.UtcNow;
 
-        // Archive customer's locations as well
         var locations = await _dbContext.CustomerLocations
             .Where(l => l.CustomerId == id && !l.IsArchived)
             .ToListAsync(cancellationToken);
@@ -414,9 +670,110 @@ public class CustomerService : ICustomerService
             loc.UpdatedAt = DateTime.UtcNow;
         }
 
+        _dbContext.AuditLogs.Add(new AuditLog
+        {
+            EntityName = "Customer",
+            EntityId = customer.Id,
+            Action = $"Archived customer {customer.FirstName} {customer.LastName} (ID {customer.Id}) and {locations.Count} locations.",
+            CreatedAt = DateTime.UtcNow
+        });
+
         await _dbContext.SaveChangesAsync(cancellationToken);
 
         return Result.Success(true);
+    }
+
+    public async Task<Result<bool>> UnarchiveAsync(long id, CancellationToken cancellationToken = default)
+    {
+        var customer = await _dbContext.Customers
+            .FirstOrDefaultAsync(c => c.Id == id, cancellationToken);
+
+        if (customer == null)
+        {
+            return Result.Failure<bool>(new Error("Customer.NotFound", $"Customer with ID {id} was not found."));
+        }
+
+        if (!customer.IsArchived)
+        {
+            return Result.Success(true);
+        }
+
+        customer.IsArchived = false;
+        customer.UpdatedAt = DateTime.UtcNow;
+
+        var locations = await _dbContext.CustomerLocations
+            .Where(l => l.CustomerId == id && l.IsArchived)
+            .ToListAsync(cancellationToken);
+
+        foreach (var loc in locations)
+        {
+            loc.IsArchived = false;
+            loc.UpdatedAt = DateTime.UtcNow;
+        }
+
+        _dbContext.AuditLogs.Add(new AuditLog
+        {
+            EntityName = "Customer",
+            EntityId = customer.Id,
+            Action = $"Reactivated customer {customer.FirstName} {customer.LastName} (ID {customer.Id}) and restored {locations.Count} locations.",
+            CreatedAt = DateTime.UtcNow
+        });
+
+        await _dbContext.SaveChangesAsync(cancellationToken);
+
+        return Result.Success(true);
+    }
+
+    public async Task<Result<bool>> PermanentDeleteAsync(long id, CancellationToken cancellationToken = default)
+    {
+        var customer = await _dbContext.Customers
+            .FirstOrDefaultAsync(c => c.Id == id, cancellationToken);
+
+        if (customer == null)
+        {
+            return Result.Failure<bool>(new Error("Customer.NotFound", $"Customer with ID {id} was not found."));
+        }
+
+        var totalJobs = await _dbContext.ServiceRequests.CountAsync(sr => sr.CustomerId == id, cancellationToken);
+        var totalQuotes = await _dbContext.Quotations.CountAsync(q => q.CustomerId == id, cancellationToken);
+        var totalInvoices = await _dbContext.Invoices.CountAsync(i => i.CustomerId == id, cancellationToken);
+        var hasAdvances = await _dbContext.CustomerAdvancePayments.AnyAsync(ap => ap.CustomerId == id, cancellationToken);
+        var hasCreditNotes = await _dbContext.CreditNotes.AnyAsync(cn => cn.CustomerId == id, cancellationToken);
+        var hasDebitNotes = await _dbContext.DebitNotes.AnyAsync(dn => dn.CustomerId == id, cancellationToken);
+        var hasPartsOrders = await _dbContext.SparePartsOrders.AnyAsync(so => so.CustomerId == id, cancellationToken);
+
+        if (totalJobs > 0 || totalQuotes > 0 || totalInvoices > 0 || hasAdvances || hasCreditNotes || hasDebitNotes || hasPartsOrders)
+        {
+            return Result.Failure<bool>(new Error(
+                "Customer.CannotDeleteWithOperationalRecords",
+                "Permanent deletion is prohibited because this customer has operational or financial records (Job Cards, Quotations, Invoices, Payments, Notes, or Orders). You may Archive this customer instead."));
+        }
+
+        // Operational records are 0. Proceed with safe deletion of locations and customer.
+        // NOTE: "Do NOT delete linked Company records."
+        var locations = await _dbContext.CustomerLocations
+            .Where(l => l.CustomerId == id)
+            .ToListAsync(cancellationToken);
+
+        _dbContext.CustomerLocations.RemoveRange(locations);
+        _dbContext.Customers.Remove(customer);
+
+        _dbContext.AuditLogs.Add(new AuditLog
+        {
+            EntityName = "Customer",
+            EntityId = id,
+            Action = $"Permanently deleted customer {customer.FirstName} {customer.LastName} (ID {id}) with 0 operational records.",
+            CreatedAt = DateTime.UtcNow
+        });
+
+        await _dbContext.SaveChangesAsync(cancellationToken);
+
+        return Result.Success(true);
+    }
+
+    public async Task<Result<bool>> DeleteAsync(long id, CancellationToken cancellationToken = default)
+    {
+        return await ArchiveAsync(id, cancellationToken);
     }
 
     public async Task<Result<BulkCustomerImportPreviewResultDto>> PreviewBulkImportAsync(BulkCustomerImportExecuteRequestDto request, CancellationToken cancellationToken = default)

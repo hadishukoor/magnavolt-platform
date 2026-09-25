@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { customerService } from '../../services/customerService';
+import { useQueryClient } from '@tanstack/react-query';
+import { useCustomers } from '../../features/customers/hooks/useCustomers';
 import { AdminPageHeader } from '../../components/layout/AdminPageHeader';
 import { Card, CardHeader, CardTitle, CardContent } from '../../components/ui/Card';
 import { Badge } from '../../components/ui/Badge';
@@ -11,6 +11,9 @@ import { SkeletonTable } from '../../components/ui/Skeleton';
 import { WhatsAppIcon } from '../../components/common/WhatsAppIcon';
 import { ClientQuickCreateModal } from '../../components/common/ClientQuickCreateModal';
 import { CustomerBulkImportModal } from '../../components/customers/CustomerBulkImportModal';
+import { CustomerDetailModal } from '../../components/customers/CustomerDetailModal';
+import { EditCustomerModal } from '../../components/customers/EditCustomerModal';
+import { ArchiveCustomerModal } from '../../components/customers/ArchiveCustomerModal';
 import { useToastStore } from '../../store/useToastStore';
 import { formatUaeDate } from '../../utils/dateUtils';
 import {
@@ -19,11 +22,16 @@ import {
   Building,
   Phone,
   AlertCircle,
-  FileText,
   Mail,
   UserPlus,
   Plus,
   Upload,
+  Eye,
+  Edit2,
+  Archive,
+  RotateCcw,
+  Users,
+  ArchiveX,
 } from 'lucide-react';
 
 export function CustomersList() {
@@ -31,14 +39,19 @@ export function CustomersList() {
   const queryClient = useQueryClient();
   const { addToast } = useToastStore();
   const [searchTerm, setSearchTerm] = useState('');
+  const [statusFilter, setStatusFilter] = useState<'active' | 'archived' | 'all'>('active');
+
+  // Modal States
   const [isQuickCreateOpen, setIsQuickCreateOpen] = useState(false);
   const [isBulkImportOpen, setIsBulkImportOpen] = useState(false);
+  const [viewCustomerId, setViewCustomerId] = useState<number | null>(null);
+  const [editCustomerId, setEditCustomerId] = useState<number | null>(null);
+  const [archiveCustomerId, setArchiveCustomerId] = useState<number | null>(null);
 
-  const { data: customers, isLoading, isError } = useQuery({
-    queryKey: ['customers', searchTerm],
-    queryFn: () => customerService.getAll(searchTerm.trim() || undefined),
-    staleTime: 30000,
-  });
+  const { data: customers, isLoading, isError } = useCustomers(
+    searchTerm.trim() || undefined,
+    statusFilter
+  );
 
   const filteredCustomers = customers || [];
 
@@ -68,14 +81,51 @@ export function CustomersList() {
         }
       />
 
-      {/* Search Bar */}
+      {/* Filter Tabs & Search Bar */}
       <Card className="border-slate-200/90 shadow-xs bg-white">
-        <CardContent className="p-4 flex items-center justify-between">
+        <CardContent className="p-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
+          {/* Status Filter Tabs */}
+          <div className="flex items-center space-x-1 bg-slate-100/80 p-1 rounded-lg border border-slate-200/80 text-xs font-bold">
+            <button
+              onClick={() => setStatusFilter('active')}
+              className={`px-3 py-1.5 rounded-md transition-all flex items-center space-x-1.5 cursor-pointer ${
+                statusFilter === 'active'
+                  ? 'bg-white text-slate-900 shadow-2xs'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              <Users className="w-3.5 h-3.5 text-emerald-600" />
+              <span>Active Clients</span>
+            </button>
+            <button
+              onClick={() => setStatusFilter('archived')}
+              className={`px-3 py-1.5 rounded-md transition-all flex items-center space-x-1.5 cursor-pointer ${
+                statusFilter === 'archived'
+                  ? 'bg-white text-slate-900 shadow-2xs'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              <ArchiveX className="w-3.5 h-3.5 text-amber-600" />
+              <span>Archived Clients</span>
+            </button>
+            <button
+              onClick={() => setStatusFilter('all')}
+              className={`px-3 py-1.5 rounded-md transition-all flex items-center space-x-1.5 cursor-pointer ${
+                statusFilter === 'all'
+                  ? 'bg-white text-slate-900 shadow-2xs'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              <span>All Records</span>
+            </button>
+          </div>
+
+          {/* Search Box */}
           <div className="relative w-full md:w-96">
             <Search className="absolute left-3.5 top-3 h-4 w-4 text-slate-400" />
             <Input
               type="text"
-              placeholder="Search customer name, phone, company..."
+              placeholder="Search customer name, phone, company, TRN..."
               className="pl-9 h-10 text-sm"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
@@ -84,11 +134,14 @@ export function CustomersList() {
         </CardContent>
       </Card>
 
-      {/* Table */}
+      {/* Directory Table */}
       <Card className="border-slate-200 shadow-xs bg-white">
-        <CardHeader className="pb-3">
-          <CardTitle className="text-base font-bold text-slate-900">
-            Customer Directory Ledger ({filteredCustomers.length})
+        <CardHeader className="pb-3 flex flex-row items-center justify-between">
+          <CardTitle className="text-base font-bold text-slate-900 flex items-center space-x-2">
+            <span>Customer Directory Ledger</span>
+            <Badge variant="outline" className="font-mono text-xs font-bold text-slate-600 ml-2">
+              {filteredCustomers.length} {statusFilter === 'archived' ? 'Archived' : statusFilter === 'all' ? 'Total' : 'Active'}
+            </Badge>
           </CardTitle>
         </CardHeader>
         <CardContent className="p-0">
@@ -106,12 +159,13 @@ export function CustomersList() {
               <table className="w-full text-left text-xs">
                 <thead className="bg-slate-50 text-slate-600 font-bold uppercase tracking-wider border-y border-slate-200">
                   <tr>
-                    <th className="py-3 px-4">Customer Name</th>
+                    <th className="py-3 px-4">Customer Profile</th>
+                    <th className="py-3 px-3 text-center">Status</th>
                     <th className="py-3 px-4">Contact Details</th>
-                    <th className="py-3 px-4">Linked Company Account</th>
-                    <th className="py-3 px-3 text-center">Service Tickets</th>
+                    <th className="py-3 px-4">Linked Company</th>
+                    <th className="py-3 px-3 text-center">Operational History</th>
                     <th className="py-3 px-4 text-right">Last Activity</th>
-                    <th className="py-3 px-4 text-center">Actions</th>
+                    <th className="py-3 px-4 text-center">Directory Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 font-medium">
@@ -121,9 +175,40 @@ export function CustomersList() {
 
                     return (
                       <tr key={c.id} className="hover:bg-slate-50/80 transition-colors">
-                        <td className="py-3 px-4 font-bold text-slate-900 whitespace-nowrap">
-                          {c.fullName || `${c.firstName} ${c.lastName}`.trim()}
+                        {/* Customer Profile */}
+                        <td className="py-3 px-4 whitespace-nowrap">
+                          <div className="flex items-center space-x-2.5">
+                            <div className="w-8 h-8 rounded-lg bg-magnavolt-accent/15 text-magnavolt-accent flex items-center justify-center font-bold text-xs shrink-0">
+                              {(c.firstName[0] || 'C').toUpperCase()}
+                            </div>
+                            <div>
+                              <div
+                                onClick={() => setViewCustomerId(c.id)}
+                                className="font-bold text-slate-900 hover:text-[#E09C47] hover:underline cursor-pointer transition-colors"
+                              >
+                                {c.fullName || `${c.firstName} ${c.lastName}`.trim()}
+                              </div>
+                              <div className="text-[11px] text-slate-500 truncate max-w-[200px]" title={c.primaryAddress || ''}>
+                                {c.primaryAddress || `${c.primaryArea || 'Dubai'}, ${c.primaryCity || 'Dubai'}`}
+                              </div>
+                            </div>
+                          </div>
                         </td>
+
+                        {/* Status Badge */}
+                        <td className="py-3 px-3 text-center whitespace-nowrap">
+                          {c.isArchived ? (
+                            <Badge variant="warning" className="text-[10px] uppercase font-bold tracking-wider">
+                              Archived
+                            </Badge>
+                          ) : (
+                            <Badge variant="success" className="text-[10px] uppercase font-bold tracking-wider">
+                              Active
+                            </Badge>
+                          )}
+                        </td>
+
+                        {/* Contact Details */}
                         <td className="py-3 px-4 whitespace-nowrap">
                           <div className="flex flex-col space-y-0.5">
                             <div className="flex items-center space-x-2">
@@ -161,6 +246,8 @@ export function CustomersList() {
                             )}
                           </div>
                         </td>
+
+                        {/* Linked Company */}
                         <td className="py-3 px-4">
                           {c.companyName ? (
                             <div className="flex flex-col">
@@ -176,25 +263,93 @@ export function CustomersList() {
                             <span className="text-slate-400 italic">Individual Account</span>
                           )}
                         </td>
-                        <td className="py-3 px-3 text-center">
-                          <Badge variant="info" className="font-mono">
-                            <FileText className="h-3 w-3 mr-1" /> {c.totalServiceRequests ?? 0} Jobs
-                          </Badge>
+
+                        {/* Operational History summary */}
+                        <td className="py-3 px-3 text-center whitespace-nowrap">
+                          <div className="flex items-center justify-center space-x-1.5 font-mono text-[11px]">
+                            <span className="bg-slate-100 text-slate-700 px-2 py-0.5 rounded" title="Total Service Requests">
+                              {c.totalServiceRequests ?? 0} Jobs
+                            </span>
+                            <span className="bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded" title="Total Quotations">
+                              {c.totalQuotations ?? 0} Q
+                            </span>
+                            <span className="bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded" title="Total Invoices">
+                              {c.totalInvoices ?? 0} Inv
+                            </span>
+                          </div>
                         </td>
-                        <td className="py-3 px-4 text-right font-mono text-slate-500">
+
+                        {/* Last Activity */}
+                        <td className="py-3 px-4 text-right font-mono text-slate-500 whitespace-nowrap">
                           {c.lastActiveAt ? formatUaeDate(c.lastActiveAt) : '—'}
                         </td>
+
+                        {/* Actions Group */}
                         <td className="py-3 px-4 text-center whitespace-nowrap">
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => navigate(`/admin/servicerequests?newForCustomer=${c.id}`)}
-                            className="h-7 text-xs font-semibold text-slate-700 hover:text-slate-900 border-slate-300 hover:bg-slate-100 cursor-pointer"
-                            title="Create Service Request for this customer"
-                          >
-                            <Plus className="w-3 h-3 mr-1 text-[#E09C47]" />
-                            New Job
-                          </Button>
+                          <div className="flex items-center justify-center space-x-1">
+                            {/* View 360 */}
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => setViewCustomerId(c.id)}
+                              className="h-7 text-xs font-semibold text-slate-700 hover:text-slate-900 border-slate-300 hover:bg-slate-100 cursor-pointer px-2"
+                              title="View Customer 360° Profile"
+                            >
+                              <Eye className="w-3.5 h-3.5 mr-1 text-slate-500" />
+                              <span>View</span>
+                            </Button>
+
+                            {/* Edit */}
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => setEditCustomerId(c.id)}
+                              className="h-7 text-xs font-semibold text-slate-700 hover:text-slate-900 border-slate-300 hover:bg-slate-100 cursor-pointer px-2"
+                              title="Edit Customer Account"
+                            >
+                              <Edit2 className="w-3.5 h-3.5 mr-1 text-slate-500" />
+                              <span>Edit</span>
+                            </Button>
+
+                            {/* New Job - only for active customers */}
+                            {!c.isArchived && (
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() => navigate(`/admin/servicerequests?newForCustomer=${c.id}`)}
+                                className="h-7 text-xs font-semibold text-[#E09C47] hover:text-[#CD832A] border-amber-300 hover:bg-amber-50 cursor-pointer px-2"
+                                title="Create Service Request for this customer"
+                              >
+                                <Plus className="w-3.5 h-3.5 mr-1 text-[#E09C47]" />
+                                <span>New Job</span>
+                              </Button>
+                            )}
+
+                            {/* Archive / Delete / Reactivate */}
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => setArchiveCustomerId(c.id)}
+                              className={`h-7 text-xs font-semibold border-slate-300 hover:bg-slate-100 cursor-pointer px-2 ${
+                                c.isArchived
+                                  ? 'text-emerald-700 hover:text-emerald-900 border-emerald-300'
+                                  : 'text-slate-600 hover:text-slate-900'
+                              }`}
+                              title={c.isArchived ? 'Reactivate or Delete Customer' : 'Archive / Deactivate Customer'}
+                            >
+                              {c.isArchived ? (
+                                <>
+                                  <RotateCcw className="w-3 h-3 mr-1 text-emerald-600" />
+                                  <span>Manage</span>
+                                </>
+                              ) : (
+                                <>
+                                  <Archive className="w-3 h-3 mr-1 text-slate-400" />
+                                  <span>Archive</span>
+                                </>
+                              )}
+                            </Button>
+                          </div>
                         </td>
                       </tr>
                     );
@@ -205,12 +360,58 @@ export function CustomersList() {
           ) : (
             <div className="p-8 text-center text-xs text-slate-500 space-y-2">
               <UserCheck className="mx-auto h-8 w-8 text-slate-300" />
-              <p className="font-semibold text-slate-700">No Customers Found</p>
+              <p className="font-semibold text-slate-700">
+                {statusFilter === 'archived'
+                  ? 'No Archived Customers Found'
+                  : searchTerm
+                  ? `No customers match search "${searchTerm}"`
+                  : 'No Customers Found'}
+              </p>
             </div>
           )}
         </CardContent>
       </Card>
 
+      {/* View 360° Profile Modal */}
+      <CustomerDetailModal
+        customerId={viewCustomerId}
+        isOpen={viewCustomerId !== null}
+        onClose={() => setViewCustomerId(null)}
+        onEdit={(id) => {
+          setViewCustomerId(null);
+          setEditCustomerId(id);
+        }}
+        onArchive={(id) => {
+          setViewCustomerId(null);
+          setArchiveCustomerId(id);
+        }}
+        onReactivate={(id) => {
+          setViewCustomerId(null);
+          setArchiveCustomerId(id);
+        }}
+      />
+
+      {/* Edit Customer Modal */}
+      <EditCustomerModal
+        customerId={editCustomerId}
+        isOpen={editCustomerId !== null}
+        onClose={() => setEditCustomerId(null)}
+        onSuccess={() => {
+          queryClient.invalidateQueries({ queryKey: ['customers'] });
+        }}
+      />
+
+      {/* Archive / Reactivate / Guarded Delete Modal */}
+      <ArchiveCustomerModal
+        customerId={archiveCustomerId}
+        isOpen={archiveCustomerId !== null}
+        onClose={() => setArchiveCustomerId(null)}
+        onSuccess={() => {
+          queryClient.invalidateQueries({ queryKey: ['customers'] });
+        }}
+      />
+
+      {/* Register Client Account Modal (Preserved Intact) */}
       <ClientQuickCreateModal
         isOpen={isQuickCreateOpen}
         onClose={() => setIsQuickCreateOpen(false)}
@@ -224,6 +425,7 @@ export function CustomersList() {
         }}
       />
 
+      {/* Bulk Customer Import Modal (Preserved Intact) */}
       <CustomerBulkImportModal
         isOpen={isBulkImportOpen}
         onClose={() => setIsBulkImportOpen(false)}

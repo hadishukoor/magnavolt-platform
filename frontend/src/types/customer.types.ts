@@ -30,6 +30,10 @@ export interface CustomerSearchDto {
   locationsCount: number;
   locations: CustomerLocationDto[];
   totalServiceRequests?: number;
+  totalQuotations?: number;
+  totalInvoices?: number;
+  isArchived?: boolean;
+  canPermanentlyDelete?: boolean;
   lastActiveAt?: string | null;
 }
 
@@ -52,8 +56,82 @@ export interface CustomerDetailDto {
   primaryArea?: string;
   primaryCity?: string;
   locations: CustomerLocationDto[];
+  isArchived: boolean;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface UpdateCustomerPayload {
+  firstName: string;
+  lastName?: string;
+  email?: string;
+  phone: string;
+  companyId?: number;
+  companyName?: string;
+  trnNumber?: string;
+  tradeLicenseNumber?: string;
+  primaryAddress?: string;
+  primaryArea?: string;
+  primaryCity?: string;
+  primaryLandmarkNotes?: string;
+}
+
+export interface CustomerServiceRequestSummaryDto {
+  id: number;
+  referenceCode: string;
+  priority: string;
+  status: string;
+  serviceType: string;
+  problemDescription: string;
+  equipmentSummary?: string | null;
+  createdAt: string;
+  preferredVisitDate?: string | null;
+}
+
+export interface CustomerQuotationSummaryDto {
+  id: number;
+  quotationNumber: string;
+  quotationType: string;
+  status: string;
+  grandTotal: number;
+  currencyCode: string;
+  createdAt: string;
+}
+
+export interface CustomerInvoiceSummaryDto {
+  id: number;
+  invoiceNumber: string;
+  invoiceType: string;
+  status: string;
+  grandTotal: number;
+  amountPaid: number;
+  balanceDue: number;
+  currencyCode: string;
+  issuedAt: string;
+}
+
+export interface CustomerEquipmentSummaryDto {
+  id: number;
+  equipmentType: string;
+  brand: string;
+  model: string;
+  serialNumber: string;
+  locationNotes?: string | null;
+}
+
+export interface CustomerHistoryDto {
+  customer: CustomerDetailDto;
+  serviceRequests: CustomerServiceRequestSummaryDto[];
+  quotations: CustomerQuotationSummaryDto[];
+  invoices: CustomerInvoiceSummaryDto[];
+  equipment: CustomerEquipmentSummaryDto[];
+  totalJobs: number;
+  totalQuotations: number;
+  totalInvoices: number;
+  totalInvoicedAmount: number;
+  totalOutstandingBalance: number;
+  canPermanentlyDelete: boolean;
+  deleteBlockedReason?: string | null;
 }
 
 export interface QuickCreateCustomerPayload {

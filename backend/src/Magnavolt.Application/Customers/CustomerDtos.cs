@@ -16,6 +16,10 @@ public record CustomerSearchDto(
     int LocationsCount,
     List<CustomerLocationDto> Locations,
     int TotalServiceRequests = 0,
+    int TotalQuotations = 0,
+    int TotalInvoices = 0,
+    bool IsArchived = false,
+    bool CanPermanentlyDelete = false,
     DateTime? LastActiveAt = null
 );
 
@@ -38,6 +42,7 @@ public record CustomerDetailDto(
     string? PrimaryArea,
     string? PrimaryCity,
     List<CustomerLocationDto> Locations,
+    bool IsArchived,
     DateTime CreatedAt,
     DateTime UpdatedAt
 );
@@ -67,5 +72,70 @@ public record UpdateCustomerDto(
     string LastName,
     string? Email,
     string Phone,
-    long? CompanyId = null
+    long? CompanyId = null,
+    string? CompanyName = null,
+    string? TrnNumber = null,
+    string? TradeLicenseNumber = null,
+    string? PrimaryAddress = null,
+    string? PrimaryArea = null,
+    string? PrimaryCity = null,
+    string? PrimaryLandmarkNotes = null
+);
+
+public record CustomerServiceRequestSummaryDto(
+    long Id,
+    string ReferenceCode,
+    string Priority,
+    string Status,
+    string ServiceType,
+    string ProblemDescription,
+    string? EquipmentSummary,
+    DateTime CreatedAt,
+    DateTime? PreferredVisitDate
+);
+
+public record CustomerQuotationSummaryDto(
+    long Id,
+    string QuotationNumber,
+    string QuotationType,
+    string Status,
+    decimal GrandTotal,
+    string CurrencyCode,
+    DateTime CreatedAt
+);
+
+public record CustomerInvoiceSummaryDto(
+    long Id,
+    string InvoiceNumber,
+    string InvoiceType,
+    string Status,
+    decimal GrandTotal,
+    decimal AmountPaid,
+    decimal BalanceDue,
+    string CurrencyCode,
+    DateTime IssuedAt
+);
+
+public record CustomerEquipmentSummaryDto(
+    long Id,
+    string EquipmentType,
+    string Brand,
+    string Model,
+    string SerialNumber,
+    string? LocationNotes
+);
+
+public record CustomerHistoryDto(
+    CustomerDetailDto Customer,
+    IReadOnlyList<CustomerServiceRequestSummaryDto> ServiceRequests,
+    IReadOnlyList<CustomerQuotationSummaryDto> Quotations,
+    IReadOnlyList<CustomerInvoiceSummaryDto> Invoices,
+    IReadOnlyList<CustomerEquipmentSummaryDto> Equipment,
+    int TotalJobs,
+    int TotalQuotations,
+    int TotalInvoices,
+    decimal TotalInvoicedAmount,
+    decimal TotalOutstandingBalance,
+    bool CanPermanentlyDelete,
+    string? DeleteBlockedReason
 );

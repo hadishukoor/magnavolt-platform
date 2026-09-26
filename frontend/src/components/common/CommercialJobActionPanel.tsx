@@ -77,11 +77,11 @@ export const CommercialJobActionPanel: React.FC<CommercialJobActionPanelProps> =
           </div>
         </div>
 
-        <div className="flex items-center space-x-2 self-start sm:self-auto shrink-0">
+        <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 w-full sm:w-auto shrink-0">
           {jobLink && (
             <Link
               to={jobLink}
-              className="px-3 py-1.5 rounded-lg font-bold text-xs inline-flex items-center space-x-1.5 bg-white border border-emerald-300 text-emerald-900 hover:bg-emerald-100 transition-colors shadow-2xs"
+              className="w-full sm:w-auto px-3 py-1.5 rounded-lg font-bold text-xs inline-flex items-center justify-center space-x-1.5 bg-white border border-emerald-300 text-emerald-900 hover:bg-emerald-100 transition-colors shadow-2xs"
             >
               <span>Open Job</span>
               <ExternalLink className="h-3 w-3" />
@@ -89,7 +89,7 @@ export const CommercialJobActionPanel: React.FC<CommercialJobActionPanelProps> =
           )}
           <Link
             to={invoiceLink}
-            className="px-3.5 py-1.5 rounded-lg font-bold text-xs inline-flex items-center space-x-1.5 bg-emerald-700 hover:bg-emerald-800 text-white transition-colors shadow-xs"
+            className="w-full sm:w-auto px-3.5 py-1.5 rounded-lg font-bold text-xs inline-flex items-center justify-center space-x-1.5 bg-emerald-700 hover:bg-emerald-800 text-white transition-colors shadow-xs"
           >
             <Receipt className="h-3.5 w-3.5" />
             <span>View Invoice {linkedInvoice.invoiceNumber}</span>
@@ -122,11 +122,11 @@ export const CommercialJobActionPanel: React.FC<CommercialJobActionPanelProps> =
           </div>
         </div>
 
-        <div className="flex items-center space-x-2 self-start sm:self-auto shrink-0">
+        <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 w-full sm:w-auto shrink-0">
           {jobLink && (
             <Link
               to={jobLink}
-              className="px-3 py-1.5 rounded-lg font-bold text-xs inline-flex items-center space-x-1.5 bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 transition-colors shadow-2xs"
+              className="w-full sm:w-auto px-3 py-1.5 rounded-lg font-bold text-xs inline-flex items-center justify-center space-x-1.5 bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 transition-colors shadow-2xs"
             >
               <span>Open Job</span>
               <ExternalLink className="h-3 w-3" />
@@ -134,7 +134,7 @@ export const CommercialJobActionPanel: React.FC<CommercialJobActionPanelProps> =
           )}
           <Link
             to={invoiceLink}
-            className="px-3.5 py-1.5 rounded-lg font-bold text-xs inline-flex items-center space-x-1.5 bg-brand-orange hover:bg-[#CD832A] text-white transition-colors shadow-xs"
+            className="w-full sm:w-auto px-3.5 py-1.5 rounded-lg font-bold text-xs inline-flex items-center justify-center space-x-1.5 bg-brand-orange hover:bg-[#CD832A] text-white transition-colors shadow-xs"
           >
             <Receipt className="h-3.5 w-3.5" />
             <span>Open Draft Invoice</span>
@@ -166,11 +166,11 @@ export const CommercialJobActionPanel: React.FC<CommercialJobActionPanelProps> =
         </div>
       </div>
 
-      <div className="flex items-center space-x-2 self-start sm:self-auto shrink-0">
+      <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 w-full sm:w-auto shrink-0">
         {jobLink && (
           <Link
             to={jobLink}
-            className="px-3 py-1.5 rounded-lg font-bold text-xs inline-flex items-center space-x-1.5 bg-slate-800 border border-slate-700 text-slate-200 hover:bg-slate-700 hover:text-white transition-colors shadow-2xs"
+            className="w-full sm:w-auto px-3 py-1.5 rounded-lg font-bold text-xs inline-flex items-center justify-center space-x-1.5 bg-slate-800 border border-slate-700 text-slate-200 hover:bg-slate-700 hover:text-white transition-colors shadow-2xs"
           >
             <span>Open Job</span>
             <ExternalLink className="h-3 w-3" />
@@ -181,7 +181,7 @@ export const CommercialJobActionPanel: React.FC<CommercialJobActionPanelProps> =
           <button
             type="button"
             onClick={onCreateInvoiceClick}
-            className="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs uppercase tracking-wider flex items-center space-x-1.5 shadow-sm active:scale-98 transition-all cursor-pointer"
+            className="w-full sm:w-auto px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs uppercase tracking-wider flex items-center justify-center space-x-1.5 shadow-sm active:scale-98 transition-all cursor-pointer"
           >
             <Receipt className="h-3.5 w-3.5" />
             <span>CREATE FINAL INVOICE & COMPLETE JOB</span>

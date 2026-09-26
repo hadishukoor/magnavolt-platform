@@ -110,15 +110,15 @@ export const CompanySettingsPage: React.FC = () => {
       )}
 
       {/* Page Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white p-6 rounded-2xl border border-slate-200/80 shadow-sm">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white p-4 sm:p-6 rounded-2xl border border-slate-200/80 shadow-sm">
         <div>
           <div className="flex items-center gap-3">
-            <div className="p-2.5 rounded-xl bg-slate-900 text-magnavolt-accent">
+            <div className="p-2.5 rounded-xl bg-slate-900 text-magnavolt-accent shrink-0">
               <Building2 className="w-6 h-6" />
             </div>
-            <div>
-              <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Company Settings</h1>
-              <p className="text-sm text-slate-500">Master company profile, banking remittance details, commercial defaults, and signatory identities</p>
+            <div className="min-w-0">
+              <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">Company Settings</h1>
+              <p className="text-xs sm:text-sm text-slate-500 mt-0.5 leading-snug">Master company profile, banking remittance details, commercial defaults, and signatory identities</p>
             </div>
           </div>
         </div>
@@ -126,7 +126,7 @@ export const CompanySettingsPage: React.FC = () => {
         <button
           onClick={handleSave}
           disabled={saving}
-          className="inline-flex items-center justify-center px-6 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-semibold text-sm shadow-md hover:shadow-lg transition-all disabled:opacity-50"
+          className="w-full md:w-auto min-h-[44px] inline-flex items-center justify-center px-6 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-semibold text-sm shadow-md hover:shadow-lg transition-all disabled:opacity-50"
         >
           {saving ? (
             <>
@@ -142,10 +142,10 @@ export const CompanySettingsPage: React.FC = () => {
       {/* Tabs Layout */}
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
         {/* Sidebar Tabs Nav */}
-        <div className="bg-white p-3 rounded-2xl border border-slate-200/80 shadow-sm h-fit space-y-1">
+        <div className="bg-white p-2.5 sm:p-3 rounded-2xl border border-slate-200/80 shadow-sm h-fit space-y-1.5">
           <button
             onClick={() => setActiveTab('profile')}
-            className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl font-medium text-sm transition-all ${
+            className={`w-full min-h-[44px] flex items-center gap-3 px-4 py-2.5 sm:py-3 rounded-xl font-medium text-sm transition-all ${
               activeTab === 'profile'
                 ? 'bg-slate-900 text-magnavolt-accent font-semibold shadow-sm'
                 : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
@@ -157,7 +157,7 @@ export const CompanySettingsPage: React.FC = () => {
 
           <button
             onClick={() => setActiveTab('banking')}
-            className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl font-medium text-sm transition-all ${
+            className={`w-full min-h-[44px] flex items-center gap-3 px-4 py-2.5 sm:py-3 rounded-xl font-medium text-sm transition-all ${
               activeTab === 'banking'
                 ? 'bg-slate-900 text-magnavolt-accent font-semibold shadow-sm'
                 : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
@@ -169,7 +169,7 @@ export const CompanySettingsPage: React.FC = () => {
 
           <button
             onClick={() => setActiveTab('commercial')}
-            className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl font-medium text-sm transition-all ${
+            className={`w-full min-h-[44px] flex items-center gap-3 px-4 py-2.5 sm:py-3 rounded-xl font-medium text-sm transition-all ${
               activeTab === 'commercial'
                 ? 'bg-slate-900 text-magnavolt-accent font-semibold shadow-sm'
                 : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
@@ -181,7 +181,7 @@ export const CompanySettingsPage: React.FC = () => {
 
           <button
             onClick={() => setActiveTab('identity')}
-            className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl font-medium text-sm transition-all ${
+            className={`w-full min-h-[44px] flex items-center gap-3 px-4 py-2.5 sm:py-3 rounded-xl font-medium text-sm transition-all ${
               activeTab === 'identity'
                 ? 'bg-slate-900 text-magnavolt-accent font-semibold shadow-sm'
                 : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
@@ -193,7 +193,7 @@ export const CompanySettingsPage: React.FC = () => {
         </div>
 
         {/* Tab Content Panel */}
-        <div className="lg:col-span-3 bg-white p-6 rounded-2xl border border-slate-200/80 shadow-sm space-y-6">
+        <div className="lg:col-span-3 bg-white p-4 sm:p-6 rounded-2xl border border-slate-200/80 shadow-sm space-y-6">
           {/* TAB 1: Company Profile */}
           {activeTab === 'profile' && (
             <div className="space-y-6">
@@ -211,7 +211,7 @@ export const CompanySettingsPage: React.FC = () => {
                     type="text"
                     value={settings.companyName}
                     onChange={(e) => setSettings({ ...settings, companyName: e.target.value })}
-                    className="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-amber-500 focus:border-transparent text-sm font-medium"
+                    className="w-full min-w-0 min-h-[42px] px-3.5 sm:px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-amber-500 focus:border-transparent text-sm font-medium"
                   />
                 </div>
 
@@ -223,7 +223,7 @@ export const CompanySettingsPage: React.FC = () => {
                     type="text"
                     value={settings.tradeLicenseNumber}
                     onChange={(e) => setSettings({ ...settings, tradeLicenseNumber: e.target.value })}
-                    className="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-amber-500 focus:border-transparent text-sm font-medium"
+                    className="w-full min-w-0 min-h-[42px] px-3.5 sm:px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-amber-500 focus:border-transparent text-sm font-medium"
                   />
                 </div>
 
@@ -236,7 +236,7 @@ export const CompanySettingsPage: React.FC = () => {
                     value={settings.trnNumber || ''}
                     placeholder="Not registered (Pending FTA issuance)"
                     onChange={(e) => setSettings({ ...settings, trnNumber: e.target.value })}
-                    className="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-amber-500 focus:border-transparent text-sm font-medium"
+                    className="w-full min-w-0 min-h-[42px] px-3.5 sm:px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-amber-500 focus:border-transparent text-sm font-medium"
                   />
                   <p className="mt-1 text-[11px] text-slate-400">
                     MAGNAVOLT does not currently have a TRN. TRN will be populated once officially issued by FTA.
@@ -251,7 +251,7 @@ export const CompanySettingsPage: React.FC = () => {
                     type="text"
                     value={settings.contactPhone}
                     onChange={(e) => setSettings({ ...settings, contactPhone: e.target.value })}
-                    className="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-amber-500 focus:border-transparent text-sm font-medium"
+                    className="w-full min-w-0 min-h-[42px] px-3.5 sm:px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-amber-500 focus:border-transparent text-sm font-medium"
                   />
                 </div>
 
@@ -263,7 +263,7 @@ export const CompanySettingsPage: React.FC = () => {
                     type="email"
                     value={settings.contactEmail}
                     onChange={(e) => setSettings({ ...settings, contactEmail: e.target.value })}
-                    className="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-amber-500 focus:border-transparent text-sm font-medium"
+                    className="w-full min-w-0 min-h-[42px] px-3.5 sm:px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-amber-500 focus:border-transparent text-sm font-medium"
                   />
                 </div>
 
@@ -275,7 +275,7 @@ export const CompanySettingsPage: React.FC = () => {
                     type="text"
                     value={settings.website}
                     onChange={(e) => setSettings({ ...settings, website: e.target.value })}
-                    className="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-amber-500 focus:border-transparent text-sm font-medium"
+                    className="w-full min-w-0 min-h-[42px] px-3.5 sm:px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-amber-500 focus:border-transparent text-sm font-medium"
                   />
                 </div>
 
@@ -287,7 +287,7 @@ export const CompanySettingsPage: React.FC = () => {
                     type="text"
                     value={settings.city}
                     onChange={(e) => setSettings({ ...settings, city: e.target.value })}
-                    className="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-amber-500 focus:border-transparent text-sm font-medium"
+                    className="w-full min-w-0 min-h-[42px] px-3.5 sm:px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-amber-500 focus:border-transparent text-sm font-medium"
                   />
                 </div>
 
@@ -299,7 +299,7 @@ export const CompanySettingsPage: React.FC = () => {
                     rows={2}
                     value={settings.address}
                     onChange={(e) => setSettings({ ...settings, address: e.target.value })}
-                    className="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-amber-500 focus:border-transparent text-sm font-medium"
+                    className="w-full min-w-0 min-h-[80px] px-3.5 sm:px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-amber-500 focus:border-transparent text-sm font-medium"
                   />
                 </div>
               </div>
@@ -324,7 +324,7 @@ export const CompanySettingsPage: React.FC = () => {
                     value={settings.bankName || ''}
                     onChange={(e) => setSettings({ ...settings, bankName: e.target.value })}
                     placeholder="RAK Bank"
-                    className="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-amber-500 focus:border-transparent text-sm font-medium"
+                    className="w-full min-w-0 min-h-[42px] px-3.5 sm:px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-amber-500 focus:border-transparent text-sm font-medium"
                   />
                 </div>
 
@@ -337,7 +337,7 @@ export const CompanySettingsPage: React.FC = () => {
                     value={settings.bankAccountName || ''}
                     onChange={(e) => setSettings({ ...settings, bankAccountName: e.target.value })}
                     placeholder="Magnavolt Technical Services LLC - S.P.C"
-                    className="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-amber-500 focus:border-transparent text-sm font-medium"
+                    className="w-full min-w-0 min-h-[42px] px-3.5 sm:px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-amber-500 focus:border-transparent text-sm font-medium"
                   />
                 </div>
 
@@ -350,7 +350,7 @@ export const CompanySettingsPage: React.FC = () => {
                     value={settings.bankAccountNumber || ''}
                     onChange={(e) => setSettings({ ...settings, bankAccountNumber: e.target.value })}
                     placeholder="0393735724001"
-                    className="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-amber-500 focus:border-transparent text-sm font-medium font-mono"
+                    className="w-full min-w-0 min-h-[42px] px-3.5 sm:px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-amber-500 focus:border-transparent text-sm font-medium font-mono"
                   />
                 </div>
 
@@ -363,7 +363,7 @@ export const CompanySettingsPage: React.FC = () => {
                     value={settings.iban || ''}
                     onChange={(e) => setSettings({ ...settings, iban: e.target.value })}
                     placeholder="AE100400000039375724001"
-                    className="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-amber-500 focus:border-transparent text-sm font-medium font-mono"
+                    className="w-full min-w-0 min-h-[42px] px-3.5 sm:px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-amber-500 focus:border-transparent text-sm font-medium font-mono"
                   />
                 </div>
 
@@ -376,7 +376,7 @@ export const CompanySettingsPage: React.FC = () => {
                     value={settings.bankBranch || ''}
                     onChange={(e) => setSettings({ ...settings, bankBranch: e.target.value })}
                     placeholder="Mussaffah, Abu Dhabi"
-                    className="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-amber-500 focus:border-transparent text-sm font-medium"
+                    className="w-full min-w-0 min-h-[42px] px-3.5 sm:px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-amber-500 focus:border-transparent text-sm font-medium"
                   />
                 </div>
 
@@ -389,7 +389,7 @@ export const CompanySettingsPage: React.FC = () => {
                     value={settings.swiftCode || ''}
                     onChange={(e) => setSettings({ ...settings, swiftCode: e.target.value })}
                     placeholder="Optional SWIFT code"
-                    className="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-amber-500 focus:border-transparent text-sm font-medium font-mono"
+                    className="w-full min-w-0 min-h-[42px] px-3.5 sm:px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-amber-500 focus:border-transparent text-sm font-medium font-mono"
                   />
                 </div>
 
@@ -418,7 +418,7 @@ export const CompanySettingsPage: React.FC = () => {
                   <select
                     value={selectedTermPreset}
                     onChange={(e) => setSelectedTermPreset(e.target.value)}
-                    className="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-amber-500 focus:border-transparent text-sm font-medium bg-white"
+                    className="w-full min-w-0 min-h-[42px] px-3.5 sm:px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-amber-500 focus:border-transparent text-sm font-medium bg-white"
                   >
                     {PAYMENT_TERMS_PRESETS.map((preset) => (
                       <option key={preset} value={preset}>{preset}</option>
@@ -436,7 +436,7 @@ export const CompanySettingsPage: React.FC = () => {
                       placeholder="e.g. 50% Advance, 50% Upon Delivery"
                       value={customTermText}
                       onChange={(e) => setCustomTermText(e.target.value)}
-                      className="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-amber-500 focus:border-transparent text-sm font-medium"
+                      className="w-full min-w-0 min-h-[42px] px-3.5 sm:px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-amber-500 focus:border-transparent text-sm font-medium"
                     />
                   </div>
                 )}
@@ -449,7 +449,7 @@ export const CompanySettingsPage: React.FC = () => {
                     type="number"
                     value={settings.defaultWarrantyDuration}
                     onChange={(e) => setSettings({ ...settings, defaultWarrantyDuration: parseInt(e.target.value) || 90 })}
-                    className="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-amber-500 focus:border-transparent text-sm font-medium"
+                    className="w-full min-w-0 min-h-[42px] px-3.5 sm:px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-amber-500 focus:border-transparent text-sm font-medium"
                   />
                 </div>
 
@@ -460,7 +460,7 @@ export const CompanySettingsPage: React.FC = () => {
                   <select
                     value={settings.defaultWarrantyUnit}
                     onChange={(e) => setSettings({ ...settings, defaultWarrantyUnit: e.target.value })}
-                    className="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-amber-500 focus:border-transparent text-sm font-medium bg-white"
+                    className="w-full min-w-0 min-h-[42px] px-3.5 sm:px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-amber-500 focus:border-transparent text-sm font-medium bg-white"
                   >
                     <option value="Days">Days</option>
                     <option value="Months">Months</option>
@@ -476,7 +476,7 @@ export const CompanySettingsPage: React.FC = () => {
                     type="text"
                     value={settings.defaultWarrantyDescription}
                     onChange={(e) => setSettings({ ...settings, defaultWarrantyDescription: e.target.value })}
-                    className="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-amber-500 focus:border-transparent text-sm font-medium"
+                    className="w-full min-w-0 min-h-[42px] px-3.5 sm:px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-amber-500 focus:border-transparent text-sm font-medium"
                   />
                 </div>
 
@@ -488,7 +488,7 @@ export const CompanySettingsPage: React.FC = () => {
                     type="text"
                     value={settings.defaultFooterText}
                     onChange={(e) => setSettings({ ...settings, defaultFooterText: e.target.value })}
-                    className="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-amber-500 focus:border-transparent text-sm font-medium"
+                    className="w-full min-w-0 min-h-[42px] px-3.5 sm:px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-amber-500 focus:border-transparent text-sm font-medium"
                   />
                 </div>
               </div>
@@ -522,7 +522,7 @@ export const CompanySettingsPage: React.FC = () => {
                     placeholder="e.g. Managing Director Full Name"
                     value={settings.ownerName || ''}
                     onChange={(e) => setSettings({ ...settings, ownerName: e.target.value })}
-                    className="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-amber-500 focus:border-transparent text-sm font-medium"
+                    className="w-full min-w-0 min-h-[42px] px-3.5 sm:px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-amber-500 focus:border-transparent text-sm font-medium"
                   />
                 </div>
 
@@ -535,7 +535,7 @@ export const CompanySettingsPage: React.FC = () => {
                     placeholder="e.g. Managing Director & Owner"
                     value={settings.ownerDesignation || ''}
                     onChange={(e) => setSettings({ ...settings, ownerDesignation: e.target.value })}
-                    className="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-amber-500 focus:border-transparent text-sm font-medium"
+                    className="w-full min-w-0 min-h-[42px] px-3.5 sm:px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-amber-500 focus:border-transparent text-sm font-medium"
                   />
                 </div>
 
@@ -548,7 +548,7 @@ export const CompanySettingsPage: React.FC = () => {
                     placeholder="e.g. General Manager Full Name"
                     value={settings.managerName || ''}
                     onChange={(e) => setSettings({ ...settings, managerName: e.target.value })}
-                    className="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-amber-500 focus:border-transparent text-sm font-medium"
+                    className="w-full min-w-0 min-h-[42px] px-3.5 sm:px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-amber-500 focus:border-transparent text-sm font-medium"
                   />
                 </div>
 
@@ -561,7 +561,7 @@ export const CompanySettingsPage: React.FC = () => {
                     placeholder="e.g. Operations & General Manager"
                     value={settings.managerDesignation || ''}
                     onChange={(e) => setSettings({ ...settings, managerDesignation: e.target.value })}
-                    className="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-amber-500 focus:border-transparent text-sm font-medium"
+                    className="w-full min-w-0 min-h-[42px] px-3.5 sm:px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-amber-500 focus:border-transparent text-sm font-medium"
                   />
                 </div>
 
@@ -573,7 +573,7 @@ export const CompanySettingsPage: React.FC = () => {
                     Choose which management identity appears in the "Authorized Signatory" footer of Quotation and Invoice documents:
                   </p>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <label className={`flex items-center gap-3 p-3.5 rounded-xl border cursor-pointer transition-all ${
+                    <label className={`flex items-center gap-3 p-3.5 rounded-xl border cursor-pointer transition-all min-h-[56px] ${
                       (settings.documentSignatory || 'Owner') === 'Owner'
                         ? 'border-slate-900 bg-slate-900/5 text-slate-900 font-semibold ring-1 ring-slate-900'
                         : 'border-slate-200 hover:bg-slate-50 text-slate-700'
@@ -594,7 +594,7 @@ export const CompanySettingsPage: React.FC = () => {
                       </div>
                     </label>
 
-                    <label className={`flex items-center gap-3 p-3.5 rounded-xl border cursor-pointer transition-all ${
+                    <label className={`flex items-center gap-3 p-3.5 rounded-xl border cursor-pointer transition-all min-h-[56px] ${
                       settings.documentSignatory === 'Manager'
                         ? 'border-slate-900 bg-slate-900/5 text-slate-900 font-semibold ring-1 ring-slate-900'
                         : 'border-slate-200 hover:bg-slate-50 text-slate-700'

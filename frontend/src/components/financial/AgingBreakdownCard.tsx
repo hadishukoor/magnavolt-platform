@@ -89,7 +89,9 @@ export function AgingBreakdownCard({ aging, totalReceivables }: AgingBreakdownCa
           return (
             <div
               key={idx}
-              className={`bg-white rounded-xl border border-slate-200 border-t-2 ${b.topBorder} shadow-sm p-3.5 space-y-1 transition-all hover:border-slate-300`}
+              className={`bg-white rounded-xl border border-slate-200 border-t-2 ${b.topBorder} shadow-sm p-3.5 space-y-1 transition-all hover:border-slate-300 ${
+                idx === 4 ? 'col-span-2 md:col-span-1' : ''
+              }`}
             >
               <div className="text-[11px] font-semibold text-slate-600 truncate flex items-center">
                 <span className={`w-1.5 h-1.5 rounded-full ${b.dotColor} inline-block mr-1.5 flex-shrink-0`} />

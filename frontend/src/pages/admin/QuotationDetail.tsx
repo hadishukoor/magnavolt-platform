@@ -213,7 +213,7 @@ export function QuotationDetail() {
           />
 
           {viewMode === 'preview' ? (
-            <div className="bg-slate-100/60 p-2 sm:p-6 rounded-2xl border border-slate-200 shadow-inner flex justify-center">
+            <div className="bg-slate-100/60 p-2 sm:p-6 rounded-2xl border border-slate-200 shadow-inner flex justify-center w-full max-w-full overflow-hidden">
               <QuotationDocument quotation={quotation} rolePrefix="admin" />
             </div>
           ) : (
@@ -269,7 +269,7 @@ export function QuotationDetail() {
 
           {/* 5. View Content: A4 Letterhead Document vs Unified Line-Item Editor */}
           {viewMode === 'preview' ? (
-            <div className="bg-slate-100/60 p-2 sm:p-6 rounded-2xl border border-slate-200 shadow-inner flex justify-center">
+            <div className="bg-slate-100/60 p-2 sm:p-6 rounded-2xl border border-slate-200 shadow-inner flex justify-center w-full max-w-full overflow-hidden">
               <QuotationDocument quotation={quotation} rolePrefix="admin" />
             </div>
           ) : (

@@ -70,9 +70,9 @@ export const ServiceLocationCard: React.FC<ServiceLocationCardProps> = ({
   return (
     <div className={`rounded-xl bg-white border border-slate-200 shadow-2xs overflow-hidden ${className}`}>
       {/* Header Banner */}
-      <div className="bg-slate-50/80 px-4 py-2.5 border-b border-slate-100 flex items-center justify-between">
+      <div className="bg-slate-50/80 px-4 py-2.5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
         <div className="flex items-center space-x-2">
-          <div className="p-1 rounded bg-orange-50 text-brand-orange">
+          <div className="p-1 rounded bg-orange-50 text-brand-orange shrink-0">
             <MapPin className="h-3.5 w-3.5" />
           </div>
           <h4 className="text-xs font-bold text-slate-700 tracking-wide uppercase">
@@ -81,7 +81,7 @@ export const ServiceLocationCard: React.FC<ServiceLocationCardProps> = ({
         </div>
 
         {/* Actions in Header */}
-        <div className="flex items-center space-x-2">
+        <div className="flex items-center justify-between sm:justify-end space-x-2 w-full sm:w-auto">
           {showAuditBadge && creationSource && (
             <div
               data-testid="creation-source-badge"
@@ -105,7 +105,7 @@ export const ServiceLocationCard: React.FC<ServiceLocationCardProps> = ({
             <button
               type="button"
               onClick={onEdit}
-              className="inline-flex items-center space-x-1 px-2 py-0.5 rounded text-[11px] font-bold text-slate-600 hover:text-slate-900 bg-white border border-slate-200 hover:bg-slate-50 transition-colors shadow-2xs cursor-pointer"
+              className="inline-flex items-center space-x-1 px-2.5 py-1 min-h-[30px] rounded text-xs font-bold text-slate-600 hover:text-slate-900 bg-white border border-slate-200 hover:bg-slate-50 transition-colors shadow-2xs cursor-pointer ml-auto sm:ml-0"
               title="Edit Location & Map URL"
             >
               <Edit2 className="h-3 w-3 text-slate-500" />
@@ -151,7 +151,7 @@ export const ServiceLocationCard: React.FC<ServiceLocationCardProps> = ({
               target="_blank"
               rel="noopener noreferrer"
               data-testid="navigate-button"
-              className="w-full sm:w-auto inline-flex items-center justify-center space-x-2 px-4 py-2 bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 hover:text-slate-900 rounded-md text-xs font-bold transition-all shadow-2xs active:scale-[0.98]"
+              className="w-full inline-flex items-center justify-center space-x-2 px-4 py-2.5 bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 hover:text-slate-900 rounded-lg text-xs font-bold transition-all shadow-2xs active:scale-[0.98]"
             >
               <Navigation className="h-4 w-4 text-brand-orange shrink-0" />
               <span>Open in Google Maps & Navigate</span>

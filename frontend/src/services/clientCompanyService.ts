@@ -1,5 +1,10 @@
 import { apiClient } from './apiClient';
-import { ClientCompanyDto, CreateClientCompanyPayload, UpdateClientCompanyPayload } from '../types/clientCompany.types';
+import {
+  ClientCompanyDto,
+  CreateClientCompanyPayload,
+  UpdateClientCompanyPayload,
+  CorporateAccountProfileDto,
+} from '../types/clientCompany.types';
 
 export const clientCompanyService = {
   getAll: async (search?: string): Promise<ClientCompanyDto[]> => {
@@ -10,6 +15,11 @@ export const clientCompanyService = {
 
   getById: async (id: number): Promise<ClientCompanyDto> => {
     const response = await apiClient.get<ClientCompanyDto>(`/api/companies/${id}`);
+    return response.data;
+  },
+
+  getProfile: async (id: number): Promise<CorporateAccountProfileDto> => {
+    const response = await apiClient.get<CorporateAccountProfileDto>(`/api/companies/${id}/profile`);
     return response.data;
   },
 

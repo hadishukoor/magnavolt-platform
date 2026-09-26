@@ -441,14 +441,14 @@ export function InvoiceDetail() {
         }
       />
 
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
         <Link
           to={backNav.path}
           className="inline-flex items-center text-xs font-semibold text-slate-500 hover:text-slate-900 transition-colors"
         >
           <ArrowLeft className="h-3.5 w-3.5 mr-1" /> {backNav.label}
         </Link>
-        <div className="flex items-center space-x-2">
+        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
           {(invoice.invoiceType === 'QuickFix' || invoice.invoiceType === 2 || invoice.invoiceType === 1) && (
             <QuickFixBadge size="sm" />
           )}
@@ -457,7 +457,6 @@ export function InvoiceDetail() {
               Commercial Invoice
             </Badge>
           )}
-
           {isDraft ? (
             <Badge variant="warning" className="flex items-center bg-amber-100 text-amber-900 border-amber-300">
               <FileEdit className="h-3 w-3 mr-1" /> Draft Mode — Modifiable
@@ -540,7 +539,9 @@ export function InvoiceDetail() {
         </Card>
       )}
 
-      <InvoiceDocument invoice={invoice} rolePrefix="admin" />
+      <div className="w-full max-w-full overflow-hidden flex justify-center">
+        <InvoiceDocument invoice={invoice} rolePrefix="admin" />
+      </div>
 
       {/* PAYMENT TRANSACTIONS LEDGER (If not draft) */}
       {!isDraft && (
@@ -558,42 +559,74 @@ export function InvoiceDetail() {
           </CardHeader>
           <CardContent className="p-0">
             {invoice.payments && invoice.payments.length > 0 ? (
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs">
-                  <thead className="bg-slate-50 text-slate-600 font-bold uppercase tracking-wider border-y border-slate-200">
-                    <tr>
-                      <th className="py-2.5 px-4">Date</th>
-                      <th className="py-2.5 px-4">Method</th>
-                      <th className="py-2.5 px-4">Reference Code</th>
-                      <th className="py-2.5 px-4 text-right">Amount (AED)</th>
-                      <th className="py-2.5 px-4">Notes</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100 font-medium">
-                    {invoice.payments.map((pmt) => (
-                      <tr key={pmt.id} className="hover:bg-slate-50/80">
-                        <td className="py-2.5 px-4 font-mono text-slate-600">
-                          {formatUaeDate(pmt.paymentDate || pmt.createdAt)}
-                        </td>
-                        <td className="py-2.5 px-4 font-semibold text-slate-900">
-                          <span className="inline-flex items-center px-2 py-0.5 rounded bg-slate-100 text-slate-800 text-[11px]">
-                            {pmt.paymentMethod}
-                          </span>
-                        </td>
-                        <td className="py-2.5 px-4 font-mono text-slate-600">
-                          {pmt.paymentReference || '—'}
-                        </td>
-                        <td className="py-2.5 px-4 text-right font-mono font-bold text-emerald-700 text-sm">
-                          {(pmt.amountAed ?? pmt.amount).toFixed(2)} AED
-                        </td>
-                        <td className="py-2.5 px-4 text-slate-600 text-[11px]">
-                          {pmt.notes || '—'}
-                        </td>
+              <>
+                {/* Desktop Payments Table */}
+                <div className="hidden md:block overflow-x-auto">
+                  <table className="w-full text-left text-xs">
+                    <thead className="bg-slate-50 text-slate-600 font-bold uppercase tracking-wider border-y border-slate-200">
+                      <tr>
+                        <th className="py-2.5 px-4">Date</th>
+                        <th className="py-2.5 px-4">Method</th>
+                        <th className="py-2.5 px-4">Reference Code</th>
+                        <th className="py-2.5 px-4 text-right">Amount (AED)</th>
+                        <th className="py-2.5 px-4">Notes</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100 font-medium">
+                      {invoice.payments.map((pmt) => (
+                        <tr key={pmt.id} className="hover:bg-slate-50/80">
+                          <td className="py-2.5 px-4 font-mono text-slate-600">
+                            {formatUaeDate(pmt.paymentDate || pmt.createdAt)}
+                          </td>
+                          <td className="py-2.5 px-4 font-semibold text-slate-900">
+                            <span className="inline-flex items-center px-2 py-0.5 rounded bg-slate-100 text-slate-800 text-[11px]">
+                              {pmt.paymentMethod}
+                            </span>
+                          </td>
+                          <td className="py-2.5 px-4 font-mono text-slate-600">
+                            {pmt.paymentReference || '—'}
+                          </td>
+                          <td className="py-2.5 px-4 text-right font-mono font-bold text-emerald-700 text-sm">
+                            {(pmt.amountAed ?? pmt.amount).toFixed(2)} AED
+                          </td>
+                          <td className="py-2.5 px-4 text-slate-600 text-[11px]">
+                            {pmt.notes || '—'}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+
+                {/* Mobile Payments Cards */}
+                <div className="md:hidden divide-y divide-slate-100 p-3 space-y-2.5">
+                  {invoice.payments.map((pmt) => (
+                    <div key={pmt.id} className="bg-slate-50 border border-slate-200/90 rounded-xl p-3 space-y-2 text-xs">
+                      <div className="flex items-center justify-between">
+                        <span className="font-mono text-slate-600 text-[11px] font-medium">
+                          {formatUaeDate(pmt.paymentDate || pmt.createdAt)}
+                        </span>
+                        <span className="font-bold text-slate-800 bg-white px-2 py-0.5 rounded border border-slate-200 text-[11px]">
+                          {pmt.paymentMethod}
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between pt-1 border-t border-slate-200/60 font-mono">
+                        <span className="text-slate-500 text-[11px]">
+                          Ref: <span className="text-slate-700">{pmt.paymentReference || '—'}</span>
+                        </span>
+                        <span className="font-bold text-emerald-700 text-sm">
+                          {(pmt.amountAed ?? pmt.amount).toFixed(2)} AED
+                        </span>
+                      </div>
+                      {pmt.notes && (
+                        <p className="text-[11px] text-slate-500 italic pt-1 border-t border-slate-100">
+                          Notes: {pmt.notes}
+                        </p>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </>
             ) : (
               <div className="p-6 text-center text-xs text-slate-400 space-y-1">
                 <CreditCard className="mx-auto h-6 w-6 text-slate-300 mb-1" />

@@ -3,6 +3,7 @@ using Magnavolt.Application.Common.Interfaces;
 using Magnavolt.Application.Common.Models;
 using Magnavolt.Application.Companies;
 using Magnavolt.Core.Entities;
+using Magnavolt.Core.Enums;
 using Magnavolt.Infrastructure.Data;
 
 namespace Magnavolt.Infrastructure.Services;
@@ -22,7 +23,6 @@ public class ClientCompanyService : IClientCompanyService
         var query = _dbContext.Companies
             .AsNoTracking()
             .Include(c => c.Customers)
-            .Include(c => c.Equipment)
             .Where(c => c.Id != 1 && !c.IsArchived);
 
         if (!string.IsNullOrWhiteSpace(search))
@@ -51,8 +51,9 @@ public class ClientCompanyService : IClientCompanyService
                 c.ContactEmail,
                 c.Website,
                 c.Customers.Count(cu => !cu.IsArchived),
-                c.Equipment.Count(eq => !eq.IsArchived),
+                _dbContext.CustomerLocations.Count(cl => cl.Customer.CompanyId == c.Id && !cl.IsArchived),
                 _dbContext.ServiceRequests.Count(sr => (sr.Customer != null && sr.Customer.CompanyId == c.Id) || (sr.Equipment != null && sr.Equipment.CompanyId == c.Id) || sr.BusinessName == c.CompanyName),
+                _dbContext.ServiceRequests.Count(sr => ((sr.Customer != null && sr.Customer.CompanyId == c.Id) || (sr.Equipment != null && sr.Equipment.CompanyId == c.Id) || sr.BusinessName == c.CompanyName) && sr.Status != ServiceRequestStatus.Completed && sr.Status != ServiceRequestStatus.Cancelled),
                 c.CreatedAt,
                 c.UpdatedAt
             ))
@@ -71,7 +72,6 @@ public class ClientCompanyService : IClientCompanyService
         var c = await _dbContext.Companies
             .AsNoTracking()
             .Include(co => co.Customers)
-            .Include(co => co.Equipment)
             .FirstOrDefaultAsync(co => co.Id == id && !co.IsArchived, cancellationToken);
 
         if (c == null)
@@ -81,6 +81,10 @@ public class ClientCompanyService : IClientCompanyService
 
         var ticketsCount = await _dbContext.ServiceRequests
             .CountAsync(sr => (sr.Customer != null && sr.Customer.CompanyId == c.Id) || (sr.Equipment != null && sr.Equipment.CompanyId == c.Id) || sr.BusinessName == c.CompanyName, cancellationToken);
+        var activeTicketsCount = await _dbContext.ServiceRequests
+            .CountAsync(sr => ((sr.Customer != null && sr.Customer.CompanyId == c.Id) || (sr.Equipment != null && sr.Equipment.CompanyId == c.Id) || sr.BusinessName == c.CompanyName) && sr.Status != ServiceRequestStatus.Completed && sr.Status != ServiceRequestStatus.Cancelled, cancellationToken);
+        var facilitiesCount = await _dbContext.CustomerLocations
+            .CountAsync(cl => cl.Customer.CompanyId == c.Id && !cl.IsArchived, cancellationToken);
 
         var dto = new ClientCompanyDto(
             c.Id,
@@ -93,13 +97,157 @@ public class ClientCompanyService : IClientCompanyService
             c.ContactEmail,
             c.Website,
             c.Customers.Count(cu => !cu.IsArchived),
-            c.Equipment.Count(eq => !eq.IsArchived),
+            facilitiesCount,
             ticketsCount,
+            activeTicketsCount,
             c.CreatedAt,
             c.UpdatedAt
         );
 
         return Result.Success(dto);
+    }
+
+    public async Task<Result<CorporateAccountProfileDto>> GetProfileAsync(long id, CancellationToken cancellationToken = default)
+    {
+        if (id == 1)
+        {
+            return Result.Failure<CorporateAccountProfileDto>(new Error("Company.Invalid", "Master company profile cannot be retrieved via corporate accounts ledger."));
+        }
+
+        var c = await _dbContext.Companies
+            .AsNoTracking()
+            .FirstOrDefaultAsync(co => co.Id == id && !co.IsArchived, cancellationToken);
+
+        if (c == null)
+        {
+            return Result.Failure<CorporateAccountProfileDto>(new Error("Company.NotFound", $"Corporate client company with ID {id} was not found."));
+        }
+
+        var contacts = await _dbContext.Customers
+            .AsNoTracking()
+            .Where(cu => cu.CompanyId == id && !cu.IsArchived)
+            .OrderBy(cu => cu.FirstName)
+            .ThenBy(cu => cu.LastName)
+            .Select(cu => new CorporateContactDto(
+                cu.Id,
+                (cu.FirstName + " " + cu.LastName).Trim(),
+                cu.Email,
+                cu.Phone,
+                cu.IsArchived
+            ))
+            .ToListAsync(cancellationToken);
+
+        var facilities = await _dbContext.CustomerLocations
+            .AsNoTracking()
+            .Where(cl => cl.Customer.CompanyId == id && !cl.IsArchived)
+            .OrderByDescending(cl => cl.IsPrimary)
+            .ThenBy(cl => cl.LocationName)
+            .Select(cl => new CorporateFacilityDto(
+                cl.Id,
+                cl.CustomerId,
+                cl.LocationName,
+                cl.Address,
+                cl.Area,
+                cl.City,
+                cl.IsPrimary,
+                cl.ContactPerson,
+                cl.ContactPhone
+            ))
+            .ToListAsync(cancellationToken);
+
+        var recentJobs = await _dbContext.ServiceRequests
+            .AsNoTracking()
+            .Where(sr => (sr.Customer != null && sr.Customer.CompanyId == id) || (sr.Equipment != null && sr.Equipment.CompanyId == id) || sr.BusinessName == c.CompanyName)
+            .OrderByDescending(sr => sr.CreatedAt)
+            .Take(25)
+            .Select(sr => new CorporateServiceJobDto(
+                sr.Id,
+                sr.ReferenceCode,
+                sr.Equipment != null ? (sr.Equipment.Brand + " " + sr.Equipment.Model) : (sr.EquipmentType + " " + sr.EquipmentModel),
+                sr.ProblemDescription,
+                sr.Status.ToString(),
+                sr.CreatedAt
+            ))
+            .ToListAsync(cancellationToken);
+
+        var totalJobs = await _dbContext.ServiceRequests
+            .CountAsync(sr => (sr.Customer != null && sr.Customer.CompanyId == id) || (sr.Equipment != null && sr.Equipment.CompanyId == id) || sr.BusinessName == c.CompanyName, cancellationToken);
+        var activeJobs = await _dbContext.ServiceRequests
+            .CountAsync(sr => ((sr.Customer != null && sr.Customer.CompanyId == id) || (sr.Equipment != null && sr.Equipment.CompanyId == id) || sr.BusinessName == c.CompanyName) && sr.Status != ServiceRequestStatus.Completed && sr.Status != ServiceRequestStatus.Cancelled, cancellationToken);
+        var completedJobs = await _dbContext.ServiceRequests
+            .CountAsync(sr => ((sr.Customer != null && sr.Customer.CompanyId == id) || (sr.Equipment != null && sr.Equipment.CompanyId == id) || sr.BusinessName == c.CompanyName) && sr.Status == ServiceRequestStatus.Completed, cancellationToken);
+
+        var quotations = await _dbContext.Quotations
+            .AsNoTracking()
+            .Where(q => q.Customer != null && q.Customer.CompanyId == id)
+            .OrderByDescending(q => q.CreatedAt)
+            .Take(25)
+            .Select(q => new CorporateQuotationDto(
+                q.Id,
+                q.QuotationNumber,
+                q.QuotationType.ToString(),
+                q.GrandTotal,
+                q.CurrencyCode,
+                q.Status.ToString(),
+                q.CreatedAt
+            ))
+            .ToListAsync(cancellationToken);
+
+        var invoices = await _dbContext.Invoices
+            .AsNoTracking()
+            .Where(inv => inv.CompanyId == id || (inv.Customer != null && inv.Customer.CompanyId == id))
+            .OrderByDescending(inv => inv.IssuedAt)
+            .Take(25)
+            .Select(inv => new CorporateInvoiceDto(
+                inv.Id,
+                inv.InvoiceNumber,
+                inv.InvoiceType.ToString(),
+                inv.GrandTotal,
+                inv.AmountPaid,
+                inv.BalanceDue,
+                inv.Status.ToString(),
+                inv.IssuedAt
+            ))
+            .ToListAsync(cancellationToken);
+
+        var invoiceTotals = await _dbContext.Invoices
+            .AsNoTracking()
+            .Where(inv => (inv.CompanyId == id || (inv.Customer != null && inv.Customer.CompanyId == id)) && inv.Status != Magnavolt.Core.Enums.InvoiceStatus.Cancelled)
+            .GroupBy(inv => 1)
+            .Select(g => new
+            {
+                TotalInvoiced = g.Sum(x => x.GrandTotal),
+                TotalBalanceDue = g.Sum(x => x.BalanceDue)
+            })
+            .FirstOrDefaultAsync(cancellationToken);
+
+        var profile = new CorporateAccountProfileDto(
+            c.Id,
+            c.CompanyName,
+            c.TradeLicenseNumber,
+            c.TrnNumber,
+            c.Address,
+            c.City,
+            c.ContactPhone,
+            c.ContactEmail,
+            c.Website,
+            contacts.Count,
+            facilities.Count,
+            totalJobs,
+            activeJobs,
+            completedJobs,
+            invoiceTotals?.TotalInvoiced ?? 0m,
+            invoiceTotals?.TotalBalanceDue ?? 0m,
+            contacts,
+            facilities,
+            recentJobs,
+            quotations,
+            invoices,
+            c.CreatedAt,
+            c.UpdatedAt
+        );
+
+        return Result.Success(profile);
     }
 
     public async Task<Result<ClientCompanyDto>> CreateAsync(CreateClientCompanyDto dto, CancellationToken cancellationToken = default)

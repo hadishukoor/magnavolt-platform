@@ -111,20 +111,20 @@ export const ServiceRequestJobInfoCard: React.FC<ServiceRequestJobInfoCardProps>
           </p>
         </div>
 
-        {/* 2. DE-BOXED 2-COLUMN MOBILE / 3-COLUMN DESKTOP SPECIFICATIONS GRID */}
+        {/* 2. DE-BOXED READABILITY-FIRST MOBILE / 3-COLUMN DESKTOP SPECIFICATIONS GRID */}
         <div>
-          <span className="text-[10px] sm:text-[11px] font-black text-slate-500 uppercase tracking-wider block mb-3">
+          <span className="text-[10px] sm:text-[11px] font-black text-slate-500 uppercase tracking-wider block mb-3 font-mono">
             Job & Equipment Specifications
           </span>
 
-          <div className="grid grid-cols-2 md:grid-cols-3 gap-y-5 sm:gap-y-6 gap-x-4 w-full">
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-y-4 sm:gap-y-6 gap-x-4 w-full">
             {/* Equipment Type */}
             <div>
               <span className="flex items-center text-xs text-slate-500 uppercase tracking-wider mb-1 space-x-1.5">
                 <Layers className="h-3.5 w-3.5 text-slate-400 shrink-0" />
                 <span>Equipment</span>
               </span>
-              <p className="text-sm text-slate-900 font-medium truncate" title={parsed.equipmentType || 'Commercial Equipment'}>
+              <p className="text-sm text-slate-900 font-medium break-words" title={parsed.equipmentType || 'Commercial Equipment'}>
                 {parsed.equipmentType || 'Commercial Equipment'}
               </p>
             </div>
@@ -135,7 +135,7 @@ export const ServiceRequestJobInfoCard: React.FC<ServiceRequestJobInfoCardProps>
                 <Wrench className="h-3.5 w-3.5 text-slate-400 shrink-0" />
                 <span>Service Type</span>
               </span>
-              <p className="text-sm text-slate-900 font-medium truncate" title={parsed.serviceType || 'Standard Service'}>
+              <p className="text-sm text-slate-900 font-medium break-words" title={parsed.serviceType || 'Standard Service'}>
                 {parsed.serviceType || 'Standard Service'}
               </p>
             </div>
@@ -146,7 +146,7 @@ export const ServiceRequestJobInfoCard: React.FC<ServiceRequestJobInfoCardProps>
                 <Tag className="h-3.5 w-3.5 text-slate-400 shrink-0" />
                 <span>Brand</span>
               </span>
-              <p className="text-sm text-slate-900 font-medium truncate" title={parsed.brand || 'Unspecified / OEM'}>
+              <p className="text-sm text-slate-900 font-medium break-words" title={parsed.brand || 'Unspecified / OEM'}>
                 {parsed.brand || <span className="text-slate-400 font-normal italic font-sans">Unspecified</span>}
               </p>
             </div>
@@ -157,7 +157,7 @@ export const ServiceRequestJobInfoCard: React.FC<ServiceRequestJobInfoCardProps>
                 <Cpu className="h-3.5 w-3.5 text-slate-400 shrink-0" />
                 <span>Model / Spec</span>
               </span>
-              <p className="text-sm text-slate-900 font-medium truncate" title={parsed.model || 'Standard'}>
+              <p className="text-sm text-slate-900 font-medium break-words" title={parsed.model || 'Standard'}>
                 {parsed.model || <span className="text-slate-400 font-normal italic font-sans">Standard</span>}
               </p>
             </div>
@@ -168,14 +168,14 @@ export const ServiceRequestJobInfoCard: React.FC<ServiceRequestJobInfoCardProps>
                 <Hash className="h-3.5 w-3.5 text-slate-400 shrink-0" />
                 <span>Serial Number</span>
               </span>
-              <p className="text-sm text-slate-900 font-mono font-medium truncate" title={parsed.serialNumber || 'N/A'}>
+              <p className="text-sm text-slate-900 font-mono font-medium break-words" title={parsed.serialNumber || 'N/A'}>
                 {parsed.serialNumber || <span className="text-slate-400 font-normal italic font-sans">N/A</span>}
               </p>
             </div>
 
             {/* Optional Location inside grid if enabled */}
             {showLocation && parsed.location && (
-              <div className="col-span-2 md:col-span-1">
+              <div className="col-span-1 sm:col-span-2 md:col-span-1">
                 <span className="flex items-center text-xs text-slate-500 uppercase tracking-wider mb-1 space-x-1.5">
                   <MapPin className="h-3.5 w-3.5 text-[#E09C47] shrink-0" />
                   <span>Location</span>

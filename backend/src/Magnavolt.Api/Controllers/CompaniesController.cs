@@ -35,6 +35,17 @@ public class CompaniesController : ControllerBase
         return Ok(result.Value);
     }
 
+    [HttpGet("{id:long}/profile")]
+    public async Task<IActionResult> GetProfile(long id, CancellationToken cancellationToken)
+    {
+        var result = await _clientCompanyService.GetProfileAsync(id, cancellationToken);
+        if (result.IsFailure)
+        {
+            return NotFound(new { message = result.Error.Message });
+        }
+        return Ok(result.Value);
+    }
+
     [HttpPost]
     [Authorize(Policy = "RequireAdmin")]
     public async Task<IActionResult> Create([FromBody] CreateClientCompanyDto dto, CancellationToken cancellationToken)

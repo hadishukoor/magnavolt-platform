@@ -32,6 +32,7 @@ import {
   FileSpreadsheet,
   Loader2,
   Plus,
+  Wrench,
 } from 'lucide-react';
 
 export function InvoicesList() {
@@ -216,7 +217,7 @@ export function InvoicesList() {
         title="Billing Invoices Ledger"
         subtitle="100% Immutable Snapshot Financial Invoices & Payment Ledger"
         action={
-          <div className="flex items-center space-x-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Button
               size="sm"
               variant="outline"
@@ -251,26 +252,26 @@ export function InvoicesList() {
 
       {/* Filter Bar */}
       <Card className="border-slate-200/90 shadow-xs bg-white">
-        <CardContent className="p-4 flex flex-col md:flex-row items-center justify-between gap-4">
+        <CardContent className="p-4 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
           <div className="relative w-full md:w-80">
             <Search className="absolute left-3.5 top-3 h-4 w-4 text-slate-400" />
             <Input
               type="text"
               placeholder="Search invoice #, SR-XXXX, QT-XXXX, customer..."
-              className="pl-9 h-10 text-sm"
+              className="pl-9 h-10 text-sm w-full"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
             />
           </div>
 
-          <div className="flex flex-wrap items-center gap-3 w-full md:w-auto">
-            <div className="flex items-center space-x-2">
-              <Filter className="h-4 w-4 text-slate-400" />
-              <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">Type:</span>
+          <div className="flex flex-wrap items-center gap-2 sm:gap-3 w-full md:w-auto">
+            <div className="flex items-center space-x-2 flex-1 sm:flex-initial">
+              <Filter className="h-4 w-4 text-slate-400 shrink-0" />
+              <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 shrink-0">Type:</span>
               <select
                 value={typeFilter}
                 onChange={(e) => setTypeFilter(e.target.value as any)}
-                className="h-10 px-3 rounded-lg border border-slate-300 bg-white text-xs text-slate-700 font-semibold focus:ring-2 focus:ring-slate-900 focus:outline-none"
+                className="h-10 px-3 rounded-lg border border-slate-300 bg-white text-xs text-slate-700 font-semibold focus:ring-2 focus:ring-slate-900 focus:outline-none w-full sm:w-auto"
               >
                 <option value="ALL">All Types</option>
                 <option value="SERVICE">Service Invoices</option>
@@ -278,12 +279,12 @@ export function InvoicesList() {
               </select>
             </div>
 
-            <div className="flex items-center space-x-2">
-              <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">Status:</span>
+            <div className="flex items-center space-x-2 flex-1 sm:flex-initial">
+              <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 shrink-0">Status:</span>
               <select
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value)}
-                className="h-10 px-3 rounded-lg border border-slate-300 bg-white text-xs text-slate-700 font-semibold focus:ring-2 focus:ring-slate-900 focus:outline-none"
+                className="h-10 px-3 rounded-lg border border-slate-300 bg-white text-xs text-slate-700 font-semibold focus:ring-2 focus:ring-slate-900 focus:outline-none w-full sm:w-auto"
               >
                 <option value="ALL">All Statuses</option>
                 <option value="Draft">Draft (Unfinalized)</option>
@@ -298,7 +299,7 @@ export function InvoicesList() {
         </CardContent>
       </Card>
 
-      {/* Table */}
+      {/* Table & Mobile Invoice Cards */}
       <Card className="border-slate-200 shadow-xs bg-white">
         <CardHeader className="pb-3">
           <CardTitle className="text-base font-bold text-slate-900">
@@ -316,35 +317,156 @@ export function InvoicesList() {
               <p className="font-bold">Failed to load billing invoices from backend host.</p>
             </div>
           ) : filteredInvoices.length > 0 ? (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
-                <thead className="bg-slate-50 text-slate-600 font-bold uppercase tracking-wider border-y border-slate-200">
-                  <tr>
-                    <th className="py-3 px-4">Invoice #</th>
-                    <th className="py-3 px-3">Source Workflow</th>
-                    <th className="py-3 px-4">Customer / Company</th>
-                    <th className="py-3 px-4 text-right">Grand Total (AED)</th>
-                    <th className="py-3 px-4 text-right">Settlement (Paid / Due)</th>
-                    <th className="py-3 px-3 text-center">Status</th>
-                    <th className="py-3 px-4">Issued Date</th>
-                    <th className="py-3 px-4 text-right">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100 font-medium">
-                  {filteredInvoices.map((inv) => (
-                    <tr key={inv.id} className="hover:bg-slate-50/80 transition-colors">
-                      <td className="py-3 px-4 whitespace-nowrap">
-                        <div className="font-mono font-bold text-slate-900">{inv.invoiceNumber}</div>
-                        {inv.serviceRequestId && (
-                          <Link
-                            to={`/admin/service-requests/${inv.serviceRequestId}`}
-                            className="font-mono text-[10px] text-purple-700 hover:text-purple-900 hover:underline font-bold block mt-0.5"
-                          >
-                            {inv.serviceRequestReference || `SR-${String(inv.serviceRequestId).padStart(4, '0')}`}
+            <>
+              {/* Desktop Operational Ledger */}
+              <div className="hidden lg:block overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead className="bg-slate-50 text-slate-600 font-bold uppercase tracking-wider border-y border-slate-200">
+                    <tr>
+                      <th className="py-3 px-4">Invoice #</th>
+                      <th className="py-3 px-3">Source Workflow</th>
+                      <th className="py-3 px-4">Customer / Company</th>
+                      <th className="py-3 px-4 text-right">Grand Total (AED)</th>
+                      <th className="py-3 px-4 text-right">Settlement (Paid / Due)</th>
+                      <th className="py-3 px-3 text-center">Status</th>
+                      <th className="py-3 px-4">Issued Date</th>
+                      <th className="py-3 px-4 text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 font-medium">
+                    {filteredInvoices.map((inv) => (
+                      <tr key={inv.id} className="hover:bg-slate-50/80 transition-colors">
+                        <td className="py-3 px-4 whitespace-nowrap">
+                          <div className="font-mono font-bold text-slate-900">{inv.invoiceNumber}</div>
+                          {inv.serviceRequestId && (
+                            <Link
+                              to={`/admin/service-requests/${inv.serviceRequestId}`}
+                              className="font-mono text-[10px] text-purple-700 hover:text-purple-900 hover:underline font-bold block mt-0.5"
+                            >
+                              {inv.serviceRequestReference || `SR-${String(inv.serviceRequestId).padStart(4, '0')}`}
+                            </Link>
+                          )}
+                        </td>
+                        <td className="py-3 px-3 font-mono whitespace-nowrap">
+                          {inv.invoiceType === 'Commercial' || inv.invoiceType === 3 ? (
+                            <span className="text-[10px] font-bold text-amber-900 bg-amber-100 border border-amber-300 px-2 py-0.5 rounded-full inline-block">
+                              Commercial
+                            </span>
+                          ) : inv.quotationNumber ? (
+                            <Link
+                              to={`/admin/quotations/${inv.quotationId}`}
+                              className="text-amber-800 hover:text-amber-900 hover:underline font-bold"
+                            >
+                              {inv.quotationNumber}
+                            </Link>
+                          ) : (inv.invoiceType === 'QuickFix' || inv.invoiceType === 2) ? (
+                            <QuickFixBadge size="xs" />
+                          ) : (
+                            <span className="text-[10px] font-medium text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded">
+                              Direct Service
+                            </span>
+                          )}
+                        </td>
+                        <td className="py-3 px-4">
+                          <div className="flex flex-col">
+                            <span className="font-semibold text-slate-900">{inv.customerName}</span>
+                            {inv.companyName && (
+                              <span className="text-[11px] text-slate-500 flex items-center mt-0.5">
+                                <Building className="h-3 w-3 mr-1 text-slate-400" />
+                                {inv.companyName}
+                              </span>
+                            )}
+                          </div>
+                        </td>
+                        <td className="py-3 px-4 text-right font-black text-slate-900 text-sm font-mono whitespace-nowrap">
+                          {inv.totalAmountAed.toLocaleString('en-US', { minimumFractionDigits: 2 })} AED
+                        </td>
+                        <td className="py-3 px-4 text-right font-mono text-xs whitespace-nowrap">
+                          <div className="flex flex-col items-end">
+                            <span className="text-emerald-700 font-bold">
+                              Paid: {(inv.amountPaidAed ?? 0).toFixed(2)} AED
+                            </span>
+                            <span className={(inv.balanceDueAed ?? inv.totalAmountAed) > 0 ? 'text-rose-700 font-bold' : 'text-slate-400'}>
+                              Due: {(inv.balanceDueAed ?? inv.totalAmountAed).toFixed(2)} AED
+                            </span>
+                          </div>
+                        </td>
+                        <td className="py-3 px-3 text-center whitespace-nowrap">
+                          {getStatusBadge(inv.status, inv.paymentTerms)}
+                        </td>
+                        <td className="py-3 px-4 text-slate-600 font-mono whitespace-nowrap">
+                          {formatUaeDate(inv.issuedAt)}
+                        </td>
+                        <td className="py-3 px-4 text-right space-x-1 whitespace-nowrap">
+                          <Link to={`/admin/invoices/${inv.id}`}>
+                            <Button size="sm" variant="ghost" className="h-8 px-2 text-slate-600 hover:text-slate-900">
+                              <Eye className="h-3.5 w-3.5" />
+                            </Button>
                           </Link>
-                        )}
-                      </td>
-                      <td className="py-3 px-3 font-mono whitespace-nowrap">
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => handleDownloadPdf(inv)}
+                            className="h-8 px-2 text-blue-600 hover:bg-blue-50"
+                            title="Download QuestPDF Invoice"
+                          >
+                            <Download className="h-3.5 w-3.5" />
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => setEmailTarget(inv)}
+                            className="h-8 px-2 text-purple-600 hover:bg-purple-50"
+                            title="Email Invoice"
+                          >
+                            <Mail className="h-3.5 w-3.5" />
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => handleWhatsApp(inv)}
+                            className="h-8 px-2 text-emerald-600 hover:bg-emerald-50"
+                            title="Share via WhatsApp"
+                          >
+                            <WhatsAppIcon className="h-3.5 w-3.5" />
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => {
+                              setStatusTarget(inv);
+                              let currentVal = 1;
+                              const st = typeof inv.status === 'string' ? inv.status.toLowerCase() : String(inv.status);
+                              if (st === 'draft' || st === '0') currentVal = 0;
+                              else if (st === 'issued' || st === 'unpaid' || st === '1') currentVal = 1;
+                              else if (st === 'partiallypaid' || st === '2') currentVal = 2;
+                              else if (st === 'paid' || st === '3') currentVal = 3;
+                              else if (st === 'overdue' || st === '4') currentVal = 4;
+                              else if (st === 'cancelled' || st === '5') currentVal = 5;
+                              setNewStatusValue(currentVal);
+                            }}
+                            className="h-8 px-2 text-amber-600 hover:bg-amber-50"
+                            title="Update Payment Status"
+                          >
+                            <CheckCircle2 className="h-3.5 w-3.5" />
+                          </Button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+
+              {/* Mobile Purpose-Built Invoice Cards */}
+              <div className="block lg:hidden divide-y divide-slate-100">
+                {filteredInvoices.map((inv) => (
+                  <div key={inv.id} className="p-4 bg-white space-y-3">
+                    {/* Top Row: Invoice # & Source Workflow Badge */}
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-mono font-extrabold text-slate-900 text-sm tracking-tight">
+                        {inv.invoiceNumber}
+                      </span>
+                      <div>
                         {inv.invoiceType === 'Commercial' || inv.invoiceType === 3 ? (
                           <span className="text-[10px] font-bold text-amber-900 bg-amber-100 border border-amber-300 px-2 py-0.5 rounded-full inline-block">
                             Commercial
@@ -352,7 +474,7 @@ export function InvoicesList() {
                         ) : inv.quotationNumber ? (
                           <Link
                             to={`/admin/quotations/${inv.quotationId}`}
-                            className="text-amber-800 hover:text-amber-900 hover:underline font-bold"
+                            className="text-amber-800 hover:text-amber-900 hover:underline font-bold text-xs"
                           >
                             {inv.quotationNumber}
                           </Link>
@@ -363,96 +485,128 @@ export function InvoicesList() {
                             Direct Service
                           </span>
                         )}
-                      </td>
-                      <td className="py-3 px-4">
-                        <div className="flex flex-col">
-                          <span className="font-semibold text-slate-900">{inv.customerName}</span>
-                          {inv.companyName && (
-                            <span className="text-[11px] text-slate-500 flex items-center mt-0.5">
-                              <Building className="h-3 w-3 mr-1 text-slate-400" />
-                              {inv.companyName}
-                            </span>
-                          )}
-                        </div>
-                      </td>
-                      <td className="py-3 px-4 text-right font-black text-slate-900 text-sm font-mono whitespace-nowrap">
-                        {inv.totalAmountAed.toLocaleString('en-US', { minimumFractionDigits: 2 })} AED
-                      </td>
-                      <td className="py-3 px-4 text-right font-mono text-xs whitespace-nowrap">
-                        <div className="flex flex-col items-end">
-                          <span className="text-emerald-700 font-bold">
-                            Paid: {(inv.amountPaidAed ?? 0).toFixed(2)} AED
-                          </span>
-                          <span className={(inv.balanceDueAed ?? inv.totalAmountAed) > 0 ? 'text-rose-700 font-bold' : 'text-slate-400'}>
-                            Due: {(inv.balanceDueAed ?? inv.totalAmountAed).toFixed(2)} AED
-                          </span>
-                        </div>
-                      </td>
-                      <td className="py-3 px-3 text-center whitespace-nowrap">
-                        {getStatusBadge(inv.status, inv.paymentTerms)}
-                      </td>
-                      <td className="py-3 px-4 text-slate-600 font-mono whitespace-nowrap">
-                        {formatUaeDate(inv.issuedAt)}
-                      </td>
-                      <td className="py-3 px-4 text-right space-x-1 whitespace-nowrap">
-                        <Link to={`/admin/invoices/${inv.id}`}>
-                          <Button size="sm" variant="ghost" className="h-8 px-2 text-slate-600 hover:text-slate-900">
-                            <Eye className="h-3.5 w-3.5" />
-                          </Button>
+                      </div>
+                    </div>
+
+                    {/* Linked SR (if present) */}
+                    {inv.serviceRequestId && (
+                      <div>
+                        <Link
+                          to={`/admin/service-requests/${inv.serviceRequestId}`}
+                          className="font-mono text-xs text-purple-700 hover:text-purple-900 hover:underline font-bold inline-flex items-center"
+                        >
+                          <Wrench className="w-3.5 h-3.5 mr-1" />
+                          <span>{inv.serviceRequestReference || `SR-${String(inv.serviceRequestId).padStart(4, '0')}`}</span>
                         </Link>
+                      </div>
+                    )}
+
+                    {/* Customer & Company */}
+                    <div>
+                      <div className="font-bold text-slate-900 text-sm">{inv.customerName}</div>
+                      {inv.companyName && (
+                        <div className="text-xs text-slate-500 flex items-center mt-0.5">
+                          <Building className="h-3 w-3 mr-1 text-slate-400" />
+                          <span>{inv.companyName}</span>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Financial Breakdown Box (Grand Total + Settlement) */}
+                    <div className="bg-slate-50 rounded-lg p-3 border border-slate-100 space-y-2">
+                      <div className="flex items-center justify-between">
+                        <span className="text-[10px] uppercase font-bold text-slate-400">Grand Total</span>
+                        <span className="font-mono font-black text-slate-900 text-base">
+                          {inv.totalAmountAed.toLocaleString('en-US', { minimumFractionDigits: 2 })} AED
+                        </span>
+                      </div>
+                      <div className="pt-2 border-t border-slate-200/60 flex items-center justify-between text-xs font-mono">
+                        <span className="text-emerald-700 font-bold">
+                          Paid: {(inv.amountPaidAed ?? 0).toFixed(2)} AED
+                        </span>
+                        <span className={(inv.balanceDueAed ?? inv.totalAmountAed) > 0 ? 'text-rose-700 font-extrabold' : 'text-slate-400'}>
+                          Due: {(inv.balanceDueAed ?? inv.totalAmountAed).toFixed(2)} AED
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Status & Issued Date */}
+                    <div className="flex items-center justify-between gap-2 text-xs">
+                      <div>{getStatusBadge(inv.status, inv.paymentTerms)}</div>
+                      <span className="text-slate-500 font-mono text-xs">
+                        {formatUaeDate(inv.issuedAt)}
+                      </span>
+                    </div>
+
+                    {/* Actions Grid: Touch-Friendly 2-Column Responsive Layout */}
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2 border-t border-slate-100">
+                      <Link to={`/admin/invoices/${inv.id}`} className="w-full">
                         <Button
                           size="sm"
-                          variant="ghost"
-                          onClick={() => handleDownloadPdf(inv)}
-                          className="h-8 px-2 text-blue-600 hover:bg-blue-50"
-                          title="Download QuestPDF Invoice"
+                          variant="outline"
+                          className="w-full h-9 px-2 text-slate-700 bg-slate-50 hover:bg-slate-100 border-slate-200 text-xs font-semibold flex items-center justify-center space-x-1.5"
+                          title="View Invoice"
                         >
-                          <Download className="h-3.5 w-3.5" />
+                          <Eye className="h-3.5 w-3.5 text-slate-500" />
+                          <span>View Invoice</span>
                         </Button>
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          onClick={() => setEmailTarget(inv)}
-                          className="h-8 px-2 text-purple-600 hover:bg-purple-50"
-                          title="Email Invoice"
-                        >
-                          <Mail className="h-3.5 w-3.5" />
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          onClick={() => handleWhatsApp(inv)}
-                          className="h-8 px-2 text-emerald-600 hover:bg-emerald-50"
-                          title="Share via WhatsApp"
-                        >
-                          <WhatsAppIcon className="h-3.5 w-3.5" />
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          onClick={() => {
-                            setStatusTarget(inv);
-                            let currentVal = 1;
-                            const st = typeof inv.status === 'string' ? inv.status.toLowerCase() : String(inv.status);
-                            if (st === 'draft' || st === '0') currentVal = 0;
-                            else if (st === 'issued' || st === 'unpaid' || st === '1') currentVal = 1;
-                            else if (st === 'partiallypaid' || st === '2') currentVal = 2;
-                            else if (st === 'paid' || st === '3') currentVal = 3;
-                            else if (st === 'overdue' || st === '4') currentVal = 4;
-                            else if (st === 'cancelled' || st === '5') currentVal = 5;
-                            setNewStatusValue(currentVal);
-                          }}
-                          className="h-8 px-2 text-amber-600 hover:bg-amber-50"
-                          title="Update Payment Status"
-                        >
-                          <CheckCircle2 className="h-3.5 w-3.5" />
-                        </Button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                      </Link>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => handleDownloadPdf(inv)}
+                        className="h-9 px-2 text-blue-700 bg-blue-50/50 hover:bg-blue-100 border-blue-200 text-xs font-semibold flex items-center justify-center space-x-1.5"
+                        title="Download PDF"
+                      >
+                        <Download className="h-3.5 w-3.5" />
+                        <span>PDF</span>
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => setEmailTarget(inv)}
+                        className="h-9 px-2 text-purple-700 bg-purple-50/50 hover:bg-purple-100 border-purple-200 text-xs font-semibold flex items-center justify-center space-x-1.5"
+                        title="Email Invoice"
+                      >
+                        <Mail className="h-3.5 w-3.5 text-purple-500" />
+                        <span>Email</span>
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => handleWhatsApp(inv)}
+                        className="h-9 px-2 text-emerald-700 bg-emerald-50/50 hover:bg-emerald-100 border-emerald-200 text-xs font-semibold flex items-center justify-center space-x-1.5"
+                        title="WhatsApp"
+                      >
+                        <WhatsAppIcon className="h-3.5 w-3.5" />
+                        <span>WhatsApp</span>
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => {
+                          setStatusTarget(inv);
+                          let currentVal = 1;
+                          const st = typeof inv.status === 'string' ? inv.status.toLowerCase() : String(inv.status);
+                          if (st === 'draft' || st === '0') currentVal = 0;
+                          else if (st === 'issued' || st === 'unpaid' || st === '1') currentVal = 1;
+                          else if (st === 'partiallypaid' || st === '2') currentVal = 2;
+                          else if (st === 'paid' || st === '3') currentVal = 3;
+                          else if (st === 'overdue' || st === '4') currentVal = 4;
+                          else if (st === 'cancelled' || st === '5') currentVal = 5;
+                          setNewStatusValue(currentVal);
+                        }}
+                        className="col-span-2 sm:col-span-4 h-9 px-2 text-amber-700 bg-amber-50/50 hover:bg-amber-100 border-amber-200 text-xs font-bold flex items-center justify-center space-x-1.5"
+                        title="Update Payment Status"
+                      >
+                        <CheckCircle2 className="h-3.5 w-3.5" />
+                        <span>Update Payment Status</span>
+                      </Button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </>
           ) : (
             <div className="p-8 text-center text-xs text-slate-500 space-y-2">
               <Receipt className="mx-auto h-8 w-8 text-slate-300" />

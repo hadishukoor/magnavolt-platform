@@ -506,10 +506,10 @@ export function JobSparePartsSection({ job, isReadOnly = false }: JobSparePartsS
           </div>
         </>
       ) : (
-        <div className="flex items-center justify-between p-4 bg-slate-50/50 border border-dashed border-slate-200 rounded-lg">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 bg-slate-50/50 border border-dashed border-slate-200 rounded-lg">
           <div className="flex items-center space-x-2 text-slate-500 text-xs font-medium">
             <Package className="h-4 w-4 text-slate-400 shrink-0" />
-            <span>No spare parts associated with this ticket yet.</span>
+            <span className="leading-snug">No spare parts associated with this ticket yet.</span>
           </div>
           {!isReadOnly && !isCompleted && (
             <button
@@ -519,7 +519,7 @@ export function JobSparePartsSection({ job, isReadOnly = false }: JobSparePartsS
                 setActiveTab('catalog');
                 setAddModalOpen(true);
               }}
-              className="inline-flex items-center space-x-1 px-3 py-1.5 rounded-md bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-bold shadow-2xs transition-all active:scale-95 cursor-pointer"
+              className="w-full sm:w-auto inline-flex items-center justify-center space-x-1.5 px-3.5 py-2 rounded-md bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-bold shadow-2xs transition-all active:scale-95 cursor-pointer"
             >
               <Plus className="h-3.5 w-3.5 text-brand-orange" />
               <span>Add Spare Part</span>

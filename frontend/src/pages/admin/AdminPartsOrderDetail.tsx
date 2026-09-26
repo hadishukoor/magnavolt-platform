@@ -114,10 +114,10 @@ export const AdminPartsOrderDetail: React.FC = () => {
       </div>
 
       {/* Main Order Header Banner */}
-      <div className="bg-[#0B1528] text-white p-6 rounded-xl border border-slate-800 shadow-md flex flex-col md:flex-row md:items-center justify-between gap-6">
+      <div className="bg-[#0B1528] text-white p-5 sm:p-6 rounded-xl border border-slate-800 shadow-md flex flex-col md:flex-row md:items-center justify-between gap-4 sm:gap-6">
         <div className="space-y-2">
-          <div className="flex items-center space-x-3">
-            <span className="font-mono text-xl font-extrabold text-[#E09C47]">{order.orderReference}</span>
+          <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+            <span className="font-mono text-lg sm:text-xl font-extrabold text-[#E09C47]">{order.orderReference}</span>
             <span className="bg-slate-800 text-slate-300 text-[10px] font-bold uppercase px-2.5 py-1 rounded">
               SOURCE: {order.source}
             </span>
@@ -128,13 +128,13 @@ export const AdminPartsOrderDetail: React.FC = () => {
         </div>
 
         {/* Status Badges */}
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="bg-slate-900 border border-slate-700 px-4 py-2 rounded space-y-0.5">
+        <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+          <div className="bg-slate-900 border border-slate-700 px-3.5 py-2 rounded space-y-0.5">
             <span className="text-[10px] font-bold text-slate-400 uppercase block">ORDER STATUS</span>
             <span className="text-xs font-extrabold text-[#E09C47] uppercase">{order.status}</span>
           </div>
 
-          <div className="bg-slate-900 border border-slate-700 px-4 py-2 rounded space-y-0.5">
+          <div className="bg-slate-900 border border-slate-700 px-3.5 py-2 rounded space-y-0.5">
             <span className="text-[10px] font-bold text-slate-400 uppercase block">PAYMENT STATUS</span>
             <span className={`text-xs font-extrabold uppercase ${order.paymentStatus === 'Paid' ? 'text-emerald-400' : 'text-amber-400'}`}>
               {order.paymentStatus}
@@ -144,7 +144,7 @@ export const AdminPartsOrderDetail: React.FC = () => {
       </div>
 
       {/* Status Lifecycle Controls */}
-      <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-xs space-y-4">
+      <div className="bg-white p-5 sm:p-6 rounded-xl border border-slate-200 shadow-xs space-y-3">
         <h3 className="text-xs font-extrabold uppercase text-slate-900 tracking-wider font-display">
           UPDATE ORDER LIFECYCLE STATUS
         </h3>
@@ -155,11 +155,11 @@ export const AdminPartsOrderDetail: React.FC = () => {
               key={st}
               disabled={updatingStatus || order.status === st}
               onClick={() => handleStatusUpdate(st)}
-              className={`px-3.5 py-2 rounded text-xs font-bold uppercase tracking-wider transition-all border ${
+              className={`min-h-[38px] px-3.5 py-2 rounded-lg text-xs font-bold uppercase tracking-wider transition-all border ${
                 order.status === st
                   ? 'bg-[#0B1528] text-white border-[#0B1528] shadow-xs'
                   : 'bg-slate-50 text-slate-700 border-slate-300 hover:bg-slate-100'
-              } disabled:opacity-50`}
+              } disabled:opacity-50 cursor-pointer`}
             >
               {st}
             </button>
@@ -168,31 +168,31 @@ export const AdminPartsOrderDetail: React.FC = () => {
       </div>
 
       {/* Two Column Layout: Customer & Delivery Details */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
         {/* Customer Information Card */}
-        <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-xs space-y-4">
+        <div className="bg-white p-5 sm:p-6 rounded-xl border border-slate-200 shadow-xs space-y-3.5">
           <h3 className="text-xs font-extrabold uppercase text-slate-900 tracking-wider font-display flex items-center border-b border-slate-100 pb-3">
-            <User className="w-4 h-4 text-[#E09C47] mr-1.5" /> CUSTOMER INFORMATION
+            <User className="w-4 h-4 text-[#E09C47] mr-1.5 shrink-0" /> CUSTOMER INFORMATION
           </h3>
 
           <div className="space-y-2 text-xs">
-            <div className="flex justify-between">
-              <span className="text-slate-500">Contact Name:</span>
-              <span className="font-bold text-slate-900">{order.customerName}</span>
+            <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-0.5 min-w-0">
+              <span className="text-slate-500 shrink-0">Contact Name:</span>
+              <span className="font-bold text-slate-900 break-words text-left sm:text-right">{order.customerName}</span>
             </div>
-            <div className="flex justify-between">
-              <span className="text-slate-500">Company Name:</span>
-              <span className="font-bold text-slate-900">{order.companyName || 'Commercial Client'}</span>
+            <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-0.5 min-w-0">
+              <span className="text-slate-500 shrink-0">Company Name:</span>
+              <span className="font-bold text-slate-900 break-words text-left sm:text-right">{order.companyName || 'Commercial Client'}</span>
             </div>
-            <div className="flex justify-between">
-              <span className="text-slate-500">Phone Number:</span>
-              <a href={`tel:${order.customerPhone}`} className="font-mono font-bold text-slate-900 hover:text-[#E09C47]">
+            <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-0.5 min-w-0">
+              <span className="text-slate-500 shrink-0">Phone Number:</span>
+              <a href={`tel:${order.customerPhone}`} className="font-mono font-bold text-slate-900 hover:text-[#E09C47] text-left sm:text-right">
                 {order.customerPhone}
               </a>
             </div>
-            <div className="flex justify-between">
-              <span className="text-slate-500">Email Address:</span>
-              <a href={`mailto:${order.customerEmail}`} className="font-bold text-slate-900 hover:text-[#E09C47]">
+            <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-0.5 min-w-0">
+              <span className="text-slate-500 shrink-0">Email Address:</span>
+              <a href={`mailto:${order.customerEmail}`} className="font-bold text-slate-900 hover:text-[#E09C47] break-all text-left sm:text-right">
                 {order.customerEmail}
               </a>
             </div>
@@ -200,24 +200,24 @@ export const AdminPartsOrderDetail: React.FC = () => {
         </div>
 
         {/* Delivery Location Card */}
-        <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-xs space-y-4">
+        <div className="bg-white p-5 sm:p-6 rounded-xl border border-slate-200 shadow-xs space-y-3.5">
           <h3 className="text-xs font-extrabold uppercase text-slate-900 tracking-wider font-display flex items-center border-b border-slate-100 pb-3">
-            <Truck className="w-4 h-4 text-[#E09C47] mr-1.5" /> DELIVERY LOCATION & SPECS
+            <Truck className="w-4 h-4 text-[#E09C47] mr-1.5 shrink-0" /> DELIVERY LOCATION & SPECS
           </h3>
 
           <div className="space-y-2 text-xs">
-            <div className="flex justify-between">
-              <span className="text-slate-500">Delivery Address:</span>
-              <span className="font-bold text-slate-900">{order.deliveryAddress}</span>
+            <div className="flex flex-col sm:flex-row sm:justify-between sm:items-start gap-0.5 min-w-0">
+              <span className="text-slate-500 shrink-0">Delivery Address:</span>
+              <span className="font-bold text-slate-900 break-words text-left sm:text-right">{order.deliveryAddress}</span>
             </div>
-            <div className="flex justify-between">
-              <span className="text-slate-500">City / Area:</span>
-              <span className="font-bold text-slate-900">{order.city} {order.deliveryArea ? `(${order.deliveryArea})` : ''}</span>
+            <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-0.5 min-w-0">
+              <span className="text-slate-500 shrink-0">City / Area:</span>
+              <span className="font-bold text-slate-900 break-words text-left sm:text-right">{order.city} {order.deliveryArea ? `(${order.deliveryArea})` : ''}</span>
             </div>
             {order.deliveryNotes && (
-              <div className="flex justify-between">
-                <span className="text-slate-500">Delivery Notes:</span>
-                <span className="font-medium text-slate-800">{order.deliveryNotes}</span>
+              <div className="flex flex-col sm:flex-row sm:justify-between sm:items-start gap-0.5 min-w-0">
+                <span className="text-slate-500 shrink-0">Delivery Notes:</span>
+                <span className="font-medium text-slate-800 break-words text-left sm:text-right">{order.deliveryNotes}</span>
               </div>
             )}
           </div>
@@ -226,12 +226,13 @@ export const AdminPartsOrderDetail: React.FC = () => {
 
       {/* Order Line Items Table (Price Snapshot Integrity) */}
       <div className="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
-        <div className="p-4 bg-slate-900 text-white font-extrabold text-xs uppercase font-display flex justify-between items-center">
+        <div className="p-4 bg-slate-900 text-white font-extrabold text-xs uppercase font-display flex flex-col sm:flex-row justify-between sm:items-center gap-1.5">
           <span>ORDERED SPARE PARTS ITEMS (COMMERCIAL PRICE SNAPSHOT)</span>
           <span className="text-[10px] text-[#E09C47] font-mono">FIXED HISTORICAL PRICE</span>
         </div>
 
-        <div className="overflow-x-auto">
+        {/* Desktop Table View */}
+        <div className="hidden md:block overflow-x-auto">
           <table className="w-full text-left text-xs text-slate-700">
             <thead className="bg-slate-100 text-slate-800 font-extrabold uppercase text-[10px] tracking-wider border-b border-slate-200">
               <tr>
@@ -264,21 +265,68 @@ export const AdminPartsOrderDetail: React.FC = () => {
             </tbody>
           </table>
         </div>
+
+        {/* Mobile Purpose-Built Cards View */}
+        <div className="md:hidden divide-y divide-slate-100 p-3 sm:p-4 space-y-3">
+          {order.items.map((item) => (
+            <div key={item.id} className="bg-slate-50/70 border border-slate-200/90 rounded-xl p-3.5 space-y-3">
+              {/* Header: Part Number + Fixed Price Badge */}
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-mono font-bold text-slate-900 text-xs bg-white px-2 py-0.5 rounded border border-slate-200">
+                  {item.partNumber}
+                </span>
+                <span className="text-[10px] text-[#E09C47] font-mono font-bold uppercase tracking-wider">
+                  FIXED PRICE
+                </span>
+              </div>
+
+              {/* Part Name & Technical Specifications */}
+              <div>
+                <h4 className="font-bold text-slate-900 text-xs leading-snug">{item.partName}</h4>
+                {item.technicalSpecifications && (
+                  <p className="text-[11px] text-slate-500 mt-0.5 break-words">
+                    Specs: <span className="text-slate-700">{item.technicalSpecifications}</span>
+                  </p>
+                )}
+              </div>
+
+              {/* Metric Breakdown Grid */}
+              <div className="grid grid-cols-3 gap-2 bg-white rounded-lg p-2.5 border border-slate-200/70 text-xs">
+                <div>
+                  <span className="text-[10px] uppercase font-bold text-slate-400 block">Quantity</span>
+                  <span className="font-mono font-extrabold text-slate-900">{item.quantity}</span>
+                </div>
+                <div>
+                  <span className="text-[10px] uppercase font-bold text-slate-400 block">Unit Price</span>
+                  <span className="font-mono font-bold text-slate-800 text-[11px]">
+                    {item.unitPrice > 0 ? `AED ${item.unitPrice.toLocaleString('en-US', { minimumFractionDigits: 2 })}` : 'On Request'}
+                  </span>
+                </div>
+                <div className="text-right">
+                  <span className="text-[10px] uppercase font-bold text-slate-400 block">Line Total</span>
+                  <span className="font-mono font-extrabold text-slate-900 text-[11px]">
+                    {item.lineTotal > 0 ? `AED ${item.lineTotal.toLocaleString('en-US', { minimumFractionDigits: 2 })}` : 'On Request'}
+                  </span>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
       </div>
 
       {/* Financial Summary & Administrative Payment Recording */}
       <div className="grid grid-cols-1 md:grid-cols-12 gap-6">
         {/* Payment History Table (7 Cols) */}
-        <div className="md:col-span-7 bg-white p-6 rounded-xl border border-slate-200 shadow-xs space-y-4">
-          <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div className="md:col-span-7 bg-white p-5 sm:p-6 rounded-xl border border-slate-200 shadow-xs space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-slate-100 pb-3 gap-2">
             <h3 className="text-xs font-extrabold uppercase text-slate-900 tracking-wider font-display flex items-center">
-              <CreditCard className="w-4 h-4 text-[#E09C47] mr-1.5" /> RECORDED PAYMENT HISTORY
+              <CreditCard className="w-4 h-4 text-[#E09C47] mr-1.5 shrink-0" /> RECORDED PAYMENT HISTORY
             </h3>
 
             {order.balanceDue > 0 && (
               <button
                 onClick={() => setShowPaymentModal(true)}
-                className="bg-[#0B1528] hover:bg-slate-800 text-white px-4 py-2 rounded text-xs font-extrabold uppercase tracking-wider transition-colors shadow-xs"
+                className="bg-[#0B1528] hover:bg-slate-800 text-white px-3.5 py-1.5 rounded-lg text-xs font-extrabold uppercase tracking-wider transition-colors shadow-xs cursor-pointer self-start sm:self-auto"
               >
                 + RECORD PAYMENT
               </button>
@@ -288,40 +336,67 @@ export const AdminPartsOrderDetail: React.FC = () => {
           {order.payments.length === 0 ? (
             <p className="text-xs text-slate-500 py-4 text-center italic">No administrative payments recorded yet.</p>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs text-slate-700">
-                <thead className="bg-slate-50 text-slate-800 font-extrabold uppercase text-[10px] border-b border-slate-200">
-                  <tr>
-                    <th className="py-2 px-3">Date</th>
-                    <th className="py-2 px-3">Method</th>
-                    <th className="py-2 px-3">Reference</th>
-                    <th className="py-2 px-3 text-right">Amount (AED)</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {order.payments.map((pmt) => (
-                    <tr key={pmt.id}>
-                      <td className="py-2 px-3 text-slate-600 font-mono">{formatUaeDate(pmt.paymentDate)}</td>
-                      <td className="py-2 px-3 font-bold text-slate-800">{pmt.paymentMethod}</td>
-                      <td className="py-2 px-3 font-mono text-slate-500">{pmt.paymentReference || '-'}</td>
-                      <td className="py-2 px-3 text-right font-mono font-extrabold text-slate-900">
-                        AED {pmt.amount.toLocaleString('en-US', { minimumFractionDigits: 2 })}
-                      </td>
+            <>
+              {/* Desktop Payments Table */}
+              <div className="hidden md:block overflow-x-auto">
+                <table className="w-full text-left text-xs text-slate-700">
+                  <thead className="bg-slate-50 text-slate-800 font-extrabold uppercase text-[10px] border-b border-slate-200">
+                    <tr>
+                      <th className="py-2 px-3">Date</th>
+                      <th className="py-2 px-3">Method</th>
+                      <th className="py-2 px-3">Reference</th>
+                      <th className="py-2 px-3 text-right">Amount (AED)</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {order.payments.map((pmt) => (
+                      <tr key={pmt.id}>
+                        <td className="py-2 px-3 text-slate-600 font-mono">{formatUaeDate(pmt.paymentDate)}</td>
+                        <td className="py-2 px-3 font-bold text-slate-800">{pmt.paymentMethod}</td>
+                        <td className="py-2 px-3 font-mono text-slate-500">{pmt.paymentReference || '-'}</td>
+                        <td className="py-2 px-3 text-right font-mono font-extrabold text-slate-900">
+                          AED {pmt.amount.toLocaleString('en-US', { minimumFractionDigits: 2 })}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+
+              {/* Mobile Payments Cards */}
+              <div className="md:hidden space-y-2.5">
+                {order.payments.map((pmt) => (
+                  <div key={pmt.id} className="bg-slate-50 border border-slate-200 rounded-lg p-3 space-y-2 text-xs">
+                    <div className="flex items-center justify-between">
+                      <span className="font-mono text-slate-600 text-[11px] font-medium">
+                        {formatUaeDate(pmt.paymentDate)}
+                      </span>
+                      <span className="font-bold text-slate-800 bg-white px-2 py-0.5 rounded border border-slate-200 text-[11px]">
+                        {pmt.paymentMethod}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between pt-1 border-t border-slate-200/60 font-mono">
+                      <span className="text-slate-500 text-[11px]">
+                        Ref: <span className="text-slate-700">{pmt.paymentReference || '—'}</span>
+                      </span>
+                      <span className="font-extrabold text-slate-900">
+                        AED {pmt.amount.toLocaleString('en-US', { minimumFractionDigits: 2 })}
+                      </span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </>
           )}
         </div>
 
         {/* Financial Breakdown Card (5 Cols) */}
-        <div className="md:col-span-5 bg-white p-6 rounded-xl border border-slate-200 shadow-xs space-y-3">
+        <div className="md:col-span-5 bg-white p-5 sm:p-6 rounded-xl border border-slate-200 shadow-xs space-y-3">
           <h3 className="text-xs font-extrabold uppercase text-slate-900 tracking-wider font-display border-b border-slate-100 pb-3">
             FINANCIAL SUMMARY (AED)
           </h3>
 
-          <div className="space-y-2 text-xs">
+          <div className="space-y-2.5 text-xs">
             <div className="flex justify-between text-slate-600">
               <span>Subtotal:</span>
               <span className="font-mono font-bold">AED {order.subtotal.toLocaleString('en-US', { minimumFractionDigits: 2 })}</span>
@@ -330,17 +405,17 @@ export const AdminPartsOrderDetail: React.FC = () => {
               <span>Discount:</span>
               <span className="font-mono font-bold">AED {order.discountAmount.toLocaleString('en-US', { minimumFractionDigits: 2 })}</span>
             </div>
-            <div className="flex justify-between text-sm font-extrabold text-slate-900 border-t border-slate-100 pt-2">
+            <div className="flex justify-between text-sm font-extrabold text-slate-900 border-t border-slate-100 pt-2.5">
               <span>Total Order Amount:</span>
-              <span className="font-mono text-[#E09C47]">AED {order.totalAmount.toLocaleString('en-US', { minimumFractionDigits: 2 })}</span>
+              <span className="font-mono text-[#E09C47] text-base">AED {order.totalAmount.toLocaleString('en-US', { minimumFractionDigits: 2 })}</span>
             </div>
             <div className="flex justify-between text-xs text-emerald-700 font-bold">
               <span>Amount Received:</span>
               <span className="font-mono">AED {order.amountReceived.toLocaleString('en-US', { minimumFractionDigits: 2 })}</span>
             </div>
-            <div className="flex justify-between text-xs text-rose-700 font-extrabold border-t border-slate-100 pt-2">
+            <div className="flex justify-between text-xs text-rose-700 font-extrabold border-t border-slate-100 pt-2.5">
               <span>Balance Due:</span>
-              <span className="font-mono">AED {order.balanceDue.toLocaleString('en-US', { minimumFractionDigits: 2 })}</span>
+              <span className="font-mono text-sm">AED {order.balanceDue.toLocaleString('en-US', { minimumFractionDigits: 2 })}</span>
             </div>
           </div>
         </div>

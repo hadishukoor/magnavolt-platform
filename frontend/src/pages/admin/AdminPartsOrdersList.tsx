@@ -132,50 +132,105 @@ export const AdminPartsOrdersList: React.FC = () => {
             <p className="text-[11px] text-slate-400">Orders submitted by website customers will appear here.</p>
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs text-slate-700">
-              <thead className="bg-slate-900 text-white font-extrabold uppercase text-[10px] tracking-wider border-b border-slate-800">
-                <tr>
-                  <th className="py-3.5 px-4">Order Ref</th>
-                  <th className="py-3.5 px-4">Customer / Company</th>
-                  <th className="py-3.5 px-4">Date</th>
-                  <th className="py-3.5 px-4">Location</th>
-                  <th className="py-3.5 px-4 text-right">Total (AED)</th>
-                  <th className="py-3.5 px-4">Payment</th>
-                  <th className="py-3.5 px-4">Order Status</th>
-                  <th className="py-3.5 px-4 text-center">Action</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {orders.map((order) => (
-                  <tr key={order.id} className="hover:bg-slate-50 transition-colors">
-                    <td className="py-3 px-4 font-mono font-extrabold text-slate-900">{order.orderReference}</td>
-                    <td className="py-3 px-4">
-                      <div className="font-bold text-slate-900">{order.customerName}</div>
-                      <div className="text-[11px] text-slate-500">{order.companyName || 'Commercial Client'}</div>
-                    </td>
-                    <td className="py-3 px-4 text-slate-500 font-mono">
-                      {formatUaeDate(order.createdAt)}
-                    </td>
-                    <td className="py-3 px-4 text-slate-600">{order.city}</td>
-                    <td className="py-3 px-4 text-right font-mono font-extrabold text-slate-900">
-                      {order.totalAmount > 0 ? `AED ${order.totalAmount.toLocaleString('en-US', { minimumFractionDigits: 2 })}` : 'Price on Request'}
-                    </td>
-                    <td className="py-3 px-4">{getPaymentBadge(order.paymentStatus)}</td>
-                    <td className="py-3 px-4">{getStatusBadge(order.status)}</td>
-                    <td className="py-3 px-4 text-center">
-                      <Link
-                        to={`/admin/parts-orders/${order.id}`}
-                        className="inline-flex items-center bg-[#0B1528] text-white hover:bg-slate-800 px-3 py-1.5 rounded font-extrabold text-[10px] uppercase tracking-wider transition-colors"
-                      >
-                        <Eye className="w-3.5 h-3.5 mr-1 text-[#E09C47]" /> VIEW DETAILS
-                      </Link>
-                    </td>
+          <>
+            {/* Desktop Operational Table */}
+            <div className="hidden lg:block overflow-x-auto">
+              <table className="w-full text-left text-xs text-slate-700">
+                <thead className="bg-slate-900 text-white font-extrabold uppercase text-[10px] tracking-wider border-b border-slate-800">
+                  <tr>
+                    <th className="py-3.5 px-4">Order Ref</th>
+                    <th className="py-3.5 px-4">Customer / Company</th>
+                    <th className="py-3.5 px-4">Date</th>
+                    <th className="py-3.5 px-4">Location</th>
+                    <th className="py-3.5 px-4 text-right">Total (AED)</th>
+                    <th className="py-3.5 px-4">Payment</th>
+                    <th className="py-3.5 px-4">Order Status</th>
+                    <th className="py-3.5 px-4 text-center">Action</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {orders.map((order) => (
+                    <tr key={order.id} className="hover:bg-slate-50 transition-colors">
+                      <td className="py-3 px-4 font-mono font-extrabold text-slate-900">{order.orderReference}</td>
+                      <td className="py-3 px-4">
+                        <div className="font-bold text-slate-900">{order.customerName}</div>
+                        <div className="text-[11px] text-slate-500">{order.companyName || 'Commercial Client'}</div>
+                      </td>
+                      <td className="py-3 px-4 text-slate-500 font-mono">
+                        {formatUaeDate(order.createdAt)}
+                      </td>
+                      <td className="py-3 px-4 text-slate-600">{order.city}</td>
+                      <td className="py-3 px-4 text-right font-mono font-extrabold text-slate-900">
+                        {order.totalAmount > 0 ? `AED ${order.totalAmount.toLocaleString('en-US', { minimumFractionDigits: 2 })}` : 'Price on Request'}
+                      </td>
+                      <td className="py-3 px-4">{getPaymentBadge(order.paymentStatus)}</td>
+                      <td className="py-3 px-4">{getStatusBadge(order.status)}</td>
+                      <td className="py-3 px-4 text-center">
+                        <Link
+                          to={`/admin/parts-orders/${order.id}`}
+                          className="inline-flex items-center bg-[#0B1528] text-white hover:bg-slate-800 px-3 py-1.5 rounded font-extrabold text-[10px] uppercase tracking-wider transition-colors"
+                        >
+                          <Eye className="w-3.5 h-3.5 mr-1 text-[#E09C47]" /> VIEW DETAILS
+                        </Link>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            {/* Mobile Purpose-Built Order Cards */}
+            <div className="block lg:hidden divide-y divide-slate-100">
+              {orders.map((order) => (
+                <div key={order.id} className="p-4 bg-white space-y-3">
+                  {/* Header Row: Order Ref & Date */}
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-mono font-extrabold text-slate-900 text-sm tracking-tight">
+                      {order.orderReference}
+                    </span>
+                    <span className="text-xs text-slate-500 font-mono">
+                      {formatUaeDate(order.createdAt)}
+                    </span>
+                  </div>
+
+                  {/* Customer & Company & Location */}
+                  <div>
+                    <div className="font-bold text-slate-900 text-sm">{order.customerName}</div>
+                    <div className="text-xs text-slate-500 mt-0.5 flex items-center justify-between">
+                      <span>{order.companyName || 'Commercial Client'}</span>
+                      <span className="text-slate-600 font-medium">{order.city}</span>
+                    </div>
+                  </div>
+
+                  {/* Financial Amount & Status Badges */}
+                  <div className="bg-slate-50 rounded-lg p-3 border border-slate-100 flex items-center justify-between gap-3">
+                    <div>
+                      <span className="text-[10px] uppercase font-bold text-slate-400 block">Total Amount</span>
+                      <span className="font-mono font-black text-slate-900 text-base">
+                        {order.totalAmount > 0
+                          ? `AED ${order.totalAmount.toLocaleString('en-US', { minimumFractionDigits: 2 })}`
+                          : 'Price on Request'}
+                      </span>
+                    </div>
+                    <div className="flex flex-col items-end gap-1.5">
+                      <div>{getStatusBadge(order.status)}</div>
+                      <div>{getPaymentBadge(order.paymentStatus)}</div>
+                    </div>
+                  </div>
+
+                  {/* Primary Action Button */}
+                  <div>
+                    <Link
+                      to={`/admin/parts-orders/${order.id}`}
+                      className="w-full flex items-center justify-center bg-[#0B1528] text-white hover:bg-slate-800 px-4 py-2.5 rounded-lg font-bold text-xs uppercase tracking-wider transition-colors shadow-xs min-h-[40px]"
+                    >
+                      <Eye className="w-4 h-4 mr-2 text-[#E09C47]" /> VIEW DETAILS
+                    </Link>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </>
         )}
       </div>
     </div>

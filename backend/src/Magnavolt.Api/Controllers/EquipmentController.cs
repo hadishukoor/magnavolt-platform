@@ -35,6 +35,17 @@ public class EquipmentController : ControllerBase
         return Ok(result.Value);
     }
 
+    [HttpGet("{id:long}/history")]
+    public async Task<IActionResult> GetHistory(long id, CancellationToken cancellationToken)
+    {
+        var result = await _equipmentService.GetHistoryAsync(id, cancellationToken);
+        if (result.IsFailure)
+        {
+            return NotFound(new { message = result.Error.Message });
+        }
+        return Ok(result.Value);
+    }
+
     [HttpPost]
     [Authorize(Policy = "RequireAdmin")]
     public async Task<IActionResult> Create([FromBody] CreateEquipmentDto dto, CancellationToken cancellationToken)

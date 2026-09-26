@@ -227,19 +227,19 @@ export function QuotationsList() {
 
       {/* Filter Bar */}
       <Card className="border-slate-200/90 shadow-xs bg-white dark:bg-slate-800">
-        <CardContent className="p-4 flex flex-col md:flex-row items-center justify-between gap-4">
+        <CardContent className="p-4 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
           <div className="relative w-full md:w-80">
             <Search className="absolute left-3.5 top-3 h-4 w-4 text-slate-400" />
             <Input
               type="text"
               placeholder="Search quotation #, project, customer, company..."
-              className="pl-9 h-10 text-sm"
+              className="pl-9 h-10 text-sm w-full"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
             />
           </div>
 
-          <div className="flex flex-wrap items-center gap-3 w-full md:w-auto">
+          <div className="flex flex-wrap items-center gap-2 sm:gap-3 w-full md:w-auto">
             {/* Type Filter Buttons */}
             <div className="inline-flex rounded-lg border border-slate-200 dark:border-slate-700 p-0.5 bg-slate-50 dark:bg-slate-900">
               <button
@@ -279,12 +279,12 @@ export function QuotationsList() {
               </button>
             </div>
 
-            <div className="flex items-center space-x-2">
-              <Filter className="h-4 w-4 text-slate-400" />
+            <div className="flex items-center space-x-2 flex-1 sm:flex-initial">
+              <Filter className="h-4 w-4 text-slate-400 shrink-0" />
               <select
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value)}
-                className="h-10 px-3 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-xs text-slate-700 dark:text-slate-200 font-semibold focus:ring-2 focus:ring-slate-900 focus:outline-none"
+                className="h-10 px-3 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-xs text-slate-700 dark:text-slate-200 font-semibold focus:ring-2 focus:ring-slate-900 focus:outline-none w-full sm:w-auto"
               >
                 <option value="ALL">All Statuses</option>
                 <option value="Draft">Draft</option>
@@ -297,7 +297,7 @@ export function QuotationsList() {
         </CardContent>
       </Card>
 
-      {/* Table */}
+      {/* Table & Mobile Quotation Cards */}
       <Card className="border-slate-200 dark:border-slate-700 shadow-xs bg-white dark:bg-slate-800">
         <CardHeader className="pb-3 border-b border-slate-100 dark:border-slate-700">
           <CardTitle className="text-base font-bold text-slate-900 dark:text-white flex items-center justify-between">
@@ -320,124 +320,261 @@ export function QuotationsList() {
               <p className="font-bold">Failed to load quotations from backend host.</p>
             </div>
           ) : filteredQuotations.length > 0 ? (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
-                <thead className="bg-slate-50 dark:bg-slate-900/50 text-slate-600 dark:text-slate-300 font-bold uppercase tracking-wider border-y border-slate-200 dark:border-slate-700">
-                  <tr>
-                    <th className="py-3 px-4">Quotation / Type</th>
-                    <th className="py-3 px-3">Revision</th>
-                    <th className="py-3 px-4">Customer & Project</th>
-                    <th className="py-3 px-4 text-right">Total Amount (AED)</th>
-                    <th className="py-3 px-3 text-center">Status</th>
-                    <th className="py-3 px-4">Valid Until</th>
-                    <th className="py-3 px-4 text-right">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100 dark:divide-slate-700 font-medium">
-                  {filteredQuotations.map((q: QuotationDto) => {
-                    const isCommercial = isCommercialQuotation(q);
+            <>
+              {/* Desktop Operational Ledger */}
+              <div className="hidden lg:block overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead className="bg-slate-50 dark:bg-slate-900/50 text-slate-600 dark:text-slate-300 font-bold uppercase tracking-wider border-y border-slate-200 dark:border-slate-700">
+                    <tr>
+                      <th className="py-3 px-4">Quotation / Type</th>
+                      <th className="py-3 px-3">Revision</th>
+                      <th className="py-3 px-4">Customer & Project</th>
+                      <th className="py-3 px-4 text-right">Total Amount (AED)</th>
+                      <th className="py-3 px-3 text-center">Status</th>
+                      <th className="py-3 px-4">Valid Until</th>
+                      <th className="py-3 px-4 text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 dark:divide-slate-700 font-medium">
+                    {filteredQuotations.map((q: QuotationDto) => {
+                      const isCommercial = isCommercialQuotation(q);
 
-                    return (
-                      <tr key={q.id} className="hover:bg-slate-50/80 dark:hover:bg-slate-750 transition-colors">
-                        <td className="py-3 px-4 whitespace-nowrap">
-                          <div className="flex items-center space-x-2">
-                            <span className="font-mono font-bold text-slate-900 dark:text-white">{q.quotationNumber}</span>
-                            {isCommercial ? (
-                              <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-orange-50 text-orange-700 border border-orange-200 dark:bg-orange-950/40 dark:text-orange-300 dark:border-orange-800">
-                                COMMERCIAL
-                              </span>
-                            ) : (
-                              <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-blue-100 dark:bg-blue-900/40 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800">
-                                SERVICE
-                              </span>
+                      return (
+                        <tr key={q.id} className="hover:bg-slate-50/80 dark:hover:bg-slate-750 transition-colors">
+                          <td className="py-3 px-4 whitespace-nowrap">
+                            <div className="flex items-center space-x-2">
+                              <span className="font-mono font-bold text-slate-900 dark:text-white">{q.quotationNumber}</span>
+                              {isCommercial ? (
+                                <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-orange-50 text-orange-700 border border-orange-200 dark:bg-orange-950/40 dark:text-orange-300 dark:border-orange-800">
+                                  COMMERCIAL
+                                </span>
+                              ) : (
+                                <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-blue-100 dark:bg-blue-900/40 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800">
+                                  SERVICE
+                                </span>
+                              )}
+                            </div>
+                            {q.serviceRequestId && (
+                              <Link
+                                to={`/admin/service-requests/${q.serviceRequestId}`}
+                                className="font-mono text-[10px] text-blue-700 dark:text-blue-400 hover:text-blue-900 hover:underline font-bold block mt-0.5"
+                              >
+                                {q.serviceRequestReference || `SR-${String(q.serviceRequestId).padStart(4, '0')}`}
+                              </Link>
                             )}
-                          </div>
-                          {q.serviceRequestId && (
-                            <Link
-                              to={`/admin/service-requests/${q.serviceRequestId}`}
-                              className="font-mono text-[10px] text-blue-700 dark:text-blue-400 hover:text-blue-900 hover:underline font-bold block mt-0.5"
-                            >
-                              {q.serviceRequestReference || `SR-${String(q.serviceRequestId).padStart(4, '0')}`}
+                          </td>
+                          <td className="py-3 px-3 text-center font-mono font-bold whitespace-nowrap text-slate-700 dark:text-slate-300">
+                            v{q.revisionNumber}
+                          </td>
+                          <td className="py-3 px-4">
+                            <div className="flex flex-col">
+                              <span className="font-semibold text-slate-900 dark:text-white">{q.customerName}</span>
+                              {q.projectName && (
+                                <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300 mt-0.5">
+                                  {q.projectName}
+                                </span>
+                              )}
+                              {q.companyName && !q.projectName && (
+                                <span className="text-[11px] text-slate-500 dark:text-slate-400 flex items-center mt-0.5">
+                                  <Building className="h-3 w-3 mr-1 text-slate-400" />
+                                  {q.companyName}
+                                </span>
+                              )}
+                            </div>
+                          </td>
+                          <td className="py-3 px-4 text-right font-black text-slate-900 dark:text-white text-sm font-mono whitespace-nowrap">
+                            {q.totalAmountAed.toLocaleString('en-US', { minimumFractionDigits: 2 })} AED
+                          </td>
+                          <td className="py-3 px-3 text-center whitespace-nowrap">{getStatusBadge(q.status)}</td>
+                          <td className="py-3 px-4 text-slate-600 dark:text-slate-300 font-mono whitespace-nowrap">
+                            {formatUaeDate(q.validUntil)}
+                          </td>
+                          <td className="py-3 px-4 text-right space-x-1 whitespace-nowrap">
+                            <Link to={`/admin/quotations/${q.id}`}>
+                              <Button size="sm" variant="ghost" className="h-8 px-2 text-slate-600 dark:text-slate-300 hover:text-slate-900" title="View Details">
+                                <Eye className="h-3.5 w-3.5" />
+                              </Button>
                             </Link>
-                          )}
-                        </td>
-                        <td className="py-3 px-3 text-center font-mono font-bold whitespace-nowrap text-slate-700 dark:text-slate-300">
-                          v{q.revisionNumber}
-                        </td>
-                        <td className="py-3 px-4">
-                          <div className="flex flex-col">
-                            <span className="font-semibold text-slate-900 dark:text-white">{q.customerName}</span>
-                            {q.projectName && (
-                              <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300 mt-0.5">
-                                {q.projectName}
-                              </span>
-                            )}
-                            {q.companyName && !q.projectName && (
-                              <span className="text-[11px] text-slate-500 dark:text-slate-400 flex items-center mt-0.5">
-                                <Building className="h-3 w-3 mr-1 text-slate-400" />
-                                {q.companyName}
-                              </span>
-                            )}
-                          </div>
-                        </td>
-                        <td className="py-3 px-4 text-right font-black text-slate-900 dark:text-white text-sm font-mono whitespace-nowrap">
-                          {q.totalAmountAed.toLocaleString('en-US', { minimumFractionDigits: 2 })} AED
-                        </td>
-                        <td className="py-3 px-3 text-center whitespace-nowrap">{getStatusBadge(q.status)}</td>
-                        <td className="py-3 px-4 text-slate-600 dark:text-slate-300 font-mono whitespace-nowrap">
-                          {formatUaeDate(q.validUntil)}
-                        </td>
-                        <td className="py-3 px-4 text-right space-x-1 whitespace-nowrap">
-                          <Link to={`/admin/quotations/${q.id}`}>
-                            <Button size="sm" variant="ghost" className="h-8 px-2 text-slate-600 dark:text-slate-300 hover:text-slate-900" title="View Details">
-                              <Eye className="h-3.5 w-3.5" />
-                            </Button>
-                          </Link>
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            onClick={() => handleDownloadPdf(q)}
-                            className="h-8 px-2 text-blue-600 dark:text-blue-400 hover:bg-blue-50"
-                            title="Download QuestPDF"
-                          >
-                            <Download className="h-3.5 w-3.5" />
-                          </Button>
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            onClick={() => setEmailTarget(q)}
-                            className="h-8 px-2 text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700"
-                            title="Send Email"
-                          >
-                            <Mail className="h-3.5 w-3.5" />
-                          </Button>
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            onClick={() => handleWhatsApp(q)}
-                            className="h-8 px-2 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-50"
-                            title="Share via WhatsApp"
-                          >
-                            <WhatsAppIcon className="h-3.5 w-3.5" />
-                          </Button>
-                          {!isCommercial && (
                             <Button
                               size="sm"
                               variant="ghost"
-                              onClick={() => setInvoiceTarget(q)}
-                              className="h-8 px-2 text-amber-600 dark:text-amber-400 hover:bg-amber-50"
-                              title="Generate Immutable Invoice"
+                              onClick={() => handleDownloadPdf(q)}
+                              className="h-8 px-2 text-blue-600 dark:text-blue-400 hover:bg-blue-50"
+                              title="Download QuestPDF"
                             >
-                              <Receipt className="h-3.5 w-3.5" />
+                              <Download className="h-3.5 w-3.5" />
                             </Button>
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              onClick={() => setEmailTarget(q)}
+                              className="h-8 px-2 text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700"
+                              title="Send Email"
+                            >
+                              <Mail className="h-3.5 w-3.5" />
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              onClick={() => handleWhatsApp(q)}
+                              className="h-8 px-2 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-50"
+                              title="Share via WhatsApp"
+                            >
+                              <WhatsAppIcon className="h-3.5 w-3.5" />
+                            </Button>
+                            {!isCommercial && (
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                onClick={() => setInvoiceTarget(q)}
+                                className="h-8 px-2 text-amber-600 dark:text-amber-400 hover:bg-amber-50"
+                                title="Generate Immutable Invoice"
+                              >
+                                <Receipt className="h-3.5 w-3.5" />
+                              </Button>
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+
+              {/* Mobile Purpose-Built Quotation Cards */}
+              <div className="block lg:hidden divide-y divide-slate-100 dark:divide-slate-700">
+                {filteredQuotations.map((q: QuotationDto) => {
+                  const isCommercial = isCommercialQuotation(q);
+
+                  return (
+                    <div key={q.id} className="p-4 bg-white dark:bg-slate-800 space-y-3">
+                      {/* Top Row: Ref, Type Badge, Revision */}
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center space-x-2">
+                          <span className="font-mono font-extrabold text-slate-900 dark:text-white text-sm tracking-tight">
+                            {q.quotationNumber}
+                          </span>
+                          {isCommercial ? (
+                            <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-orange-50 text-orange-700 border border-orange-200 dark:bg-orange-950/40 dark:text-orange-300 dark:border-orange-800">
+                              COMMERCIAL
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-blue-100 dark:bg-blue-900/40 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800">
+                              SERVICE
+                            </span>
                           )}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
+                        </div>
+                        <span className="font-mono text-xs font-bold text-slate-500 bg-slate-100 dark:bg-slate-700 px-2 py-0.5 rounded">
+                          v{q.revisionNumber}
+                        </span>
+                      </div>
+
+                      {/* Linked Service Request (if applicable) */}
+                      {q.serviceRequestId && (
+                        <div>
+                          <Link
+                            to={`/admin/service-requests/${q.serviceRequestId}`}
+                            className="font-mono text-xs text-blue-700 dark:text-blue-400 hover:underline font-bold inline-flex items-center"
+                          >
+                            <Wrench className="w-3.5 h-3.5 mr-1" />
+                            <span>{q.serviceRequestReference || `SR-${String(q.serviceRequestId).padStart(4, '0')}`}</span>
+                          </Link>
+                        </div>
+                      )}
+
+                      {/* Customer & Project / Company */}
+                      <div>
+                        <div className="font-bold text-slate-900 dark:text-white text-sm">{q.customerName}</div>
+                        {q.projectName && (
+                          <div className="text-xs font-medium text-slate-600 dark:text-slate-300 mt-0.5">
+                            {q.projectName}
+                          </div>
+                        )}
+                        {q.companyName && !q.projectName && (
+                          <div className="text-xs text-slate-500 dark:text-slate-400 flex items-center mt-0.5">
+                            <Building className="h-3 w-3 mr-1 text-slate-400" />
+                            <span>{q.companyName}</span>
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Financial Amount & Status Badge */}
+                      <div className="bg-slate-50 dark:bg-slate-900/40 rounded-lg p-3 border border-slate-100 dark:border-slate-700 flex items-center justify-between gap-3">
+                        <div>
+                          <span className="text-[10px] uppercase font-bold text-slate-400 block">Total Amount</span>
+                          <span className="font-mono font-black text-slate-900 dark:text-white text-base">
+                            AED {q.totalAmountAed.toLocaleString('en-US', { minimumFractionDigits: 2 })}
+                          </span>
+                          <div className="text-[11px] text-slate-500 dark:text-slate-400 font-mono mt-0.5">
+                            Valid until: {formatUaeDate(q.validUntil)}
+                          </div>
+                        </div>
+                        <div className="flex flex-col items-end shrink-0">
+                          {getStatusBadge(q.status)}
+                        </div>
+                      </div>
+
+                      {/* Action Buttons Grid: Touch-Friendly 2-Column Responsive Layout */}
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2 border-t border-slate-100 dark:border-slate-700">
+                        <Link to={`/admin/quotations/${q.id}`} className="w-full">
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            className="w-full h-9 px-2 text-slate-700 dark:text-slate-200 bg-slate-50 hover:bg-slate-100 border-slate-200 dark:border-slate-700 text-xs font-semibold flex items-center justify-center space-x-1.5"
+                            title="View Details"
+                          >
+                            <Eye className="h-3.5 w-3.5 text-slate-500" />
+                            <span>View Details</span>
+                          </Button>
+                        </Link>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => handleDownloadPdf(q)}
+                          className="h-9 px-2 text-blue-700 dark:text-blue-400 bg-blue-50/50 hover:bg-blue-100 border-blue-200 dark:border-blue-900 text-xs font-semibold flex items-center justify-center space-x-1.5"
+                          title="Download PDF"
+                        >
+                          <Download className="h-3.5 w-3.5" />
+                          <span>PDF</span>
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => setEmailTarget(q)}
+                          className="h-9 px-2 text-slate-700 dark:text-slate-300 bg-slate-50 hover:bg-slate-100 border-slate-200 dark:border-slate-700 text-xs font-semibold flex items-center justify-center space-x-1.5"
+                          title="Send Email"
+                        >
+                          <Mail className="h-3.5 w-3.5 text-slate-500" />
+                          <span>Email</span>
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => handleWhatsApp(q)}
+                          className="h-9 px-2 text-emerald-700 dark:text-emerald-400 bg-emerald-50/50 hover:bg-emerald-100 border-emerald-200 dark:border-emerald-900 text-xs font-semibold flex items-center justify-center space-x-1.5"
+                          title="WhatsApp"
+                        >
+                          <WhatsAppIcon className="h-3.5 w-3.5" />
+                          <span>WhatsApp</span>
+                        </Button>
+                        {!isCommercial && (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => setInvoiceTarget(q)}
+                            className="col-span-2 sm:col-span-4 h-9 px-2 text-amber-700 dark:text-amber-400 bg-amber-50/50 hover:bg-amber-100 border-amber-200 dark:border-amber-900 text-xs font-bold flex items-center justify-center space-x-1.5"
+                            title="Generate Invoice"
+                          >
+                            <Receipt className="h-3.5 w-3.5" />
+                            <span>Generate Invoice</span>
+                          </Button>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </>
           ) : (
             <div className="p-8 text-center text-xs text-slate-500 space-y-2">
               <FileText className="mx-auto h-8 w-8 text-slate-300" />

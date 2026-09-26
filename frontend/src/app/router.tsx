@@ -4,6 +4,7 @@ import { AdminLayout } from '../layouts/AdminLayout';
 import { PublicLayout } from '../layouts/PublicLayout';
 import { AuthLayout } from '../layouts/AuthLayout';
 import { TechnicianLayout } from '../layouts/TechnicianLayout';
+import { CustomerFinancialRedirect } from '../components/financial/CustomerFinancialRedirect';
 import { ROUTES } from './routes';
 
 // Admin ERP Pages
@@ -32,7 +33,6 @@ import { AdminPartsOrderDetail } from '../pages/admin/AdminPartsOrderDetail';
 import { StaffList } from '../pages/admin/StaffList';
 import { CustomersList } from '../pages/admin/CustomersList';
 import { CompaniesList } from '../pages/admin/CompaniesList';
-import { EquipmentList } from '../pages/admin/EquipmentList';
 import { CompanySettingsPage } from '../pages/admin/CompanySettings';
 import { AuditLogsList } from '../pages/admin/AuditLogsList';
 
@@ -145,6 +145,7 @@ export const router = createBrowserRouter([
       { path: 'financial', element: <FinancialDashboard /> },
       { path: 'financial/accounts', element: <FinancialAccountsList /> },
       { path: 'financial/accounts/:id', element: <CustomerFinancialDetail /> },
+      { path: 'financial/customers/:id', element: <CustomerFinancialRedirect /> },
 
       // Spare Parts Inventory & Order Management
       { path: 'parts', element: <PartsList /> },
@@ -155,10 +156,12 @@ export const router = createBrowserRouter([
       { path: 'staff', element: <StaffList /> },
       { path: 'customers', element: <CustomersList /> },
       { path: 'companies', element: <CompaniesList /> },
-      { path: 'equipment', element: <EquipmentList /> },
+      { path: 'commercial-accounts', element: <Navigate to="/admin/companies" replace /> },
+      { path: 'equipment', element: <Navigate to="/admin/companies" replace /> },
       { path: 'settings', element: <CompanySettingsPage /> },
       { path: 'sessions', element: <AdminSessionsList /> },
       { path: 'auditlogs', element: <AuditLogsList /> },
+      { path: 'audit', element: <Navigate to="/admin/auditlogs" replace /> },
     ],
   },
 

@@ -96,7 +96,7 @@ export function AdminSessionsList() {
         title="Active User Sessions & Security Access Control"
         subtitle="Live Authenticated Mobile Terminals & Browser Sessions Management"
         action={
-          <Button size="sm" variant="outline" onClick={() => refetch()} className="text-xs">
+          <Button size="sm" variant="outline" onClick={() => refetch()} className="w-full sm:w-auto min-h-[40px] text-xs">
             <Clock className="h-3.5 w-3.5 mr-1 text-slate-500" />
             <span>Refresh Live Sessions</span>
           </Button>
@@ -144,24 +144,25 @@ export function AdminSessionsList() {
 
       {/* Search & Filter Bar */}
       <Card className="border-slate-200/90 shadow-xs bg-white">
-        <CardContent className="p-4 flex items-center justify-between">
+        <CardContent className="p-3.5 sm:p-4 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
           <div className="relative w-full md:w-96">
-            <Search className="absolute left-3.5 top-3 h-4 w-4 text-slate-400" />
+            <Search className="absolute left-3.5 top-3.5 sm:top-3 h-4 w-4 text-slate-400" />
             <Input
               type="text"
               placeholder="Search user, technician, session ID, IP..."
-              className="pl-9 h-10 text-sm"
+              className="pl-9 h-11 sm:h-10 text-sm"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
             />
           </div>
-          <div className="text-xs text-slate-500 font-mono hidden sm:block">
-            Auto-refreshing every 10 seconds
+          <div className="text-xs text-slate-500 font-mono flex items-center gap-1.5 self-start sm:self-auto">
+            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse inline-block" />
+            <span>Auto-refreshing every 10 seconds</span>
           </div>
         </CardContent>
       </Card>
 
-      {/* Sessions Table */}
+      {/* Sessions Table & Mobile Cards */}
       <Card className="border-slate-200 shadow-xs bg-white">
         <CardHeader className="pb-3">
           <CardTitle className="text-base font-bold text-slate-900 flex items-center justify-between">
@@ -179,95 +180,192 @@ export function AdminSessionsList() {
               <p className="font-bold">Failed to load active sessions from host.</p>
             </div>
           ) : filteredSessions.length > 0 ? (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
-                <thead className="bg-slate-50 text-slate-600 font-bold uppercase tracking-wider border-y border-slate-200">
-                  <tr>
-                    <th className="py-3 px-4">User Account</th>
-                    <th className="py-3 px-4">Role / Staff</th>
-                    <th className="py-3 px-4">Session ID</th>
-                    <th className="py-3 px-4">IP Address</th>
-                    <th className="py-3 px-4">Established (UAE Time)</th>
-                    <th className="py-3 px-4 text-right">Security Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100 font-medium">
-                  {filteredSessions.map((s) => (
-                    <tr key={s.id} className="hover:bg-slate-50/80 transition-colors">
-                      <td className="py-3 px-4 font-bold text-slate-900 whitespace-nowrap">
-                        <div className="flex items-center space-x-2">
-                          <div className="h-7 w-7 rounded-full bg-slate-900 text-white font-black text-[11px] flex items-center justify-center">
-                            {s.username.substring(0, 2).toUpperCase()}
+            <>
+              {/* DESKTOP TABLE: APPROVED BASELINE (Visible only on lg: screens >= 1024px) */}
+              <div className="hidden lg:block overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead className="bg-slate-50 text-slate-600 font-bold uppercase tracking-wider border-y border-slate-200">
+                    <tr>
+                      <th className="py-3 px-4">User Account</th>
+                      <th className="py-3 px-4">Role / Staff</th>
+                      <th className="py-3 px-4">Session ID</th>
+                      <th className="py-3 px-4">IP Address</th>
+                      <th className="py-3 px-4">Established (UAE Time)</th>
+                      <th className="py-3 px-4 text-right">Security Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 font-medium">
+                    {filteredSessions.map((s) => (
+                      <tr key={s.id} className="hover:bg-slate-50/80 transition-colors">
+                        <td className="py-3 px-4 font-bold text-slate-900 whitespace-nowrap">
+                          <div className="flex items-center space-x-2">
+                            <div className="h-7 w-7 rounded-full bg-slate-900 text-white font-black text-[11px] flex items-center justify-center">
+                              {s.username.substring(0, 2).toUpperCase()}
+                            </div>
+                            <div>
+                              <span className="font-mono">{s.username}</span>
+                              {s.isCurrent && (
+                                <span className="ml-2 inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                  This Session
+                                </span>
+                              )}
+                            </div>
                           </div>
-                          <div>
-                            <span className="font-mono">{s.username}</span>
+                        </td>
+
+                        <td className="py-3 px-4 whitespace-nowrap">
+                          <div className="flex items-center space-x-1.5">
+                            {s.role.toLowerCase() === 'admin' ? (
+                              <Badge variant="info">Admin</Badge>
+                            ) : (
+                              <Badge variant="warning">Technician</Badge>
+                            )}
+                            {s.staffName && (
+                              <span className="text-[11px] font-semibold text-slate-600">
+                                ({s.staffName})
+                              </span>
+                            )}
+                          </div>
+                        </td>
+
+                        <td className="py-3 px-4 font-mono text-[11px] text-slate-500 max-w-[200px] truncate" title={s.sessionId}>
+                          {s.sessionId}
+                        </td>
+
+                        <td className="py-3 px-4 font-mono text-slate-600 whitespace-nowrap">
+                          <span className="inline-flex items-center space-x-1">
+                            <Globe className="h-3 w-3 text-slate-400" />
+                            <span>{s.createdByIp || '127.0.0.1'}</span>
+                          </span>
+                        </td>
+
+                        <td className="py-3 px-4 whitespace-nowrap font-mono text-slate-600">
+                          {formatUaeDateTime(s.createdAt)}
+                        </td>
+
+                        <td className="py-3 px-4 text-right space-x-1.5 whitespace-nowrap">
+                          <Button
+                            size="xs"
+                            variant="outline"
+                            onClick={() => setRevokeTarget(s)}
+                            className="h-7 text-xs text-rose-700 border-rose-200 bg-rose-50 hover:bg-rose-100 hover:text-rose-900"
+                            title="Terminate this individual session"
+                          >
+                            <LogOut className="h-3 w-3 mr-1" />
+                            <span>Terminate</span>
+                          </Button>
+
+                          <Button
+                            size="xs"
+                            variant="outline"
+                            onClick={() => setRevokeUserTarget({ userId: s.userId, username: s.username })}
+                            className="h-7 text-xs text-slate-700 border-slate-300 bg-white hover:bg-slate-100"
+                            title="Revoke all active sessions for this account"
+                          >
+                            <KeyRound className="h-3 w-3 mr-1 text-slate-500" />
+                            <span>Revoke All</span>
+                          </Button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+
+              {/* MOBILE SESSIONS CARDS: DEDICATED MOBILE UI (Visible only on < lg screens) */}
+              <div className="block lg:hidden divide-y divide-slate-100">
+                {filteredSessions.map((s) => (
+                  <div key={s.id} className="p-4 space-y-3.5">
+                    {/* Top Row: User Avatar, Username, 'This Session' badge, Role badge */}
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <div className="h-9 w-9 rounded-full bg-slate-900 text-white font-black text-xs flex items-center justify-center shrink-0">
+                          {s.username.substring(0, 2).toUpperCase()}
+                        </div>
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <span className="font-mono font-bold text-slate-900 text-sm truncate">
+                              {s.username}
+                            </span>
                             {s.isCurrent && (
-                              <span className="ml-2 inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                              <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
                                 This Session
                               </span>
                             )}
                           </div>
-                        </div>
-                      </td>
-
-                      <td className="py-3 px-4 whitespace-nowrap">
-                        <div className="flex items-center space-x-1.5">
-                          {s.role.toLowerCase() === 'admin' ? (
-                            <Badge variant="info">Admin</Badge>
-                          ) : (
-                            <Badge variant="warning">Technician</Badge>
-                          )}
                           {s.staffName && (
-                            <span className="text-[11px] font-semibold text-slate-600">
-                              ({s.staffName})
-                            </span>
+                            <div className="text-xs text-slate-500 truncate">
+                              {s.staffName}
+                            </div>
                           )}
                         </div>
-                      </td>
+                      </div>
+                      <div className="shrink-0">
+                        {s.role.toLowerCase() === 'admin' ? (
+                          <Badge variant="info">Admin</Badge>
+                        ) : (
+                          <Badge variant="warning">Technician</Badge>
+                        )}
+                      </div>
+                    </div>
 
-                      <td className="py-3 px-4 font-mono text-[11px] text-slate-500 max-w-[200px] truncate" title={s.sessionId}>
-                        {s.sessionId}
-                      </td>
+                    {/* Session Details Box */}
+                    <div className="bg-slate-50/80 rounded-xl p-3 border border-slate-200/60 space-y-2 text-xs">
+                      {/* Session ID */}
+                      <div className="flex items-start justify-between gap-2">
+                        <span className="text-slate-400 font-medium shrink-0">Session ID:</span>
+                        <span className="font-mono text-slate-700 font-semibold text-[11px] break-all text-right select-all" title={s.sessionId}>
+                          {s.sessionId}
+                        </span>
+                      </div>
 
-                      <td className="py-3 px-4 font-mono text-slate-600 whitespace-nowrap">
-                        <span className="inline-flex items-center space-x-1">
+                      {/* IP Address */}
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-slate-400 font-medium shrink-0">IP Address:</span>
+                        <span className="font-mono text-slate-700 font-semibold text-xs inline-flex items-center gap-1">
                           <Globe className="h-3 w-3 text-slate-400" />
                           <span>{s.createdByIp || '127.0.0.1'}</span>
                         </span>
-                      </td>
+                      </div>
 
-                      <td className="py-3 px-4 whitespace-nowrap font-mono text-slate-600">
-                        {formatUaeDateTime(s.createdAt)}
-                      </td>
+                      {/* Established UAE Time */}
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-slate-400 font-medium shrink-0">Established:</span>
+                        <span className="font-mono text-slate-700 font-semibold text-xs inline-flex items-center gap-1">
+                          <Clock className="h-3 w-3 text-slate-400" />
+                          <span>{formatUaeDateTime(s.createdAt)}</span>
+                        </span>
+                      </div>
+                    </div>
 
-                      <td className="py-3 px-4 text-right space-x-1.5 whitespace-nowrap">
-                        <Button
-                          size="xs"
-                          variant="outline"
-                          onClick={() => setRevokeTarget(s)}
-                          className="h-7 text-xs text-rose-700 border-rose-200 bg-rose-50 hover:bg-rose-100 hover:text-rose-900"
-                          title="Terminate this individual session"
-                        >
-                          <LogOut className="h-3 w-3 mr-1" />
-                          <span>Terminate</span>
-                        </Button>
+                    {/* Security Actions: Full Touch Targets */}
+                    <div className="grid grid-cols-2 gap-2 pt-1">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => setRevokeTarget(s)}
+                        className="min-h-[42px] text-xs font-bold text-rose-700 border-rose-200 bg-rose-50 hover:bg-rose-100 hover:text-rose-900 justify-center"
+                        title="Terminate this individual session"
+                      >
+                        <LogOut className="h-3.5 w-3.5 mr-1 text-rose-600" />
+                        <span>Terminate</span>
+                      </Button>
 
-                        <Button
-                          size="xs"
-                          variant="outline"
-                          onClick={() => setRevokeUserTarget({ userId: s.userId, username: s.username })}
-                          className="h-7 text-xs text-slate-700 border-slate-300 bg-white hover:bg-slate-100"
-                          title="Revoke all active sessions for this account"
-                        >
-                          <KeyRound className="h-3 w-3 mr-1 text-slate-500" />
-                          <span>Revoke All</span>
-                        </Button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => setRevokeUserTarget({ userId: s.userId, username: s.username })}
+                        className="min-h-[42px] text-xs font-semibold text-slate-700 border-slate-300 bg-white hover:bg-slate-100 justify-center"
+                        title="Revoke all active sessions for this account"
+                      >
+                        <KeyRound className="h-3.5 w-3.5 mr-1 text-slate-500" />
+                        <span>Revoke All</span>
+                      </Button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </>
           ) : (
             <div className="p-8 text-center text-xs text-slate-500 space-y-2">
               <CheckCircle2 className="mx-auto h-8 w-8 text-slate-300" />

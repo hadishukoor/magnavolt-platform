@@ -116,36 +116,36 @@ export function AuditLogsList() {
 
       {/* Search Bar & Summary Card */}
       <Card className="border-slate-200 shadow-xs bg-white">
-        <CardContent className="p-4 flex flex-col md:flex-row items-center justify-between gap-3">
+        <CardContent className="p-3.5 sm:p-4 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
           <div className="relative w-full md:w-96">
-            <Search className="absolute left-3.5 top-3 h-4 w-4 text-slate-400" />
+            <Search className="absolute left-3.5 top-3.5 sm:top-3 h-4 w-4 text-slate-400" />
             <Input
               type="text"
               placeholder="Search by module, action, reference ID, or user..."
-              className="pl-9 h-10 text-sm"
+              className="pl-9 h-11 sm:h-10 text-sm"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
             />
           </div>
-          <div className="flex items-center space-x-2 text-xs text-slate-500 font-semibold uppercase tracking-wider">
-            <ShieldCheck className="h-4 w-4 text-emerald-600" />
-            <span>Audit Logging Active (Immutable System Records)</span>
+          <div className="flex items-center space-x-2 text-xs text-emerald-800 bg-emerald-50/80 border border-emerald-200/80 px-3 py-2 rounded-xl font-semibold uppercase tracking-wider self-start md:self-auto">
+            <ShieldCheck className="h-4 w-4 text-emerald-600 shrink-0" />
+            <span className="text-[11px] leading-tight">Audit Logging Active (Immutable System Records)</span>
           </div>
         </CardContent>
       </Card>
 
-      {/* Audit Log Table */}
+      {/* Audit Log Table & Mobile Cards */}
       <Card className="border-slate-200 shadow-xs bg-white">
-        <CardHeader className="pb-3 flex flex-row items-center justify-between">
-          <CardTitle className="text-base font-bold text-slate-900 flex items-center space-x-2">
-            <History className="h-4 w-4 text-magnavolt-navy" />
+        <CardHeader className="p-3.5 sm:p-4 sm:pb-3 flex flex-row items-center justify-between gap-2">
+          <CardTitle className="text-sm sm:text-base font-bold text-slate-900 flex items-center space-x-2">
+            <History className="h-4 w-4 text-magnavolt-navy shrink-0" />
             <span>Audit Trail Records ({filteredLogs.length})</span>
           </CardTitle>
           <button
             onClick={() => refetch()}
-            className="text-xs text-slate-500 hover:text-slate-800 font-medium flex items-center space-x-1"
+            className="text-xs text-slate-600 hover:text-slate-900 font-semibold flex items-center space-x-1.5 px-3 py-2 min-h-[36px] rounded-lg border border-slate-200 sm:border-transparent hover:bg-slate-50 transition-colors"
           >
-            <Clock className="h-3.5 w-3.5" />
+            <Clock className="h-3.5 w-3.5 text-slate-500" />
             <span>Refresh Ledger</span>
           </button>
         </CardHeader>
@@ -160,71 +160,122 @@ export function AuditLogsList() {
               <p className="font-bold">Failed to load system audit logs from backend.</p>
             </div>
           ) : filteredLogs.length > 0 ? (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
-                <thead className="bg-slate-50 text-slate-600 font-bold uppercase tracking-wider border-y border-slate-200">
-                  <tr>
-                    <th className="py-3 px-4">Timestamp</th>
-                    <th className="py-3 px-4">User / Role</th>
-                    <th className="py-3 px-3">Module</th>
-                    <th className="py-3 px-3">Reference ID</th>
-                    <th className="py-3 px-4">Action Performed</th>
-                    <th className="py-3 px-4 text-center">Result</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100 font-medium">
-                  {filteredLogs.map((log) => (
-                    <tr key={log.id || Math.random()} className="hover:bg-slate-50/80 transition-colors">
-                      {/* Date & Time */}
-                      <td className="py-3 px-4 font-mono text-slate-600 whitespace-nowrap">
-                        <span className="inline-flex items-center">
-                          <Clock className="h-3.5 w-3.5 mr-1.5 text-slate-400" />
+            <>
+              {/* DESKTOP TABLE: APPROVED BASELINE (Visible only on lg: screens >= 1024px) */}
+              <div className="hidden lg:block overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead className="bg-slate-50 text-slate-600 font-bold uppercase tracking-wider border-y border-slate-200">
+                    <tr>
+                      <th className="py-3 px-4">Timestamp</th>
+                      <th className="py-3 px-4">User / Role</th>
+                      <th className="py-3 px-3">Module</th>
+                      <th className="py-3 px-3">Reference ID</th>
+                      <th className="py-3 px-4">Action Performed</th>
+                      <th className="py-3 px-4 text-center">Result</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 font-medium">
+                    {filteredLogs.map((log) => (
+                      <tr key={log.id || Math.random()} className="hover:bg-slate-50/80 transition-colors">
+                        {/* Date & Time */}
+                        <td className="py-3 px-4 font-mono text-slate-600 whitespace-nowrap">
+                          <span className="inline-flex items-center">
+                            <Clock className="h-3.5 w-3.5 mr-1.5 text-slate-400" />
+                            {log.createdAt || log.timestamp
+                              ? formatUaeDateTime(log.createdAt || log.timestamp!)
+                              : 'N/A'}
+                          </span>
+                        </td>
+
+                        {/* User & Role */}
+                        <td className="py-3 px-4 whitespace-nowrap">
+                          <div className="flex flex-col">
+                            <span className="font-bold text-slate-900 flex items-center">
+                              <UserCheck className="h-3.5 w-3.5 mr-1 text-magnavolt-navy" />
+                              {log.performedByUsername || log.performedBy || 'admin'}
+                            </span>
+                            <span className="text-[10px] text-slate-500 font-mono">
+                              {log.performedByRole || 'System Admin'}
+                            </span>
+                          </div>
+                        </td>
+
+                        {/* Module */}
+                        <td className="py-3 px-3 whitespace-nowrap">
+                          {getModuleBadge(log.entityName || log.entityType)}
+                        </td>
+
+                        {/* Reference ID */}
+                        <td className="py-3 px-3 font-mono font-bold text-slate-900 whitespace-nowrap">
+                          {formatReferenceId(log.entityName || log.entityType, log.entityId, log.createdAt || log.timestamp)}
+                        </td>
+
+                        {/* Action Performed */}
+                        <td className="py-3 px-4 text-slate-800 font-semibold max-w-md">
+                          {log.actionText || log.action || 'System Action Recorded'}
+                        </td>
+
+                        {/* Result */}
+                        <td className="py-3 px-4 text-center whitespace-nowrap">
+                          <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                            <CheckCircle2 className="h-3 w-3 mr-1 text-emerald-600" />
+                            Success
+                          </span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+
+              {/* MOBILE AUDIT LOG CARDS: DEDICATED MOBILE UI (Visible only on < lg screens) */}
+              <div className="block lg:hidden divide-y divide-slate-100">
+                {filteredLogs.map((log) => (
+                  <div key={log.id || Math.random()} className="p-4 space-y-2.5">
+                    {/* Top Row: Module Badge + Reference ID + Result Badge */}
+                    <div className="flex items-center justify-between gap-2 flex-wrap">
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        {getModuleBadge(log.entityName || log.entityType)}
+                        <span className="font-mono font-bold text-slate-900 bg-slate-100 px-2 py-0.5 rounded text-[11px]">
+                          {formatReferenceId(log.entityName || log.entityType, log.entityId, log.createdAt || log.timestamp)}
+                        </span>
+                      </div>
+                      <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                        <CheckCircle2 className="h-3 w-3 mr-1 text-emerald-600" />
+                        Success
+                      </span>
+                    </div>
+
+                    {/* Action Performed: Full description with natural multi-line wrapping */}
+                    <div className="text-sm font-semibold text-slate-800 leading-snug break-words">
+                      {log.actionText || log.action || 'System Action Recorded'}
+                    </div>
+
+                    {/* Bottom Row: User & Role + UAE Timestamp */}
+                    <div className="flex items-center justify-between gap-2 pt-1 border-t border-slate-100 text-xs text-slate-500">
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        <UserCheck className="h-3.5 w-3.5 text-magnavolt-navy shrink-0" />
+                        <span className="font-bold text-slate-900 truncate">
+                          {log.performedByUsername || log.performedBy || 'admin'}
+                        </span>
+                        <span className="text-[10px] text-slate-400 font-mono">
+                          ({log.performedByRole || 'Admin'})
+                        </span>
+                      </div>
+
+                      <div className="font-mono text-[11px] text-slate-500 inline-flex items-center shrink-0">
+                        <Clock className="h-3 w-3 mr-1 text-slate-400" />
+                        <span>
                           {log.createdAt || log.timestamp
                             ? formatUaeDateTime(log.createdAt || log.timestamp!)
                             : 'N/A'}
                         </span>
-                      </td>
-
-                      {/* User & Role */}
-                      <td className="py-3 px-4 whitespace-nowrap">
-                        <div className="flex flex-col">
-                          <span className="font-bold text-slate-900 flex items-center">
-                            <UserCheck className="h-3.5 w-3.5 mr-1 text-magnavolt-navy" />
-                            {log.performedByUsername || log.performedBy || 'admin'}
-                          </span>
-                          <span className="text-[10px] text-slate-500 font-mono">
-                            {log.performedByRole || 'System Admin'}
-                          </span>
-                        </div>
-                      </td>
-
-                      {/* Module */}
-                      <td className="py-3 px-3 whitespace-nowrap">
-                        {getModuleBadge(log.entityName || log.entityType)}
-                      </td>
-
-                      {/* Reference ID */}
-                      <td className="py-3 px-3 font-mono font-bold text-slate-900 whitespace-nowrap">
-                        {formatReferenceId(log.entityName || log.entityType, log.entityId, log.createdAt || log.timestamp)}
-                      </td>
-
-                      {/* Action Performed */}
-                      <td className="py-3 px-4 text-slate-800 font-semibold max-w-md">
-                        {log.actionText || log.action || 'System Action Recorded'}
-                      </td>
-
-                      {/* Result */}
-                      <td className="py-3 px-4 text-center whitespace-nowrap">
-                        <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                          <CheckCircle2 className="h-3 w-3 mr-1 text-emerald-600" />
-                          Success
-                        </span>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </>
           ) : (
             <div className="p-8 text-center text-xs text-slate-500 space-y-2">
               <Activity className="mx-auto h-8 w-8 text-slate-300" />

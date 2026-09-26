@@ -250,25 +250,27 @@ export function PartsList() {
 
       {/* Filter Bar */}
       <Card className="border-slate-200/90 shadow-xs bg-white">
-        <CardContent className="p-4 flex flex-col md:flex-row items-center justify-between gap-4">
+        <CardContent className="p-4 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
           <div className="relative w-full md:w-80">
             <Search className="absolute left-3.5 top-3 h-4 w-4 text-slate-400" />
             <Input
               type="text"
               placeholder="Search part #, name, description..."
-              className="pl-9 h-10 text-sm"
+              className="pl-9 h-10 text-sm w-full"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
             />
           </div>
 
-          <div className="flex items-center space-x-3 w-full md:w-auto">
-            <Filter className="h-4 w-4 text-slate-400" />
-            <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">Category Filter:</span>
+          <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2 sm:gap-3 w-full md:w-auto">
+            <div className="flex items-center space-x-2 text-xs font-semibold uppercase tracking-wider text-slate-500">
+              <Filter className="h-4 w-4 text-slate-400" />
+              <span>Category:</span>
+            </div>
             <select
               value={categoryFilter}
               onChange={(e) => setCategoryFilter(e.target.value)}
-              className="h-10 px-3 rounded-lg border border-slate-300 bg-white text-xs text-slate-700 font-semibold focus:ring-2 focus:ring-slate-900 focus:outline-none"
+              className="w-full sm:w-auto h-10 px-3 rounded-lg border border-slate-300 bg-white text-xs text-slate-700 font-semibold focus:ring-2 focus:ring-slate-900 focus:outline-none"
             >
               <option value="ALL">All Categories</option>
               {categories.map((c) => (
@@ -281,7 +283,7 @@ export function PartsList() {
         </CardContent>
       </Card>
 
-      {/* Table */}
+      {/* Table & Mobile Inventory Cards */}
       <Card className="border-slate-200 shadow-xs bg-white">
         <CardHeader className="pb-3">
           <CardTitle className="text-base font-bold text-slate-900">
@@ -299,90 +301,193 @@ export function PartsList() {
               <p className="font-bold">Failed to load spare parts catalog from backend.</p>
             </div>
           ) : filteredParts.length > 0 ? (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
-                <thead className="bg-slate-50 text-slate-600 font-bold uppercase tracking-wider border-y border-slate-200">
-                  <tr>
-                    <th className="py-3 px-4">Part #</th>
-                    <th className="py-3 px-4">Part Name</th>
-                    <th className="py-3 px-3">Category</th>
-                    <th className="py-3 px-3 text-center">Stock Qty</th>
-                    <th className="py-3 px-3 text-center">Min Qty</th>
-                    <th className="py-3 px-4 text-right">Selling Price (AED)</th>
-                    <th className="py-3 px-4 text-center">Stock Status</th>
-                    <th className="py-3 px-4 text-right">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100 font-medium">
-                  {filteredParts.map((p) => (
-                    <tr key={p.id} className="hover:bg-slate-50/80 transition-colors">
-                      <td className="py-3 px-4 font-mono font-bold text-slate-900 whitespace-nowrap">{p.partNumber}</td>
-                      <td className="py-3 px-4">
-                        <div className="flex flex-col">
-                          <span className="font-semibold text-slate-900">{p.partName}</span>
-                          {p.description && <span className="text-[11px] text-slate-500 truncate max-w-xs">{p.description}</span>}
-                        </div>
-                      </td>
-                      <td className="py-3 px-3 whitespace-nowrap">
-                        <span className="inline-block bg-slate-100 text-slate-800 font-semibold px-2 py-0.5 rounded text-[11px]">
-                          {p.category}
-                        </span>
-                      </td>
-                      <td className="py-3 px-3 text-center font-bold font-mono text-sm whitespace-nowrap">{p.stockQuantity}</td>
-                      <td className="py-3 px-3 text-center font-mono text-slate-500 whitespace-nowrap">{p.minimumStockQuantity}</td>
-                      <td className="py-3 px-4 text-right font-mono font-bold text-slate-900 whitespace-nowrap">
-                        {p.defaultSellingPriceAed.toFixed(2)} AED
-                      </td>
-                      <td className="py-3 px-4 text-center whitespace-nowrap">{getStockStatusBadge(p)}</td>
-                      <td className="py-3 px-4 text-right whitespace-nowrap space-x-0.5">
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          onClick={() => setHistoryTarget(p)}
-                          className="h-8 px-2 text-indigo-600 hover:bg-indigo-50"
-                          title="View Stock Movement History"
-                        >
-                          <History className="h-3.5 w-3.5" />
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          onClick={() => {
-                            setStockTarget(p);
-                            setNewStockQty(p.stockQuantity);
-                            setStockReason('Physical Stock Count Reconciliation');
-                            setCustomReason('');
-                            setStockNotes('');
-                          }}
-                          className="h-8 px-2 text-amber-600 hover:bg-amber-50"
-                          title="Adjust Stock Quantity"
-                        >
-                          <Sliders className="h-3.5 w-3.5" />
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          onClick={() => handleOpenEdit(p)}
-                          className="h-8 px-2 text-slate-600 hover:text-slate-900"
-                          title="Edit Part Details"
-                        >
-                          <Edit className="h-3.5 w-3.5" />
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          onClick={() => setDeleteTarget(p)}
-                          className="h-8 px-2 text-red-600 hover:bg-red-50"
-                          title="Soft Delete Part"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </Button>
-                      </td>
+            <>
+              {/* Desktop Operational Ledger */}
+              <div className="hidden lg:block overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead className="bg-slate-50 text-slate-600 font-bold uppercase tracking-wider border-y border-slate-200">
+                    <tr>
+                      <th className="py-3 px-4">Part #</th>
+                      <th className="py-3 px-4">Part Name</th>
+                      <th className="py-3 px-3">Category</th>
+                      <th className="py-3 px-3 text-center">Stock Qty</th>
+                      <th className="py-3 px-3 text-center">Min Qty</th>
+                      <th className="py-3 px-4 text-right">Selling Price (AED)</th>
+                      <th className="py-3 px-4 text-center">Stock Status</th>
+                      <th className="py-3 px-4 text-right">Actions</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 font-medium">
+                    {filteredParts.map((p) => (
+                      <tr key={p.id} className="hover:bg-slate-50/80 transition-colors">
+                        <td className="py-3 px-4 font-mono font-bold text-slate-900 whitespace-nowrap">{p.partNumber}</td>
+                        <td className="py-3 px-4">
+                          <div className="flex flex-col">
+                            <span className="font-semibold text-slate-900">{p.partName}</span>
+                            {p.description && <span className="text-[11px] text-slate-500 truncate max-w-xs">{p.description}</span>}
+                          </div>
+                        </td>
+                        <td className="py-3 px-3 whitespace-nowrap">
+                          <span className="inline-block bg-slate-100 text-slate-800 font-semibold px-2 py-0.5 rounded text-[11px]">
+                            {p.category}
+                          </span>
+                        </td>
+                        <td className="py-3 px-3 text-center font-bold font-mono text-sm whitespace-nowrap">{p.stockQuantity}</td>
+                        <td className="py-3 px-3 text-center font-mono text-slate-500 whitespace-nowrap">{p.minimumStockQuantity}</td>
+                        <td className="py-3 px-4 text-right font-mono font-bold text-slate-900 whitespace-nowrap">
+                          {p.defaultSellingPriceAed.toFixed(2)} AED
+                        </td>
+                        <td className="py-3 px-4 text-center whitespace-nowrap">{getStockStatusBadge(p)}</td>
+                        <td className="py-3 px-4 text-right whitespace-nowrap space-x-0.5">
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => setHistoryTarget(p)}
+                            className="h-8 px-2 text-indigo-600 hover:bg-indigo-50"
+                            title="View Stock Movement History"
+                          >
+                            <History className="h-3.5 w-3.5" />
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => {
+                              setStockTarget(p);
+                              setNewStockQty(p.stockQuantity);
+                              setStockReason('Physical Stock Count Reconciliation');
+                              setCustomReason('');
+                              setStockNotes('');
+                            }}
+                            className="h-8 px-2 text-amber-600 hover:bg-amber-50"
+                            title="Adjust Stock Quantity"
+                          >
+                            <Sliders className="h-3.5 w-3.5" />
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => handleOpenEdit(p)}
+                            className="h-8 px-2 text-slate-600 hover:text-slate-900"
+                            title="Edit Part Details"
+                          >
+                            <Edit className="h-3.5 w-3.5" />
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => setDeleteTarget(p)}
+                            className="h-8 px-2 text-red-600 hover:bg-red-50"
+                            title="Soft Delete Part"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </Button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+
+              {/* Mobile Purpose-Built Inventory Cards */}
+              <div className="block lg:hidden divide-y divide-slate-100">
+                {filteredParts.map((p) => (
+                  <div key={p.id} className="p-4 bg-white space-y-3">
+                    {/* Top Bar: Part # & Prominent Stock Status Badge */}
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-mono font-bold text-slate-900 text-sm tracking-tight">{p.partNumber}</span>
+                      <div>{getStockStatusBadge(p)}</div>
+                    </div>
+
+                    {/* Part Name & Optional Description */}
+                    <div>
+                      <h4 className="font-bold text-slate-900 text-sm">{p.partName}</h4>
+                      {p.description && (
+                        <p className="text-xs text-slate-500 mt-0.5 line-clamp-2">{p.description}</p>
+                      )}
+                    </div>
+
+                    {/* Category & Selling Price */}
+                    <div className="flex items-center justify-between gap-2 text-xs">
+                      <span className="inline-block bg-slate-100 text-slate-800 font-semibold px-2.5 py-0.5 rounded text-[11px]">
+                        {p.category}
+                      </span>
+                      <div className="text-right">
+                        <span className="text-[10px] uppercase font-bold text-slate-400 block">Selling Price</span>
+                        <span className="font-mono font-bold text-slate-900 text-sm">
+                          AED {p.defaultSellingPriceAed.toFixed(2)}
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Stock Metrics Box */}
+                    <div className="bg-slate-50 rounded-lg p-2.5 grid grid-cols-2 gap-2 text-xs border border-slate-100">
+                      <div>
+                        <span className="text-[10px] uppercase font-bold text-slate-500 block">Stock Qty</span>
+                        <span className="font-mono font-extrabold text-slate-900 text-sm">
+                          {p.stockQuantity} <span className="text-xs font-normal text-slate-500">units</span>
+                        </span>
+                      </div>
+                      <div>
+                        <span className="text-[10px] uppercase font-bold text-slate-500 block">Min Threshold</span>
+                        <span className="font-mono font-semibold text-slate-700 text-sm">
+                          {p.minimumStockQuantity} <span className="text-xs font-normal text-slate-500">units</span>
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Touch-Friendly Actions Row */}
+                    <div className="grid grid-cols-4 gap-2 pt-1 border-t border-slate-100">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => setHistoryTarget(p)}
+                        className="h-9 px-1.5 text-indigo-700 bg-indigo-50/50 hover:bg-indigo-100 border-indigo-200 text-xs font-semibold flex items-center justify-center space-x-1"
+                        title="View Stock Movement History"
+                      >
+                        <History className="h-3.5 w-3.5" />
+                        <span className="text-[11px]">History</span>
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => {
+                          setStockTarget(p);
+                          setNewStockQty(p.stockQuantity);
+                          setStockReason('Physical Stock Count Reconciliation');
+                          setCustomReason('');
+                          setStockNotes('');
+                        }}
+                        className="h-9 px-1.5 text-amber-700 bg-amber-50/50 hover:bg-amber-100 border-amber-200 text-xs font-semibold flex items-center justify-center space-x-1"
+                        title="Adjust Stock Quantity"
+                      >
+                        <Sliders className="h-3.5 w-3.5" />
+                        <span className="text-[11px]">Adjust</span>
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => handleOpenEdit(p)}
+                        className="h-9 px-1.5 text-slate-700 bg-slate-50 hover:bg-slate-100 border-slate-200 text-xs font-semibold flex items-center justify-center space-x-1"
+                        title="Edit Part Details"
+                      >
+                        <Edit className="h-3.5 w-3.5" />
+                        <span className="text-[11px]">Edit</span>
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => setDeleteTarget(p)}
+                        className="h-9 px-1.5 text-red-600 bg-red-50/50 hover:bg-red-100 border-red-200 text-xs font-semibold flex items-center justify-center space-x-1"
+                        title="Soft Delete Part"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                        <span className="text-[11px]">Delete</span>
+                      </Button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </>
           ) : (
             <div className="p-8 text-center text-xs text-slate-500 space-y-2">
               <Package className="mx-auto h-8 w-8 text-slate-300" />

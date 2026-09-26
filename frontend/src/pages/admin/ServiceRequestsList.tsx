@@ -78,6 +78,7 @@ export function ServiceRequestsList() {
   // Form State for Phone / WhatsApp Intake
   const [createForm, setCreateForm] = useState({
     customerId: null as number | null,
+    equipmentId: null as number | null,
     serviceType: 'Standard' as 'Standard' | 'QuickFix',
     businessName: '',
     contactPerson: '',
@@ -102,6 +103,7 @@ export function ServiceRequestsList() {
     setCreateAssignedStaffId(null);
     setCreateForm({
       customerId: null,
+      equipmentId: null,
       serviceType: 'Standard',
       businessName: '',
       contactPerson: '',
@@ -128,6 +130,7 @@ export function ServiceRequestsList() {
       setCreateForm((prev) => ({
         ...prev,
         customerId: null,
+        equipmentId: null,
       }));
       return;
     }
@@ -163,7 +166,6 @@ export function ServiceRequestsList() {
       }
     }
   }, [customerIdParam]);
-
   const handleSelectLocation = (loc: CustomerLocationDto | null) => {
     setSelectedLocation(loc);
     if (loc) {
@@ -258,6 +260,7 @@ export function ServiceRequestsList() {
 
     const res = await createMutation.mutateAsync({
       customerId: selectedCustomer?.id || createForm.customerId,
+      equipmentId: createForm.equipmentId || undefined,
       assignedStaffMemberId: createAssignedStaffId || undefined,
       businessName: createForm.businessName.trim() || undefined,
       contactPerson: createForm.contactPerson.trim() || undefined,
@@ -308,7 +311,7 @@ export function ServiceRequestsList() {
               resetForm();
               setIsCreateOpen(true);
             }}
-            className="bg-brand-orange hover:bg-[#CD832A] text-white font-bold"
+            className="w-full sm:w-auto bg-brand-orange hover:bg-[#CD832A] text-white font-bold"
           >
             <Plus className="h-4 w-4 mr-1.5" /> Log Service Request
           </Button>
@@ -316,7 +319,7 @@ export function ServiceRequestsList() {
       />
 
       {/* 5 Operational Views / Filter Tabs Bar */}
-      <div className="flex overflow-x-auto scrollbar-hide space-x-2 p-1.5 bg-slate-100/80 rounded-xl border border-slate-200">
+      <div className="flex overflow-x-auto scrollbar-none space-x-2 p-1.5 bg-slate-100/80 rounded-xl border border-slate-200">
         {[
           { key: 'ALL', label: '1. ALL JOBS', count: counts.all },
           { key: 'ACTIVE', label: '2. ACTIVE JOBS', count: counts.active },
@@ -326,8 +329,9 @@ export function ServiceRequestsList() {
         ].map((tab) => (
           <button
             key={tab.key}
+            type="button"
             onClick={() => setOperationalTab(tab.key as any)}
-            className={`px-4 py-2 rounded-lg text-xs font-bold transition-all whitespace-nowrap flex items-center space-x-2 ${
+            className={`px-3 sm:px-4 py-2 rounded-lg text-xs font-bold transition-all whitespace-nowrap flex items-center space-x-2 shrink-0 ${
               operationalTab === tab.key
                 ? 'bg-slate-900 text-white shadow-xs'
                 : 'bg-transparent text-slate-600 hover:text-slate-900 hover:bg-slate-200/60'
@@ -349,19 +353,20 @@ export function ServiceRequestsList() {
 
       {/* Filters & Search Control Bar */}
       <Card className="border-slate-200/90 shadow-xs bg-white">
-        <CardContent className="p-4 flex flex-col md:flex-row items-center justify-between gap-4">
+        <CardContent className="p-3.5 sm:p-4 space-y-3 md:space-y-0 md:flex md:items-center md:justify-between md:gap-4">
           <div className="relative w-full md:w-80">
             <Search className="absolute left-3.5 top-3 h-4 w-4 text-slate-400" />
             <Input
               type="text"
               placeholder="Search ref code, customer, company..."
-              className="pl-9 h-10 text-sm"
+              className="pl-9 h-10 text-sm w-full"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
             />
           </div>
 
-          <div className="flex flex-wrap items-center gap-3 w-full md:w-auto">
+          {/* Desktop Filter Row (md and above) */}
+          <div className="hidden md:flex flex-wrap items-center gap-3 w-auto">
             <div className="flex items-center space-x-2">
               <Filter className="h-4 w-4 text-slate-400" />
               <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">Status:</span>
@@ -413,12 +418,78 @@ export function ServiceRequestsList() {
               <RefreshCw className="h-3.5 w-3.5" />
             </Button>
           </div>
+
+          {/* Mobile Filter Grid (below md) */}
+          <div className="grid grid-cols-2 gap-2.5 w-full md:hidden pt-0.5">
+            <div>
+              <label className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block mb-1">
+                Status
+              </label>
+              <select
+                value={statusFilter}
+                onChange={(e) => setStatusFilter(e.target.value)}
+                className="w-full h-10 px-2.5 rounded-lg border border-slate-300 bg-white text-xs text-slate-700 font-semibold focus:outline-none focus:ring-2 focus:ring-slate-900"
+              >
+                <option value="ALL">All Stages</option>
+                <option value="PendingReview">Pending Review</option>
+                <option value="InspectionRequired">Inspection Required</option>
+                <option value="Quoted">Quotation Issued</option>
+                <option value="InProgress">Work In Progress</option>
+                <option value="OnHold">On Hold</option>
+                <option value="Completed">Completed</option>
+                <option value="Cancelled">Cancelled</option>
+              </select>
+            </div>
+
+            <div>
+              <label className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block mb-1">
+                Priority
+              </label>
+              <select
+                value={priorityFilter}
+                onChange={(e) => setPriorityFilter(e.target.value)}
+                className="w-full h-10 px-2.5 rounded-lg border border-slate-300 bg-white text-xs text-slate-700 font-semibold focus:outline-none focus:ring-2 focus:ring-slate-900"
+              >
+                <option value="ALL">All Priorities</option>
+                <option value="Emergency">Emergency</option>
+                <option value="High">High</option>
+                <option value="Normal">Normal</option>
+                <option value="Low">Low</option>
+              </select>
+            </div>
+
+            <div>
+              <label className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block mb-1">
+                Workflow
+              </label>
+              <select
+                value={typeFilter}
+                onChange={(e) => setTypeFilter(e.target.value)}
+                className="w-full h-10 px-2.5 rounded-lg border border-slate-300 bg-white text-xs text-slate-700 font-semibold focus:outline-none focus:ring-2 focus:ring-slate-900"
+              >
+                <option value="ALL">All Types</option>
+                <option value="Standard">Standard Service</option>
+                <option value="QuickFix">Quick Fix</option>
+              </select>
+            </div>
+
+            <div className="flex flex-col justify-end">
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => refetch()}
+                className="w-full h-10 text-xs font-bold text-slate-700 flex items-center justify-center border-slate-300 hover:bg-slate-50"
+              >
+                <RefreshCw className="h-3.5 w-3.5 mr-1.5 text-slate-500" /> Refresh
+              </Button>
+            </div>
+          </div>
         </CardContent>
       </Card>
 
-      {/* Main Data Table */}
+      {/* Main Data Table & Mobile Cards */}
       <Card className="border-slate-200 shadow-xs bg-white overflow-hidden">
-        <CardHeader className="flex flex-row items-center justify-between pb-3">
+        <CardHeader className="flex flex-row items-center justify-between pb-3 px-4 sm:px-6">
           <CardTitle className="text-base font-bold text-slate-900">
             {operationalTab === 'ALL'
               ? `All Service Requests (${filteredRequests.length})`
@@ -430,109 +501,299 @@ export function ServiceRequestsList() {
               ? `Unassigned Service Requests (${filteredRequests.length})`
               : `Completed Service Records (${filteredRequests.length})`}
           </CardTitle>
-          <Badge variant="neutral">Live Ledger</Badge>
+          <Badge variant="neutral" className="text-[10px] uppercase font-mono tracking-wider">Live Ledger</Badge>
         </CardHeader>
         <CardContent className="p-0">
           {isLoading ? (
-            <SkeletonTable rows={5} />
+            <>
+              {/* Desktop Loading Skeleton */}
+              <div className="hidden lg:block">
+                <SkeletonTable rows={5} />
+              </div>
+              {/* Mobile Loading Skeleton Cards */}
+              <div className="lg:hidden p-3 sm:p-4 space-y-3">
+                {[1, 2, 3].map((n) => (
+                  <div key={n} className="p-3.5 rounded-xl border border-slate-200 bg-white space-y-3 animate-pulse">
+                    <div className="flex justify-between items-center">
+                      <div className="h-4 w-28 bg-slate-200 rounded" />
+                      <div className="h-4 w-16 bg-slate-200 rounded" />
+                    </div>
+                    <div className="space-y-1.5">
+                      <div className="h-4 w-3/4 bg-slate-200 rounded" />
+                      <div className="h-3 w-1/2 bg-slate-100 rounded" />
+                    </div>
+                    <div className="flex justify-between items-center pt-1">
+                      <div className="h-5 w-24 bg-slate-200 rounded-md" />
+                      <div className="h-5 w-20 bg-slate-100 rounded" />
+                    </div>
+                    <div className="h-9 w-full bg-slate-100 rounded-lg" />
+                  </div>
+                ))}
+              </div>
+            </>
           ) : isError ? (
             <div className="p-8 text-center text-rose-500">
               <AlertCircle className="h-8 w-8 mx-auto mb-2" />
-              <p className="font-semibold">Failed to load service requests.</p>
-              <Button size="sm" variant="outline" onClick={() => refetch()} className="mt-2">
+              <p className="font-semibold text-sm">Failed to load service requests.</p>
+              <Button size="sm" variant="outline" onClick={() => refetch()} className="mt-2 text-xs">
                 Retry
               </Button>
             </div>
           ) : filteredRequests.length > 0 ? (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse text-xs min-w-[980px]">
-                <thead>
-                  <tr className="border-y border-slate-200 bg-slate-50/75 text-[10px] font-bold uppercase tracking-wider text-slate-500">
-                    <th className="py-2.5 px-2.5 w-[90px]">Ticket Ref</th>
-                    <th className="py-2.5 px-2.5 w-[140px]">Client / Facility</th>
-                    <th className="py-2.5 px-2.5 w-[95px]">Location</th>
-                    <th className="py-2.5 px-2.5 w-[100px]">Priority</th>
-                    <th className="py-2.5 px-2.5 w-[125px]">Technician</th>
-                    <th className="py-2.5 px-2.5 w-[125px]">Operational Stage</th>
-                    <th className="py-2.5 px-2.5 w-[130px]">Next Action</th>
-                    <th className="py-2.5 px-2.5 w-[115px]">Visit / Created</th>
-                    <th className="py-2.5 px-2.5 w-[85px] text-right">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100 font-medium text-slate-700">
-                  {filteredRequests.map((req) => {
-                    const opInfo = getServiceRequestOperationalInfo(req);
+            <>
+              {/* 1. Desktop Operational Ledger Table (Visible on lg and above) */}
+              <div className="hidden lg:block overflow-x-auto">
+                <table className="w-full text-left border-collapse text-xs min-w-[980px]">
+                  <thead>
+                    <tr className="border-y border-slate-200 bg-slate-50/75 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                      <th className="py-2.5 px-2.5 w-[90px]">Ticket Ref</th>
+                      <th className="py-2.5 px-2.5 w-[140px]">Client / Facility</th>
+                      <th className="py-2.5 px-2.5 w-[95px]">Location</th>
+                      <th className="py-2.5 px-2.5 w-[100px]">Priority</th>
+                      <th className="py-2.5 px-2.5 w-[125px]">Technician</th>
+                      <th className="py-2.5 px-2.5 w-[125px]">Operational Stage</th>
+                      <th className="py-2.5 px-2.5 w-[130px]">Next Action</th>
+                      <th className="py-2.5 px-2.5 w-[115px]">Visit / Created</th>
+                      <th className="py-2.5 px-2.5 w-[85px] text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 font-medium text-slate-700">
+                    {filteredRequests.map((req) => {
+                      const opInfo = getServiceRequestOperationalInfo(req);
 
-                    return (
-                      <tr key={req.id} className="hover:bg-slate-50/80 transition-colors">
-                        <td className="py-3 px-2.5 font-mono font-bold text-slate-900 whitespace-nowrap">
+                      return (
+                        <tr key={req.id} className="hover:bg-slate-50/80 transition-colors">
+                          <td className="py-3 px-2.5 font-mono font-bold text-slate-900 whitespace-nowrap">
+                            <Link
+                              to={`/admin/servicerequests/${req.id}`}
+                              className="text-slate-900 hover:text-brand-orange transition-colors flex items-center space-x-1"
+                            >
+                              <span>{req.referenceCode}</span>
+                            </Link>
+                            <div className="mt-0.5 flex flex-wrap gap-1 items-center">
+                              {getServiceTypeBadge(req.serviceType)}
+                              {req.creationSource === 'TechnicianPortal' && (
+                                <span
+                                  data-testid="table-tech-intake-badge"
+                                  className="inline-flex items-center text-[10px] font-bold px-1.5 py-0.5 bg-slate-50 text-slate-700 border border-slate-200 rounded uppercase tracking-wide"
+                                  title={`Logged from field portal by ${req.createdByName || 'Technician'}`}
+                                >
+                                  <Zap className="w-2.5 h-2.5 mr-1 text-slate-500 fill-current" />
+                                  <span>Tech Intake</span>
+                                </span>
+                              )}
+                            </div>
+                          </td>
+                          <td className="py-3 px-2.5 max-w-[140px]">
+                            <div className="font-semibold text-slate-900 truncate" title={req.businessName || req.companyName || req.customerName}>
+                              {req.businessName || req.companyName || req.customerName}
+                            </div>
+                            <div className="text-[10px] text-slate-500 font-normal truncate flex items-center space-x-1 mt-0.5">
+                              <User className="h-2.5 w-2.5 text-slate-400 shrink-0" />
+                              <span className="truncate">{req.contactPerson || req.customerName}</span>
+                              {req.customerPhone && (
+                                <>
+                                  <span className="text-slate-300">•</span>
+                                  <span className="font-mono text-slate-400 shrink-0">{req.customerPhone}</span>
+                                </>
+                              )}
+                            </div>
+                          </td>
+                          <td className="py-3 px-2.5 max-w-[120px]">
+                            <div className="text-[11px] text-slate-800 font-medium truncate flex items-center space-x-1" title={req.locationName || req.serviceAddress || req.serviceLocation || 'Dubai, UAE'}>
+                              <MapPin className="h-3 w-3 text-brand-orange shrink-0" />
+                              <span className="truncate">{req.locationName || req.locationArea || req.serviceLocation || 'Dubai'}</span>
+                            </div>
+                            {req.serviceAddress && (
+                              <div className="text-[10px] text-slate-400 truncate pl-4">
+                                {req.serviceAddress}
+                              </div>
+                            )}
+                          </td>
+                          <td className="py-3 px-2.5 whitespace-nowrap">
+                            <div className="inline-flex">
+                              {getPriorityBadge(req.priority)}
+                            </div>
+                          </td>
+                          <td className="py-3 px-2.5 whitespace-nowrap">
+                            {req.assignedStaffName ? (
+                              <div className="flex flex-col space-y-0.5">
+                                <div className="flex items-center space-x-1.5" title={req.assignedStaffName}>
+                                  <div className="w-5 h-5 rounded-full bg-slate-100 flex items-center justify-center text-[10px] font-bold text-slate-700 border border-slate-200 shrink-0">
+                                    {req.assignedStaffName.charAt(0)}
+                                  </div>
+                                  <span className="font-bold text-slate-900 text-xs truncate max-w-[105px]">
+                                    {req.assignedStaffName}
+                                  </span>
+                                </div>
+                                <span className="text-[10px] text-slate-400 font-normal pl-6.5">Assigned Tech</span>
+                              </div>
+                            ) : (
+                              <div className="flex flex-col items-start gap-1">
+                                <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200 uppercase tracking-wide">
+                                  Unassigned
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setSelectedStaffId(0);
+                                    setAssignTarget(req);
+                                  }}
+                                  className="inline-flex items-center space-x-1 px-2 py-0.5 rounded text-[10px] font-bold bg-amber-50 text-amber-900 border border-amber-300 hover:bg-amber-100 transition-colors shadow-2xs cursor-pointer"
+                                >
+                                  <UserPlus className="h-2.5 w-2.5 shrink-0" />
+                                  <span>Assign</span>
+                                </button>
+                              </div>
+                            )}
+                          </td>
+                          <td className="py-3 px-2.5 whitespace-nowrap">
+                            <span
+                              className={`inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-extrabold border font-mono tracking-tight ${opInfo.badgeClass}`}
+                            >
+                              {opInfo.badgeText}
+                            </span>
+                          </td>
+                          <td className="py-3 px-2.5 max-w-[130px]">
+                            <span className="text-[11px] text-slate-600 font-medium truncate block" title={opInfo.nextActionDescription}>
+                              {opInfo.nextActionDescription}
+                            </span>
+                          </td>
+                          <td className="py-3 px-2.5 whitespace-nowrap text-[11px]">
+                            {(() => {
+                              const hasScheduledVisit = !!req.preferredVisitDate;
+                              const targetDateStr = hasScheduledVisit ? req.preferredVisitDate : req.createdAt;
+                              const { dateText, timeText } = formatUaeDateAndStackedTime(targetDateStr);
+
+                              return (
+                                <div className="flex flex-col space-y-0.5">
+                                  <div>
+                                    {hasScheduledVisit ? (
+                                      <span className="inline-flex items-center px-1.5 py-0.2 rounded text-[8.5px] font-extrabold bg-amber-50 text-amber-800 border border-amber-200 tracking-wider uppercase">
+                                        SCHEDULED VISIT
+                                      </span>
+                                    ) : (
+                                      <span className="inline-flex items-center px-1.5 py-0.2 rounded text-[8.5px] font-extrabold bg-slate-100 text-slate-600 border border-slate-200 tracking-wider uppercase">
+                                        CREATED
+                                      </span>
+                                    )}
+                                  </div>
+                                  <div className="text-[11px] font-mono font-bold text-slate-900 leading-tight">
+                                    {dateText}
+                                  </div>
+                                  <div className="text-[10px] text-slate-500 font-mono flex items-center space-x-1">
+                                    <Clock className="h-2.5 w-2.5 text-slate-400 shrink-0" />
+                                    <span>{timeText}</span>
+                                  </div>
+                                </div>
+                              );
+                            })()}
+                          </td>
+                          <td className="py-3 px-2.5 text-right whitespace-nowrap">
+                            <Link to={`/admin/servicerequests/${req.id}`}>
+                              <Button size="xs" variant="outline" className="text-slate-700 hover:text-slate-900 text-[11px] h-6 px-2">
+                                <Eye className="h-3 w-3 mr-1" /> View Ticket
+                              </Button>
+                            </Link>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+
+              {/* 2. Mobile & Tablet Operational Job Cards (Visible below lg) */}
+              <div className="lg:hidden p-3 sm:p-4 space-y-3 bg-slate-50/50">
+                {filteredRequests.map((req) => {
+                  const opInfo = getServiceRequestOperationalInfo(req);
+                  const hasScheduledVisit = !!req.preferredVisitDate;
+                  const targetDateStr = hasScheduledVisit ? req.preferredVisitDate : req.createdAt;
+                  const { dateText, timeText } = formatUaeDateAndStackedTime(targetDateStr);
+
+                  return (
+                    <div
+                      key={req.id}
+                      data-testid="mobile-service-request-card"
+                      className="bg-white border border-slate-200/90 rounded-xl p-3.5 sm:p-4 shadow-2xs space-y-3 transition-shadow hover:shadow-xs"
+                    >
+                      {/* Row 1: Ticket Ref + Source + Workflow Badge */}
+                      <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
+                        <div className="flex items-center space-x-2">
                           <Link
                             to={`/admin/servicerequests/${req.id}`}
-                            className="text-slate-900 hover:text-brand-orange transition-colors flex items-center space-x-1"
+                            className="font-mono font-bold text-sm text-slate-900 hover:text-brand-orange transition-colors"
                           >
-                            <span>{req.referenceCode}</span>
+                            {req.referenceCode}
                           </Link>
-                          <div className="mt-0.5 flex flex-wrap gap-1 items-center">
-                            {getServiceTypeBadge(req.serviceType)}
-                            {req.creationSource === 'TechnicianPortal' && (
-                              <span
-                                data-testid="table-tech-intake-badge"
-                                className="inline-flex items-center text-[10px] font-bold px-1.5 py-0.5 bg-slate-50 text-slate-700 border border-slate-200 rounded uppercase tracking-wide"
-                                title={`Logged from field portal by ${req.createdByName || 'Technician'}`}
-                              >
-                                <Zap className="w-2.5 h-2.5 mr-1 text-slate-500 fill-current" />
-                                <span>Tech Intake</span>
+                          {req.creationSource === 'TechnicianPortal' && (
+                            <span
+                              data-testid="mobile-tech-intake-badge"
+                              className="inline-flex items-center text-[9px] font-bold px-1.5 py-0.5 bg-slate-50 text-slate-700 border border-slate-200 rounded uppercase tracking-wide"
+                              title={`Logged from field portal by ${req.createdByName || 'Technician'}`}
+                            >
+                              <Zap className="w-2.5 h-2.5 mr-0.5 text-slate-500 fill-current" />
+                              <span>Tech Intake</span>
+                            </span>
+                          )}
+                        </div>
+                        <div>{getServiceTypeBadge(req.serviceType)}</div>
+                      </div>
+
+                      {/* Row 2: Customer / Facility & Location */}
+                      <div className="space-y-1">
+                        <div className="font-bold text-slate-900 text-sm leading-tight break-words">
+                          {req.businessName || req.companyName || req.customerName}
+                        </div>
+                        <div className="text-xs text-slate-500 flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                          <span className="flex items-center gap-1 text-slate-600">
+                            <User className="h-3 w-3 text-slate-400 shrink-0" />
+                            <span>{req.contactPerson || req.customerName}</span>
+                          </span>
+                          {req.customerPhone && (
+                            <>
+                              <span className="text-slate-300">•</span>
+                              <span className="font-mono text-slate-500">{req.customerPhone}</span>
+                            </>
+                          )}
+                        </div>
+                        <div className="text-xs text-slate-700 flex items-start gap-1 pt-0.5">
+                          <MapPin className="h-3.5 w-3.5 text-brand-orange shrink-0 mt-0.5" />
+                          <span className="break-words">
+                            {req.locationName || req.locationArea || req.serviceLocation || 'Dubai, UAE'}
+                            {req.serviceAddress && (
+                              <span className="text-slate-400 block text-[11px] mt-0.5">
+                                {req.serviceAddress}
                               </span>
                             )}
-                          </div>
-                        </td>
-                        <td className="py-3 px-2.5 max-w-[140px]">
-                          <div className="font-semibold text-slate-900 truncate" title={req.businessName || req.companyName || req.customerName}>
-                            {req.businessName || req.companyName || req.customerName}
-                          </div>
-                          <div className="text-[10px] text-slate-500 font-normal truncate flex items-center space-x-1 mt-0.5">
-                            <User className="h-2.5 w-2.5 text-slate-400 shrink-0" />
-                            <span className="truncate">{req.contactPerson || req.customerName}</span>
-                            {req.customerPhone && (
-                              <>
-                                <span className="text-slate-300">•</span>
-                                <span className="font-mono text-slate-400 shrink-0">{req.customerPhone}</span>
-                              </>
-                            )}
-                          </div>
-                        </td>
-                        <td className="py-3 px-2.5 max-w-[120px]">
-                          <div className="text-[11px] text-slate-800 font-medium truncate flex items-center space-x-1" title={req.locationName || req.serviceAddress || req.serviceLocation || 'Dubai, UAE'}>
-                            <MapPin className="h-3 w-3 text-brand-orange shrink-0" />
-                            <span className="truncate">{req.locationName || req.locationArea || req.serviceLocation || 'Dubai'}</span>
-                          </div>
-                          {req.serviceAddress && (
-                            <div className="text-[10px] text-slate-400 truncate pl-4">
-                              {req.serviceAddress}
-                            </div>
-                          )}
-                        </td>
-                        <td className="py-3 px-2.5 whitespace-nowrap">
-                          <div className="inline-flex">
-                            {getPriorityBadge(req.priority)}
-                          </div>
-                        </td>
-                        <td className="py-3 px-2.5 whitespace-nowrap">
+                          </span>
+                        </div>
+                      </div>
+
+                      {/* Row 3: Priority & Technician */}
+                      <div className="grid grid-cols-2 gap-2 pt-1 border-t border-slate-100 text-xs">
+                        <div>
+                          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-1">
+                            Priority
+                          </span>
+                          <div className="inline-flex">{getPriorityBadge(req.priority)}</div>
+                        </div>
+                        <div>
+                          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-1">
+                            Technician
+                          </span>
                           {req.assignedStaffName ? (
-                            <div className="flex flex-col space-y-0.5">
-                              <div className="flex items-center space-x-1.5" title={req.assignedStaffName}>
-                                <div className="w-5 h-5 rounded-full bg-slate-100 flex items-center justify-center text-[10px] font-bold text-slate-700 border border-slate-200 shrink-0">
-                                  {req.assignedStaffName.charAt(0)}
-                                </div>
-                                <span className="font-bold text-slate-900 text-xs truncate max-w-[105px]">
-                                  {req.assignedStaffName}
-                                </span>
+                            <div className="flex items-center space-x-1.5" title={req.assignedStaffName}>
+                              <div className="w-5 h-5 rounded-full bg-slate-100 flex items-center justify-center text-[10px] font-bold text-slate-700 border border-slate-200 shrink-0">
+                                {req.assignedStaffName.charAt(0)}
                               </div>
-                              <span className="text-[10px] text-slate-400 font-normal pl-6.5">Assigned Tech</span>
+                              <span className="font-bold text-slate-900 text-xs truncate">
+                                {req.assignedStaffName}
+                              </span>
                             </div>
                           ) : (
-                            <div className="flex flex-col items-start gap-1">
-                              <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200 uppercase tracking-wide">
+                            <div className="flex items-center gap-1.5">
+                              <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200 uppercase">
                                 Unassigned
                               </span>
                               <button
@@ -541,73 +802,98 @@ export function ServiceRequestsList() {
                                   setSelectedStaffId(0);
                                   setAssignTarget(req);
                                 }}
-                                className="inline-flex items-center space-x-1 px-2 py-0.5 rounded text-[10px] font-bold bg-amber-50 text-amber-900 border border-amber-300 hover:bg-amber-100 transition-colors shadow-2xs cursor-pointer"
+                                className="inline-flex items-center space-x-1 px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-50 text-amber-900 border border-amber-300 hover:bg-amber-100 cursor-pointer"
                               >
-                                <UserPlus className="h-2.5 w-2.5 shrink-0" />
+                                <UserPlus className="h-2.5 w-2.5" />
                                 <span>Assign</span>
                               </button>
                             </div>
                           )}
-                        </td>
-                        <td className="py-3 px-2.5 whitespace-nowrap">
-                          <span
-                            className={`inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-extrabold border font-mono tracking-tight ${opInfo.badgeClass}`}
-                          >
-                            {opInfo.badgeText}
+                        </div>
+                      </div>
+
+                      {/* Row 4: Operational Stage */}
+                      <div className="pt-1 border-t border-slate-100">
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-1">
+                          Operational Stage
+                        </span>
+                        <span
+                          className={`inline-flex items-center px-2.5 py-1 rounded-md text-[10.5px] font-extrabold border font-mono tracking-tight ${opInfo.badgeClass}`}
+                        >
+                          {opInfo.badgeText}
+                        </span>
+                      </div>
+
+                      {/* Row 5: Next Action (Only if meaningful) */}
+                      {opInfo.nextActionDescription && (
+                        <div className="bg-slate-50 border border-slate-100 rounded-lg p-2 text-xs">
+                          <span className="text-[9.5px] font-bold uppercase tracking-wider text-slate-400 block mb-0.5">
+                            Next Action
                           </span>
-                        </td>
-                        <td className="py-3 px-2.5 max-w-[130px]">
-                          <span className="text-[11px] text-slate-600 font-medium truncate block" title={opInfo.nextActionDescription}>
+                          <span className="text-slate-700 font-medium leading-relaxed block">
                             {opInfo.nextActionDescription}
                           </span>
-                        </td>
-                        <td className="py-3 px-2.5 whitespace-nowrap text-[11px]">
-                          {(() => {
-                            const hasScheduledVisit = !!req.preferredVisitDate;
-                            const targetDateStr = hasScheduledVisit ? req.preferredVisitDate : req.createdAt;
-                            const { dateText, timeText } = formatUaeDateAndStackedTime(targetDateStr);
+                        </div>
+                      )}
 
-                            return (
-                              <div className="flex flex-col space-y-0.5">
-                                <div>
-                                  {hasScheduledVisit ? (
-                                    <span className="inline-flex items-center px-1.5 py-0.2 rounded text-[8.5px] font-extrabold bg-amber-50 text-amber-800 border border-amber-200 tracking-wider uppercase">
-                                      SCHEDULED VISIT
-                                    </span>
-                                  ) : (
-                                    <span className="inline-flex items-center px-1.5 py-0.2 rounded text-[8.5px] font-extrabold bg-slate-100 text-slate-600 border border-slate-200 tracking-wider uppercase">
-                                      CREATED
-                                    </span>
-                                  )}
-                                </div>
-                                <div className="text-[11px] font-mono font-bold text-slate-900 leading-tight">
-                                  {dateText}
-                                </div>
-                                <div className="text-[10px] text-slate-500 font-mono flex items-center space-x-1">
-                                  <Clock className="h-2.5 w-2.5 text-slate-400 shrink-0" />
-                                  <span>{timeText}</span>
-                                </div>
-                              </div>
-                            );
-                          })()}
-                        </td>
-                        <td className="py-3 px-2.5 text-right whitespace-nowrap">
-                          <Link to={`/admin/servicerequests/${req.id}`}>
-                            <Button size="xs" variant="outline" className="text-slate-700 hover:text-slate-900 text-[11px] h-6 px-2">
-                              <Eye className="h-3 w-3 mr-1" /> View Ticket
-                            </Button>
-                          </Link>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
+                      {/* Row 6: Visit / Created Date */}
+                      <div className="flex items-center justify-between text-xs pt-1 border-t border-slate-100 text-slate-500">
+                        <div className="flex items-center gap-1.5">
+                          {hasScheduledVisit ? (
+                            <span className="inline-flex items-center px-1.5 py-0.2 rounded text-[8.5px] font-extrabold bg-amber-50 text-amber-800 border border-amber-200 tracking-wider uppercase">
+                              SCHEDULED VISIT
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center px-1.5 py-0.2 rounded text-[8.5px] font-extrabold bg-slate-100 text-slate-600 border border-slate-200 tracking-wider uppercase">
+                              CREATED
+                            </span>
+                          )}
+                          <span className="font-mono font-bold text-slate-800 text-[11px]">{dateText}</span>
+                        </div>
+                        <div className="flex items-center space-x-1 text-slate-500 text-[11px] font-mono">
+                          <Clock className="h-3 w-3 text-slate-400" />
+                          <span>{timeText}</span>
+                        </div>
+                      </div>
+
+                      {/* Row 7: View Ticket Button */}
+                      <div className="pt-1">
+                        <Link to={`/admin/servicerequests/${req.id}`} className="block w-full">
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            className="w-full min-h-[36px] text-xs font-bold text-slate-700 hover:text-slate-900 border-slate-300 hover:bg-slate-50 flex items-center justify-center whitespace-nowrap shadow-2xs"
+                          >
+                            <Eye className="h-3.5 w-3.5 mr-1.5 text-slate-500" /> View Ticket
+                          </Button>
+                        </Link>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </>
           ) : (
             <div className="p-8 text-center text-slate-500 text-xs">
-              <p className="font-semibold text-slate-700">No Service Requests Found</p>
-              <p>No maintenance tickets match the selected operational view or filter criteria.</p>
+              <Wrench className="h-8 w-8 text-slate-300 mx-auto mb-2" />
+              <p className="font-semibold text-slate-700 text-sm">No Service Requests Found</p>
+              <p className="mt-1">No maintenance tickets match the selected operational view or filter criteria.</p>
+              {(searchTerm || statusFilter !== 'ALL' || priorityFilter !== 'ALL' || typeFilter !== 'ALL' || operationalTab !== 'ALL') && (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => {
+                    setSearchTerm('');
+                    setStatusFilter('ALL');
+                    setPriorityFilter('ALL');
+                    setTypeFilter('ALL');
+                    setOperationalTab('ALL');
+                  }}
+                  className="mt-3 text-xs"
+                >
+                  Reset Filters
+                </Button>
+              )}
             </div>
           )}
         </CardContent>

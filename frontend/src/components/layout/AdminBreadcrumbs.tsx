@@ -11,7 +11,6 @@ const routeNameMap: Record<string, string> = {
   staff: 'Staff Directory',
   customers: 'Customers Directory',
   companies: 'Commercial Accounts',
-  equipment: 'Equipment Fleet',
   auditlogs: 'Audit Activity Logs',
 };
 

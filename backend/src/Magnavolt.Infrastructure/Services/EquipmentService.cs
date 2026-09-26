@@ -93,12 +93,151 @@ public class EquipmentService : IEquipmentService
         return Result.Success(dto);
     }
 
+    public async Task<Result<EquipmentHistoryDto>> GetHistoryAsync(long id, CancellationToken cancellationToken = default)
+    {
+        var e = await _dbContext.Equipment
+            .AsNoTracking()
+            .Include(eq => eq.Company)
+                .ThenInclude(c => c.Customers)
+            .FirstOrDefaultAsync(eq => eq.Id == id && !eq.IsArchived, cancellationToken);
+
+        if (e == null)
+        {
+            return Result.Failure<EquipmentHistoryDto>(new Error("Equipment.NotFound", $"Equipment with ID {id} was not found."));
+        }
+
+        var activeTicketsCount = await _dbContext.ServiceRequests
+            .CountAsync(sr => sr.EquipmentId == id && sr.Status != ServiceRequestStatus.Completed && sr.Status != ServiceRequestStatus.Cancelled, cancellationToken);
+
+        var equipmentDto = new EquipmentDto(
+            e.Id,
+            e.CompanyId,
+            e.Company != null ? e.Company.CompanyName : null,
+            e.EquipmentType,
+            e.Brand,
+            e.Model,
+            e.SerialNumber,
+            e.LocationNotes,
+            activeTicketsCount,
+            e.CreatedAt,
+            e.UpdatedAt
+        );
+
+        ClientCompanySummaryDto? companyDto = null;
+        var contacts = new List<EquipmentCustomerContactDto>();
+        if (e.Company != null)
+        {
+            companyDto = new ClientCompanySummaryDto(
+                e.Company.Id,
+                e.Company.CompanyName,
+                e.Company.TradeLicenseNumber,
+                e.Company.TrnNumber,
+                e.Company.Address,
+                e.Company.City,
+                e.Company.ContactPhone,
+                e.Company.ContactEmail
+            );
+
+            contacts = e.Company.Customers
+                .Where(c => !c.IsArchived)
+                .OrderBy(c => c.FirstName)
+                .Select(c => new EquipmentCustomerContactDto(
+                    c.Id,
+                    $"{c.FirstName} {c.LastName}".Trim(),
+                    c.Email,
+                    c.Phone
+                ))
+                .ToList();
+        }
+
+        var serviceRequests = await _dbContext.ServiceRequests
+            .AsNoTracking()
+            .Include(sr => sr.AssignedStaffMember)
+            .Where(sr => sr.EquipmentId == id)
+            .OrderByDescending(sr => sr.CreatedAt)
+            .Select(sr => new EquipmentServiceRequestSummaryDto(
+                sr.Id,
+                sr.ReferenceCode,
+                sr.Status.ToString(),
+                sr.Priority.ToString(),
+                sr.ServiceType.ToString(),
+                sr.ProblemDescription,
+                sr.DiagnosticFindings,
+                sr.AssignedStaffMember != null ? sr.AssignedStaffMember.StaffName : null,
+                sr.CreatedAt,
+                sr.ClosedAt
+            ))
+            .ToListAsync(cancellationToken);
+
+        var serviceHistories = await _dbContext.EquipmentServiceHistories
+            .AsNoTracking()
+            .Include(esh => esh.ServiceRequest)
+            .Include(esh => esh.PerformedByUser)
+                .ThenInclude(u => u.StaffMember)
+            .Where(esh => esh.EquipmentId == id)
+            .OrderByDescending(esh => esh.VisitDate)
+            .Select(esh => new EquipmentServiceHistoryItemDto(
+                esh.Id,
+                esh.ServiceRequestId,
+                esh.ServiceRequest != null ? esh.ServiceRequest.ReferenceCode : null,
+                esh.VisitDate,
+                esh.WorkSummary,
+                esh.PerformedByUser != null
+                    ? (esh.PerformedByUser.StaffMember != null ? esh.PerformedByUser.StaffMember.StaffName : esh.PerformedByUser.Username)
+                    : null
+            ))
+            .ToListAsync(cancellationToken);
+
+        var consumedParts = await _dbContext.ServiceRequestParts
+            .AsNoTracking()
+            .Include(srp => srp.ServiceRequest)
+            .Where(srp => srp.ServiceRequest.EquipmentId == id)
+            .OrderByDescending(srp => srp.CreatedAt)
+            .Select(srp => new EquipmentPartConsumedDto(
+                srp.Id,
+                srp.ServiceRequestId,
+                srp.ServiceRequest.ReferenceCode,
+                srp.PartNumber,
+                srp.PartName,
+                srp.Quantity,
+                srp.UnitPrice,
+                srp.TotalPrice,
+                srp.CreatedAt
+            ))
+            .ToListAsync(cancellationToken);
+
+        var totalJobs = serviceRequests.Count;
+        var openJobs = serviceRequests.Count(sr => sr.Status != ServiceRequestStatus.Completed.ToString() && sr.Status != ServiceRequestStatus.Cancelled.ToString());
+        var completedJobs = serviceRequests.Count(sr => sr.Status == ServiceRequestStatus.Completed.ToString());
+        var totalPartsCost = consumedParts.Sum(p => p.TotalPrice);
+
+        var historyDto = new EquipmentHistoryDto(
+            equipmentDto,
+            companyDto,
+            contacts,
+            serviceRequests,
+            serviceHistories,
+            consumedParts,
+            totalJobs,
+            openJobs,
+            completedJobs,
+            totalPartsCost
+        );
+
+        return Result.Success(historyDto);
+    }
+
     public async Task<Result<EquipmentDto>> CreateAsync(CreateEquipmentDto dto, CancellationToken cancellationToken = default)
     {
-        var company = await _dbContext.Companies.FindAsync(new object[] { dto.CompanyId }, cancellationToken);
+        if (dto.CompanyId == 1)
+        {
+            return Result.Failure<EquipmentDto>(new Error("Equipment.InvalidCompany", "Equipment cannot be registered under the primary Magnavolt master entity."));
+        }
+
+        var company = await _dbContext.Companies.FirstOrDefaultAsync(c => c.Id == dto.CompanyId && !c.IsArchived, cancellationToken);
         if (company == null)
         {
-            return Result.Failure<EquipmentDto>(new Error("Company.NotFound", $"Company with ID {dto.CompanyId} was not found."));
+            return Result.Failure<EquipmentDto>(new Error("Company.NotFound", $"Company with ID {dto.CompanyId} was not found or is archived."));
         }
 
         var equipment = new Equipment

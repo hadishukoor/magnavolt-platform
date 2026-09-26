@@ -15,7 +15,12 @@ export function Dialog({ isOpen, onClose, title, description, children, classNam
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4 animate-in fade-in duration-200">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="dialog-title"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4 animate-in fade-in duration-200"
+    >
       <div className={cn("relative w-full max-w-lg rounded-xl bg-white p-6 shadow-xl border border-slate-200/90", className)}>
         <button
           onClick={onClose}
@@ -24,7 +29,7 @@ export function Dialog({ isOpen, onClose, title, description, children, classNam
         >
           <X className="h-4 w-4" />
         </button>
-        <h2 className="text-lg font-bold text-slate-900 leading-tight tracking-tight mb-1">{title}</h2>
+        <h2 id="dialog-title" className="text-lg font-bold text-slate-900 leading-tight tracking-tight mb-1">{title}</h2>
         {description && <p className="text-sm text-slate-500 mb-4">{description}</p>}
         <div className="mt-4">{children}</div>
       </div>

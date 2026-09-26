@@ -105,7 +105,7 @@ export function ServiceRequestTimeline({ steps, className = '' }: ServiceRequest
                   >
                     {step.title}
                   </p>
-                  <p className="text-[10px] text-slate-500 truncate" title={step.subtitle}>
+                  <p className="text-[10px] text-slate-500 line-clamp-2 leading-tight break-words" title={step.subtitle}>
                     {step.subtitle}
                   </p>
                   <p className="text-[9px] font-mono text-slate-400 pt-0.5">
@@ -118,34 +118,57 @@ export function ServiceRequestTimeline({ steps, className = '' }: ServiceRequest
         </div>
 
         {/* Mobile Vertical View (< md:) */}
-        <div className="md:hidden space-y-5 relative pl-6 border-l-2 border-slate-200 ml-3">
-          {steps.map((step) => {
+        <div className="md:hidden space-y-0 relative">
+          {steps.map((step, idx) => {
+            const isLast = idx === steps.length - 1;
             const isCompleted = step.status === 'completed';
             const isCurrent = step.status === 'current';
             const isSkipped = step.status === 'skipped';
             const isDiagnostic = step.id === 3 || step.title.toLowerCase().includes('diagnostic');
+            const nextStep = !isLast ? steps[idx + 1] : null;
+            const isNextCompleted = nextStep?.status === 'completed';
+            const isNextCurrent = nextStep?.status === 'current';
+
+            // Rail color visually communicating workflow progression
+            const railColor = isCompleted
+              ? isNextCompleted
+                ? 'bg-emerald-500'
+                : isNextCurrent
+                ? isDiagnostic
+                  ? 'bg-purple-400'
+                  : 'bg-emerald-500'
+                : 'bg-emerald-200'
+              : 'bg-slate-200';
 
             return (
-              <div key={step.id} className="relative flex items-start space-x-3 group">
-                {/* Node Point positioned precisely over the border line */}
+              <div key={step.id} className="relative flex items-start gap-3.5 pb-6 last:pb-0 group">
+                {/* Continuous Connecting Rail segment */}
+                {!isLast && (
+                  <div
+                    className={`absolute left-[14px] top-[26px] bottom-0 w-[2px] -translate-x-1/2 transition-colors ${railColor}`}
+                    aria-hidden="true"
+                  />
+                )}
+
+                {/* Node Point: w-7 h-7, perfectly aligned over rail */}
                 <div
-                  className={`-left-[37px] absolute top-0.5 w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-bold shadow-xs ${
+                  className={`w-7 h-7 rounded-full flex items-center justify-center text-[10px] font-bold shrink-0 z-10 transition-all shadow-2xs ${
                     isCompleted
                       ? isDiagnostic
-                        ? 'bg-purple-100 text-purple-600 ring-3 ring-purple-50'
+                        ? 'bg-purple-100 text-purple-700 ring-3 ring-purple-100'
                         : 'bg-emerald-600 text-white ring-3 ring-emerald-100'
                       : isCurrent
                       ? isDiagnostic
-                        ? 'bg-purple-600 text-white ring-3 ring-purple-100 font-black animate-pulse'
-                        : 'bg-brand-orange text-white ring-3 ring-brand-orange/20 font-black animate-pulse'
+                        ? 'bg-purple-600 text-white ring-4 ring-purple-100 font-black animate-pulse'
+                        : 'bg-brand-orange text-white ring-4 ring-brand-orange/20 font-black animate-pulse'
                       : isSkipped
-                      ? 'bg-slate-200 text-slate-400'
+                      ? 'bg-slate-100 text-slate-400 border border-slate-200'
                       : 'bg-white border-2 border-slate-300 text-slate-400'
                   }`}
                 >
                   {isCompleted ? (
                     isDiagnostic ? (
-                      <Stethoscope className="w-3.5 h-3.5 text-purple-600 stroke-[2.5]" />
+                      <Stethoscope className="w-3.5 h-3.5 text-purple-700 stroke-[2.5]" />
                     ) : (
                       <Check className="w-3.5 h-3.5 stroke-[3]" />
                     )
@@ -160,34 +183,40 @@ export function ServiceRequestTimeline({ steps, className = '' }: ServiceRequest
                   ) : isDiagnostic ? (
                     <Stethoscope className="w-2.5 h-2.5 text-slate-300" />
                   ) : (
-                    <Circle className="w-1.5 h-1.5 text-slate-300 fill-slate-300" />
+                    <Circle className="w-2 h-2 text-slate-300 fill-slate-300" />
                   )}
                 </div>
 
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center justify-between gap-2">
-                    <p
-                      className={`text-xs font-bold leading-snug ${
-                        isCompleted
-                          ? isDiagnostic
-                            ? 'text-purple-900 font-extrabold'
-                            : 'text-slate-900'
-                          : isCurrent
-                          ? isDiagnostic
-                            ? 'text-purple-800 font-extrabold'
-                            : 'text-brand-orange font-extrabold'
-                          : isSkipped
-                          ? 'text-slate-400 line-through'
-                          : 'text-slate-500'
-                      }`}
-                    >
-                      {step.title}
+                {/* Event Details Content Block */}
+                <div className="flex-1 min-w-0 pt-0.5">
+                  <p
+                    className={`text-xs font-bold leading-snug break-words ${
+                      isCompleted
+                        ? isDiagnostic
+                          ? 'text-purple-950 font-extrabold'
+                          : 'text-slate-900'
+                        : isCurrent
+                        ? isDiagnostic
+                          ? 'text-purple-900 font-extrabold'
+                          : 'text-brand-orange font-extrabold'
+                        : isSkipped
+                        ? 'text-slate-400 line-through'
+                        : 'text-slate-500'
+                    }`}
+                  >
+                    {step.title}
+                  </p>
+                  {step.subtitle && (
+                    <p className="text-[11px] text-slate-600 mt-0.5 leading-relaxed break-words font-medium">
+                      {step.subtitle}
                     </p>
-                    <span className="text-[10px] font-mono text-slate-400 shrink-0">
+                  )}
+                  <p className="text-[10px] font-mono text-slate-400 mt-1 flex items-center space-x-1">
+                    <Clock className="w-2.5 h-2.5 text-slate-400 shrink-0" />
+                    <span>
                       {step.timestamp ? formatTimelineTimestamp(step.timestamp) : isSkipped ? 'Skipped' : 'Pending'}
                     </span>
-                  </div>
-                  <p className="text-[11px] text-slate-500 mt-0.5">{step.subtitle}</p>
+                  </p>
                 </div>
               </div>
             );

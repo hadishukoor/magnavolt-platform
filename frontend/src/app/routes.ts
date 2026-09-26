@@ -39,7 +39,6 @@ export const ROUTES = {
     STAFF: '/admin/staff',
     CUSTOMERS: '/admin/customers',
     COMPANIES: '/admin/companies',
-    EQUIPMENT: '/admin/equipment',
     SETTINGS: '/admin/settings',
     SESSIONS: '/admin/sessions',
     AUDIT_LOGS: '/admin/auditlogs',

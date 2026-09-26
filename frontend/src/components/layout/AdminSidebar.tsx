@@ -12,7 +12,6 @@ import {
   Users,
   Building,
   UserCheck,
-  Cog,
   Settings,
   ShieldCheck,
   History,
@@ -21,21 +20,56 @@ import {
   Landmark,
 } from 'lucide-react';
 
-const navItems = [
-  { label: 'Executive Dashboard', path: '/admin/dashboard', icon: LayoutDashboard },
-  { label: 'Service Requests', path: '/admin/servicerequests', icon: Wrench },
-  { label: 'Quotations Engine', path: '/admin/quotations', icon: FileText },
-  { label: 'Invoices Billing', path: '/admin/invoices', icon: Receipt },
-  { label: 'Financial Hub & SOA', path: '/admin/financial', icon: Landmark },
-  { label: 'Spare Parts Catalog', path: '/admin/parts', icon: Package },
-  { label: 'Spare Parts Orders', path: '/admin/parts-orders', icon: ShoppingBag },
-  { label: 'Staff Directory', path: '/admin/staff', icon: Users },
-  { label: 'Customer Directory', path: '/admin/customers', icon: UserCheck },
-  { label: 'Commercial Accounts', path: '/admin/companies', icon: Building },
-  { label: 'Equipment Fleet', path: '/admin/equipment', icon: Cog },
-  { label: 'Active Sessions', path: '/admin/sessions', icon: ShieldCheck },
-  { label: 'Company Settings', path: '/admin/settings', icon: Settings },
-  { label: 'Audit Activity Logs', path: '/admin/auditlogs', icon: History },
+interface NavItem {
+  label: string;
+  path: string;
+  icon: typeof LayoutDashboard;
+}
+
+interface NavSection {
+  title: string;
+  items: NavItem[];
+}
+
+const navSections: NavSection[] = [
+  {
+    title: 'Overview',
+    items: [
+      { label: 'Executive Dashboard', path: '/admin/dashboard', icon: LayoutDashboard },
+    ],
+  },
+  {
+    title: 'Operations',
+    items: [
+      { label: 'Service Requests', path: '/admin/servicerequests', icon: Wrench },
+      { label: 'Spare Parts Catalog', path: '/admin/parts', icon: Package },
+      { label: 'Spare Parts Orders', path: '/admin/parts-orders', icon: ShoppingBag },
+    ],
+  },
+  {
+    title: 'Commercial & Finance',
+    items: [
+      { label: 'Quotations Engine', path: '/admin/quotations', icon: FileText },
+      { label: 'Invoices & Billing', path: '/admin/invoices', icon: Receipt },
+      { label: 'Financial Hub & SOA', path: '/admin/financial', icon: Landmark },
+    ],
+  },
+  {
+    title: 'Clients & Assets',
+    items: [
+      { label: 'Customer Directory', path: '/admin/customers', icon: UserCheck },
+      { label: 'Commercial Accounts', path: '/admin/companies', icon: Building },
+    ],
+  },
+  {
+    title: 'Administration',
+    items: [
+      { label: 'Staff Directory', path: '/admin/staff', icon: Users },
+      { label: 'Company Settings', path: '/admin/settings', icon: Settings },
+      { label: 'Active Sessions', path: '/admin/sessions', icon: ShieldCheck },
+      { label: 'Audit Activity Logs', path: '/admin/auditlogs', icon: History },
+    ],
+  },
 ];
 
 export function AdminSidebar() {
@@ -68,43 +102,54 @@ export function AdminSidebar() {
           </Link>
           <button
             onClick={toggleSidebar}
-            className="p-1.5 rounded-md text-slate-400 hover:text-white hover:bg-slate-800 focus:outline-none transition-colors"
+            className="p-1.5 rounded-md text-slate-400 hover:text-white hover:bg-slate-800 focus:outline-none transition-colors cursor-pointer"
             title={sidebarOpen ? 'Collapse Sidebar' : 'Expand Sidebar'}
           >
             <ChevronLeft className={`h-4 w-4 transition-transform duration-300 ${!sidebarOpen ? 'rotate-180' : ''}`} />
           </button>
         </div>
 
-        {/* Navigation Entries */}
-        <div className="flex-1 overflow-y-auto py-4 px-3 space-y-1">
-          {sidebarOpen && (
-            <div className="px-3 pb-2 text-[10px] font-bold text-slate-400 uppercase tracking-widest">
-              Navigation Menu
+        {/* Navigation Sections */}
+        <div className="flex-1 overflow-y-auto py-3 px-3 space-y-4">
+          {navSections.map((section, idx) => (
+            <div key={section.title} className="space-y-1">
+              {sidebarOpen ? (
+                <div className="px-3 pt-1 pb-1.5 text-[10px] font-bold text-slate-400 uppercase tracking-widest">
+                  {section.title}
+                </div>
+              ) : idx > 0 ? (
+                <div className="my-2 border-t border-slate-800/80" />
+              ) : null}
+
+              {section.items.map((item) => {
+                const Icon = item.icon;
+                const isActive =
+                  location.pathname === item.path ||
+                  (item.path !== '/admin/dashboard' &&
+                    location.pathname.startsWith(`${item.path}/`));
+
+                return (
+                  <Link
+                    key={item.path}
+                    to={item.path}
+                    title={!sidebarOpen ? item.label : undefined}
+                    className={`group flex items-center space-x-3 px-3 py-2 rounded-lg text-xs font-medium transition-all cursor-pointer ${
+                      isActive
+                        ? 'bg-magnavolt-navy text-white font-semibold shadow-md border-l-4 border-magnavolt-accent'
+                        : 'text-slate-300 hover:bg-slate-800 hover:text-white'
+                    }`}
+                  >
+                    <Icon
+                      className={`h-4 w-4 flex-shrink-0 transition-colors ${
+                        isActive ? 'text-magnavolt-accent' : 'text-slate-400 group-hover:text-white'
+                      }`}
+                    />
+                    {sidebarOpen && <span className="truncate">{item.label}</span>}
+                  </Link>
+                );
+              })}
             </div>
-          )}
-          {navItems.map((item) => {
-            const Icon = item.icon;
-            const isActive = location.pathname === item.path;
-            return (
-              <Link
-                key={item.path}
-                to={item.path}
-                title={!sidebarOpen ? item.label : undefined}
-                className={`group flex items-center space-x-3 px-3 py-2.5 rounded-lg text-xs font-medium transition-all ${
-                  isActive
-                    ? 'bg-magnavolt-navy text-white font-semibold shadow-md border-l-4 border-magnavolt-accent'
-                    : 'text-slate-300 hover:bg-slate-800 hover:text-white'
-                }`}
-              >
-                <Icon
-                  className={`h-4 w-4 flex-shrink-0 transition-colors ${
-                    isActive ? 'text-magnavolt-accent' : 'text-slate-400 group-hover:text-white'
-                  }`}
-                />
-                {sidebarOpen && <span className="truncate">{item.label}</span>}
-              </Link>
-            );
-          })}
+          ))}
         </div>
 
         {/* Sidebar Footer */}
@@ -129,38 +174,46 @@ export function AdminSidebar() {
               </Link>
               <button
                 onClick={() => setSidebarOpen(false)}
-                className="p-2 text-slate-400 hover:text-white hover:bg-slate-800 rounded-md"
+                className="p-2 text-slate-400 hover:text-white hover:bg-slate-800 rounded-md cursor-pointer"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
 
-            <div className="flex-1 overflow-y-auto p-4 space-y-1">
-              <div className="px-3 pb-2 text-[10px] font-bold text-slate-400 uppercase tracking-widest">
-                Navigation Menu
-              </div>
-              {navItems.map((item) => {
-                const Icon = item.icon;
-                const isActive = location.pathname === item.path;
-                return (
-                  <Link
-                    key={item.path}
-                    to={item.path}
-                    onClick={() => setSidebarOpen(false)}
-                    className={`flex items-center space-x-3 px-3 py-3 rounded-lg text-sm font-medium transition-colors ${
-                      isActive
-                        ? 'bg-magnavolt-navy text-white font-semibold border-l-4 border-magnavolt-accent'
-                        : 'text-slate-300 hover:bg-slate-800 hover:text-white'
-                    }`}
-                  >
-                    <Icon className={`h-5 w-5 ${isActive ? 'text-magnavolt-accent' : 'text-slate-400'}`} />
-                    <span>{item.label}</span>
-                  </Link>
-                );
-              })}
+            <div className="flex-1 overflow-y-auto p-4 space-y-4">
+              {navSections.map((section) => (
+                <div key={section.title} className="space-y-1">
+                  <div className="px-3 pb-1 text-[10px] font-bold text-slate-400 uppercase tracking-widest">
+                    {section.title}
+                  </div>
+                  {section.items.map((item) => {
+                    const Icon = item.icon;
+                    const isActive =
+                      location.pathname === item.path ||
+                      (item.path !== '/admin/dashboard' &&
+                        location.pathname.startsWith(`${item.path}/`));
+
+                    return (
+                      <Link
+                        key={item.path}
+                        to={item.path}
+                        onClick={() => setSidebarOpen(false)}
+                        className={`flex items-center space-x-3 px-3 py-2.5 rounded-lg text-xs font-medium transition-colors ${
+                          isActive
+                            ? 'bg-magnavolt-navy text-white font-semibold border-l-4 border-magnavolt-accent'
+                            : 'text-slate-300 hover:bg-slate-800 hover:text-white'
+                        }`}
+                      >
+                        <Icon className={`h-4 w-4 ${isActive ? 'text-magnavolt-accent' : 'text-slate-400'}`} />
+                        <span>{item.label}</span>
+                      </Link>
+                    );
+                  })}
+                </div>
+              ))}
             </div>
 
-            <div className="p-4 border-t border-slate-800 text-xs text-slate-400 bg-slate-950">
+            <div className="p-4 border-t border-slate-800 text-[11px] text-slate-400 bg-slate-950">
               © 2026 MAGNAVOLT TECHNICAL SERVICES L.L.C
             </div>
           </div>

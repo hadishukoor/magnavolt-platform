@@ -57,15 +57,70 @@ public class StaffController : ControllerBase
         return Ok(result.Value);
     }
 
-    [HttpDelete("{id:long}")]
-    public async Task<IActionResult> Delete(long id, CancellationToken cancellationToken = default)
+    [HttpPost("{id:long}/deactivate")]
+    public async Task<IActionResult> Deactivate(long id, CancellationToken cancellationToken = default)
     {
-        var result = await _staffService.DeleteAsync(id, cancellationToken);
+        var result = await _staffService.DeactivateAsync(id, cancellationToken);
         if (!result.IsSuccess)
         {
             return BadRequest(new { error = result.Error.Code, message = result.Error.Message });
         }
         return NoContent();
+    }
+
+    [HttpPost("{id:long}/reactivate")]
+    public async Task<IActionResult> Reactivate(long id, CancellationToken cancellationToken = default)
+    {
+        var result = await _staffService.ReactivateAsync(id, cancellationToken);
+        if (!result.IsSuccess)
+        {
+            return BadRequest(new { error = result.Error.Code, message = result.Error.Message });
+        }
+        return NoContent();
+    }
+
+    [HttpDelete("{id:long}")]
+    public async Task<IActionResult> Delete(long id, [FromQuery] bool permanent = false, CancellationToken cancellationToken = default)
+    {
+        var result = permanent
+            ? await _staffService.PermanentDeleteAsync(id, cancellationToken)
+            : await _staffService.DeactivateAsync(id, cancellationToken);
+
+        if (!result.IsSuccess)
+        {
+            if (result.Error.Code == "Staff.NotFound")
+            {
+                return NotFound(new { error = result.Error.Code, message = result.Error.Message });
+            }
+            return BadRequest(new { error = result.Error.Code, message = result.Error.Message });
+        }
+        return NoContent();
+    }
+
+    [HttpDelete("{id:long}/permanent")]
+    public async Task<IActionResult> PermanentDelete(long id, CancellationToken cancellationToken = default)
+    {
+        var result = await _staffService.PermanentDeleteAsync(id, cancellationToken);
+        if (!result.IsSuccess)
+        {
+            if (result.Error.Code == "Staff.NotFound")
+            {
+                return NotFound(new { error = result.Error.Code, message = result.Error.Message });
+            }
+            return BadRequest(new { error = result.Error.Code, message = result.Error.Message });
+        }
+        return NoContent();
+    }
+
+    [HttpGet("{id:long}/lifecycle")]
+    public async Task<IActionResult> GetLifecycleStatus(long id, CancellationToken cancellationToken = default)
+    {
+        var result = await _staffService.GetLifecycleStatusAsync(id, cancellationToken);
+        if (!result.IsSuccess)
+        {
+            return NotFound(new { error = result.Error.Code, message = result.Error.Message });
+        }
+        return Ok(result.Value);
     }
 
     [HttpPost("{id:long}/revoke-sessions")]

@@ -65,3 +65,27 @@ export interface UpdateStaffMemberDto {
   password?: string;
   isUserActive?: boolean;
 }
+
+export interface StaffLifecycleStatusDto {
+  id: number;
+  staffName: string;
+  username?: string | null;
+  isActive: boolean;
+  isSystemSeed: boolean;
+  hasAccount: boolean;
+
+  // Operational dependency counts
+  assignedJobsCount: number;
+  createdServiceRequestsCount: number;
+  quotationsCount: number;
+  invoicesCount: number;
+  equipmentServiceHistoryCount: number;
+  stockMovementsCount: number;
+  financialTransactionsCount: number;
+
+  // Deletion eligibility
+  canPermanentlyDelete: boolean;
+  deleteBlockedReason?: string | null;
+  blockedReasons: string[];
+}
+

@@ -72,19 +72,90 @@ export function useDeleteStaff() {
   const { addToast } = useToastStore();
 
   return useMutation({
-    mutationFn: (id: number) => staffService.delete(id),
+    mutationFn: (id: number) => staffService.deactivate(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['staff'] });
       addToast({
         type: 'success',
         title: 'Staff Member Deactivated',
-        description: 'Staff profile marked as inactive.',
+        description: 'Technician marked as inactive.',
       });
     },
     onError: (error: any) => {
       const msg = error.response?.data?.message || 'Failed to deactivate staff member.';
       addToast({ type: 'error', title: 'Deactivation Failed', description: msg });
     },
+  });
+}
+
+export function useDeactivateStaff() {
+  const queryClient = useQueryClient();
+  const { addToast } = useToastStore();
+
+  return useMutation({
+    mutationFn: (id: number) => staffService.deactivate(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['staff'] });
+      addToast({
+        type: 'success',
+        title: 'Staff Member Deactivated',
+        description: 'Technician has been marked as inactive and cannot be assigned to new jobs.',
+      });
+    },
+    onError: (error: any) => {
+      const msg = error.response?.data?.message || 'Failed to deactivate staff member.';
+      addToast({ type: 'error', title: 'Deactivation Failed', description: msg });
+    },
+  });
+}
+
+export function useReactivateStaff() {
+  const queryClient = useQueryClient();
+  const { addToast } = useToastStore();
+
+  return useMutation({
+    mutationFn: (id: number) => staffService.reactivate(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['staff'] });
+      addToast({
+        type: 'success',
+        title: 'Staff Member Reactivated',
+        description: 'Technician is now active and available for job assignments.',
+      });
+    },
+    onError: (error: any) => {
+      const msg = error.response?.data?.message || 'Failed to reactivate staff member.';
+      addToast({ type: 'error', title: 'Reactivation Failed', description: msg });
+    },
+  });
+}
+
+export function usePermanentDeleteStaff() {
+  const queryClient = useQueryClient();
+  const { addToast } = useToastStore();
+
+  return useMutation({
+    mutationFn: (id: number) => staffService.permanentDelete(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['staff'] });
+      addToast({
+        type: 'success',
+        title: 'Technician Permanently Deleted',
+        description: 'Technician and login account permanently removed.',
+      });
+    },
+    onError: (error: any) => {
+      const msg = error.response?.data?.message || 'Failed to permanently delete technician.';
+      addToast({ type: 'error', title: 'Deletion Prohibited', description: msg });
+    },
+  });
+}
+
+export function useStaffLifecycle(id: number | null, enabled: boolean = true) {
+  return useQuery({
+    queryKey: ['staff', 'lifecycle', id],
+    queryFn: () => staffService.getLifecycleStatus(id!),
+    enabled: enabled && !!id && !isNaN(id) && id > 0,
   });
 }
 

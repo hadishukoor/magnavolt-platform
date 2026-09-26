@@ -1,5 +1,10 @@
 import { apiClient } from './apiClient';
-import { StaffMemberDto, CreateStaffMemberDto, UpdateStaffMemberDto } from '../types/staff.types';
+import {
+  StaffMemberDto,
+  CreateStaffMemberDto,
+  UpdateStaffMemberDto,
+  StaffLifecycleStatusDto,
+} from '../types/staff.types';
 
 export const staffService = {
   getAll: async (includeInactive: boolean = true): Promise<StaffMemberDto[]> => {
@@ -26,8 +31,26 @@ export const staffService = {
     await apiClient.delete(`/api/staff/${id}`);
   },
 
+  deactivate: async (id: number): Promise<void> => {
+    await apiClient.post(`/api/staff/${id}/deactivate`);
+  },
+
+  reactivate: async (id: number): Promise<void> => {
+    await apiClient.post(`/api/staff/${id}/reactivate`);
+  },
+
+  permanentDelete: async (id: number): Promise<void> => {
+    await apiClient.delete(`/api/staff/${id}/permanent`);
+  },
+
+  getLifecycleStatus: async (id: number): Promise<StaffLifecycleStatusDto> => {
+    const response = await apiClient.get<StaffLifecycleStatusDto>(`/api/staff/${id}/lifecycle`);
+    return response.data;
+  },
+
   revokeSessions: async (id: number): Promise<{ message: string }> => {
     const response = await apiClient.post<{ message: string }>(`/api/staff/${id}/revoke-sessions`);
     return response.data;
   },
 };
+

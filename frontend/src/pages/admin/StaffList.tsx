@@ -3,10 +3,12 @@ import {
   useStaff,
   useCreateStaff,
   useUpdateStaff,
-  useDeleteStaff,
+  useDeactivateStaff,
+  useReactivateStaff,
   useRevokeStaffSessions,
 } from '../../features/staff/hooks/useStaff';
 import { StaffMemberDto } from '../../types/staff.types';
+import { PermanentDeleteStaffModal } from '../../components/staff/PermanentDeleteStaffModal';
 import { AdminPageHeader } from '../../components/layout/AdminPageHeader';
 import { Card, CardHeader, CardTitle, CardContent } from '../../components/ui/Card';
 import { Badge } from '../../components/ui/Badge';
@@ -33,13 +35,15 @@ import {
   Lock,
   LogOut,
   AlertTriangle,
+  RotateCcw,
 } from 'lucide-react';
 
 export function StaffList() {
   const { data: staffList, isLoading, isError } = useStaff(true);
   const createMutation = useCreateStaff();
   const updateMutation = useUpdateStaff();
-  const deleteMutation = useDeleteStaff();
+  const deactivateMutation = useDeactivateStaff();
+  const reactivateMutation = useReactivateStaff();
   const revokeSessionsMutation = useRevokeStaffSessions();
 
   const [searchTerm, setSearchTerm] = useState('');
@@ -49,6 +53,7 @@ export function StaffList() {
   const [editTarget, setEditTarget] = useState<StaffMemberDto | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<StaffMemberDto | null>(null);
   const [revokeTarget, setRevokeTarget] = useState<StaffMemberDto | null>(null);
+  const [permanentDeleteTarget, setPermanentDeleteTarget] = useState<StaffMemberDto | null>(null);
 
   // Password Visibility States
   const [showCreatePassword, setShowCreatePassword] = useState(false);
@@ -171,8 +176,16 @@ export function StaffList() {
   const handleDeleteSubmit = async () => {
     if (!deleteTarget) return;
     try {
-      await deleteMutation.mutateAsync(deleteTarget.id);
+      await deactivateMutation.mutateAsync(deleteTarget.id);
       setDeleteTarget(null);
+    } catch {
+      // Error handled by mutation toast
+    }
+  };
+
+  const handleReactivate = async (staff: StaffMemberDto) => {
+    try {
+      await reactivateMutation.mutateAsync(staff.id);
     } catch {
       // Error handled by mutation toast
     }
@@ -313,39 +326,77 @@ export function StaffList() {
                     </div>
 
                     {/* Actions Row */}
-                    <div className={`pt-2 border-t border-slate-100 grid ${s.hasAccount && s.username ? 'grid-cols-3' : 'grid-cols-2'} gap-2`}>
-                      {s.hasAccount && s.username && (
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          onClick={() => setRevokeTarget(s)}
-                          className="min-h-[40px] px-2 text-[11px] font-semibold text-amber-700 border-amber-300 hover:bg-amber-50 flex items-center justify-center cursor-pointer shadow-2xs"
-                          title="Revoke active sessions for this technician"
-                        >
-                          <KeyRound className="h-3.5 w-3.5 mr-1 text-amber-600 shrink-0" />
-                          <span>Revoke Key</span>
-                        </Button>
+                    <div className={`pt-2 border-t border-slate-100 grid ${s.isActive && (!s.hasAccount || !s.username) ? 'grid-cols-2' : 'grid-cols-3'} gap-2`}>
+                      {s.isActive ? (
+                        <>
+                          {s.hasAccount && s.username && (
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => setRevokeTarget(s)}
+                              className="min-h-[40px] px-2 text-[11px] font-semibold text-amber-700 border-amber-300 hover:bg-amber-50 flex items-center justify-center cursor-pointer shadow-2xs"
+                              title="Revoke active sessions for this technician"
+                            >
+                              <KeyRound className="h-3.5 w-3.5 mr-1 text-amber-600 shrink-0" />
+                              <span>Revoke Key</span>
+                            </Button>
+                          )}
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => handleOpenEdit(s)}
+                            className="min-h-[40px] px-2 text-[11px] font-semibold text-slate-700 hover:text-slate-900 border-slate-300 hover:bg-slate-100 flex items-center justify-center cursor-pointer shadow-2xs"
+                            title="Edit Staff & Credentials"
+                          >
+                            <Edit className="h-3.5 w-3.5 mr-1 text-slate-500 shrink-0" />
+                            <span>Edit Staff</span>
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => setDeleteTarget(s)}
+                            className="min-h-[40px] px-2 text-[11px] font-semibold text-amber-700 hover:text-amber-800 border-amber-300 hover:bg-amber-50 flex items-center justify-center cursor-pointer shadow-2xs"
+                            title="Deactivate Staff Member"
+                          >
+                            <Trash2 className="h-3.5 w-3.5 mr-1 text-amber-600 shrink-0" />
+                            <span>Deactivate</span>
+                          </Button>
+                        </>
+                      ) : (
+                        <>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => handleReactivate(s)}
+                            disabled={reactivateMutation.isPending}
+                            className="min-h-[40px] px-2 text-[11px] font-semibold text-emerald-700 border-emerald-300 hover:bg-emerald-50 flex items-center justify-center cursor-pointer shadow-2xs"
+                            title="Reactivate Technician"
+                          >
+                            <RotateCcw className="h-3.5 w-3.5 mr-1 text-emerald-600 shrink-0" />
+                            <span>Reactivate</span>
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => handleOpenEdit(s)}
+                            className="min-h-[40px] px-2 text-[11px] font-semibold text-slate-700 hover:text-slate-900 border-slate-300 hover:bg-slate-100 flex items-center justify-center cursor-pointer shadow-2xs"
+                            title="Edit Staff & Credentials"
+                          >
+                            <Edit className="h-3.5 w-3.5 mr-1 text-slate-500 shrink-0" />
+                            <span>Edit Staff</span>
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => setPermanentDeleteTarget(s)}
+                            className="min-h-[40px] px-2 text-[11px] font-semibold text-rose-700 border-rose-300 hover:bg-rose-50 flex items-center justify-center cursor-pointer shadow-2xs"
+                            title="Guarded Permanent Delete"
+                          >
+                            <Trash2 className="h-3.5 w-3.5 mr-1 text-rose-600 shrink-0" />
+                            <span>Delete</span>
+                          </Button>
+                        </>
                       )}
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={() => handleOpenEdit(s)}
-                        className="min-h-[40px] px-2 text-[11px] font-semibold text-slate-700 hover:text-slate-900 border-slate-300 hover:bg-slate-100 flex items-center justify-center cursor-pointer shadow-2xs"
-                        title="Edit Staff & Credentials"
-                      >
-                        <Edit className="h-3.5 w-3.5 mr-1 text-slate-500 shrink-0" />
-                        <span>Edit Staff</span>
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={() => setDeleteTarget(s)}
-                        className="min-h-[40px] px-2 text-[11px] font-semibold text-red-600 hover:text-red-700 border-red-200 hover:bg-red-50 flex items-center justify-center cursor-pointer shadow-2xs"
-                        title="Deactivate Staff Member"
-                      >
-                        <Trash2 className="h-3.5 w-3.5 mr-1 text-red-500 shrink-0" />
-                        <span>Deactivate</span>
-                      </Button>
                     </div>
                   </div>
                 ))}
@@ -428,35 +479,70 @@ export function StaffList() {
                           )}
                         </td>
                         <td className="py-3 px-4 text-right space-x-1">
-                          {s.hasAccount && s.username && (
-                            <Button
-                              size="sm"
-                              variant="ghost"
-                              onClick={() => setRevokeTarget(s)}
-                              className="h-8 px-2 text-amber-700 hover:bg-amber-50"
-                              title="Revoke all active sessions for this technician"
-                            >
-                              <KeyRound className="h-3.5 w-3.5" />
-                            </Button>
+                          {s.isActive ? (
+                            <>
+                              {s.hasAccount && s.username && (
+                                <Button
+                                  size="sm"
+                                  variant="ghost"
+                                  onClick={() => setRevokeTarget(s)}
+                                  className="h-8 px-2 text-amber-700 hover:bg-amber-50"
+                                  title="Revoke all active sessions for this technician"
+                                >
+                                  <KeyRound className="h-3.5 w-3.5" />
+                                </Button>
+                              )}
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                onClick={() => handleOpenEdit(s)}
+                                className="h-8 px-2 text-slate-600 hover:text-slate-900"
+                                title="Edit Staff & Credentials"
+                              >
+                                <Edit className="h-3.5 w-3.5" />
+                              </Button>
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                onClick={() => setDeleteTarget(s)}
+                                className="h-8 px-2 text-amber-700 hover:bg-amber-50 hover:text-amber-800"
+                                title="Deactivate Staff Member"
+                              >
+                                <Trash2 className="h-3.5 w-3.5" />
+                              </Button>
+                            </>
+                          ) : (
+                            <>
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                onClick={() => handleReactivate(s)}
+                                disabled={reactivateMutation.isPending}
+                                className="h-8 px-2 text-emerald-600 hover:bg-emerald-50 hover:text-emerald-700"
+                                title="Reactivate Technician"
+                              >
+                                <RotateCcw className="h-3.5 w-3.5" />
+                              </Button>
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                onClick={() => handleOpenEdit(s)}
+                                className="h-8 px-2 text-slate-600 hover:text-slate-900"
+                                title="Edit Staff & Credentials"
+                              >
+                                <Edit className="h-3.5 w-3.5" />
+                              </Button>
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                onClick={() => setPermanentDeleteTarget(s)}
+                                className="h-8 px-2 text-rose-600 hover:bg-rose-50 hover:text-rose-700"
+                                title="Guarded Permanent Delete"
+                              >
+                                <Trash2 className="h-3.5 w-3.5" />
+                              </Button>
+                            </>
                           )}
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            onClick={() => handleOpenEdit(s)}
-                            className="h-8 px-2 text-slate-600 hover:text-slate-900"
-                            title="Edit Staff & Credentials"
-                          >
-                            <Edit className="h-3.5 w-3.5" />
-                          </Button>
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            onClick={() => setDeleteTarget(s)}
-                            className="h-8 px-2 text-red-600 hover:bg-red-50"
-                            title="Deactivate Staff Member"
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </Button>
                         </td>
                       </tr>
                     ))}
@@ -827,12 +913,24 @@ export function StaffList() {
             <Button variant="outline" size="sm" onClick={() => setDeleteTarget(null)}>
               Cancel
             </Button>
-            <Button variant="destructive" size="sm" onClick={handleDeleteSubmit} isLoading={deleteMutation.isPending}>
+            <Button
+              size="sm"
+              onClick={handleDeleteSubmit}
+              isLoading={deactivateMutation.isPending}
+              className="bg-amber-600 hover:bg-amber-700 text-white font-bold"
+            >
               Deactivate Engineer
             </Button>
           </div>
         </div>
       </Dialog>
+
+      {/* Modal 4: Guarded Permanent Delete */}
+      <PermanentDeleteStaffModal
+        staff={permanentDeleteTarget}
+        isOpen={!!permanentDeleteTarget}
+        onClose={() => setPermanentDeleteTarget(null)}
+      />
 
       {/* Modal 4: Revoke Active Sessions */}
       <Dialog

@@ -74,8 +74,8 @@ export function CompanyDetailModal({ companyId, isOpen, onClose }: CompanyDetail
                       <h3 className="text-base sm:text-lg font-bold text-slate-900 leading-tight break-words">
                         {profile.companyName}
                       </h3>
-                      <Badge variant="success" className="text-[10px] uppercase font-bold tracking-wider shrink-0">
-                        Active Client
+                      <Badge variant={profile.isArchived ? "neutral" : "success"} className="text-[10px] uppercase font-bold tracking-wider shrink-0">
+                        {profile.isArchived ? "Archived Account" : "Active Client"}
                       </Badge>
                     </div>
                     <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600 mt-1">

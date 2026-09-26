@@ -7,8 +7,10 @@ import {
 } from '../types/clientCompany.types';
 
 export const clientCompanyService = {
-  getAll: async (search?: string): Promise<ClientCompanyDto[]> => {
-    const params = search ? { search } : {};
+  getAll: async (search?: string, filter?: 'active' | 'archived' | 'all'): Promise<ClientCompanyDto[]> => {
+    const params: Record<string, string> = {};
+    if (search) params.search = search;
+    if (filter) params.filter = filter;
     const response = await apiClient.get<ClientCompanyDto[]>('/api/companies', { params });
     return response.data;
   },

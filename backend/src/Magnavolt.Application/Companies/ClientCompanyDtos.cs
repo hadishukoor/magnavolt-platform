@@ -14,6 +14,7 @@ public record ClientCompanyDto(
     int TotalFacilitiesCount,
     int TotalServiceTicketsCount,
     int ActiveJobsCount,
+    bool IsArchived,
     DateTime CreatedAt,
     DateTime UpdatedAt
 );
@@ -85,6 +86,7 @@ public record CorporateAccountProfileDto(
     int CompletedJobsCount,
     decimal TotalInvoicedAmount,
     decimal TotalOutstandingBalance,
+    bool IsArchived,
     List<CorporateContactDto> Contacts,
     List<CorporateFacilityDto> Facilities,
     List<CorporateServiceJobDto> RecentJobs,

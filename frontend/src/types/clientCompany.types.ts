@@ -12,6 +12,7 @@ export interface ClientCompanyDto {
   totalFacilitiesCount: number;
   totalServiceTicketsCount: number;
   activeJobsCount: number;
+  isArchived: boolean;
   createdAt: string;
   updatedAt: string;
 }
@@ -83,6 +84,7 @@ export interface CorporateAccountProfileDto {
   completedJobsCount: number;
   totalInvoicedAmount: number;
   totalOutstandingBalance: number;
+  isArchived: boolean;
   contacts: CorporateContactDto[];
   facilities: CorporateFacilityDto[];
   recentJobs: CorporateServiceJobDto[];

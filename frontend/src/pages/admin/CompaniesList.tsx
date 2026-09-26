@@ -18,15 +18,17 @@ import {
   ExternalLink,
   ShieldCheck,
   Building2,
+  ArchiveX,
 } from 'lucide-react';
 
 export function CompaniesList() {
   const [searchTerm, setSearchTerm] = useState('');
+  const [statusFilter, setStatusFilter] = useState<'active' | 'archived' | 'all'>('active');
   const [selectedCompanyId, setSelectedCompanyId] = useState<number | null>(null);
 
   const { data: companiesList, isLoading, isError } = useQuery({
-    queryKey: ['client-companies', searchTerm],
-    queryFn: () => clientCompanyService.getAll(searchTerm.trim() || undefined),
+    queryKey: ['client-companies', searchTerm, statusFilter],
+    queryFn: () => clientCompanyService.getAll(searchTerm.trim() || undefined, statusFilter),
     staleTime: 30000,
   });
 
@@ -41,8 +43,44 @@ export function CompaniesList() {
 
       {/* Search & Filter Bar */}
       <Card className="border-slate-200/90 shadow-xs bg-white">
-        <CardContent className="p-3 sm:p-4">
-          <div className="relative w-full md:w-[460px]">
+        <CardContent className="p-3 sm:p-4 flex flex-col md:flex-row md:items-center justify-between gap-3 sm:gap-4">
+          {/* Status Filter Tabs */}
+          <div className="flex items-center space-x-1 bg-slate-100/80 p-1 rounded-lg border border-slate-200/80 text-xs font-bold overflow-x-auto max-w-full scrollbar-none">
+            <button
+              onClick={() => setStatusFilter('active')}
+              className={`px-3 py-1.5 rounded-md transition-all flex items-center space-x-1.5 shrink-0 cursor-pointer ${
+                statusFilter === 'active'
+                  ? 'bg-white text-slate-900 shadow-2xs'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              <Building className="w-3.5 h-3.5 text-emerald-600" />
+              <span>Active Accounts</span>
+            </button>
+            <button
+              onClick={() => setStatusFilter('archived')}
+              className={`px-3 py-1.5 rounded-md transition-all flex items-center space-x-1.5 shrink-0 cursor-pointer ${
+                statusFilter === 'archived'
+                  ? 'bg-white text-slate-900 shadow-2xs'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              <ArchiveX className="w-3.5 h-3.5 text-amber-600" />
+              <span>Archived Accounts</span>
+            </button>
+            <button
+              onClick={() => setStatusFilter('all')}
+              className={`px-3 py-1.5 rounded-md transition-all flex items-center space-x-1.5 shrink-0 cursor-pointer ${
+                statusFilter === 'all'
+                  ? 'bg-white text-slate-900 shadow-2xs'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              <span>All Accounts</span>
+            </button>
+          </div>
+
+          <div className="relative w-full md:w-96">
             <Search className="absolute left-3.5 top-3 h-4 w-4 text-slate-400" />
             <Input
               type="text"
@@ -105,9 +143,15 @@ export function CompaniesList() {
                         </div>
                       </div>
                       <div className="shrink-0">
-                        <Badge variant="success" className="text-[10px] uppercase font-bold">
-                          Active
-                        </Badge>
+                        {comp.isArchived ? (
+                          <Badge variant="neutral" className="text-[10px] uppercase font-bold">
+                            Archived
+                          </Badge>
+                        ) : (
+                          <Badge variant="success" className="text-[10px] uppercase font-bold">
+                            Active
+                          </Badge>
+                        )}
                       </div>
                     </div>
 
@@ -217,10 +261,17 @@ export function CompaniesList() {
                         </td>
 
                         <td className="py-3 px-4 text-center whitespace-nowrap">
-                          <Badge variant="success" className="inline-flex items-center whitespace-nowrap text-[10px] font-bold px-2 py-0.5 tracking-wider uppercase">
-                            <ShieldCheck className="w-3 h-3 mr-1" />
-                            Active
-                          </Badge>
+                          {comp.isArchived ? (
+                            <Badge variant="neutral" className="inline-flex items-center whitespace-nowrap text-[10px] font-bold px-2 py-0.5 tracking-wider uppercase">
+                              <ArchiveX className="w-3 h-3 mr-1 text-slate-500" />
+                              Archived
+                            </Badge>
+                          ) : (
+                            <Badge variant="success" className="inline-flex items-center whitespace-nowrap text-[10px] font-bold px-2 py-0.5 tracking-wider uppercase">
+                              <ShieldCheck className="w-3 h-3 mr-1" />
+                              Active
+                            </Badge>
+                          )}
                         </td>
 
                         <td className="py-3 px-4 text-right whitespace-nowrap">

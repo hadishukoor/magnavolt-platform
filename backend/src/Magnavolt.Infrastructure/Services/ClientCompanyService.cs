@@ -17,13 +17,26 @@ public class ClientCompanyService : IClientCompanyService
         _dbContext = dbContext;
     }
 
-    public async Task<Result<List<ClientCompanyDto>>> GetAllAsync(string? search = null, CancellationToken cancellationToken = default)
+    public async Task<Result<List<ClientCompanyDto>>> GetAllAsync(string? search = null, string? filter = null, CancellationToken cancellationToken = default)
     {
         // Exclude Id == 1 (Master MAGNAVOLT Primary Corporate Entity)
         var query = _dbContext.Companies
             .AsNoTracking()
-            .Include(c => c.Customers)
-            .Where(c => c.Id != 1 && !c.IsArchived);
+            .Where(c => c.Id != 1);
+
+        var filterType = (filter ?? "active").Trim().ToLowerInvariant();
+        if (filterType == "archived")
+        {
+            query = query.Where(c => c.IsArchived || !c.Customers.Any(cu => !cu.IsArchived));
+        }
+        else if (filterType == "all")
+        {
+            // All client companies (c.Id != 1)
+        }
+        else // "active" (default)
+        {
+            query = query.Where(c => !c.IsArchived && c.Customers.Any(cu => !cu.IsArchived));
+        }
 
         if (!string.IsNullOrWhiteSpace(search))
         {
@@ -54,6 +67,7 @@ public class ClientCompanyService : IClientCompanyService
                 _dbContext.CustomerLocations.Count(cl => cl.Customer.CompanyId == c.Id && !cl.IsArchived),
                 _dbContext.ServiceRequests.Count(sr => (sr.Customer != null && sr.Customer.CompanyId == c.Id) || (sr.Equipment != null && sr.Equipment.CompanyId == c.Id) || sr.BusinessName == c.CompanyName),
                 _dbContext.ServiceRequests.Count(sr => ((sr.Customer != null && sr.Customer.CompanyId == c.Id) || (sr.Equipment != null && sr.Equipment.CompanyId == c.Id) || sr.BusinessName == c.CompanyName) && sr.Status != ServiceRequestStatus.Completed && sr.Status != ServiceRequestStatus.Cancelled),
+                c.IsArchived || !c.Customers.Any(cu => !cu.IsArchived),
                 c.CreatedAt,
                 c.UpdatedAt
             ))
@@ -72,7 +86,7 @@ public class ClientCompanyService : IClientCompanyService
         var c = await _dbContext.Companies
             .AsNoTracking()
             .Include(co => co.Customers)
-            .FirstOrDefaultAsync(co => co.Id == id && !co.IsArchived, cancellationToken);
+            .FirstOrDefaultAsync(co => co.Id == id, cancellationToken);
 
         if (c == null)
         {
@@ -100,6 +114,7 @@ public class ClientCompanyService : IClientCompanyService
             facilitiesCount,
             ticketsCount,
             activeTicketsCount,
+            c.IsArchived || !c.Customers.Any(cu => !cu.IsArchived),
             c.CreatedAt,
             c.UpdatedAt
         );
@@ -116,7 +131,7 @@ public class ClientCompanyService : IClientCompanyService
 
         var c = await _dbContext.Companies
             .AsNoTracking()
-            .FirstOrDefaultAsync(co => co.Id == id && !co.IsArchived, cancellationToken);
+            .FirstOrDefaultAsync(co => co.Id == id, cancellationToken);
 
         if (c == null)
         {
@@ -125,8 +140,9 @@ public class ClientCompanyService : IClientCompanyService
 
         var contacts = await _dbContext.Customers
             .AsNoTracking()
-            .Where(cu => cu.CompanyId == id && !cu.IsArchived)
-            .OrderBy(cu => cu.FirstName)
+            .Where(cu => cu.CompanyId == id)
+            .OrderBy(cu => cu.IsArchived)
+            .ThenBy(cu => cu.FirstName)
             .ThenBy(cu => cu.LastName)
             .Select(cu => new CorporateContactDto(
                 cu.Id,
@@ -231,13 +247,14 @@ public class ClientCompanyService : IClientCompanyService
             c.ContactPhone,
             c.ContactEmail,
             c.Website,
-            contacts.Count,
+            contacts.Count(cu => !cu.IsArchived),
             facilities.Count,
             totalJobs,
             activeJobs,
             completedJobs,
             invoiceTotals?.TotalInvoiced ?? 0m,
             invoiceTotals?.TotalBalanceDue ?? 0m,
+            c.IsArchived || !contacts.Any(cu => !cu.IsArchived),
             contacts,
             facilities,
             recentJobs,

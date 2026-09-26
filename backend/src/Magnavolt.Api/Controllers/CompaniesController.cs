@@ -18,9 +18,9 @@ public class CompaniesController : ControllerBase
     }
 
     [HttpGet]
-    public async Task<IActionResult> GetAll([FromQuery] string? search, CancellationToken cancellationToken)
+    public async Task<IActionResult> GetAll([FromQuery] string? search, [FromQuery] string? filter, CancellationToken cancellationToken)
     {
-        var result = await _clientCompanyService.GetAllAsync(search, cancellationToken);
+        var result = await _clientCompanyService.GetAllAsync(search, filter, cancellationToken);
         return Ok(result.Value);
     }
 

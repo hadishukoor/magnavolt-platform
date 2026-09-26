@@ -64,7 +64,8 @@ public record QuickCreateCustomerDto(
     string? LandmarkNotes = null,
     string? MapUrl = null,
     double? Latitude = null,
-    double? Longitude = null
+    double? Longitude = null,
+    long? CompanyId = null
 );
 
 public record UpdateCustomerDto(

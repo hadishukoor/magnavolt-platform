@@ -309,7 +309,17 @@ public class CustomerService : ICustomerService
     {
         // 1. Resolve or Create Company
         Company? company = null;
-        if (!string.IsNullOrWhiteSpace(dto.CompanyName))
+        if (dto.CompanyId.HasValue && dto.CompanyId.Value != 1)
+        {
+            company = await _dbContext.Companies
+                .FirstOrDefaultAsync(c => c.Id == dto.CompanyId.Value, cancellationToken);
+            if (company != null && company.IsArchived)
+            {
+                company.IsArchived = false;
+                company.UpdatedAt = DateTime.UtcNow;
+            }
+        }
+        else if (!string.IsNullOrWhiteSpace(dto.CompanyName))
         {
             var compName = dto.CompanyName.Trim();
             company = await _dbContext.Companies
@@ -547,6 +557,15 @@ public class CustomerService : ICustomerService
         if (dto.CompanyId.HasValue && dto.CompanyId != customer.CompanyId)
         {
             customer.CompanyId = dto.CompanyId;
+            if (dto.CompanyId.Value != 1)
+            {
+                var targetCompany = await _dbContext.Companies.FirstOrDefaultAsync(c => c.Id == dto.CompanyId.Value, cancellationToken);
+                if (targetCompany != null && targetCompany.IsArchived)
+                {
+                    targetCompany.IsArchived = false;
+                    targetCompany.UpdatedAt = DateTime.UtcNow;
+                }
+            }
         }
 
         if (customer.Company != null)
@@ -678,6 +697,33 @@ public class CustomerService : ICustomerService
             CreatedAt = DateTime.UtcNow
         });
 
+        // Lifecycle Synchronization: Commercial Accounts
+        if (customer.CompanyId.HasValue && customer.CompanyId.Value != 1)
+        {
+            var companyId = customer.CompanyId.Value;
+            var hasOtherActiveCustomers = await _dbContext.Customers
+                .AnyAsync(c => c.CompanyId == companyId && c.Id != customer.Id && !c.IsArchived, cancellationToken);
+
+            if (!hasOtherActiveCustomers)
+            {
+                var company = await _dbContext.Companies
+                    .FirstOrDefaultAsync(co => co.Id == companyId, cancellationToken);
+                if (company != null && !company.IsArchived)
+                {
+                    company.IsArchived = true;
+                    company.UpdatedAt = DateTime.UtcNow;
+
+                    _dbContext.AuditLogs.Add(new AuditLog
+                    {
+                        EntityName = "Company",
+                        EntityId = company.Id,
+                        Action = $"Auto-archived corporate account {company.CompanyName} (ID {company.Id}) because all associated customer contacts are archived.",
+                        CreatedAt = DateTime.UtcNow
+                    });
+                }
+            }
+        }
+
         await _dbContext.SaveChangesAsync(cancellationToken);
 
         return Result.Success(true);
@@ -719,6 +765,27 @@ public class CustomerService : ICustomerService
             CreatedAt = DateTime.UtcNow
         });
 
+        // Lifecycle Synchronization: Commercial Accounts
+        if (customer.CompanyId.HasValue && customer.CompanyId.Value != 1)
+        {
+            var companyId = customer.CompanyId.Value;
+            var company = await _dbContext.Companies
+                .FirstOrDefaultAsync(co => co.Id == companyId, cancellationToken);
+            if (company != null && company.IsArchived)
+            {
+                company.IsArchived = false;
+                company.UpdatedAt = DateTime.UtcNow;
+
+                _dbContext.AuditLogs.Add(new AuditLog
+                {
+                    EntityName = "Company",
+                    EntityId = company.Id,
+                    Action = $"Auto-reactivated corporate account {company.CompanyName} (ID {company.Id}) because customer contact {customer.FirstName} {customer.LastName} was unarchived.",
+                    CreatedAt = DateTime.UtcNow
+                });
+            }
+        }
+
         await _dbContext.SaveChangesAsync(cancellationToken);
 
         return Result.Success(true);
@@ -749,8 +816,10 @@ public class CustomerService : ICustomerService
                 "Permanent deletion is prohibited because this customer has operational or financial records (Job Cards, Quotations, Invoices, Payments, Notes, or Orders). You may Archive this customer instead."));
         }
 
+        // Capture CompanyId before deleting customer
+        var companyId = customer.CompanyId;
+
         // Operational records are 0. Proceed with safe deletion of locations and customer.
-        // NOTE: "Do NOT delete linked Company records."
         var locations = await _dbContext.CustomerLocations
             .Where(l => l.CustomerId == id)
             .ToListAsync(cancellationToken);
@@ -765,6 +834,73 @@ public class CustomerService : ICustomerService
             Action = $"Permanently deleted customer {customer.FirstName} {customer.LastName} (ID {id}) with 0 operational records.",
             CreatedAt = DateTime.UtcNow
         });
+
+        // Lifecycle Synchronization: Inspect linked Company
+        if (companyId.HasValue && companyId.Value != 1)
+        {
+            var targetCompanyId = companyId.Value;
+            var remainingCustomersExist = await _dbContext.Customers
+                .AnyAsync(c => c.CompanyId == targetCompanyId && c.Id != id, cancellationToken);
+
+            var company = await _dbContext.Companies
+                .FirstOrDefaultAsync(co => co.Id == targetCompanyId, cancellationToken);
+
+            if (company != null)
+            {
+                if (!remainingCustomersExist)
+                {
+                    // Zero remaining customers (active or archived).
+                    // Check whether ANY records reference the Company:
+                    var companyHasEquipment = await _dbContext.Equipment.AnyAsync(e => e.CompanyId == targetCompanyId, cancellationToken);
+                    var companyHasInvoices = await _dbContext.Invoices.AnyAsync(i => i.CompanyId == targetCompanyId, cancellationToken);
+                    var companyHasCreditNotes = await _dbContext.CreditNotes.AnyAsync(cn => cn.CompanyId == targetCompanyId, cancellationToken);
+                    var companyHasDebitNotes = await _dbContext.DebitNotes.AnyAsync(dn => dn.CompanyId == targetCompanyId, cancellationToken);
+                    var companyHasPartsOrders = await _dbContext.SparePartsOrders.AnyAsync(po => po.CompanyId == targetCompanyId, cancellationToken);
+                    var companyHasAdvances = await _dbContext.CustomerAdvancePayments.AnyAsync(ap => ap.CompanyId == targetCompanyId, cancellationToken);
+                    var companyHasAdjustments = await _dbContext.FinancialAdjustments.AnyAsync(ba => ba.CompanyId == targetCompanyId, cancellationToken);
+                    var companyHasOpeningBalances = await _dbContext.FinancialOpeningBalances.AnyAsync(ob => ob.CompanyId == targetCompanyId, cancellationToken);
+                    var companyHasWriteOffs = await _dbContext.FinancialWriteOffs.AnyAsync(wo => wo.CompanyId == targetCompanyId, cancellationToken);
+                    var companyHasServiceRequests = await _dbContext.ServiceRequests.AnyAsync(sr => (sr.Equipment != null && sr.Equipment.CompanyId == targetCompanyId) || sr.BusinessName == company.CompanyName, cancellationToken);
+
+                    // We NEVER delete a Company if any dependency/history remains.
+                    // If there are ZERO remaining Customers AND ZERO dependent/historical records:
+                    // Safe soft-archive the Company instead of hard-deleting it.
+                    if (!company.IsArchived)
+                    {
+                        company.IsArchived = true;
+                        company.UpdatedAt = DateTime.UtcNow;
+
+                        _dbContext.AuditLogs.Add(new AuditLog
+                        {
+                            EntityName = "Company",
+                            EntityId = company.Id,
+                            Action = $"Auto-archived corporate account {company.CompanyName} (ID {company.Id}) after permanent deletion of its last customer contact.",
+                            CreatedAt = DateTime.UtcNow
+                        });
+                    }
+                }
+                else
+                {
+                    // There are remaining customers. Check if any remaining customer is active.
+                    var hasActiveCustomers = await _dbContext.Customers
+                        .AnyAsync(c => c.CompanyId == targetCompanyId && c.Id != id && !c.IsArchived, cancellationToken);
+
+                    if (!hasActiveCustomers && !company.IsArchived)
+                    {
+                        company.IsArchived = true;
+                        company.UpdatedAt = DateTime.UtcNow;
+
+                        _dbContext.AuditLogs.Add(new AuditLog
+                        {
+                            EntityName = "Company",
+                            EntityId = company.Id,
+                            Action = $"Auto-archived corporate account {company.CompanyName} (ID {company.Id}) because no active customer contacts remain.",
+                            CreatedAt = DateTime.UtcNow
+                        });
+                    }
+                }
+            }
+        }
 
         await _dbContext.SaveChangesAsync(cancellationToken);
 

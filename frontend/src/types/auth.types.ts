@@ -37,6 +37,7 @@ export interface ActiveSessionDto {
   createdAt: string;
   createdByIp?: string | null;
   lastActiveAt: string;
+  expiresAt?: string;
   isCurrent: boolean;
 }
 

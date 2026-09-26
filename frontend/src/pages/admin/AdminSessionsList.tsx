@@ -240,7 +240,12 @@ export function AdminSessionsList() {
                         </td>
 
                         <td className="py-3 px-4 whitespace-nowrap font-mono text-slate-600">
-                          {formatUaeDateTime(s.createdAt)}
+                          <div>{formatUaeDateTime(s.createdAt)}</div>
+                          {s.expiresAt && (
+                            <div className="text-[10px] text-slate-400 mt-0.5">
+                              Expires: {formatUaeDateTime(s.expiresAt)}
+                            </div>
+                          )}
                         </td>
 
                         <td className="py-3 px-4 text-right space-x-1.5 whitespace-nowrap">
@@ -336,6 +341,16 @@ export function AdminSessionsList() {
                           <span>{formatUaeDateTime(s.createdAt)}</span>
                         </span>
                       </div>
+
+                      {/* Expiration UAE Time */}
+                      {s.expiresAt && (
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-slate-400 font-medium shrink-0">Expires:</span>
+                          <span className="font-mono text-slate-500 font-medium text-xs">
+                            {formatUaeDateTime(s.expiresAt)}
+                          </span>
+                        </div>
+                      )}
                     </div>
 
                     {/* Security Actions: Full Touch Targets */}

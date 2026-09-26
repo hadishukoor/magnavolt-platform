@@ -252,8 +252,23 @@ public class AuthenticationService : IAuthenticationService
 
         if (token != null)
         {
-            token.RevokedAt = DateTime.UtcNow;
+            var now = DateTime.UtcNow;
+            token.RevokedAt = now;
             token.RevokedByIp = ipAddress;
+
+            // Also revoke any sibling unrevoked tokens belonging to this same session
+            if (!string.IsNullOrWhiteSpace(token.SessionId))
+            {
+                var siblingTokens = await _dbContext.RefreshTokens
+                    .Where(r => r.SessionId == token.SessionId && r.RevokedAt == null && r.Id != token.Id)
+                    .ToListAsync(cancellationToken);
+
+                foreach (var sibling in siblingTokens)
+                {
+                    sibling.RevokedAt = now;
+                    sibling.RevokedByIp = ipAddress;
+                }
+            }
 
             _dbContext.AuditLogs.Add(new AuditLog
             {
@@ -261,7 +276,7 @@ public class AuthenticationService : IAuthenticationService
                 EntityId = token.UserId,
                 Action = $"User '{token.User?.Username ?? "unknown"}' signed out. Session '{token.SessionId ?? "unknown"}' revoked.",
                 PerformedByUserId = token.UserId,
-                CreatedAt = DateTime.UtcNow
+                CreatedAt = now
             });
 
             await _dbContext.SaveChangesAsync(cancellationToken);
@@ -272,38 +287,54 @@ public class AuthenticationService : IAuthenticationService
 
     public async Task<Result<IReadOnlyList<ActiveSessionDto>>> GetActiveSessionsAsync(CancellationToken cancellationToken = default)
     {
-        // Get all active refresh tokens (not revoked) grouped by SessionId
+        var now = DateTime.UtcNow;
+
+        // Get all active refresh tokens (not revoked and unexpired) for active users
         var activeTokens = await _dbContext.RefreshTokens
             .AsNoTracking()
             .Include(r => r.User)
                 .ThenInclude(u => u.StaffMember)
-            .Where(r => r.RevokedAt == null && r.User.IsActive)
+            .Where(r => r.RevokedAt == null && r.ExpiresAt > now && r.User.IsActive)
             .OrderByDescending(r => r.CreatedAt)
             .ToListAsync(cancellationToken);
 
         // Group by SessionId to get one distinct active record per session
+        // Use earliest CreatedAt for session establishment, and latest token for metadata & expiry
         var grouped = activeTokens
             .GroupBy(r => !string.IsNullOrWhiteSpace(r.SessionId) ? r.SessionId : r.Token)
-            .Select(g => g.First())
+            .Select(g =>
+            {
+                var latest = g.First();
+                var establishedAt = g.Min(x => x.CreatedAt);
+                var maxExpiresAt = g.Max(x => x.ExpiresAt);
+                return (Latest: latest, EstablishedAt: establishedAt, ExpiresAt: maxExpiresAt);
+            })
             .ToList();
 
         var currentUserId = _currentUserService.UserId;
         var currentSessionId = _currentUserService.SessionId;
 
-        var dtos = grouped.Select(r => new ActiveSessionDto(
-            Id: r.Id,
-            UserId: r.UserId,
-            Username: r.User.Username,
-            StaffName: r.User.StaffMember?.StaffName,
-            Role: r.User.Role,
-            SessionId: r.SessionId ?? $"session-{r.Id}",
-            CreatedAt: r.CreatedAt,
-            CreatedByIp: r.CreatedByIp,
-            LastActiveAt: r.CreatedAt,
-            IsCurrent: !string.IsNullOrWhiteSpace(currentSessionId)
+        var dtos = grouped.Select(item =>
+        {
+            var r = item.Latest;
+            var isCurrent = !string.IsNullOrWhiteSpace(currentSessionId)
                 ? string.Equals(r.SessionId, currentSessionId, StringComparison.OrdinalIgnoreCase)
-                : (currentUserId.HasValue && r.UserId == currentUserId.Value && grouped.Count(x => x.UserId == currentUserId.Value) == 1)
-        )).ToList();
+                : (currentUserId.HasValue && r.UserId == currentUserId.Value && grouped.Count(x => x.Latest.UserId == currentUserId.Value) == 1);
+
+            return new ActiveSessionDto(
+                Id: r.Id,
+                UserId: r.UserId,
+                Username: r.User.Username,
+                StaffName: r.User.StaffMember?.StaffName,
+                Role: r.User.Role,
+                SessionId: r.SessionId ?? $"session-{r.Id}",
+                CreatedAt: item.EstablishedAt,
+                CreatedByIp: r.CreatedByIp,
+                LastActiveAt: r.CreatedAt,
+                ExpiresAt: item.ExpiresAt,
+                IsCurrent: isCurrent
+            );
+        }).ToList();
 
         return Result.Success<IReadOnlyList<ActiveSessionDto>>(dtos);
     }

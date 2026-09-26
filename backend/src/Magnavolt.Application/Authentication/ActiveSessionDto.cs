@@ -10,5 +10,6 @@ public record ActiveSessionDto(
     DateTime CreatedAt,
     string? CreatedByIp,
     DateTime LastActiveAt,
+    DateTime ExpiresAt,
     bool IsCurrent
 );
